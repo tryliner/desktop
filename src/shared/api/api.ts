@@ -239,6 +239,9 @@ function recoverFromEdge(refusal: EdgeRefusal): Promise<boolean> {
   return edgeRecovery;
 }
 
+const WRITE_METHODS = new Set(["POST", "PUT", "PATCH"]);
+const EMPTY_JSON_BODY = "{}";
+
 async function executeRequest<T>(
   path: string,
   init?: RequestInit,
@@ -249,6 +252,9 @@ async function executeRequest<T>(
 ): Promise<T> {
   const startTime = performance.now();
   const method = (init?.method ?? "GET").toUpperCase();
+  if (init?.body == null && WRITE_METHODS.has(method)) {
+    init = { ...init, body: EMPTY_JSON_BODY };
+  }
   const rawBody = typeof init?.body === "string" ? init.body : null;
   const signedHeaders = await signApiRequest(method, path, rawBody);
   const currentSession = getAuthSession();
