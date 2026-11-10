@@ -19,10 +19,6 @@ import type {
   TrackDetails,
 } from "@/shared/contracts";
 
-export function isClientCatalogId(id: string): boolean {
-  return !isSoundCloudCatalogId(id);
-}
-
 async function preferClient<T>(
   label: string,
   client: () => Promise<T>,

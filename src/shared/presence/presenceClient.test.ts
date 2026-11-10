@@ -27,6 +27,11 @@ describe("PresenceClient", () => {
         username: "alice",
         displayName: "Alice",
         avatarUrl: null,
+        bannerUrl: null,
+        avatarFrame: null,
+        hiddenMedia: [],
+        isPublic: false,
+        showActivity: false,
       },
     });
   });
@@ -43,11 +48,13 @@ describe("PresenceClient", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toContain("/v1/presence/heartbeat");
+    expect(String(url)).toContain("/v1/me/presence");
     expect(init.method).toBe("POST");
     expect(init.headers.authorization).toBe("Bearer test-valid-jwt-token");
-    expect(JSON.parse(init.body).username).toBe("alice");
-    expect(JSON.parse(init.body)).not.toHaveProperty("email");
+    expect(Object.keys(JSON.parse(init.body)).sort()).toEqual([
+      "clientVersion",
+      "platform",
+    ]);
 
     expect(client.getIntervalMs()).toBe(60_000);
     client.stop();

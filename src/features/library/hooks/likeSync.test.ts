@@ -13,6 +13,7 @@ const calls: Call[] = [];
 let listGate: Promise<void> | null = null;
 
 vi.mock("@/shared/api", () => ({
+  planLimitMessage: () => null,
   api: {
     likeTrack: vi.fn(
       (id: string) =>

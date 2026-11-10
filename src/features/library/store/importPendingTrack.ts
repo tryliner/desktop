@@ -1,5 +1,5 @@
 import type { StoreApi, UseBoundStore } from "zustand";
-import { api } from "@/shared/api";
+import { api, planLimitMessage } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { notifyLibraryChanged } from "../hooks/usePlaylists";
@@ -23,13 +23,21 @@ export function watchPendingTrackAfterImport(
     void (async () => {
       const translate = createTranslatorSync(getStoredLocale());
       try {
-        await api.addPlaylistTrack(playlistId, pendingTrack.id);
+        const { added } = await api.addPlaylistTrack(
+          playlistId,
+          pendingTrack.id,
+        );
+        if (added === 0) throw new Error("track was rejected");
         notifyLibraryChanged();
         showToast(translate("common.added_to_playlist"), "checkmark", {
           description: pendingTrack.title || undefined,
         });
-      } catch {
-        showToast(translate("common.failed_add_playlist"), "error");
+      } catch (err) {
+        showToast(
+          planLimitMessage(err, translate) ??
+            translate("common.failed_add_playlist"),
+          "error",
+        );
       }
     })();
   });

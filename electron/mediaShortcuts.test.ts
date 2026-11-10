@@ -121,14 +121,19 @@ describe("held key filter", () => {
         queue = queue.filter((entry) => entry.id !== handle);
       },
     };
-    const filter = createHeldKeyFilter((key) => fired.push([key, clock]), timers);
+    const filter = createHeldKeyFilter(
+      (key) => fired.push([key, clock]),
+      timers,
+    );
     const at = (time: number, key = "volumeUp") => {
       advance(time);
       filter(key, time);
     };
     const advance = (time: number) => {
       for (;;) {
-        const due = queue.filter((entry) => entry.at <= time).sort((a, b) => a.at - b.at)[0];
+        const due = queue
+          .filter((entry) => entry.at <= time)
+          .sort((a, b) => a.at - b.at)[0];
         if (!due) break;
         queue = queue.filter((entry) => entry !== due);
         clock = due.at;
@@ -143,7 +148,9 @@ describe("held key filter", () => {
     const { fired, at, advance } = setup();
     for (const time of [0, 180, 420, 950, 1500, 1720]) at(time);
     advance(5000);
-    expect(fired.map(([, time]) => time)).toEqual([0, 280, 520, 1050, 1600, 1820]);
+    expect(fired.map(([, time]) => time)).toEqual([
+      0, 280, 520, 1050, 1600, 1820,
+    ]);
   });
 
   it("gives one step for a held key, whatever the os repeat delay", () => {

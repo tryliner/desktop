@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, mediaUrl, toClientTrack } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
+import { isUserPlaylistId } from "@/shared/contracts";
 import type { Track } from "@/shared/types";
 import { YOUTUBE_THUMBNAIL_HOST } from "@/shared/youtube";
 import { getDailyMixArtists } from "@/features/home/hooks/useDailyMixes";
@@ -9,12 +10,14 @@ export interface CollectionPageData {
   type?: "playlist" | "album";
   title: string;
   author?: string;
-  artists?: { id: string; name: string }[];
+  artists?: { id: string | null; name: string }[];
   description?: string;
   year?: number;
   coverUrl: string;
   tracks: Track[];
   isDailyMix?: boolean;
+  /** user playlists only: someone else's is always public, the user's own may be private */
+  isPublic?: boolean;
 }
 
 const COLLECTION_STALE_MS = 5 * 60 * 1000;
@@ -24,22 +27,14 @@ async function loadCollection(
   id: string,
 ): Promise<CollectionPageData> {
   const decodedId = id ? decodeURIComponent(id) : "";
-  const isDailyMix =
-    decodedId.startsWith("daily-mix") ||
-    decodedId.startsWith("mix-") ||
-    id.startsWith("daily-mix") ||
-    id.startsWith("mix-");
 
-  if (type === "playlist" && isDailyMix) {
+  if (type === "playlist" && id.startsWith("daily-mix-")) {
     const mixesRes = await api.getDailyMixes();
-    const found = mixesRes.items?.find(
-      (m) => m.id === id || m.id === decodedId,
-    );
+    const found = mixesRes.items.find((m) => m.id === id);
     if (found) {
-      const clientTracks = (found.tracks || []).map((t) => toClientTrack(t));
-      const primaryCover = found.cover?.url
-        ? mediaUrl(found.cover.url)
-        : clientTracks[0]?.coverUrl || clientTracks[1]?.coverUrl || "";
+      const clientTracks = found.tracks.map((t) => toClientTrack(t));
+      const primaryCover =
+        clientTracks.find((track) => track.coverUrl)?.coverUrl ?? "";
       const computedArtists = getDailyMixArtists(
         found.clusterArtists,
         clientTracks,
@@ -50,7 +45,6 @@ async function loadCollection(
         title: found.title,
         author:
           computedArtists.length > 0 ? computedArtists.join(", ") : "Daily Mix",
-        description: found.description,
         coverUrl: primaryCover,
         tracks: clientTracks,
         isDailyMix: true,
@@ -59,38 +53,29 @@ async function loadCollection(
     }
   }
 
-  const collection =
-    type === "playlist" ? await api.getPlaylist(id) : await api.getAlbum(id);
-
-  if (
-    (collection as any).playlist &&
-    Array.isArray((collection as any).items)
-  ) {
-    const userPlaylist = (collection as any).playlist;
-    const userItems = (collection as any).items as any[];
-    const covers = userItems
-      .map((i) => (i.track?.cover ? mediaUrl(i.track.cover.url) : ""))
-      .filter(Boolean)
-      .filter((url, idx, arr) => arr.indexOf(url) === idx)
-      .slice(0, 4);
-    const tracks: Track[] = userItems.map((item) => toClientTrack(item.track));
-    const ownerName =
-      userPlaylist.owner?.displayName || userPlaylist.owner?.username || "";
+  if (type === "playlist" && isUserPlaylistId(decodedId)) {
+    const shared = await api.getSharedPlaylist(decodedId);
+    const coverUrl = shared.playlist.coverUrls[0];
+    const ownerName = shared.owner.displayName || shared.owner.username || "";
     const formatted: CollectionPageData = {
       type: "playlist",
-      title: userPlaylist.title,
+      title: shared.playlist.title,
       author: ownerName || undefined,
-      description: userPlaylist.description || undefined,
-      coverUrl: covers[0] || "",
-      tracks,
+      description: shared.playlist.description || undefined,
+      coverUrl: coverUrl ? mediaUrl(coverUrl) : "",
+      tracks: shared.items.map((item) => toClientTrack(item.track)),
+      isPublic: shared.playlist.isPublic,
     };
     return formatted;
   }
 
+  const collection =
+    type === "playlist" ? await api.getPlaylist(id) : await api.getAlbum(id);
+
   const collectionCoverUrl = collection.cover
     ? mediaUrl(collection.cover.url)
     : "";
-  const tracks = (collection.tracks || []).map((t: any) => {
+  const tracks = collection.tracks.map((t) => {
     const clientTrack = toClientTrack(t);
     let updated = clientTrack;
     if (collection.type === "album") {
@@ -117,7 +102,8 @@ async function loadCollection(
     title: collection.title,
     author: collection.type === "playlist" ? collection.author : undefined,
     artists: collection.type === "album" ? collection.artists : undefined,
-    description: (collection as any).description,
+    description:
+      collection.type === "playlist" ? collection.description : undefined,
     year: collection.year,
     coverUrl: collectionCoverUrl,
     tracks,

@@ -10,7 +10,18 @@ const session = (
   accessToken,
   refreshToken,
   accessTokenExpiresAt: new Date(Date.now() - 1000).toISOString(),
-  user: { id: "u1", email: "user@example.com" },
+  user: {
+    id: "u1",
+    email: "user@example.com",
+    username: null,
+    displayName: null,
+    avatarUrl: null,
+    bannerUrl: null,
+    avatarFrame: null,
+    hiddenMedia: [],
+    isPublic: false,
+    showActivity: false,
+  },
 });
 
 function installBridge(stored: AuthTokens | null) {

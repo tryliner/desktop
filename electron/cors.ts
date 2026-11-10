@@ -84,11 +84,40 @@ function allowsCredentials(headers: ResponseHeaders | undefined): boolean {
   );
 }
 
+const EDGE_EXPOSED_HEADERS = [
+  "cf-mitigated",
+  "x-edge-emulator",
+  "retry-after",
+  "date",
+  "x-request-id",
+  "x-instance",
+  "x-liner-instance",
+];
+
 export function withOpenCors(
   headers: ResponseHeaders | undefined,
   method: string,
   ownCors = false,
+  origin?: string,
 ): CorsResponse {
+  if (ownCors && origin && method !== "OPTIONS") {
+    const responseHeaders: ResponseHeaders = {};
+    const exposed = new Set(EDGE_EXPOSED_HEADERS);
+    for (const [name, value] of Object.entries(headers ?? {})) {
+      const lower = name.toLowerCase();
+      if (lower === "access-control-expose-headers") {
+        for (const entry of value.join(",").split(",")) {
+          if (entry.trim()) exposed.add(entry.trim().toLowerCase());
+        }
+      } else if (!CORS_HEADERS.has(lower)) responseHeaders[name] = value;
+    }
+    responseHeaders["access-control-allow-origin"] = [origin];
+    responseHeaders["access-control-allow-credentials"] = ["true"];
+    responseHeaders["access-control-expose-headers"] = [
+      [...exposed].join(", "),
+    ];
+    return { responseHeaders };
+  }
   if (ownCors && headers && allowsCredentials(headers))
     return { responseHeaders: headers };
   const responseHeaders: ResponseHeaders = {};
