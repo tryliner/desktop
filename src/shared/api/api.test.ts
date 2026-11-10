@@ -110,7 +110,7 @@ describe("api", () => {
     });
   });
 
-  it("likes without a body when the client catalog does not know the track", async () => {
+  it("likes with an empty body when the client catalog does not know the track", async () => {
     resolveSnapshot.mockResolvedValue(undefined);
     reply(404, {
       statusCode: 404,
@@ -119,7 +119,7 @@ describe("api", () => {
       message: "This track is unknown; send its metadata with the request.",
     });
     const error = await api.likeTrack(track.id).catch((err) => err);
-    expect(sent().body).toBeUndefined();
+    expect(sent().body).toEqual({});
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 404, code: "TRACK_UNKNOWN" });
   });

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Button from "@/shared/ui/Button";
 import TextInput from "@/shared/ui/TextInput";
-import { EyeLine, EyeCloseLine, ArrowLeftLine } from "@mingcute/react";
+import { EyeLine, EyeCloseLine, ArrowLeftLine, MailSendLine } from "@mingcute/react";
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import LoginBrandPanel from "./LoginBrandPanel";
 import LoginBackdrop from "./LoginBackdrop";
@@ -303,31 +303,53 @@ export default function LoginPage() {
                       }}
                       className="overflow-hidden flex flex-col"
                     >
-                      <label
-                        className="mb-[7px] text-caption font-[500] text-text-secondary"
-                        htmlFor="auth-email"
-                      >
-                        {t("login.label_email")}
-                      </label>
-                      <TextInput
-                        id="auth-email"
-                        autoFocus
-                        type="email"
-                        inputMode="email"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        autoComplete="email"
-                        placeholder={t("login.placeholder_email")}
-                        value={email}
-                        hasError={Boolean(error)}
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={error ? "auth-form-error" : undefined}
-                        onChange={(event) => {
-                          setEmail(event.target.value);
-                          if (error) setError("");
-                        }}
-                        disabled={submitting || resetSentMinutes !== null}
-                      />
+                      {mode === "forgot" && resetSentMinutes !== null ? (
+                        <div className="flex items-start gap-[12px] rounded-item bg-fill px-[14px] py-[12px]">
+                          <MailSendLine
+                            size={20}
+                            className="mt-[1px] shrink-0 text-text-primary"
+                          />
+                          <div className="flex min-w-0 flex-col gap-[3px]">
+                            <span className="text-body font-[600] text-text-primary">
+                              {t("login.reset_sent_card_title")}
+                            </span>
+                            <span className="truncate text-body text-text-secondary">
+                              {email.trim()}
+                            </span>
+                            <span className="text-caption leading-[1.4] text-text-tertiary">
+                              {t("login.reset_sent_card_hint")}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                        <label
+                          className="mb-[7px] text-caption font-[500] text-text-secondary"
+                          htmlFor="auth-email"
+                        >
+                          {t("login.label_email")}
+                        </label>
+                        <TextInput
+                          id="auth-email"
+                          autoFocus
+                          type="email"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          autoComplete="email"
+                          placeholder={t("login.placeholder_email")}
+                          value={email}
+                          hasError={Boolean(error)}
+                          aria-invalid={Boolean(error)}
+                          aria-describedby={error ? "auth-form-error" : undefined}
+                          onChange={(event) => {
+                            setEmail(event.target.value);
+                            if (error) setError("");
+                          }}
+                          disabled={submitting || resetSentMinutes !== null}
+                        />
+                        </>
+                      )}
 
                       <AnimatePresence initial={false}>
                         {mode !== "forgot" && (

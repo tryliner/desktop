@@ -370,6 +370,8 @@
     "reset_sent_title": "Check your inbox",
     "reset_sent_subtitle": "If an account with this email exists, we sent a link. Check your inbox, it expires in {minutes} minutes.",
     "btn_back_to_sign_in": "Back to sign in",
+    "reset_sent_card_title": "Email on its way",
+    "reset_sent_card_hint": "Didn't get it? Check your spam folder or try again in a few minutes.",
     "errors": {
       "email_invalid": "Enter a valid email address.",
       "password_min_8": "Password must contain at least 8 characters.",

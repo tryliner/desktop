@@ -102,27 +102,34 @@ async function retryToken(usedToken: string | null): Promise<string | null> {
   return next;
 }
 
+const WRITE_METHODS = new Set(["POST", "PUT", "PATCH"]);
+
+export function requestBody(
+  method: string,
+  body: string | null | undefined,
+): string | undefined {
+  if (body != null) return body;
+  return WRITE_METHODS.has(method.toUpperCase()) ? "{}" : undefined;
+}
+
 async function send(
   input: RequestInput,
   trace: RequestTrace,
   token: string | null,
 ): Promise<Response> {
-  const signed = await signApiRequest(
-    input.method,
-    input.path,
-    input.body ?? null,
-  );
+  const body = requestBody(input.method, input.body);
+  const signed = await signApiRequest(input.method, input.path, body ?? null);
   const { Authorization: _ignored, ...extra } = input.headers ?? {};
   try {
     const res = await fetchWithTimeout(
       getApiBaseUrl() + input.path,
       {
         method: input.method,
-        body: input.body,
+        body,
         signal: input.signal,
         credentials: input.credentials ?? "include",
         headers: {
-          ...(input.body != null ? { "Content-Type": "application/json" } : {}),
+          ...(body != null ? { "Content-Type": "application/json" } : {}),
           ...extra,
           ...signed,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),

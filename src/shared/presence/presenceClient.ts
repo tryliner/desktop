@@ -92,6 +92,7 @@ export class PresenceClient {
         },
       });
       const res = await fetch(`${getApiBaseUrl()}${path}`, {
+        credentials: "include",
         method,
         headers: {
           "content-type": "application/json",

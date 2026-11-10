@@ -53,6 +53,20 @@ const EMPTY: PlaylistList = { playlists: [], total: 0 };
 let cache = EMPTY;
 let loaded = false;
 let request: Promise<void> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryDelayMs = 0;
+
+const FIRST_RETRY_MS = 5_000;
+const MAX_RETRY_MS = 60_000;
+
+function retryLater() {
+  if (retryTimer) return;
+  retryDelayMs = retryDelayMs ? Math.min(retryDelayMs * 2, MAX_RETRY_MS) : FIRST_RETRY_MS;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void load();
+  }, retryDelayMs);
+}
 const listeners = new Set<() => void>();
 let view = { data: cache, error: undefined as unknown, isLoading: true };
 
@@ -130,11 +144,14 @@ function load(force = false): Promise<void> {
 
     cache = { playlists, total: playlists.length };
     loaded = true;
+    retryDelayMs = 0;
   })()
     .catch((err) => {
-      if (!loaded) cache = EMPTY;
-      loaded = true;
       failure = err;
+      if (!loaded) {
+        cache = EMPTY;
+        retryLater();
+      }
     })
     .finally(() => {
       request = null;

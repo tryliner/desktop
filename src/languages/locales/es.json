@@ -326,6 +326,8 @@
     "reset_sent_title": "Revisa tu correo",
     "reset_sent_subtitle": "Si existe una cuenta con este correo, te enviamos un enlace. Revisa tu bandeja de entrada, caduca en {minutes} minutos.",
     "btn_back_to_sign_in": "Volver a iniciar sesión",
+    "reset_sent_card_title": "El correo va en camino",
+    "reset_sent_card_hint": "¿No te llegó? Revisa la carpeta de spam o inténtalo de nuevo en unos minutos.",
     "errors": {
       "email_invalid": "Introduce una dirección de correo válida.",
       "password_min_8": "La contraseña debe tener al menos 8 caracteres.",

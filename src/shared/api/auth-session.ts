@@ -260,6 +260,7 @@ async function postRefresh(refreshToken: string): Promise<Response> {
     route.body,
   );
   const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
+    credentials: "include",
     method: route.method,
     headers: {
       "Content-Type": "application/json",
@@ -311,6 +312,7 @@ export async function clearAuthSession(): Promise<void> {
     route.body,
   );
   const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
+    credentials: "include",
     method: route.method,
     headers: {
       "Content-Type": "application/json",

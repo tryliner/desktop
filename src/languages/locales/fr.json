@@ -361,6 +361,8 @@
     "reset_sent_title": "Vérifie ta boîte mail",
     "reset_sent_subtitle": "Si un compte existe avec cet e-mail, nous avons envoyé un lien. Vérifie ta boîte mail, il expire dans {minutes} minutes.",
     "btn_back_to_sign_in": "Retour à la connexion",
+    "reset_sent_card_title": "L'e-mail est en route",
+    "reset_sent_card_hint": "Rien reçu ? Vérifiez vos spams ou réessayez dans quelques minutes.",
     "errors": {
       "email_invalid": "Saisissez une adresse e-mail valide.",
       "password_min_8": "Le mot de passe doit contenir au moins 8 caractères.",

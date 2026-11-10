@@ -324,6 +324,8 @@
     "reset_sent_title": "Gelen kutunu kontrol et",
     "reset_sent_subtitle": "Bu e-posta ile bir hesap varsa bir bağlantı gönderdik. Gelen kutunu kontrol et, bağlantının süresi {minutes} dakika içinde dolar.",
     "btn_back_to_sign_in": "Girişe dön",
+    "reset_sent_card_title": "E-posta yolda",
+    "reset_sent_card_hint": "Gelmedi mi? Spam klasörünü kontrol et veya birkaç dakika sonra tekrar dene.",
     "errors": {
       "email_invalid": "Geçerli bir e-posta adresi gir.",
       "password_min_8": "Şifre en az 8 karakter içermeli.",

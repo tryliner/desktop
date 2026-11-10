@@ -330,6 +330,8 @@
     "reset_sent_title": "Confira seu email",
     "reset_sent_subtitle": "Se existir uma conta com este email, enviamos um link. Confira sua caixa de entrada, ele expira em {minutes} minutos.",
     "btn_back_to_sign_in": "Voltar para entrar",
+    "reset_sent_card_title": "O e-mail está a caminho",
+    "reset_sent_card_hint": "Não chegou? Verifique a pasta de spam ou tente novamente em alguns minutos.",
     "errors": {
       "email_invalid": "Informe um endereço de e-mail válido.",
       "password_min_8": "A senha deve conter pelo menos 8 caracteres.",

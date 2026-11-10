@@ -19,7 +19,9 @@ async function download(trackId: string): Promise<string | null> {
   const { path } = buildRoute("GET /v1/tracks/:trackId/ambient", {
     params: { trackId },
   });
-  const response = await fetch(`${getApiBaseUrl()}${path}`);
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    credentials: "include",
+  });
   if (response.status === 404) return null;
   if (!response.ok)
     throw new Error(`ambient request failed: ${response.status}`);

@@ -47,8 +47,13 @@ export async function resolveLinerStream(
       params: { trackId: videoId },
     });
     const res = await fetch(`${getApiBaseUrl()}${path}`, {
+      credentials: "include",
       method,
-      headers: { authorization: `Bearer ${token}` },
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: "{}",
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     // 400 (an id the api does not take), 401, 500: play from the source

@@ -105,6 +105,9 @@ vi.mock("@/languages", () => {
     "login.reset_sent_subtitle":
       "If an account with this email exists, we sent a link. Check your inbox, it expires in {minutes} minutes.",
     "login.btn_back_to_sign_in": "Back to sign in",
+    "login.reset_sent_card_title": "Email on its way",
+    "login.reset_sent_card_hint":
+      "Didn't get it? Check your spam folder or try again in a few minutes.",
     "common.error_too_many": "Too many requests. Wait a bit and try again.",
     "login.username_checking": "Checking if this username is free...",
     "login.username_available": "This username is free.",
@@ -595,9 +598,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       expect(container.textContent).toContain(
         "If an account with this email exists, we sent a link. Check your inbox, it expires in 30 minutes.",
       );
-      expect(
-        (container.querySelector("#auth-email") as HTMLInputElement).disabled,
-      ).toBe(true);
+      expect(container.querySelector("#auth-email")).toBeNull();
+      expect(container.textContent).toContain("Email on its way");
+      expect(container.textContent).toContain("alice@example.com");
       // a second submit sends nothing
       await submitForm();
       expect(mockRequestResetLink).toHaveBeenCalledTimes(1);

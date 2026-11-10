@@ -237,3 +237,41 @@ describe("usePlaylistsList", () => {
     queryCache.delete("playlist:detail:pl1");
   });
 });
+
+describe("usePlaylistsList after a failed first load", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("does not stay empty: it retries by itself and shows the playlists", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const fresh = await import("./usePlaylists");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi.listPlaylists as any)
+      .mockReset()
+      .mockRejectedValueOnce(new Error("edge challenge cancelled"))
+      .mockResolvedValue({ items: [playlist] });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    let state: { data: { playlists: unknown[] }; error: unknown } | undefined;
+    function Probe() {
+      state = fresh.usePlaylistsList();
+      return null;
+    }
+
+    await act(async () => {
+      root.render(<Probe />);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(state?.data.playlists).toHaveLength(0);
+    expect(state?.error).toBeTruthy();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(freshApi.listPlaylists).toHaveBeenCalledTimes(2);
+    expect(state?.data.playlists).toHaveLength(1);
+    act(() => root.unmount());
+  });
+});

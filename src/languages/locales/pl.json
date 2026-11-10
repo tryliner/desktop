@@ -328,6 +328,8 @@
     "reset_sent_title": "Sprawdź skrzynkę",
     "reset_sent_subtitle": "Jeśli konto z tym adresem email istnieje, wysłaliśmy link. Sprawdź skrzynkę, link wygasa za {minutes} minut.",
     "btn_back_to_sign_in": "Wróć do logowania",
+    "reset_sent_card_title": "E-mail jest w drodze",
+    "reset_sent_card_hint": "Nie dotarł? Sprawdź folder spam lub spróbuj ponownie za kilka minut.",
     "errors": {
       "email_invalid": "Wpisz prawidłowy adres e-mail.",
       "password_min_8": "Hasło musi mieć co najmniej 8 znaków.",

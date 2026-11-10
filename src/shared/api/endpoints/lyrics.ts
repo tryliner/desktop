@@ -32,6 +32,7 @@ async function connect(
   const timer = setTimeout(() => timeout.abort(), LYRICS_CONNECT_TIMEOUT_MS);
   try {
     return await fetch(`${getApiBaseUrl()}${path}`, {
+      credentials: "include",
       signal: signal
         ? AbortSignal.any([signal, timeout.signal])
         : timeout.signal,
