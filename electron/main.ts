@@ -2026,6 +2026,9 @@ if (!gotTheLock) {
 
     // OTA bundle updater IPC handlers
     ipcMain.handle("bundle:check", async () => {
+      if (IS_STAGING) {
+        return { available: false, error: "Updates are off in staging builds" };
+      }
       if (!bundleManager) {
         return {
           available: false,
@@ -2036,6 +2039,9 @@ if (!gotTheLock) {
     });
 
     ipcMain.handle("bundle:download-and-install", async (_event, manifest) => {
+      if (IS_STAGING) {
+        return { success: false, error: "Updates are off in staging builds" };
+      }
       if (!bundleManager) {
         return { success: false, error: "Bundle updater inactive (dev mode)" };
       }
