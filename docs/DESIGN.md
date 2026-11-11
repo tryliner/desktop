@@ -53,9 +53,9 @@ as one surface):
 ## Type
 
 - SF Pro everywhere (`--font-sf`, Tailwind `font-sans`), bundled as `src/assets/fonts/SF-Pro.woff2` (Latin + Cyrillic, weight and optical size axes). Montserrat only in the player.
-  Roboto Flex (wide) for the home feed's section headings (24px, Your Mixes 36px) and
+  Roboto Flex (wide) for the home feed's section headings (30px, same axes as Your Mixes 36px) and
   the generated daily mix covers.
-- Section heading icons on home are neutral (`text-text-tertiary`, 20px).
+- Home section headings carry no icon; the fluid square belongs to Your Mixes only.
 - Hero title: `HERO_TITLE_CLASS` (30px heading font). Hero subtitle: `HERO_SUBTITLE_CLASS` (18px).
 - Type scale: `text-caption` 12px, `text-body` 13px, `text-label` 14px (row and card titles, labels), `text-title` 15px, `text-heading`
   18px. Prefer these over `text-[Npx]`.

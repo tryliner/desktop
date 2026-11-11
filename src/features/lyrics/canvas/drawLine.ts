@@ -1,18 +1,12 @@
 import { drawToken, white } from "./drawWord";
 import { backgroundFont, mainFont, subtitleFont } from "./fonts";
-import { tokenHighlight, type TokenHighlight } from "./timing";
+import { tokenHighlight } from "./timing";
 import type { LineLayout, LyricsTypography } from "./types";
 
 const INACTIVE_ALPHA = 0.3;
 const BACKGROUND_ALPHA = INACTIVE_ALPHA * 0.78;
 const SUBTITLE_ALPHA = 0.6;
 const REM_PX = 16;
-const UNTIMED_HIGHLIGHT: TokenHighlight = {
-  opacity: 1,
-  solid: 1.4,
-  clear: 1.4,
-  glowRem: 0,
-};
 
 export function drawLine(
   ctx: CanvasRenderingContext2D,
@@ -44,9 +38,7 @@ export function drawLine(
         dpr,
       },
       placed,
-      timed
-        ? tokenHighlight(placed.token, line, timeMs, now)
-        : UNTIMED_HIGHLIGHT,
+      timed ? tokenHighlight(placed.token, line, timeMs, now) : null,
     );
   }
   if (layout.subtitle.length === 0) return;

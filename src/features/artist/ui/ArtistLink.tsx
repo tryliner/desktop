@@ -132,7 +132,7 @@ export default function ArtistLink({
           ? artistId
           : undefined;
       return (
-        <Fragment key={artist.id || `${artist.name}-${index}`}>
+        <Fragment key={`${index}:${artist.id}:${artist.name}`}>
           {index > 0 && (
             <span className="select-none whitespace-pre">{separator}</span>
           )}

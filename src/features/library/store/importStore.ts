@@ -9,6 +9,7 @@ import {
 } from "../services/import/manager/clientImportManager";
 import {
   createLocalImportJob,
+  failImportWithNoMatches,
   finalizeLocalImport,
   onLocalImportJobChange,
   updateLocalImportJob,
@@ -113,6 +114,15 @@ export const useImportStore = create<ActiveImportState>((set, get) => ({
           description: outcome.description,
           result: outcome.result,
         };
+
+        const hasCandidates =
+          outcome.approvedTracks.length > 0 ||
+          outcome.reviewItems.some((item) => Boolean(item.proposedTrack));
+        if (!hasCandidates) {
+          const noMatches = failImportWithNoMatches(job.id);
+          set({ isPolling: false, error: noMatches.message });
+          return;
+        }
 
         if (outcome.reviewItems.length > 0) {
           updateLocalImportJob(
