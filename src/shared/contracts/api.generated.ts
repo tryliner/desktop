@@ -266,6 +266,21 @@ export type DailyMixes = {
   items: DailyMix[];
 };
 
+export type DiscordAuthorize = {
+  authorizeUrl: string;
+};
+
+export type DiscordConnection = {
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+};
+
+export type EdgeKeyResponse = {
+  key: string;
+  rotatesAt: string;
+};
+
 export type ErrorResponse = {
   statusCode: number;
   /** standard status phrase, e.g. Not Found */
@@ -334,132 +349,68 @@ export type IngestState = "queued" | "waiting_demand" | "unfindable" | "skipped"
 
 export type LayoutModule = {
   id: string;
-  type: "now_playing";
-  size: "wide";
-  visibility: Visibility;
-  hidden: boolean;
+  type: "top_tracks";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
+  settings: {
+    range: "week" | "month" | "all";
+    limit: number;
+  };
+} | {
+  id: string;
+  type: "top_artists";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
+  settings: {
+    range: "week" | "month" | "all";
+    limit: number;
+  };
+} | {
+  id: string;
+  type: "on_repeat";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
   settings: Record<string, unknown>;
 } | {
   id: string;
-  type: "top_artists";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
-  settings: {
-    range: TimeRange;
-    limit: number;
-  };
-} | {
-  id: string;
-  type: "top_tracks";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
-  settings: {
-    range: TimeRange;
-    limit: number;
-  };
-} | {
-  id: string;
-  type: "listening_stats";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
-  settings: {
-    range: TimeRange;
-  };
-} | {
-  id: string;
   type: "recent_tracks";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
   settings: {
     limit: number;
   };
 } | {
   id: string;
-  type: "liked_tracks";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
+  type: "pinned_playlists";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
   settings: {
-    limit: number;
+    playlistIds: string[];
   };
 } | {
   id: string;
-  type: "pinned_track";
-  size: ModuleSize;
-  visibility: Visibility;
-  hidden: boolean;
-  settings: {
-    trackId: string | null;
-  };
-};
-
-export type LayoutModuleInput = {
-  id?: string;
-  type: "now_playing";
-  size?: "wide";
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: Record<string, unknown>;
-} | {
-  id?: string;
-  type: "top_artists";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    range?: TimeRange;
-    limit?: number;
-  };
-} | {
-  id?: string;
-  type: "top_tracks";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    range?: TimeRange;
-    limit?: number;
-  };
-} | {
-  id?: string;
-  type: "listening_stats";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    range?: TimeRange;
-  };
-} | {
-  id?: string;
-  type: "recent_tracks";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    limit?: number;
-  };
-} | {
-  id?: string;
-  type: "liked_tracks";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    limit?: number;
-  };
-} | {
-  id?: string;
-  type: "pinned_track";
-  size?: ModuleSize;
-  visibility?: Visibility;
-  hidden?: boolean;
-  settings?: {
-    trackId?: string | null;
-  };
+  type: "taste_match";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility: "everyone" | "friends" | "only_me";
+  settings: Record<string, unknown>;
 };
 
 export type LikedTrack = {
@@ -496,26 +447,7 @@ export type MediaUpload = {
   expiresAt: string;
 };
 
-export type ModuleSetting = {
-  name: "range";
-  kind: "range";
-  values: TimeRange[];
-  default: TimeRange;
-} | {
-  name: "limit";
-  kind: "count";
-  min: number;
-  max: number;
-  default: number;
-} | {
-  name: "trackId";
-  kind: "track";
-  default: null;
-};
-
-export type ModuleSize = "small" | "wide";
-
-export type ModuleType = "now_playing" | "top_artists" | "top_tracks" | "listening_stats" | "recent_tracks" | "liked_tracks" | "pinned_track";
+export type ModuleType = "top_tracks" | "top_artists" | "on_repeat" | "recent_tracks" | "pinned_playlists" | "taste_match";
 
 export type MostSaved = {
   items: MostSavedItem[];
@@ -551,11 +483,13 @@ export type MyPlan = {
 };
 
 export type MyProfile = {
-  editor: "fixed" | "full";
+  revision: number;
   modules: LayoutModule[];
-  plusLayoutKept: boolean;
   activity: ActivitySettings;
+  identity: ProfileIdentity;
 };
+
+export type NameFont = "medeo" | "medeo-pixel" | "pixelify" | "playfair" | "barcode" | "broken-fax" | "comic";
 
 export type PlanFeature = "animated_avatar" | "profile_banner" | "avatar_frames" | "profile_editor" | "plus_profile_modules";
 
@@ -677,22 +611,49 @@ export type PowSolution = {
   nonce: string;
 };
 
+export type ProfileBadge = {
+  id: string;
+  name: string;
+  color: string | null;
+  iconUrl: string | null;
+};
+
+export type ProfileIdentity = {
+  displayName: string | null;
+  bio: string | null;
+  nameFont: NameFont | null;
+  telegramHandle: string | null;
+  discord: DiscordConnection | null;
+};
+
 export type ProfileModule = {
   id: string;
-  type: "now_playing";
-  size: ModuleSize;
-  visibility?: Visibility;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
+  type: "top_tracks";
+  state: "ready";
   data: {
-    source: "realtime";
-    online: boolean;
+    range: "week" | "month" | "all";
+    listenedMs: number;
+    items: {
+      track: Track;
+      plays: number;
+    }[];
   };
 } | {
   id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
   type: "top_artists";
-  size: ModuleSize;
-  visibility?: Visibility;
+  state: "ready";
   data: {
-    range: TimeRange;
+    range: "week" | "month" | "all";
     items: {
       artist: {
         id: string;
@@ -704,32 +665,31 @@ export type ProfileModule = {
   };
 } | {
   id: string;
-  type: "top_tracks";
-  size: ModuleSize;
-  visibility?: Visibility;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
+  type: "on_repeat";
+  state: "ready";
   data: {
-    range: TimeRange;
-    items: {
-      track: Track;
+    track: Track;
+    plays: number;
+    days: {
+      /** UTC day, YYYY-MM-DD */
+      date: string;
       plays: number;
     }[];
   };
 } | {
   id: string;
-  type: "listening_stats";
-  size: ModuleSize;
-  visibility?: Visibility;
-  data: {
-    range: TimeRange;
-    minutes: number;
-    tracks: number;
-    artists: number;
-  };
-} | {
-  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
   type: "recent_tracks";
-  size: ModuleSize;
-  visibility?: Visibility;
+  state: "ready";
   data: {
     items: {
       track: Track;
@@ -739,20 +699,39 @@ export type ProfileModule = {
   };
 } | {
   id: string;
-  type: "liked_tracks";
-  size: ModuleSize;
-  visibility?: Visibility;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
+  type: "pinned_playlists";
+  state: "ready";
+  data: PlaylistList;
+} | {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
+  type: "taste_match";
+  state: "ready";
   data: {
-    items: LikedTrack[];
+    percent: number;
+    sharedArtists: {
+      id: string;
+      name: string;
+    }[];
   };
 } | {
   id: string;
-  type: "pinned_track";
-  size: ModuleSize;
-  visibility?: Visibility;
-  data: {
-    track: Track | null;
-  };
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visibility?: "everyone" | "friends" | "only_me";
+  type: ModuleType;
+  state: "empty" | "unavailable";
 };
 
 export type ProfileModuleCatalogue = {
@@ -761,16 +740,36 @@ export type ProfileModuleCatalogue = {
 
 export type ProfileModuleInfo = {
   type: ModuleType;
-  plan: PlanName;
-  sizes: ModuleSize[];
-  defaultSize: ModuleSize;
-  instances: {
-    free: number;
-    plus: number;
-  };
-  defaultVisibility: Visibility;
+  tier: PlanName;
+  sizes: {
+    w: number;
+    h: number;
+  }[];
+  maxInstances: number;
+  defaultVisibility: "everyone" | "friends" | "only_me";
   activity: "listeningHistory" | "nowPlaying" | null;
-  settings: ModuleSetting[];
+  viewerDependent: boolean;
+  settings: ({
+    name: "range";
+    kind: "range";
+    values: ("week" | "month" | "all")[];
+    default: "week" | "month" | "all";
+  } | {
+    name: "limit";
+    kind: "count";
+    min: number;
+    max: number;
+    default: number;
+  } | {
+    name: "playlistIds";
+    kind: "playlists";
+    max: number;
+    default: string[];
+  })[];
+};
+
+export type ProfilePreviews = {
+  items: ProfileModule[];
 };
 
 export type ProfileUser = {
@@ -781,6 +780,11 @@ export type ProfileUser = {
   bannerUrl: string | null;
   avatarFrame: string | null;
   plus: boolean;
+  bio: string | null;
+  nameFont: NameFont | null;
+  telegramHandle: string | null;
+  discord: DiscordConnection | null;
+  badges: ProfileBadge[];
 };
 
 export type ProfileView = {
@@ -906,8 +910,6 @@ export type Subscriptions = {
   items: Subscription[];
 };
 
-export type TimeRange = "week" | "month" | "all";
-
 export type Track = {
   /** youtube video id or sc:<soundcloud id> */
   id: string;
@@ -932,7 +934,11 @@ export type UpdaterHealth = {
 
 export type UploadContentType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
-export type Visibility = "everyone" | "friends" | "only_me";
+export type UsernameAvailability = {
+  username: string;
+  valid: boolean;
+  available: boolean;
+};
 
 /**
  * Every route of the api by `METHOD url` as fastify registers it. The link host is served
@@ -973,6 +979,19 @@ export interface ApiRoutes {
       200: string;
       400: ErrorResponse;
       404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/auth/username-available": {
+    params: never;
+    query: {
+      username: string;
+    };
+    body: never;
+    responses: {
+      200: UsernameAvailability;
+      400: ErrorResponse;
+      429: ErrorResponse;
       500: ErrorResponse;
     };
   };
@@ -1124,6 +1143,25 @@ export interface ApiRoutes {
       202: RecoveryRequestAccepted;
       400: ErrorResponse;
       403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "POST /v1/internal/users/:userId/recovery-link": {
+    params: {
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        email: string;
+        expiresInMinutes: number;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
       429: ErrorResponse;
       500: ErrorResponse;
       503: ErrorResponse;
@@ -1778,6 +1816,20 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/profiles/:ref/modules/:moduleId": {
+    params: {
+      ref: string;
+      moduleId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: ProfileModule;
+      400: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /v1/me/profile": {
     params: never;
     query: never;
@@ -1788,11 +1840,104 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/me/profile/previews": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: ProfilePreviews;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/me/profile": {
+    params: never;
+    query: never;
+    body: {
+      displayName?: string;
+      bio?: string | null;
+      nameFont?: NameFont | null;
+      telegramHandle?: string | null;
+    };
+    responses: {
+      200: MyProfile;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
   "PUT /v1/me/profile/layout": {
     params: never;
     query: never;
     body: {
-      modules: LayoutModuleInput[];
+      revision: number;
+      modules: ({
+        id?: string;
+        type: "top_tracks";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: {
+          range?: "week" | "month" | "all";
+          limit?: number;
+        };
+      } | {
+        id?: string;
+        type: "top_artists";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: {
+          range?: "week" | "month" | "all";
+          limit?: number;
+        };
+      } | {
+        id?: string;
+        type: "on_repeat";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: Record<string, unknown>;
+      } | {
+        id?: string;
+        type: "recent_tracks";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: {
+          limit?: number;
+        };
+      } | {
+        id?: string;
+        type: "pinned_playlists";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: {
+          playlistIds?: string[];
+        };
+      } | {
+        id?: string;
+        type: "taste_match";
+        x: number;
+        y: number;
+        w?: number;
+        h?: number;
+        visibility?: "everyone" | "friends" | "only_me";
+        settings?: Record<string, unknown>;
+      })[];
     };
     responses: {
       200: MyProfile;
@@ -1800,6 +1945,7 @@ export interface ApiRoutes {
       401: ErrorResponse;
       403: ErrorResponse;
       404: ErrorResponse;
+      409: ErrorResponse;
       500: ErrorResponse;
     };
   };
@@ -1810,6 +1956,41 @@ export interface ApiRoutes {
     responses: {
       200: MyProfile;
       400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/connections/discord": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: DiscordAuthorize;
+      401: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/connections/discord/callback": {
+    params: never;
+    query: {
+      code?: string;
+      state?: string;
+      error?: string;
+    };
+    body: never;
+    responses: {
+      200: string;
+      400: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/connections/discord": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      204: null;
       401: ErrorResponse;
       500: ErrorResponse;
     };
@@ -1867,6 +2048,18 @@ export interface ApiRoutes {
       200: DailyMixes;
       401: ErrorResponse;
       500: ErrorResponse;
+    };
+  };
+  "GET /v1/edge/key": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: EdgeKeyResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/tracks/:id/lyrics": {

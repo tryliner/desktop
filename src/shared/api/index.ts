@@ -55,6 +55,15 @@ export type {
   PopularTracksResponse,
 } from "./api";
 
+export type {
+  MyProfileAnswer,
+  ProfileIdentityBody,
+  ProfileLayoutBody,
+  ProfileModuleCatalogueAnswer,
+  ProfilePreviewsAnswer,
+  ProfileViewAnswer,
+} from "./api";
+
 export type { PublicUser } from "@/shared/contracts";
 
 export {

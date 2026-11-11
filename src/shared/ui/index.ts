@@ -14,6 +14,7 @@ export {
 export { default as MenuSelect, type MenuSelectProps } from "./MenuSelect";
 export { default as Notch, type NotchProps } from "./Notch";
 export { default as TextInput, type TextInputProps } from "./TextInput";
+export { SegmentedControl } from "./SegmentedControl";
 export {
   default as ToggleSwitch,
   type ToggleSwitchProps,

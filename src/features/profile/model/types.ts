@@ -1,40 +1,28 @@
-import type { ReactNode } from "react";
-import type { PublicUser } from "@/entities/user";
+import type { LayoutModule } from "./modules";
 
-export type ProfilePerson = Pick<
-  PublicUser,
-  "displayName" | "username" | "avatarUrl"
->;
+export type { ModuleType } from "./modules";
+import type { ModuleType } from "./modules";
+export type ModuleVisibility = LayoutModule["visibility"];
+export type { ModuleSettingInfo } from "./modules";
 
-export interface ProfileFriends {
-  count: number;
-  online: number;
-  preview: ProfilePerson[];
+export interface ModuleSize {
+  w: 1 | 2;
+  h: 1 | 2;
 }
 
-export interface ProfileLinks {
-  telegram?: string;
-  discord?: string;
+export interface GridBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-export type ProfileNameFont =
-  | "medeo"
-  | "medeo-pixel"
-  | "pixelify"
-  | "playfair"
-  | "barcode"
-  | "broken-fax"
-  | "comic";
-
-export interface ProfileCard extends ProfilePerson {
-  bannerUrl?: string | null;
-  nameFont?: ProfileNameFont;
-  bio?: string | null;
-  badge?: ReactNode;
-  friends?: ProfileFriends;
-  links?: ProfileLinks;
-  modules?: ProfileModule[];
-  moduleLayout?: string[][];
+export interface DraftCard extends GridBox {
+  key: string;
+  id?: string;
+  type: ModuleType;
+  visibility: ModuleVisibility;
+  settings: Record<string, unknown>;
 }
 
 export interface ProfileTrack {
@@ -57,23 +45,5 @@ export interface ProfilePlaylist {
   coverUrl: string;
   trackCount: number;
   durationMs: number;
+  isPublic: boolean;
 }
-
-export type ProfileModule =
-  | { kind: "top-tracks"; tracks: ProfileTrack[]; listenedMs: number }
-  | { kind: "top-artists"; artists: ProfileArtist[] }
-  | { kind: "pinned-playlists"; playlists: ProfilePlaylist[] }
-  | { kind: "recent"; tracks: ProfileRecentTrack[] }
-  | {
-      kind: "on-repeat";
-      track: ProfileTrack;
-      playCount: number;
-      /** plays per weekday, monday first */
-      dailyPlays: number[];
-    }
-  | {
-      kind: "taste-match";
-      percent: number;
-      sharedArtists: string[];
-      avatarUrls: string[];
-    };

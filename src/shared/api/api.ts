@@ -7,6 +7,7 @@ import { importsApi } from "./endpoints/imports";
 import { libraryApi } from "./endpoints/library";
 import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
+import { profileApi } from "./endpoints/profile";
 
 export {
   ApiError,
@@ -17,6 +18,14 @@ export {
 export { mediaUrl, toMaxQualityAvatarUrl } from "./media";
 export { call, type CallOptions } from "./call";
 export type { UserPlaylistRead } from "./endpoints/playlists";
+export type {
+  MyProfileAnswer,
+  ProfileIdentityBody,
+  ProfileLayoutBody,
+  ProfileModuleCatalogueAnswer,
+  ProfilePreviewsAnswer,
+  ProfileViewAnswer,
+} from "./endpoints/profile";
 
 export type {
   SearchType,
@@ -75,4 +84,5 @@ export const api = {
   ...importsApi,
   ...lyricsApi,
   ...historyApi,
+  ...profileApi,
 };

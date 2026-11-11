@@ -4,15 +4,7 @@ export {
   default as ProfileModal,
   type ProfileModalProps,
 } from "./ui/ProfileModal";
-export type {
-  ProfileCard,
-  ProfileFriends,
-  ProfileLinks,
-  ProfileModule,
-  ProfileNameFont,
-  ProfilePerson,
-} from "./model/types";
 
-export const ProfileModalTestButton = import.meta.env.DEV
-  ? lazy(() => import("./ui/ProfileModalTestButton"))
+export const ProfileButton = import.meta.env.DEV
+  ? lazy(() => import("./ui/ProfileButton"))
   : null;

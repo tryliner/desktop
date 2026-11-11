@@ -57,3 +57,6 @@ scratch/
 # native add-on build output
 /native/*/build/
 /native-build.log
+
+# profile lab figma renders
+/src/features/profile/dev/design/

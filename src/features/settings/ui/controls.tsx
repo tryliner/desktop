@@ -125,4 +125,4 @@ export function SettingSection({
   );
 }
 
-export { SegmentedControl } from "./SegmentedControl";
+export { SegmentedControl } from "@/shared/ui";
