@@ -100,11 +100,11 @@ function reviewItem(
   position: number,
   outcome: Awaited<ReturnType<typeof findCatalogMatch>>,
 ): ImportReview | null {
-  if (outcome.status !== "pending" || !outcome.proposedTrack) return null;
+  if (outcome.status !== "pending") return null;
   return {
     id: newId(),
     sourceTrack,
-    proposedTrack: outcome.proposedTrack,
+    ...(outcome.proposedTrack ? { proposedTrack: outcome.proposedTrack } : {}),
     ...(outcome.score !== undefined ? { score: outcome.score } : {}),
     reason: outcome.reason,
     status: "pending",
@@ -139,6 +139,11 @@ async function matchPlaylist(
       const outcome = await findCatalogMatch(track, options.signal).catch(
         (error: unknown) => {
           if (options.signal?.aborted) throw error;
+          console.warn("[import] catalog lookup failed", {
+            title: track.title,
+            artists: track.artists,
+            error,
+          });
           return {
             status: "pending" as const,
             reason: "catalog_lookup_failed" as const,

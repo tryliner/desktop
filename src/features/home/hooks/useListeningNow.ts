@@ -3,7 +3,7 @@ import { api, toClientTrack } from "@/shared/api";
 import type { Track } from "@/shared/types";
 import { freshFor, useCachedResource } from "@/shared/cache/useCachedResource";
 
-const LISTENING_NOW_LIMIT = 10;
+const LISTENING_NOW_LIMIT = 9;
 const LISTENING_NOW_POLICY = {
   isFresh: freshFor(5 * 60_000),
   maxAgeMs: 24 * 60 * 60_000,

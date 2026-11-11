@@ -318,16 +318,17 @@ function ImportToastBridge({
 
   const getSubtitle = useCallback(() => {
     if (!job) return "";
-    if (isFailed) return job.error?.message || t("import.status_failed_sub");
+    if (isFailed) {
+      if (job.error?.code === "NO_MATCHES") return t("import.error_no_matches");
+      return job.error?.message || t("import.status_failed_sub");
+    }
     if (isQueued) {
       return t("import.status_queued_sub");
     }
     if (isRunning) {
       if (job.result?.total) {
-        const processed =
-          (job.result.imported ?? 0) + (job.result.skipped ?? 0);
         return t("import.status_running_progress", {
-          count: processed,
+          count: job.result.imported ?? 0,
           total: job.result.total,
         });
       }
@@ -337,7 +338,10 @@ function ImportToastBridge({
     if (isFinalizing) return t("import.status_finalizing_sub");
     if (isCompleted) {
       if (job.result?.imported) {
-        return t("import.status_completed_sub", { count: job.result.imported });
+        return t("import.status_completed_sub", {
+          count: job.result.imported,
+          total: job.result.total || job.result.imported,
+        });
       }
       return t("import.status_completed_sub_empty");
     }

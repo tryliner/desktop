@@ -4,6 +4,7 @@ import WindowControls, {
   WINDOW_CONTROLS_LAYOUT_ID,
   WINDOW_CONTROLS_MORPH,
 } from "@/features/navigation/ui/WindowControls";
+import { useWindowState } from "@/features/navigation";
 import { cn } from "@/shared/lib";
 import { HistoryNavIsland } from "./HistoryNavIsland";
 
@@ -17,6 +18,7 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(function Header(
   { className },
   ref,
 ) {
+  const { usesNativeControls } = useWindowState();
   return (
     <header
       ref={ref}
@@ -28,15 +30,17 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(function Header(
     >
       <div className="flex items-center gap-[8px] mr-[6px] shrink-0">
         <HistoryNavIsland />
-        <motion.div
-          layoutId={WINDOW_CONTROLS_LAYOUT_ID}
-          transition={WINDOW_CONTROLS_MORPH}
-          data-no-window-drag
-          data-no-tooltip="true"
-          className="h-[38px] flex items-center gap-[2px] px-[4px] rounded-[10px] shrink-0 bg-bg-glass backdrop-blur-[20px]"
-        >
-          <WindowControls bare />
-        </motion.div>
+        {!usesNativeControls && (
+          <motion.div
+            layoutId={WINDOW_CONTROLS_LAYOUT_ID}
+            transition={WINDOW_CONTROLS_MORPH}
+            data-no-window-drag
+            data-no-tooltip="true"
+            className="h-[38px] flex items-center gap-[2px] px-[4px] rounded-[10px] shrink-0 bg-bg-glass backdrop-blur-[20px]"
+          >
+            <WindowControls bare />
+          </motion.div>
+        )}
       </div>
     </header>
   );

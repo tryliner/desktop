@@ -22,9 +22,9 @@ const ARTIST_WIDTHS = [
 function SectionSkeleton({
   headingMarginTop = "mt-[22px]",
   titleWidth = "w-[180px]",
-  titleHeight = "h-[24px]",
-  hasIcon = true,
-  iconClassName = "w-6 h-6 rounded-[5px]",
+  titleHeight = "h-[30px]",
+  hasIcon = false,
+  iconClassName = "w-6 h-6 rounded-[7px]",
   gapClassName = "gap-2.5",
   cardsCount = 7,
 }: {

@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe("runClientImport", () => {
-  it("auto-approves confident matches and leaves the rest out of the playlist", async () => {
+  it("auto-approves confident matches and lists the rest as not found", async () => {
     mocks.parseImportSource.mockResolvedValue(spotifyPlaylist);
     mocks.searchRaw.mockImplementation(async (query: string) =>
       query.toLowerCase().includes("blinding")
@@ -78,7 +78,13 @@ describe("runClientImport", () => {
       "4NRXx6U8ABQ",
     ]);
     expect(outcome.result).toEqual({ total: 2, imported: 1, skipped: 1 });
-    expect(outcome.reviewItems).toEqual([]);
+    expect(outcome.reviewItems).toHaveLength(1);
+    expect(outcome.reviewItems[0]).toMatchObject({
+      reason: "no_catalog_candidates",
+      position: 1,
+      sourceTrack: { sourceId: "sp2" },
+    });
+    expect(outcome.reviewItems[0].proposedTrack).toBeUndefined();
     expect(progress[progress.length - 1]).toBe(2);
   });
 
