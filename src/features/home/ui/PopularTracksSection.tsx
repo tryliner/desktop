@@ -22,7 +22,6 @@ import SectionHeading from "./SectionHeading";
 export interface PopularTracksSectionProps {
   title: string;
   subtitle?: string;
-  icon?: React.ReactNode;
   badge?: React.ReactNode;
   items: PopularItem[];
   showRanks?: boolean;
@@ -422,7 +421,6 @@ function PopularItemCard({
 function PopularTracksSection({
   title,
   subtitle,
-  icon,
   badge,
   items,
   showRanks = false,
@@ -434,7 +432,6 @@ function PopularTracksSection({
       <SectionHeading
         title={title}
         subtitle={subtitle}
-        icon={icon}
         badge={badge}
         marginTop={headingMarginTop}
       />

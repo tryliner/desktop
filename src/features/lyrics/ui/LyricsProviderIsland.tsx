@@ -258,7 +258,7 @@ export function LyricsProviderIsland() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="absolute top-full left-0 mt-[6px] min-w-[140px] rounded-lg border border-white/10 bg-black/80 backdrop-blur-2xl p-[4px] z-50 flex flex-col gap-[2px] text-white"
+            className="absolute top-full left-0 mt-[6px] min-w-[140px] rounded-lg bg-black/35 backdrop-blur-2xl p-[4px] z-50 flex flex-col gap-[2px] text-white"
           >
             {availableProviders.map((option, idx) => {
               const isActive = option.provider === currentProvider.provider;

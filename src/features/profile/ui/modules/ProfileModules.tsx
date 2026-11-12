@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { cn } from "@/shared/lib";
+import {
+  hiddenColumns,
+  reconcileLayout,
+  visibleColumns,
+  type ModuleLayout,
+} from "../../lib/moduleLayout";
+import type { ProfileModule } from "../../model/types";
+import { HiddenModules } from "./HiddenModules";
+import { ProfileModuleView } from "./ProfileModuleView";
+import { useFollowWhileDragging } from "./useFollowWhileDragging";
+import { useGlideHeight } from "./useGlideHeight";
+import { useModuleDrag } from "./useModuleDrag";
+
+function keyModules(modules: ProfileModule[]) {
+  const seen = new Map<string, number>();
+  return modules.map((module) => {
+    const count = (seen.get(module.kind) ?? 0) + 1;
+    seen.set(module.kind, count);
+    return { key: count > 1 ? `${module.kind}-${count}` : module.kind, module };
+  });
+}
+
+interface ProfileModulesProps {
+  modules: ProfileModule[];
+  layout?: ModuleLayout;
+  editable?: boolean;
+  onLayoutChange?: (layout: ModuleLayout) => void;
+}
+
+export function ProfileModules({
+  modules,
+  layout: savedLayout,
+  editable,
+  onLayoutChange,
+}: ProfileModulesProps) {
+  const keyed = keyModules(modules);
+  const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
+  const [arranged, setArranged] = useState(savedLayout);
+  const layout = reconcileLayout(
+    arranged,
+    keyed.map(({ key }) => key),
+  );
+  const gridRef = useGlideHeight<HTMLDivElement>();
+  const { containerRef, cardRef, onPointerDown, draggingKey, followPointer } =
+    useModuleDrag(layout, setArranged, onLayoutChange);
+  useFollowWhileDragging(draggingKey !== null, followPointer);
+  const hidden = new Set(hiddenColumns(layout).flat());
+
+  const renderCard = (key: string) => (
+    <div
+      key={key}
+      ref={cardRef(key)}
+      onPointerDown={editable ? onPointerDown(key) : undefined}
+      className={cn(
+        "flex flex-col rounded-item",
+        editable && "touch-none",
+        draggingKey === key &&
+          "relative z-20 bg-surface-glass bg-[linear-gradient(var(--surface-glass),var(--surface-glass))] shadow-[0_16px_40px_rgb(0_0_0/0.35)]",
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-col transition-opacity duration-150",
+          hidden.has(key) && draggingKey !== key && "opacity-60",
+        )}
+      >
+        <ProfileModuleView module={byKey.get(key)!} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative flex flex-col gap-5",
+        draggingKey && "cursor-grabbing select-none",
+      )}
+    >
+      <div ref={gridRef} className="grid grid-cols-2 items-start gap-3">
+        {visibleColumns(layout).map((column, columnIndex) => (
+          <div key={columnIndex} className="flex min-w-0 flex-col gap-3">
+            {column.map(renderCard)}
+          </div>
+        ))}
+      </div>
+      {editable ? (
+        <HiddenModules
+          columns={hiddenColumns(layout)}
+          dragging={draggingKey !== null}
+          renderCard={renderCard}
+        />
+      ) : null}
+    </div>
+  );
+}

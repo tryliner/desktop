@@ -12,13 +12,6 @@ import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
 import { usePageBackdrop } from "@/shared/lib";
 import { useHomeBackdrop } from "../hooks/useHomeBackdrop";
-import {
-  AlbumFill,
-  BookmarkFill,
-  FireFill,
-  TrophyFill,
-  TimeFill,
-} from "@mingcute/react";
 
 export default function HomePage() {
   const [attempt, setAttempt] = useState(0);
@@ -119,7 +112,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             {popularAlbums.length > 0 && (
               <PopularTracksSection
                 title={t("home.popularAlbums")}
-                icon={<AlbumFill />}
                 items={popularAlbums}
                 headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-0"}
               />
@@ -128,7 +120,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             {listeningNow.length > 0 && (
               <ListeningNowSection
                 title={t("home.whatEveryonesOn")}
-                icon={<FireFill />}
                 tracks={listeningNow}
                 headingMarginTop={
                   hasMixesSlot || popularAlbums.length > 0
@@ -141,7 +132,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             {recentlyPlayed && recentlyPlayed.length > 0 && (
               <PopularTracksSection
                 title={t("home.jumpBackIn")}
-                icon={<TimeFill />}
                 items={recentlyPlayed}
                 headingMarginTop="mt-[22px]"
               />
@@ -150,7 +140,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             {popularTracksAllTime && popularTracksAllTime.length > 0 && (
               <PopularTracksSection
                 title={t("home.mostListened")}
-                icon={<TrophyFill />}
                 items={popularTracksAllTime}
                 headingMarginTop="mt-[22px]"
               />
@@ -159,7 +148,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             {mostSaved.length > 0 && (
               <PopularTracksSection
                 title={t("home.mostSaved")}
-                icon={<BookmarkFill />}
                 items={mostSaved}
                 headingMarginTop="mt-[22px]"
               />

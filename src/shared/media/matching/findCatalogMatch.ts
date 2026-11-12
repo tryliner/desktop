@@ -59,6 +59,7 @@ export async function findCatalogMatch(
     } catch (error) {
       if (signal?.aborted) throw error;
       searchFailed = true;
+      console.warn("[import] catalog search failed", { query, filter, error });
       return [];
     }
   };

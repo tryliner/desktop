@@ -5,6 +5,7 @@ export interface WindowStateHookResult {
   isMaximized: boolean;
   isFullScreen: boolean;
   isEdgeToEdge: boolean;
+  usesNativeControls: boolean;
 }
 
 let activeF11Count = 0;
@@ -197,6 +198,8 @@ export function useWindowState(): WindowStateHookResult {
     isMaximized,
     isFullScreen,
     isEdgeToEdge,
+    usesNativeControls:
+      isFullScreen && window.linerElectron?.platform === "darwin",
   };
 }
 

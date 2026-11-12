@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from "react";
 export interface SectionHeadingProps {
   title: string;
   subtitle?: string;
-  icon?: ReactNode;
   badge?: ReactNode;
   marginTop?: string;
 }
@@ -18,7 +17,6 @@ const headingStyle: CSSProperties = {
 export function SectionHeading({
   title,
   subtitle,
-  icon,
   badge,
   marginTop = "mt-[22px]",
 }: SectionHeadingProps) {
@@ -26,13 +24,8 @@ export function SectionHeading({
     <div className={`${marginTop} px-3 flex items-center justify-between`}>
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-2.5">
-          {icon && (
-            <div className="flex items-center justify-center shrink-0 w-5 h-5 text-text-tertiary [&>svg]:w-5 [&>svg]:h-5">
-              {icon}
-            </div>
-          )}
           <h2
-            className="font-roboto-flex-heading text-text-primary text-[24px] m-0 leading-none tracking-tight"
+            className="font-roboto-flex-heading text-text-primary text-[30px] m-0 leading-none tracking-tight"
             style={headingStyle}
           >
             {title}

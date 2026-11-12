@@ -342,6 +342,14 @@ function createWindow() {
   mainWindow.on("unmaximize", onMaximizeStateChanged);
   mainWindow.on("enter-full-screen", onMaximizeStateChanged);
   mainWindow.on("leave-full-screen", onMaximizeStateChanged);
+  if (process.platform === "darwin") {
+    mainWindow.on("enter-full-screen", () =>
+      mainWindow?.setWindowButtonVisibility(true),
+    );
+    mainWindow.on("leave-full-screen", () =>
+      mainWindow?.setWindowButtonVisibility(false),
+    );
+  }
   // transparent windows "maximize" by filling the work area, so catch it on resize too
   mainWindow.on("resize", syncResizable);
 

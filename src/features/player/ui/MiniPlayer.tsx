@@ -37,6 +37,7 @@ import { useHasPageBackdrop } from "@/features/settings/store/customizationStore
 import { ArtistAvatar, ArtistLink } from "@/features/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
+import { ScrollableText } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 
 const PROGRESS_STEP_MS = 1000;
@@ -852,7 +853,7 @@ function MiniPlayer({
                   transition={TEXT_SWAP}
                 >
                   <p
-                    className="m-0 truncate text-[16px] font-[400] text-text-primary flex items-center gap-[6px] pointer-events-none"
+                    className="m-0 flex min-w-0 items-center gap-[6px] text-[16px] font-[400] text-text-primary pointer-events-none"
                     style={{
                       lineHeight: "18px",
                       letterSpacing: "0",
@@ -862,7 +863,7 @@ function MiniPlayer({
                       role="button"
                       tabIndex={0}
                       aria-label="Open player"
-                      className="min-w-0 truncate cursor-pointer pointer-events-auto prevent-seek"
+                      className="block min-w-0 cursor-pointer pointer-events-auto prevent-seek"
                       onClick={onFullscreenOpen}
                       onPointerDown={(e) => e.stopPropagation()}
                       onKeyDown={(e) => {
@@ -872,7 +873,7 @@ function MiniPlayer({
                         }
                       }}
                     >
-                      {trackTitle}
+                      <ScrollableText text={trackTitle} />
                     </span>
                   </p>
                   <p

@@ -54,8 +54,11 @@ export default function WindowControls({
   isFullscreen = false,
 }: WindowControlsProps) {
   const { t } = useTranslation();
-  const { isFullScreen: isWindowFullScreen, isMaximized: isWindowMaximized } =
-    useWindowState();
+  const {
+    isFullScreen: isWindowFullScreen,
+    isMaximized: isWindowMaximized,
+    usesNativeControls,
+  } = useWindowState();
 
   const isHyprland = window.linerElectron?.isHyprland ?? false;
   const isMinimizeDisabled = isWindowFullScreen || isHyprland;
@@ -74,6 +77,8 @@ export default function WindowControls({
   const handleClose = () => {
     useWindowAnimationStore.getState().triggerClose();
   };
+
+  if (usesNativeControls) return null;
 
   const onDarkGlass = isFullscreen || !bare;
 

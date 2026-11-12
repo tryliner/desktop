@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Notch, type NotchProps } from "@/shared/ui";
+import { useWindowState } from "../hooks/useWindowState";
 import WindowControls, {
   WINDOW_CONTROLS_LAYOUT_ID,
   WINDOW_CONTROLS_MORPH,
@@ -14,6 +15,8 @@ export default function WindowControlsNotch({
   tone,
   blur,
 }: WindowControlsNotchProps) {
+  const { usesNativeControls } = useWindowState();
+  if (usesNativeControls) return null;
   return (
     <motion.div
       layoutId={WINDOW_CONTROLS_LAYOUT_ID}
