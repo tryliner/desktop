@@ -1,6 +1,6 @@
 import { Suspense, memo } from "react";
 import { Link } from "react-router-dom";
-import { ProfileButton } from "@/features/profile";
+import { ProfileModalTestButton } from "@/features/profile";
 import logo from "@/assets/logo.svg";
 import { SidebarLibrary } from "./SidebarLibrary";
 import { SidebarNavItems } from "./SidebarNavItems";
@@ -42,10 +42,12 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
         <SidebarLibrary />
       </div>
 
-      {ProfileButton ? (
+      {/* 40px avatar in the 52px column: 6px from the sides and the bottom,
+          so 12px from the window's left and bottom edges alike */}
+      {ProfileModalTestButton ? (
         <div className="mt-auto shrink-0 flex justify-center pb-[6px]">
           <Suspense fallback={null}>
-            <ProfileButton />
+            <ProfileModalTestButton />
           </Suspense>
         </div>
       ) : null}

@@ -1348,7 +1348,10 @@
     "storage_hint": "Drag a module onto your profile",
     "storage_empty": "Every module is already on your profile",
     "catalog_empty_title": "Everything's on your profile",
-    "catalog_empty_hint": "Remove a module from your profile and it shows up here again."
+    "catalog_empty_hint": "Remove a module from your profile and it shows up here again.",
+    "hidden_title": "Hidden",
+    "hidden_caption": "Only you can see these",
+    "hidden_empty": "Drag a module here to hide it from your profile"
   },
   "connectivity": {
     "wall_title": "Connection failed",

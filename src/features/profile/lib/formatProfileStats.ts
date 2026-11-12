@@ -31,10 +31,20 @@ export function formatPlayedAgo(playedAt: number, t: Translate): string {
   return t("profile.hours_ago", { count: Math.floor(minutes / 60) });
 }
 
-export function dayLabels(dates: string[], locale: string): string[] {
-  const format = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
+export function formatMonth(month: string, locale: string): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return month;
+  const name = new Intl.DateTimeFormat(locale, {
+    month: "long",
     timeZone: "UTC",
-  });
-  return dates.map((date) => format.format(new Date(`${date}T00:00:00Z`)));
+  }).format(date);
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+}
+
+export function weekdayLabels(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  // 2024-01-01 is a monday
+  return Array.from({ length: 7 }, (_, day) =>
+    format.format(new Date(2024, 0, 1 + day)),
+  );
 }
