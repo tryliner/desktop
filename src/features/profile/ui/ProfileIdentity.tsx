@@ -75,7 +75,9 @@ export function ProfileIdentity({
               NAME_FONT_CLASS[profile.nameFont ?? "medeo"],
             )}
           >
-            {userDisplayName(profile)}
+            {userDisplayName(profile) || (
+              <span className="text-text-tertiary">{t("profile.no_name")}</span>
+            )}
           </h2>
           {profile.badge ? (
             <span className="flex shrink-0 text-text-primary">

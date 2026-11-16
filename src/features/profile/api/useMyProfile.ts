@@ -22,6 +22,9 @@ import {
   newModuleKey,
 } from "./profileModules";
 
+/** loading the owner's profile: still loading, loaded, no profile api on this server, or failed */
+export type ProfileLoadStatus = "loading" | "ready" | "unavailable" | "failed";
+
 interface Editor {
   revision: number;
   stored: ProfileLayout<ProfileLayoutModule>;
@@ -64,6 +67,9 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
+  // where loading the profile stands: the server may not have the profile api at all
+  const [status, setStatus] = useState<ProfileLoadStatus>("loading");
+
   const keepEditor = useCallback((next: Editor) => {
     editor.current = next;
     setStored(
@@ -94,14 +100,26 @@ export function useMyProfile(userId: string | null, active: boolean) {
       );
       setLayout(layoutFromView(view));
       setTypes(new Map(cards.map((card) => [card.id, card.type])));
-    } catch {
-      // the card keeps what it showed; the next open tries again
+      setStatus("ready");
+    } catch (error) {
+      // a server without the profile api answers 404 for its routes; anything else may pass
+      setStatus(
+        error instanceof ApiError && error.status === 404
+          ? "unavailable"
+          : "failed",
+      );
     }
   }, [keepEditor, userId]);
 
   useEffect(() => {
     if (active) void reload();
   }, [active, reload]);
+
+  /** loads the profile again after it failed, showing the loading state meanwhile */
+  const retryLoad = useCallback(() => {
+    setStatus("loading");
+    void reload();
+  }, [reload]);
 
   const flush = useCallback(async () => {
     if (saving.current) return;
@@ -280,6 +298,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
   );
 
   return {
+    status,
     identity,
     modules,
     layout,
@@ -294,6 +313,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
     toggleHidden,
     removeModule,
     reload,
+    retryLoad,
   };
 }
 

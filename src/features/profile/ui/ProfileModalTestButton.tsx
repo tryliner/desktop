@@ -125,7 +125,8 @@ function testProfile(
     // the owner looking at their own profile is online; friends and badges have no api yet
     return {
       online: true,
-      displayName: user.displayName ?? username,
+      // a few old accounts have neither a name nor a username: the email's name stands in
+      displayName: user.displayName || username || emailName(user.email),
       username,
       avatarUrl: user.avatarUrl ?? null,
       bannerUrl: user.bannerUrl ?? null,
@@ -147,6 +148,11 @@ function testProfile(
     links: { telegram: "@bystraksk", discord: "@bystraksk_" },
     modules: modulesFor("bystraksk"),
   };
+}
+
+/** the part of an email before the `@`, for an account with no name at all */
+function emailName(email: string | undefined): string {
+  return email?.split("@")[0]?.trim() ?? "";
 }
 
 /** signed out there is nothing to send: the changes only show on this card */
@@ -270,6 +276,8 @@ export default function ProfileModalTestButton() {
         onAddModule={signedIn ? mine.addModule : undefined}
         cardMenu={signedIn ? controls.cardMenu : undefined}
         onConfigureModule={signedIn ? controls.onConfigure : undefined}
+        modulesStatus={signedIn ? mine.status : undefined}
+        onRetryProfile={signedIn ? mine.retryLoad : undefined}
         activity={signedIn ? mine.activity : undefined}
         onActivityChange={
           signedIn ? (next) => void mine.saveActivity(next) : undefined

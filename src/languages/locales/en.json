@@ -1183,6 +1183,8 @@
     "module_empty": "Nothing here yet",
     "module_unavailable": "Couldn't load this card",
     "layout_conflict": "The profile changed on another device, showing the latest",
+    "no_name": "No name yet",
+    "status": { "unavailable": "Profiles aren't on this server yet", "unavailable_hint": "The modules show up once the server you're signed in to supports them", "failed": "Couldn't load the profile", "failed_hint": "Check the connection and try again" },
     "layout_save_failed": "Couldn't save the module order",
     "edit": {
       "section_privacy": "Privacy",
