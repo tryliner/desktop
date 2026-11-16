@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PlaylistFill } from "@mingcute/react";
-import { CoverCollage, usePlaylistsList } from "@/features/library";
+import { EyeCloseLine, PinFill, PinLine, PlaylistFill } from "@mingcute/react";
+import {
+  CoverCollage,
+  pinnedFirst,
+  usePlaylistsList,
+  useSidebarPrefsStore,
+} from "@/features/library";
 import { useCachedTracksStore } from "@/features/library/cached";
 import { useLikesCover } from "@/features/library/hooks/useLikesCover";
 import { useSavedTracks } from "@/features/library/saved/hooks/useSavedTracks";
@@ -11,12 +16,15 @@ import { useOfflineModeStore } from "@/features/connectivity";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
+import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 
 interface SidebarLibraryItem {
   key: string;
   title: string;
   href: string;
   cover: ReactNode;
+  menu?: DropdownMenuItem[];
+  pinned?: boolean;
 }
 
 function SvgCover({ src }: { src: string }) {
@@ -81,12 +89,24 @@ function useScrollFade() {
   return { ref, style: { maskImage: mask, WebkitMaskImage: mask } };
 }
 
+const PINNED_CUTOUT = {
+  maskImage:
+    "radial-gradient(circle at 36px 36px, transparent 10px, #000 10.5px)",
+  WebkitMaskImage:
+    "radial-gradient(circle at 36px 36px, transparent 10px, #000 10.5px)",
+};
+
 // 40px covers in the 52px nav panel: 6px from the sides and between covers,
 // radius one step under the panel's so the corners nest
 function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
   const { pathname, search } = useLocation();
   const fade = useScrollFade();
   const current = pathname + search;
+  const [menu, setMenu] = useState<{
+    key: string;
+    items: DropdownMenuItem[];
+    position: { x: number; y: number };
+  } | null>(null);
 
   return (
     <>
@@ -103,28 +123,97 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
               content={item.title}
               side="right"
               sideOffset={12}
+              disabled={menu !== null}
             >
-              <Link
-                to={item.href}
-                aria-label={item.title}
-                aria-current={item.href === current ? "page" : undefined}
-                className="group relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control bg-border-alpha-14 flex items-center justify-center active:scale-[0.96] transition-transform duration-100"
-              >
-                {item.cover}
-              </Link>
+              <div className="relative h-[40px] w-[40px] shrink-0">
+                <Link
+                  to={item.href}
+                  aria-label={item.title}
+                  aria-current={item.href === current ? "page" : undefined}
+                  onContextMenu={(event) => {
+                    if (!item.menu?.length) return;
+                    event.preventDefault();
+                    setMenu({
+                      key: item.key,
+                      items: item.menu,
+                      position: { x: event.clientX, y: event.clientY },
+                    });
+                  }}
+                  style={item.pinned ? PINNED_CUTOUT : undefined}
+                  className="group relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control bg-border-alpha-14 flex items-center justify-center active:scale-[0.96] transition-transform duration-100"
+                >
+                  {item.cover}
+                </Link>
+                {item.pinned ? (
+                  <span className="pointer-events-none absolute -right-[4px] -bottom-[4px] flex h-[16px] w-[16px] items-center justify-center rounded-full bg-text-primary text-bg-primary">
+                    <PinFill size={10} />
+                  </span>
+                ) : null}
+              </div>
             </Tooltip>
           ))}
         </div>
       </div>
+      <DropdownMenu
+        trigger={<span />}
+        items={menu?.items ?? []}
+        open={menu !== null}
+        onOpenChange={(open) => (open ? undefined : setMenu(null))}
+        position={menu?.position ?? null}
+        solid
+      />
     </>
   );
+}
+
+function useSidebarMenus() {
+  const { t } = useTranslation();
+  const pinnedIds = useSidebarPrefsStore((state) => state.pinnedPlaylistIds);
+  const togglePin = useSidebarPrefsStore((state) => state.togglePin);
+  const setShowCached = useSidebarPrefsStore((state) => state.setShowCached);
+  const setShowLocal = useSidebarPrefsStore((state) => state.setShowLocal);
+
+  const hide = (onClick: () => void): DropdownMenuItem[] => [
+    {
+      id: "hide",
+      label: t("library.sidebar.hide"),
+      icon: <EyeCloseLine size={15} />,
+      onClick,
+    },
+  ];
+
+  return {
+    pinnedIds,
+    cached: hide(() => setShowCached(false)),
+    local: hide(() => setShowLocal(false)),
+    playlist: (playlistId: string): DropdownMenuItem[] => {
+      const pinned = pinnedIds.includes(playlistId);
+      return [
+        {
+          id: "pin",
+          label: t(pinned ? "library.sidebar.unpin" : "library.sidebar.pin"),
+          icon: pinned ? <PinLine size={15} /> : <PinFill size={15} />,
+          onClick: () => togglePin(playlistId),
+        },
+      ];
+    },
+  };
 }
 
 function OnlineSidebarLibrary() {
   const { t } = useTranslation();
   const likesCover = useLikesCover();
-  const showCached = useCachedTracksStore((state) => state.visibleOnline);
+  const cachedInLibrary = useCachedTracksStore((state) => state.visibleOnline);
+  const showCached = useSidebarPrefsStore((state) => state.showCached);
+  const showLocal = useSidebarPrefsStore((state) => state.showLocal);
+  const pinnedOnly = useSidebarPrefsStore((state) => state.pinnedOnly);
+  const menus = useSidebarMenus();
   const { data } = usePlaylistsList();
+  const playlists = pinnedFirst(
+    data?.playlists ?? [],
+    menus.pinnedIds,
+    (playlist) => playlist.id,
+  ).filter((playlist) => !pinnedOnly || menus.pinnedIds.includes(playlist.id));
 
   const items: SidebarLibraryItem[] = [
     {
@@ -133,24 +222,32 @@ function OnlineSidebarLibrary() {
       href: "/library/playlist?id=likes",
       cover: <SvgCover src={likesCover} />,
     },
-    ...(showCached
+    ...(cachedInLibrary && showCached
       ? [
           {
             key: "cached",
             title: t("library.cached.title"),
             href: "/library/cached",
             cover: <SvgCover src={cachedSongsCover} />,
+            menu: menus.cached,
           },
         ]
       : []),
-    {
-      key: "local",
-      title: t("library.local.title"),
-      href: "/library/local",
-      cover: <SvgCover src={localFilesCover} />,
-    },
-    ...(data?.playlists ?? []).map((playlist) => ({
+    ...(showLocal
+      ? [
+          {
+            key: "local",
+            title: t("library.local.title"),
+            href: "/library/local",
+            cover: <SvgCover src={localFilesCover} />,
+            menu: menus.local,
+          },
+        ]
+      : []),
+    ...playlists.map((playlist) => ({
       key: `playlist:${playlist.id}`,
+      menu: menus.playlist(playlist.id),
+      pinned: menus.pinnedIds.includes(playlist.id),
       title: playlist.title,
       href: `/library/playlist?id=${encodeURIComponent(playlist.id)}`,
       cover: (
@@ -175,6 +272,9 @@ function OfflineSidebarLibrary() {
   const { t } = useTranslation();
   const likesCover = useLikesCover();
   const { tracks: savedLikes, isLoading: savedLoading } = useSavedTracks();
+  const showCached = useSidebarPrefsStore((state) => state.showCached);
+  const showLocal = useSidebarPrefsStore((state) => state.showLocal);
+  const menus = useSidebarMenus();
 
   const items: SidebarLibraryItem[] = [
     ...(savedLikes.length > 0 || savedLoading
@@ -187,18 +287,28 @@ function OfflineSidebarLibrary() {
           },
         ]
       : []),
-    {
-      key: "cached",
-      title: t("library.cached.title"),
-      href: "/library/cached",
-      cover: <SvgCover src={cachedSongsCover} />,
-    },
-    {
-      key: "local",
-      title: t("library.local.title"),
-      href: "/library/local",
-      cover: <SvgCover src={localFilesCover} />,
-    },
+    ...(showCached
+      ? [
+          {
+            key: "cached",
+            title: t("library.cached.title"),
+            href: "/library/cached",
+            cover: <SvgCover src={cachedSongsCover} />,
+            menu: menus.cached,
+          },
+        ]
+      : []),
+    ...(showLocal
+      ? [
+          {
+            key: "local",
+            title: t("library.local.title"),
+            href: "/library/local",
+            cover: <SvgCover src={localFilesCover} />,
+            menu: menus.local,
+          },
+        ]
+      : []),
   ];
 
   return <SidebarLibraryList items={items} />;

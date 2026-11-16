@@ -5,6 +5,8 @@ import { collectionPreviewState } from "@/features/collection/lib/collectionPrev
 import { prefetchCollection } from "@/features/collection/hooks/useCollection";
 import PlaylistCard from "./PlaylistCard";
 import SourceBadge from "./SourceBadge";
+import { PinFill, PinLine } from "@mingcute/react";
+import { useSidebarPrefsStore } from "../store/sidebarPrefsStore";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type {
@@ -99,6 +101,10 @@ export function LibraryGridSkeleton({
 function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
   const { t } = useTranslation();
   const { changeVisibility } = usePlaylistVisibility();
+  const pinned = useSidebarPrefsStore((state) =>
+    state.pinnedPlaylistIds.includes(item.id),
+  );
+  const togglePin = useSidebarPrefsStore((state) => state.togglePin);
   return useMemo(() => {
     if (item.source) return [];
     const entityType =
@@ -127,7 +133,21 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
             },
           ]
         : [];
+    const pin: DropdownMenuItem[] =
+      item.kind === "playlist" && item.isOwned
+        ? [
+            {
+              id: "pin",
+              label: t(
+                pinned ? "library.sidebar.unpin" : "library.sidebar.pin",
+              ),
+              icon: pinned ? <PinLine size={15} /> : <PinFill size={15} />,
+              onClick: () => togglePin(item.id),
+            },
+          ]
+        : [];
     return [
+      ...pin,
       ...visibility,
       {
         id: "remove-from-library",
@@ -161,8 +181,21 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
     item.href,
     item.isPublic,
     changeVisibility,
+    pinned,
+    togglePin,
     t,
   ]);
+}
+
+function ItemBadge({ item }: { item: LibraryItemViewModel }) {
+  const pinned = useSidebarPrefsStore((state) =>
+    state.pinnedPlaylistIds.includes(item.id),
+  );
+  if (item.source) return <SourceBadge source={item.source} />;
+  if (pinned && item.kind === "playlist") {
+    return <PinFill size={12} className="shrink-0 text-text-tertiary" />;
+  }
+  return null;
 }
 
 function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
@@ -177,7 +210,7 @@ function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
         coverUrl={item.imageUrl}
         trackCount={item.trackCount}
         subtitle={item.source ? item.subtitle : undefined}
-        badge={<SourceBadge source={item.source} />}
+        badge={<ItemBadge item={item} />}
         menuItems={menuItems}
       />
     );
@@ -193,7 +226,7 @@ function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
       href={item.href}
       linkState={link.state}
       onPointerDown={link.prefetch}
-      badge={<SourceBadge source={item.source} />}
+      badge={<ItemBadge item={item} />}
       menuItems={menuItems}
     />
   );

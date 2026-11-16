@@ -56,6 +56,57 @@ let request: Promise<void> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let retryDelayMs = 0;
 
+const SAVED_LIST_KEY = "liner_playlists_list_v1";
+const RECHECK_AFTER_MS = 60_000;
+let hydrated = false;
+let lastCheckedAt = 0;
+
+function sessionUserId(): string | null {
+  return getAuthSession()?.user?.id ?? null;
+}
+
+function readSavedList(): PlaylistList | null {
+  try {
+    const raw = localStorage.getItem(SAVED_LIST_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { userId?: string; list?: PlaylistList };
+    const userId = sessionUserId();
+    return userId && saved.userId === userId && saved.list ? saved.list : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveList() {
+  try {
+    const userId = sessionUserId();
+    if (!userId) return;
+    localStorage.setItem(
+      SAVED_LIST_KEY,
+      JSON.stringify({ userId, list: cache }),
+    );
+  } catch {
+    return;
+  }
+}
+
+function forgetSavedList() {
+  try {
+    localStorage.removeItem(SAVED_LIST_KEY);
+  } catch {
+    return;
+  }
+}
+
+function hydrateOnce() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  const saved = readSavedList();
+  if (!saved) return;
+  cache = saved;
+  view = { data: cache, error: undefined, isLoading: false };
+}
+
 const FIRST_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 60_000;
 
@@ -84,6 +135,7 @@ export function evictPlaylistFromCache(id: string) {
   };
   queryCache.delete(`playlist:detail:${id}`);
   queryCache.delete(`playlist:etag:${id}`);
+  saveList();
   emit();
 }
 
@@ -98,6 +150,7 @@ export function applyPlaylistVisibility(id: string, isPublic: boolean) {
   const detailKey = `playlist:detail:${id}`;
   const detail = queryCache.get<LibraryPlaylistDetail>(detailKey);
   if (detail) queryCache.set(detailKey, { ...detail, isPublic });
+  saveList();
   emit(view.error);
 }
 
@@ -132,7 +185,8 @@ function load(force = false): Promise<void> {
   }
   if (loaded && !force) return Promise.resolve();
 
-  if (!loaded) emit(undefined, true);
+  hydrateOnce();
+  if (!loaded && cache === EMPTY) emit(undefined, true);
 
   let failure: unknown;
   request = (async () => {
@@ -146,12 +200,14 @@ function load(force = false): Promise<void> {
 
     cache = { playlists, total: playlists.length };
     loaded = true;
+    lastCheckedAt = Date.now();
     retryDelayMs = 0;
+    saveList();
   })()
     .catch((err) => {
       failure = err;
       if (!loaded) {
-        cache = EMPTY;
+        if (!readSavedList()) cache = EMPTY;
         retryLater();
       }
     })
@@ -163,16 +219,27 @@ function load(force = false): Promise<void> {
 }
 
 if (typeof window !== "undefined") {
-  const handleRefresh = () => {
+  const handleRefresh = (event: Event) => {
     const session = getAuthSession();
     if (!session?.accessToken) {
       cache = EMPTY;
       loaded = false;
+      forgetSavedList();
       emit();
     } else {
+      if (event.type === "auth:changed") {
+        const saved = readSavedList();
+        cache = saved ?? EMPTY;
+        emit(undefined, !saved);
+      }
       void load(true);
     }
   };
+  const recheck = () => {
+    if (!loaded || Date.now() - lastCheckedAt < RECHECK_AFTER_MS) return;
+    void load(true);
+  };
+  window.addEventListener("focus", recheck);
   window.addEventListener("library:changed", handleRefresh);
   window.addEventListener("auth:changed", handleRefresh);
 }
@@ -187,6 +254,7 @@ function toTrack(item: ApiUserPlaylistItem): Track {
 }
 
 export function usePlaylistsList() {
+  hydrateOnce();
   const state = useSyncExternalStore(
     subscribe,
     snapshot,

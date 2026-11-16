@@ -287,6 +287,12 @@
       "subtitle": "Liked songs downloaded to this device. They play without a connection, with lyrics.",
       "empty_title": "No downloaded liked songs",
       "empty_subtitle": "Liked songs are downloaded in the background while you're online."
+    },
+    "sidebar": {
+      "pin": "Pin to sidebar",
+      "unpin": "Unpin from sidebar",
+      "hide": "Hide from sidebar",
+      "show": "Show in sidebar"
     }
   },
   "login": {
@@ -407,6 +413,51 @@
       "login_successful": "Login successful",
       "account_created": "Account created!",
       "logged_in": "Logged in!"
+    },
+    "providers": {
+      "or": "or",
+      "waiting": "Finish signing in in your browser.",
+      "errors": {
+        "cancelled": "Sign-in was cancelled in the browser",
+        "expired": "The sign-in link expired. Try again",
+        "failed": "Couldn't sign in. Try again in a minute",
+        "not_configured": "This sign-in method is not available yet",
+        "blocked": "This account is blocked",
+        "offline": "Couldn't reach the server. Check your connection"
+      },
+      "continue_with": "Continue with {provider}"
+    },
+    "link": {
+      "title": "You already have a Liner account",
+      "description": "{email} is already used by a Liner account. Enter its password to connect {provider} — after that you can sign in with either.",
+      "password_label": "Liner password",
+      "submit": "Connect {provider}",
+      "takeover_offer": "Not your account or forgot the password? Take it over with {provider}",
+      "forgot_hint": "Forgot the password? Reset it from the sign-in screen, then connect {provider} in Settings → Account.",
+      "other_method": "{email} is already used by a Liner account that signs in another way. Sign in with it, then connect {provider} in Settings → Account.",
+      "takeover_title": "Take over this account?",
+      "takeover_description": "{provider} confirmed that you own {email}. Taking the account over removes its password, signs out every device and disconnects other sign-in methods, so nobody who set it up without your email can get back in. Playlists, likes and history stay.",
+      "takeover_submit": "Take over",
+      "errors": {
+        "password_required": "Enter the password",
+        "wrong_password": "The password is incorrect",
+        "too_many_attempts": "Too many attempts. Try again in 15 minutes",
+        "expired": "This sign-in expired. Start again",
+        "taken": "This {provider} account is already connected to another Liner account",
+        "blocked": "This account is blocked",
+        "offline": "Couldn't reach the server. Check your connection",
+        "unknown": "Something went wrong. Try again"
+      }
+    },
+    "sign_up_email": {
+      "title": "One more step",
+      "description": "{provider} didn't share a confirmed email. Enter the email for your Liner account: it's used to sign in and to reset the password.",
+      "label": "Email",
+      "submit": "Create account",
+      "errors": {
+        "invalid": "Enter a valid email",
+        "network_limit": "Too many accounts were created from this network recently"
+      }
     }
   },
   "player": {
@@ -597,6 +648,7 @@
     "reset_defaults": "Reset to defaults",
     "save_preferences": "Save preferences",
     "groups": {
+      "account": "Account",
       "preferences": "Preferences",
       "player": "Player",
       "interface": "Interface",
@@ -801,6 +853,20 @@
         "waiting": "Waiting for Discord",
         "disabled": "Disabled",
         "via_arrpc": "Connected via arRPC"
+      },
+      "app": {
+        "title": "Discord app",
+        "on": "Rich Presence is on",
+        "on_as": "Rich Presence is on as {user}",
+        "waiting": "Rich Presence is on, waiting for the Discord app",
+        "off": "Rich Presence is off"
+      },
+      "link": {
+        "title": "Account link",
+        "description": "Optional. Adds your Liner server roles as badges",
+        "connected": "@{username} · badges on your profile",
+        "note": "Rich Presence only needs the Discord app running. Linking your account is separate and only adds badges to your profile.",
+        "note_account": "Rich Presence only needs the Discord app running. Connect your Discord account in Settings → Account to show your server roles as badges."
       }
     },
     "audio_data": {
@@ -1105,6 +1171,143 @@
     },
     "connection": {
       "open_folder": "Open saved location"
+    },
+    "connectors": {
+      "connect": "Connect",
+      "reopen": "Open again",
+      "disconnect": "Disconnect",
+      "discord": {
+        "waiting": "Finish in your browser, then come back here",
+        "sign_in_required": "Sign in to Liner to connect Discord",
+        "not_configured": "Connecting Discord isn't available on this server",
+        "timeout": "That took too long. Try again",
+        "failed": "Couldn't reach Discord. Try again"
+      }
+    },
+    "account": {
+      "description": "Your email, password and the devices signed in to Liner.",
+      "change": "Change",
+      "email": {
+        "title": "Email",
+        "dialog_title": "Change email",
+        "dialog_description": "Current email: {email}. You will sign in with the new one.",
+        "new": "New email",
+        "submit": "Change email",
+        "needs_password": "{email} · set a password to change it"
+      },
+      "password": {
+        "title": "Password",
+        "changed": "Changed {date}",
+        "never_changed": "Not changed since sign-up",
+        "dialog_title": "Change password",
+        "dialog_description": "Enter your current password, then the new one twice.",
+        "current": "Current password",
+        "new": "New password",
+        "new_hint": "At least 8 characters",
+        "repeat": "Repeat new password",
+        "sign_out_others": "Sign out of other devices",
+        "submit": "Change password",
+        "set": "Set",
+        "set_title": "Set a password",
+        "set_description": "Add a password to also sign in with your email.",
+        "set_submit": "Set password",
+        "not_set": "Not set · you sign in with Google or Discord",
+        "forgot": "Forgot your password?",
+        "reset_sending": "Sending a link…",
+        "reset_sent": "We sent a reset link to {email}. It works for {minutes} minutes.",
+        "reset_limited": "Too many links were requested. Try again later.",
+        "reset_failed": "Couldn't send the link. Try again."
+      },
+      "devices": {
+        "title": "Devices",
+        "end": "Sign out",
+        "end_others": "Sign out of others",
+        "unknown": "Unknown device",
+        "loading": "Loading devices…",
+        "failed": "Couldn't load devices",
+        "retry": "Retry",
+        "now": "Now",
+        "this_device_since": "This device · signed in {date}",
+        "signed_in": "Signed in {date}",
+        "end_named": "Sign out {device}",
+        "end_others_count": "Sign out {count} more"
+      },
+      "errors": {
+        "wrong_password": "The current password is incorrect",
+        "email_taken": "This email is already used by another account",
+        "invalid_input": "Check the fields and try again",
+        "invalid_email": "Enter a valid email",
+        "same_email": "This is already your email",
+        "current_required": "Enter your current password",
+        "too_short": "The new password must be at least 8 characters",
+        "mismatch": "The new passwords don't match",
+        "too_many_attempts": "Too many attempts. Try again in 15 minutes",
+        "offline": "Couldn't reach the server. Check your connection",
+        "unknown": "Something went wrong. Try again",
+        "password_required": "Set a password first",
+        "confirmation_mismatch": "That doesn't match your username"
+      },
+      "methods": {
+        "title": "Sign-in methods",
+        "errors": {
+          "not_configured": "Not available on this server yet",
+          "last_method": "Set a password or connect another account first",
+          "timeout": "Took too long. Try again",
+          "failed": "Couldn't reach the provider. Try again"
+        },
+        "not_connected": "Not connected",
+        "unavailable": "Not available yet",
+        "waiting_short": "Waiting for the browser…",
+        "only_method": "{name} · your only way to sign in",
+        "disconnect_title": "Disconnect {provider}?",
+        "disconnect_description": "You won't be able to sign in with {provider} until you connect it again.",
+        "disconnect_discord_description": "You won't be able to sign in with Discord, and your server badges leave your profile until you connect it again."
+      },
+      "delete": {
+        "title": "Delete account",
+        "description": "Profile, playlists, likes and history go for good",
+        "dialog_title": "Delete your account?",
+        "dialog_description": "Your profile, playlists, likes, listening history and connected accounts are deleted and can't be restored. Every device is signed out.",
+        "type_handle": "Type {handle} to confirm",
+        "submit": "Delete account",
+        "link": "Delete account…"
+      },
+      "sign_in_title": "Sign-in",
+      "member_since": "in Liner since {date}",
+      "profile_title": "Profile",
+      "name": {
+        "title": "Name and username",
+        "dialog_title": "Name and username",
+        "dialog_description": "Your name can be anything. The username is your @handle and the link to your profile, so it has to be free.",
+        "display_name": "Name",
+        "handle": "Username",
+        "handle_current": "This is your username",
+        "handle_rules": "3–30 characters: a–z, 0–9 and _",
+        "handle_checking": "Checking…",
+        "handle_available": "Free, it can be yours",
+        "handle_taken": "Already taken",
+        "submit": "Save",
+        "errors": {
+          "taken": "This username is already taken",
+          "invalid_username": "Use 3–30 characters: a–z, 0–9 and _",
+          "empty_name": "Enter a name"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Sidebar",
+      "show_cached": {
+        "title": "Cached songs",
+        "description": "Show the cached songs shortcut in the sidebar."
+      },
+      "show_local": {
+        "title": "Files on this device",
+        "description": "Show the local files shortcut in the sidebar."
+      },
+      "pinned_only": {
+        "title": "Only pinned playlists",
+        "description": "Show only the playlists you pinned. Liked songs always stay."
+      }
     }
   },
   "toast": {
@@ -1227,6 +1430,8 @@
     "minutes_ago_other": "{count} minutes",
     "hours_ago_one": "{count} hour",
     "hours_ago_other": "{count} hours",
+    "days_ago_one": "{count} day",
+    "days_ago_other": "{count} days",
     "modules": {
       "top_tracks": "Top tracks",
       "top_artists": "Top artists",

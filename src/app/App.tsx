@@ -15,7 +15,7 @@ import { CoverSwRegistrar } from "@/features/covers";
 import { usePresenceSync } from "@/shared/presence";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
-import { useDiscordSync } from "@/features/discord";
+import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
@@ -51,6 +51,7 @@ function OverlaySync() {
 
 function DiscordSync() {
   useDiscordSync();
+  useDiscordLinkWarmup();
   return null;
 }
 

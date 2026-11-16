@@ -118,6 +118,12 @@ function Tooltip({
     };
   }, []);
 
+  useEffect(() => {
+    if (!disabled) return;
+    clearTimer();
+    setIsOpen(false);
+  }, [disabled]);
+
   const show = isOpen && !disabled && content;
 
   const transform =

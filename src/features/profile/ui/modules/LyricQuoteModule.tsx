@@ -19,7 +19,7 @@ export function LyricQuoteModule({ track, line }: LyricQuoteModuleProps) {
           className="shrink-0 text-text-secondary"
         />
         <TrackCover src={track.coverUrl} />
-        <TrackText title={track.title} artist={track.artist} />
+        <TrackText track={track} />
       </div>
       <blockquote className="m-0 text-[22px] leading-[1.2] font-[600] tracking-[-0.02em] text-balance break-words text-text-primary/80 select-text">
         {line}

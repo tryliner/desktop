@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PublicUser } from "@/entities/user";
+import type { Track } from "@/shared/types";
 
 export type ProfilePerson = Pick<
   PublicUser,
@@ -41,7 +42,8 @@ export interface ProfileCard extends ProfilePerson {
 export interface ProfileTrack {
   title: string;
   artist: string;
-  coverUrl: string;
+  coverUrl?: string;
+  playable?: Track;
 }
 
 export interface ProfileRecentTrack extends ProfileTrack {
@@ -49,8 +51,9 @@ export interface ProfileRecentTrack extends ProfileTrack {
 }
 
 export interface ProfileArtist {
+  id?: string;
   name: string;
-  imageUrl: string;
+  imageUrl?: string;
 }
 
 export interface ProfilePlaylist {

@@ -244,6 +244,7 @@ describe("usePlaylistsList after a failed first load", () => {
   });
 
   it("does not stay empty: it retries by itself and shows the playlists", async () => {
+    localStorage.clear();
     vi.resetModules();
     vi.useFakeTimers();
     const fresh = await import("./usePlaylists");
@@ -273,5 +274,72 @@ describe("usePlaylistsList after a failed first load", () => {
     expect(freshApi.listPlaylists).toHaveBeenCalledTimes(2);
     expect(state?.data.playlists).toHaveLength(1);
     act(() => root.unmount());
+  });
+});
+
+describe("usePlaylistsList with a saved copy", () => {
+  it("shows the saved playlists at once, then the server's answer", async () => {
+    localStorage.setItem(
+      "liner_playlists_list_v1",
+      JSON.stringify({
+        userId: "u1",
+        list: { playlists: [{ ...playlist, title: "Saved" }], total: 1 },
+      }),
+    );
+    vi.resetModules();
+    const fresh = await import("./usePlaylists");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi.listPlaylists as any)
+      .mockReset()
+      .mockResolvedValue({ items: [{ ...playlist, title: "From server" }] });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const titles: string[] = [];
+    function Probe() {
+      const state = fresh.usePlaylistsList();
+      titles.push(String(state.data.playlists[0]?.title ?? ""));
+      return null;
+    }
+
+    act(() => root.render(<Probe />));
+    expect(titles[0]).toBe("Saved");
+    await flush();
+
+    expect(titles.at(-1)).toBe("From server");
+    expect(
+      JSON.parse(localStorage.getItem("liner_playlists_list_v1") ?? "{}").list
+        .playlists[0].title,
+    ).toBe("From server");
+    act(() => root.unmount());
+    localStorage.clear();
+  });
+
+  it("does not show another account's saved playlists", async () => {
+    localStorage.setItem(
+      "liner_playlists_list_v1",
+      JSON.stringify({
+        userId: "someone-else",
+        list: { playlists: [{ ...playlist, title: "Not mine" }], total: 1 },
+      }),
+    );
+    vi.resetModules();
+    const fresh = await import("./usePlaylists");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi.listPlaylists as any)
+      .mockReset()
+      .mockReturnValue(new Promise(() => undefined));
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    let first: unknown[] | undefined;
+    function Probe() {
+      const state = fresh.usePlaylistsList();
+      first ??= state.data.playlists;
+      return null;
+    }
+
+    act(() => root.render(<Probe />));
+    expect(first).toHaveLength(0);
+    act(() => root.unmount());
+    localStorage.clear();
   });
 });

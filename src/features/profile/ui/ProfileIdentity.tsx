@@ -10,7 +10,7 @@ import type {
 
 const ROUND = { borderRadius: "50%" };
 
-const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
+export const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
   medeo: "font-sans font-[600] tracking-[-0.02em]",
   "medeo-pixel": "font-medeo-pixel font-[400] tracking-[-0.3px]",
   pixelify: "font-pixelify font-[600]",

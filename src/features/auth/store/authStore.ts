@@ -6,6 +6,7 @@ import {
   setAuthSession,
   refreshAuthSession,
   runSignOutTasks,
+  type AuthTokens,
   type AuthUser,
 } from "@/shared/api";
 import { playerEngine } from "@/features/player";
@@ -30,6 +31,8 @@ export type AuthState = {
     displayName: string,
   ) => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: AuthUser) => void;
+  acceptTokens: (tokens: AuthTokens) => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -117,6 +120,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
     }
+  },
+  acceptTokens: (tokens) => {
+    setAuthSession(tokens);
+    set({ status: "authenticated", user: tokens.user });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("library:changed"));
+    }
+  },
+  setUser: (user) => {
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
   },
   logout: async () => {
     await clearPlayback();

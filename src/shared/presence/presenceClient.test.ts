@@ -32,6 +32,9 @@ describe("PresenceClient", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     });
   });

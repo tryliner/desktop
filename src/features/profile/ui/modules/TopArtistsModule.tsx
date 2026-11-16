@@ -2,6 +2,7 @@ import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import type { ProfileArtist } from "../../model/types";
 import { ModuleCard, ModuleGlow } from "./ModuleCard";
+import { PRESSABLE_ROW, useOpenArtistProps } from "./ProfileLinks";
 
 function ArtistBubble({
   artist,
@@ -10,6 +11,14 @@ function ArtistBubble({
   artist: ProfileArtist;
   size: string;
 }) {
+  if (!artist.imageUrl) {
+    return (
+      <div
+        aria-hidden
+        className={cn("shrink-0 rounded-full bg-fill-strong", size)}
+      />
+    );
+  }
   return (
     <img
       src={artist.imageUrl}
@@ -42,8 +51,15 @@ function ArtistCluster({ artists }: { artists: ProfileArtist[] }) {
 }
 
 function ArtistChip({ artist, rank }: { artist: ProfileArtist; rank: number }) {
+  const open = useOpenArtistProps(artist);
   return (
-    <li className="flex min-w-0 items-center gap-1.5 rounded-item bg-fill px-2 py-1">
+    <li
+      {...open}
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 rounded-item bg-fill px-2 py-1",
+        open && PRESSABLE_ROW,
+      )}
+    >
       <span className="shrink-0 text-heading text-text-primary tabular-nums">
         {rank}
       </span>

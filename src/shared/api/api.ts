@@ -1,3 +1,4 @@
+import { accountApi } from "./endpoints/account";
 import { authApi } from "./endpoints/auth";
 import { catalogApi } from "./endpoints/catalog";
 import { historyApi } from "./endpoints/history";
@@ -18,6 +19,12 @@ export {
 export { mediaUrl, toMaxQualityAvatarUrl } from "./media";
 export { call, type CallOptions } from "./call";
 export type { UserPlaylistRead } from "./endpoints/playlists";
+export type {
+  AccountConnection,
+  AccountSession,
+  AccountSessionsAnswer,
+  ConnectionProvider,
+} from "./endpoints/account";
 export type {
   MyProfileAnswer,
   ProfileIdentityBody,
@@ -78,6 +85,7 @@ export const api = {
     }) as Promise<EdgeKeyAnswer>;
   },
   ...authApi,
+  ...accountApi,
   ...catalogApi,
   ...libraryApi,
   ...playlistsApi,

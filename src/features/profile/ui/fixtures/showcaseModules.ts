@@ -1,7 +1,9 @@
 import type { ProfileModule } from "../../model/types";
 import trackCoverFixture from "./track-cover.webp";
 import trackGlowFixture from "./track-glow.webp";
+import artistFixture2 from "./artist-2.webp";
 import artistFixture5 from "./artist-5.webp";
+import avatarFixture from "./avatar.webp";
 import friendFixture1 from "./friend-1.webp";
 import friendFixture2 from "./friend-2.webp";
 import friendFixture3 from "./friend-3.webp";
@@ -34,6 +36,29 @@ const WALL_FRIENDS = [
 
 export function showcaseTestModules(ownerName: string): ProfileModule[] {
   return [
+    {
+      kind: "pinned-playlists",
+      playlists: [
+        {
+          title: "Ночная смена",
+          coverUrl: playlistFixture1,
+          trackCount: 48,
+          durationMs: (2 * 60 + 51) * 60000,
+        },
+        {
+          title: "Летнее",
+          coverUrl: playlistFixture2,
+          trackCount: 12,
+          durationMs: 51 * 60000,
+        },
+      ],
+    },
+    {
+      kind: "taste-match",
+      percent: 78,
+      sharedArtists: ["Joji", "Glaive", "Magdalena Bay"],
+      avatarUrls: [avatarFixture, artistFixture2],
+    },
     {
       kind: "monthly-recap",
       month: "2026-10",

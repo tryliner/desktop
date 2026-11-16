@@ -31,9 +31,6 @@ export const profileApi = {
   saveProfileIdentity(body: ProfileIdentityBody): Promise<MyProfileAnswer> {
     return call("PATCH /v1/me/profile", { body });
   },
-  connectDiscord(): Promise<Answer<"POST /v1/me/connections/discord">> {
-    return call("POST /v1/me/connections/discord");
-  },
   createMediaUpload(
     kind: MediaKind,
     body: MediaUploadBody,
@@ -53,8 +50,5 @@ export const profileApi = {
     return call("DELETE /v1/me/media/:kind", { params: { kind } }).then(
       () => undefined,
     );
-  },
-  disconnectDiscord(): Promise<void> {
-    return call("DELETE /v1/me/connections/discord").then(() => undefined);
   },
 };

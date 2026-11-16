@@ -4,6 +4,7 @@ import Dialog from "@/shared/ui/Dialog";
 import type { ProfileCard } from "../model/types";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
 import { ProfileActions, ProfileSocials } from "./ProfileActions";
+import { LeaveProfileProvider } from "./modules/ProfileLinks";
 import { ProfileModules } from "./modules/ProfileModules";
 import CloseLargeIcon from "~icons/carbon/close-large";
 import PenSharpFillIcon from "~icons/keyline-icons/pen-sharp-fill";
@@ -88,12 +89,14 @@ export default function ProfileModal({
           </div>
 
           {profile.modules?.length ? (
-            <ProfileModules
-              modules={profile.modules}
-              layout={profile.moduleLayout}
-              editable={isOwner}
-              onLayoutChange={onModuleLayoutChange}
-            />
+            <LeaveProfileProvider onLeave={onClose}>
+              <ProfileModules
+                modules={profile.modules}
+                layout={profile.moduleLayout}
+                editable={isOwner}
+                onLayoutChange={onModuleLayoutChange}
+              />
+            </LeaveProfileProvider>
           ) : null}
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import LoginBrandPanel from "./LoginBrandPanel";
 import LoginBackdrop from "./LoginBackdrop";
+import { ProviderSignInButtons } from "./ProviderSignInButtons";
 import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 import {
   authErrorMessage,
@@ -775,6 +776,13 @@ export default function LoginPage() {
                   )}
                 </AnimatePresence>
               </form>
+              {mode === "login" ||
+              (mode === "register" && registerStep === 1) ? (
+                <ProviderSignInButtons
+                  disabled={submitting}
+                  onSignedIn={() => navigate("/", { replace: true })}
+                />
+              ) : null}
             </div>
           </div>
 

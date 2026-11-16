@@ -1,6 +1,20 @@
 // generated from the api's route schemas, do not edit. Run: pnpm contract:export <desktop>/src/shared/contracts/api.generated.ts (in tryliner/api)
 /* eslint-disable */
 
+export type AccountSession = {
+  id: string;
+  device: SessionDevice;
+  /** ISO 8601 time */
+  signedInAt: string;
+  /** ISO 8601 time */
+  lastActiveAt: string;
+  current: boolean;
+};
+
+export type AccountSessions = {
+  items: AccountSession[];
+};
+
 export type ActivitySettings = {
   listeningHistory: boolean;
   nowPlaying: boolean;
@@ -47,6 +61,10 @@ export type AuthUser = {
   hiddenMedia: ("avatar" | "banner" | "avatar_frame")[];
   isPublic: boolean;
   showActivity: boolean;
+  passwordChangedAt: string | null;
+  hasPassword: boolean;
+  /** ISO 8601 time */
+  createdAt: string;
 };
 
 export type AvatarFrame = {
@@ -249,6 +267,21 @@ export type CollectionSnapshotInput = {
   trackCount?: number;
 };
 
+export type Connection = {
+  provider: Provider;
+  available: boolean;
+  account: DiscordConnection | null;
+  onlySignInMethod: boolean;
+};
+
+export type ConnectionAuthorize = {
+  authorizeUrl: string;
+};
+
+export type Connections = {
+  items: Connection[];
+};
+
 export type Cover = {
   url: string;
   width: number | null;
@@ -264,10 +297,6 @@ export type DailyMix = {
 
 export type DailyMixes = {
   items: DailyMix[];
-};
-
-export type DiscordAuthorize = {
-  authorizeUrl: string;
 };
 
 export type DiscordConnection = {
@@ -793,6 +822,8 @@ export type ProfileView = {
   modules: ProfileModule[];
 };
 
+export type Provider = "discord" | "google";
+
 export type R2Plan = {
   source: "r2";
   url: string;
@@ -866,6 +897,30 @@ export type SavedCollections = {
 };
 
 export type SavedType = "all" | "album" | "playlist";
+
+export type SessionDevice = {
+  os: "windows" | "macos" | "linux" | "ios" | "android" | null;
+  client: "desktop" | "browser" | null;
+  appVersion: string | null;
+  browser: string | null;
+};
+
+export type SignInAttempt = {
+  status: "pending" | "signed_in" | "failed" | "link_required" | "email_required";
+  reason: "cancelled" | "expired" | "failed" | null;
+  tokens: AuthTokens | null;
+  emailHint: string | null;
+  link: {
+    email: string;
+    hasPassword: boolean;
+    canTakeOver: boolean;
+  } | null;
+};
+
+export type SignInStart = {
+  attemptId: string;
+  authorizeUrl: string;
+};
 
 export type Sticker = {
   id: string;
@@ -1960,23 +2015,56 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
-  "POST /v1/me/connections/discord": {
+  "GET /v1/me/connections": {
     params: never;
     query: never;
     body: never;
     responses: {
-      200: DiscordAuthorize;
+      200: Connections;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/connections/:provider": {
+    params: {
+      provider: Provider;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: ConnectionAuthorize;
+      400: ErrorResponse;
       401: ErrorResponse;
       500: ErrorResponse;
       503: ErrorResponse;
     };
   };
-  "GET /v1/connections/discord/callback": {
-    params: never;
+  "DELETE /v1/me/connections/:provider": {
+    params: {
+      provider: Provider;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/connections/:provider/callback": {
+    params: {
+      provider: Provider;
+    };
     query: {
       code?: string;
       state?: string;
       error?: string;
+      scope?: string;
+      authuser?: string;
+      prompt?: string;
+      hd?: string;
     };
     body: never;
     responses: {
@@ -1985,13 +2073,170 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
-  "DELETE /v1/me/connections/discord": {
+  "POST /v1/auth/oauth/:provider": {
+    params: {
+      provider: Provider;
+    };
+    query: never;
+    body: {
+      secretHash: string;
+    };
+    responses: {
+      200: SignInStart;
+      400: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "POST /v1/auth/oauth/attempts/:attemptId": {
+    params: {
+      attemptId: string;
+    };
+    query: never;
+    body: {
+      secret: string;
+    };
+    responses: {
+      200: SignInAttempt;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/auth/oauth/attempts/:attemptId/connection": {
+    params: {
+      attemptId: string;
+    };
+    query: never;
+    body: {
+      secret: string;
+      password?: string;
+      takeOver?: boolean;
+    };
+    responses: {
+      200: AuthTokens;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/auth/oauth/attempts/:attemptId/account": {
+    params: {
+      attemptId: string;
+    };
+    query: never;
+    body: {
+      secret: string;
+      email: string;
+    };
+    responses: {
+      200: AuthTokens;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/sessions": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: AccountSessions;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/sessions": {
     params: never;
     query: never;
     body: never;
     responses: {
       204: null;
       401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/sessions/:sessionId": {
+    params: {
+      sessionId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/me/password": {
+    params: never;
+    query: never;
+    body: {
+      currentPassword?: string;
+      newPassword: string;
+      signOutOtherSessions: boolean;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/me/email": {
+    params: never;
+    query: never;
+    body: {
+      email: string;
+      password: string;
+    };
+    responses: {
+      200: AuthUser;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/me/username": {
+    params: never;
+    query: never;
+    body: {
+      username: string;
+    };
+    responses: {
+      200: AuthUser;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me": {
+    params: never;
+    query: never;
+    body: {
+      password?: string;
+      confirmation?: string;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
       500: ErrorResponse;
     };
   };

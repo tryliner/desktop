@@ -1,19 +1,18 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/languages";
 import {
-  DiscordAccountCard,
   useDiscordSettingsStore,
   type DiscordStatusDisplayType,
 } from "@/features/discord";
 import { ToggleSwitch, MenuSelect } from "@/shared/ui";
 import { SettingRow, SettingSection } from "../controls";
+import { DiscordAppRow } from "./DiscordAppRow";
 
 export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
   const { t } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
   const enabled = useDiscordSettingsStore((s) => s.enabled);
-  const setEnabled = useDiscordSettingsStore((s) => s.setEnabled);
 
   const statusDisplayType = useDiscordSettingsStore((s) => s.statusDisplayType);
   const setStatusDisplayType = useDiscordSettingsStore(
@@ -52,22 +51,16 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
 
   return (
     <div className="flex flex-col gap-[28px]">
-      {!searchQuery?.trim() && <DiscordAccountCard />}
-
-      {/* Main enable switch */}
-      <SettingSection>
-        <SettingRow
-          title={t("settings.discord.enable.title") || "Rich Presence"}
-          description={
-            t("settings.discord.enable.description") ||
-            "Broadcast your active music playback to your Discord profile."
-          }
-          titleKey="settings.discord.enable.title"
-          descKey="settings.discord.enable.description"
-          searchQuery={searchQuery}
-          control={<ToggleSwitch checked={enabled} onChange={setEnabled} />}
-        />
-      </SettingSection>
+      <div className="flex flex-col gap-[8px]">
+        <SettingSection>
+          <DiscordAppRow searchQuery={searchQuery} />
+        </SettingSection>
+        {!searchQuery?.trim() ? (
+          <p className="m-0 px-[2px] text-caption leading-[17px] text-text-tertiary">
+            {t("settings.discord.link.note_account")}
+          </p>
+        ) : null}
+      </div>
 
       {/* Display Options */}
       <SettingSection

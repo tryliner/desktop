@@ -4,6 +4,7 @@ import {
   CloseLine,
   DiscordFill,
   KeyboardFill,
+  User3Fill,
   YoutubeFill,
 } from "@mingcute/react";
 import {
@@ -18,7 +19,9 @@ import { DialogHeader } from "@/shared/ui";
 import { useScrollFade } from "@/shared/hooks";
 import { useTranslation, getTranslationsForAllLocales } from "@/languages";
 import { useModalStore } from "@/features/library";
+import { useAuthStore } from "@/features/auth";
 import {
+  AccountTab,
   PlaybackTab,
   ShortcutsTab,
   AppearanceTab,
@@ -31,6 +34,7 @@ import {
 import { SettingsSidebar, type SettingsNavIconProps } from "./SettingsSidebar";
 
 type TabId =
+  | "Account"
   | "Playback"
   | "Shortcuts"
   | "Overlay"
@@ -41,6 +45,7 @@ type TabId =
   | "About";
 
 const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
+  Account: User3Fill,
   Playback: Play,
   Shortcuts: KeyboardFill,
   Overlay: Widget5,
@@ -51,9 +56,11 @@ const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
   About: InfoCircle,
 };
 
-type TabGroupKey = "player" | "interface" | "integrations" | "application";
+type TabGroupKey =
+  "account" | "player" | "interface" | "integrations" | "application";
 
 const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
+  { labelKey: "account", ids: ["Account"] },
   { labelKey: "player", ids: ["Playback", "Shortcuts"] },
   { labelKey: "interface", ids: ["Appearance", "Overlay"] },
   { labelKey: "integrations", ids: ["Youtube", "Discord"] },
@@ -61,6 +68,27 @@ const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
 ];
 
 const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
+  { tabId: "Account", titleKey: "settings.account.email.title" },
+  { tabId: "Account", titleKey: "settings.account.password.title" },
+  { tabId: "Account", titleKey: "settings.account.devices.title" },
+  { tabId: "Appearance", titleKey: "settings.sidebar.title" },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.show_cached.title",
+    descKey: "settings.sidebar.show_cached.description",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.show_local.title",
+    descKey: "settings.sidebar.show_local.description",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.pinned_only.title",
+    descKey: "settings.sidebar.pinned_only.description",
+  },
+  { tabId: "Account", titleKey: "settings.account.methods.title" },
+  { tabId: "Account", titleKey: "settings.account.delete.title" },
   // Playback
   {
     tabId: "Playback",
@@ -269,7 +297,10 @@ export default function SettingsModal() {
   const open = useModalStore((state) => state.settingsOpen);
   const close = useModalStore((state) => state.closeSettings);
 
-  const [activeTab, setActiveTab] = useState<TabId>("Playback");
+  const signedIn = useAuthStore((state) => state.status === "authenticated");
+  const [activeTab, setActiveTab] = useState<TabId>(
+    signedIn ? "Account" : "Playback",
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleClose = () => {
@@ -278,6 +309,7 @@ export default function SettingsModal() {
   };
 
   const tabLabels: Record<TabId, string> = {
+    Account: t("settings.tabs.account"),
     Playback: t("settings.tabs.playback"),
     Shortcuts: t("settings.tabs.shortcuts") || "Shortcuts",
     Overlay: t("settings.tabs.overlay") || "Overlay",
@@ -289,6 +321,7 @@ export default function SettingsModal() {
   };
 
   const tabDescriptions: Record<TabId, string> = {
+    Account: t("settings.account.description"),
     Playback: t("settings.playback.description"),
     Shortcuts:
       t("settings.shortcuts.description") ||
@@ -313,6 +346,7 @@ export default function SettingsModal() {
     const set = new Set<TabId>();
 
     const TAB_LABEL_KEYS: Record<TabId, string> = {
+      Account: "settings.tabs.account",
       Playback: "settings.tabs.playback",
       Shortcuts: "settings.tabs.shortcuts",
       Overlay: "settings.tabs.overlay",
@@ -324,6 +358,7 @@ export default function SettingsModal() {
     };
 
     const TAB_DESC_KEYS: Record<TabId, string> = {
+      Account: "settings.account.description",
       Playback: "settings.playback.description",
       Shortcuts: "settings.shortcuts.description",
       Overlay: "settings.overlay.description",
@@ -437,6 +472,9 @@ export default function SettingsModal() {
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="flex-1 flex flex-col"
             >
+              {activeTab === "Account" && (
+                <AccountTab searchQuery={searchQuery} />
+              )}
               {activeTab === "Playback" && (
                 <PlaybackTab searchQuery={searchQuery} />
               )}

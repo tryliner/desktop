@@ -63,6 +63,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     expect(getSessionExpiryMs(session1)).toBe(
@@ -90,6 +93,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(initialSession);
@@ -153,6 +159,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(expiringSession);
@@ -188,6 +197,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(validSession);
@@ -216,6 +228,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(session);
@@ -265,6 +280,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(expiringSession);
@@ -298,6 +316,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     };
     setAuthSession(session);
@@ -350,6 +371,9 @@ describe("auth-session token system", () => {
         hiddenMedia: [],
         isPublic: false,
         showActivity: false,
+        passwordChangedAt: null,
+        hasPassword: true,
+        createdAt: "2026-03-01T00:00:00.000Z",
       },
     });
     const reject = (status = 401, code = "INVALID_SIGNATURE") => ({

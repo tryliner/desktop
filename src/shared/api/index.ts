@@ -64,6 +64,13 @@ export type {
   ProfileViewAnswer,
 } from "./api";
 
+export type {
+  AccountConnection,
+  AccountSession,
+  AccountSessionsAnswer,
+  ConnectionProvider,
+} from "./api";
+
 export type { PublicUser } from "@/shared/contracts";
 
 export {
