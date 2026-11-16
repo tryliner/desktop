@@ -79,7 +79,27 @@ export interface ProfileSticker {
   emoji?: string;
 }
 
-export type ProfileModule =
+/** an api module the owner sees without data: nothing to show yet, or not readable this time */
+export type ProfilePlaceholderType =
+  | "top_tracks"
+  | "top_artists"
+  | "on_repeat"
+  | "recent_tracks"
+  | "pinned_playlists"
+  | "taste_match"
+  | "monthly_recap"
+  | "shelf"
+  | "lyric_quote";
+
+/** a module card; `id` is the api module id (fixtures have none, their key is the kind) */
+export type ProfileModule = { id?: string } & ProfileModuleBody;
+
+type ProfileModuleBody =
+  | {
+      kind: "placeholder";
+      type: ProfilePlaceholderType;
+      state: "empty" | "unavailable";
+    }
   | { kind: "top-tracks"; tracks: ProfileTrack[]; listenedMs: number }
   | { kind: "top-artists"; artists: ProfileArtist[] }
   | { kind: "pinned-playlists"; playlists: ProfilePlaylist[] }
@@ -103,8 +123,9 @@ export type ProfileModule =
       minutes: number;
       track: ProfileTrack;
       trackPlays: number;
-      artist: ProfileArtist;
-      artistPlays: number;
+      /** absent when the month's plays name no artist with an id */
+      artist?: ProfileArtist;
+      artistPlays?: number;
     }
   | { kind: "lyric-quote"; track: ProfileTrack; line: string }
   | { kind: "shelf"; albums: ProfileAlbum[]; total: number }

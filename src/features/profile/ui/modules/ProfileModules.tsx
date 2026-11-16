@@ -13,9 +13,11 @@ import { useFollowWhileDragging } from "./useFollowWhileDragging";
 import { useGlideHeight } from "./useGlideHeight";
 import { useModuleDrag } from "./useModuleDrag";
 
+// api modules are keyed by their id, fixtures by their kind (numbered when repeated)
 function keyModules(modules: ProfileModule[]) {
   const seen = new Map<string, number>();
   return modules.map((module) => {
+    if (module.id) return { key: module.id, module };
     const count = (seen.get(module.kind) ?? 0) + 1;
     seen.set(module.kind, count);
     return { key: count > 1 ? `${module.kind}-${count}` : module.kind, module };
@@ -38,6 +40,12 @@ export function ProfileModules({
   const keyed = keyModules(modules);
   const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
   const [arranged, setArranged] = useState(savedLayout);
+  // a new layout from outside (loaded from the api, or saved there) replaces the local one
+  const [received, setReceived] = useState(savedLayout);
+  if (savedLayout !== received) {
+    setReceived(savedLayout);
+    setArranged(savedLayout);
+  }
   const layout = reconcileLayout(
     arranged,
     keyed.map(({ key }) => key),

@@ -20,6 +20,8 @@ import type {
   ProfileMediaImage,
   ProfileMediaKind,
   ProfileMediaUpload,
+  ProfileLayoutBody,
+  ProfileViewResponse,
   UserProfile,
   LeaderboardResponse,
   DailyMixesResponse,
@@ -799,6 +801,24 @@ export const api = {
   /** the caller's profile editor: identity card fields and the layout revision */
   getMyProfile(): Promise<MyProfileResponse> {
     return request<MyProfileResponse>("/v1/me/profile");
+  },
+
+  /** a profile by user id or username as the caller sees it (signed out too) */
+  getProfile(ref: string): Promise<ProfileViewResponse> {
+    return request<ProfileViewResponse>(
+      `/v1/profiles/${encodeURIComponent(ref)}`,
+    );
+  },
+
+  /**
+   * saves the whole module layout on the revision it was made on; 409
+   * LAYOUT_REVISION_CONFLICT when another device saved first
+   */
+  saveProfileLayout(body: ProfileLayoutBody): Promise<MyProfileResponse> {
+    return request<MyProfileResponse>("/v1/me/profile/layout", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
   },
 
   /** edits the identity card; answers the editor as `getMyProfile` */

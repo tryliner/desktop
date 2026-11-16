@@ -1221,6 +1221,12 @@
     "error_details": "Детали ошибки"
   },
   "profile": {
+    "pinned_title": "Закреплённые плейлисты",
+    "lyric_title": "Строчка",
+    "module_empty": "Пока пусто",
+    "module_unavailable": "Не удалось загрузить карточку",
+    "layout_conflict": "Профиль изменили на другом устройстве, показываем свежий",
+    "layout_save_failed": "Не удалось сохранить порядок модулей",
     "edit": {
       "theme_plus": "Цвета профиля доступны с Liner Plus",
       "banner_plus": "Баннер доступен с Liner Plus",

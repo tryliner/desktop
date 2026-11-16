@@ -37,8 +37,8 @@ interface MonthlyRecapModuleProps {
   minutes: number;
   track: ProfileTrack;
   trackPlays: number;
-  artist: ProfileArtist;
-  artistPlays: number;
+  artist?: ProfileArtist;
+  artistPlays?: number;
 }
 
 export function MonthlyRecapModule({
@@ -69,16 +69,18 @@ export function MonthlyRecapModule({
             title={track.title}
             subtitle={track.artist}
           />
-          <RecapRow
-            art={
-              <TrackCover
-                src={artist.imageUrl}
-                className="size-12 rounded-full"
-              />
-            }
-            label={t("profile.recap_artist", { count: artistPlays })}
-            title={artist.name}
-          />
+          {artist ? (
+            <RecapRow
+              art={
+                <TrackCover
+                  src={artist.imageUrl}
+                  className="size-12 rounded-full"
+                />
+              }
+              label={t("profile.recap_artist", { count: artistPlays ?? 0 })}
+              title={artist.name}
+            />
+          ) : null}
         </div>
         <div className="flex w-24 shrink-0 flex-col justify-between rounded-item bg-fill px-2.5 py-2 leading-tight">
           <span className="truncate text-caption text-text-secondary">

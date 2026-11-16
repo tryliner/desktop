@@ -11,6 +11,7 @@ import { showToast } from "@/shared/ui";
 import type { ProfileCard, ProfileModule } from "../model/types";
 import type { ProfileDraft } from "../model/profileDraft";
 import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
+import { useMyProfile } from "../api/useMyProfile";
 import HandPointIcon from "~icons/streamline-pixel/hand-point";
 import ProfileModal from "./ProfileModal";
 import { showcaseTestModules } from "./fixtures/showcaseModules";
@@ -63,13 +64,13 @@ function testModules(): ProfileModule[] {
       kind: "pinned-playlists",
       playlists: [
         {
-          title: "РќРѕС‡РЅР°СЏ СЃРјРµРЅР°",
+          title: "Ночная смена",
           coverUrl: playlistFixture1,
           trackCount: 48,
           durationMs: (2 * 60 + 51) * 60000,
         },
         {
-          title: "Р›РµС‚РЅРµРµ",
+          title: "Летнее",
           coverUrl: playlistFixture2,
           trackCount: 12,
           durationMs: 51 * 60000,
@@ -88,7 +89,7 @@ function testModules(): ProfileModule[] {
     {
       kind: "on-repeat",
       track: {
-        title: "РљСѓСЃР°Р№ Р»РѕРєС‚Рё",
+        title: "Кусай локти",
         artist: "MAYOT",
         coverUrl: playlistFixture1,
       },
@@ -105,12 +106,14 @@ function testModules(): ProfileModule[] {
 }
 
 /**
- * signed in: the real identity card (`/v1/me`, `/v1/me/profile`) on top of fixture modules;
- * signed out: fixtures only
+ * signed in: the real identity card (`/v1/me`, `/v1/me/profile`) and the real modules once they
+ * load (`/v1/profiles/:ref`); signed out: fixtures only. Friends and the badge are fixtures until
+ * the api has them.
  */
 function testProfile(
   user: PublicUser | null,
   identity: ProfileIdentityFields | null,
+  apiModules: ProfileModule[] | null,
 ): ProfileCard {
   const modulesFor = (name: string) => [
     ...testModules(),
@@ -131,7 +134,7 @@ function testProfile(
       bannerUrl: user.bannerUrl ?? null,
       bio: user.bio ?? null,
       ...(identity ? cardFromIdentity(identity) : {}),
-      modules: modulesFor(username),
+      modules: apiModules ?? [],
     };
   }
   return {
@@ -140,7 +143,7 @@ function testProfile(
     username: "bystraksk",
     avatarUrl: avatarFixture,
     bannerUrl: bannerFixture,
-    bio: "Р—РґСЂР°РІСЃС‚РІСѓР№С‚Рµ СЏ РєСЂСѓС‚РѕР№ Р±Р»Р° Р±Р»Р° Р±Р»Р° РЅРµ РїРёС€РёС‚Рµ РјРЅРµ РїР¶",
+    bio: "Здравствуйте я крутой бла бла бла не пишите мне пж",
     nameFont: "medeo-pixel",
     links: { telegram: "@bystraksk", discord: "@bystraksk_" },
     modules: modulesFor("bystraksk"),
@@ -173,35 +176,34 @@ export default function ProfileModalTestButton() {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const [open, setOpen] = useState(false);
-  const [moduleLayout, setModuleLayout] = useState<string[][]>();
+  const [fixtureLayout, setFixtureLayout] = useState<string[][]>();
   const [local, setLocal] = useState<Partial<ProfileCard>>({});
-  const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
   // what the plan opens now (the api may open Plus profile features to everyone); null: unknown
   const [features, setFeatures] = useState<PlanFeature[] | null>(null);
   const signedIn = Boolean(user);
   const locked = (feature: PlanFeature) =>
     features !== null && !features.includes(feature);
 
-  const loadIdentity = useCallback(() => {
-    api
-      .getMyProfile()
-      .then((answer) => setIdentity(answer.identity))
-      .catch(() => {});
-  }, []);
+  const mine = useMyProfile(user?.id ?? null, open && signedIn);
+  const { identity, reload } = mine;
+  const loadIdentity = useCallback(() => void reload(), [reload]);
 
-  // the editor's real values: identity card fields and whether the banner is open (Plus)
+  // whether the banner and the theme are open (Plus)
   useEffect(() => {
     if (!open || !signedIn) return;
-    loadIdentity();
     api
       .getMyPlan()
       .then((answer) => setFeatures(answer.features))
       .catch(() => {});
-  }, [open, signedIn, loadIdentity]);
+  }, [open, signedIn]);
 
   const profile = useMemo(
-    () => ({ ...testProfile(user, identity), ...local, moduleLayout }),
-    [user, identity, local, moduleLayout],
+    () => ({
+      ...testProfile(user, identity, mine.modules),
+      ...local,
+      moduleLayout: signedIn ? mine.layout : fixtureLayout,
+    }),
+    [user, identity, mine.modules, mine.layout, local, signedIn, fixtureLayout],
   );
 
   const connectDiscord = useCallback(() => {
@@ -255,7 +257,7 @@ export default function ProfileModalTestButton() {
         themeLocked={signedIn && locked("profile_theme")}
         discord={signedIn ? (identity?.discord ?? null) : undefined}
         onConnectDiscord={signedIn ? connectDiscord : undefined}
-        onModuleLayoutChange={setModuleLayout}
+        onModuleLayoutChange={signedIn ? mine.saveLayout : setFixtureLayout}
       />
     </>
   );

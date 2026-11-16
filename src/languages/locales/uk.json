@@ -1213,6 +1213,12 @@
     "error_details": "Деталі помилки"
   },
   "profile": {
+    "pinned_title": "Закріплені плейлісти",
+    "lyric_title": "Рядок",
+    "module_empty": "Поки порожньо",
+    "module_unavailable": "Не вдалося завантажити картку",
+    "layout_conflict": "Профіль змінили на іншому пристрої, показуємо свіжий",
+    "layout_save_failed": "Не вдалося зберегти порядок модулів",
     "edit": {
       "theme_plus": "Кольори профілю доступні з Liner Plus",
       "banner_plus": "Банер доступний з Liner Plus",

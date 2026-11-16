@@ -3,6 +3,7 @@ import { FriendsWallModule } from "./FriendsWallModule";
 import { LyricQuoteModule } from "./LyricQuoteModule";
 import { MonthlyRecapModule } from "./MonthlyRecapModule";
 import { OnRepeatModule } from "./OnRepeatModule";
+import { PlaceholderModule } from "./PlaceholderModule";
 import { PinnedPlaylistsModule } from "./PinnedPlaylistsModule";
 import { RecentModule } from "./RecentModule";
 import { ShelfModule } from "./ShelfModule";
@@ -16,6 +17,8 @@ interface ProfileModuleViewProps {
 
 export function ProfileModuleView({ module }: ProfileModuleViewProps) {
   switch (module.kind) {
+    case "placeholder":
+      return <PlaceholderModule type={module.type} state={module.state} />;
     case "top-tracks":
       return (
         <TopTracksModule

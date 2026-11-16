@@ -1176,6 +1176,12 @@
     "error_details": "Error Details"
   },
   "profile": {
+    "pinned_title": "Pinned playlists",
+    "lyric_title": "Lyric",
+    "module_empty": "Nothing here yet",
+    "module_unavailable": "Couldn't load this card",
+    "layout_conflict": "The profile changed on another device, showing the latest",
+    "layout_save_failed": "Couldn't save the module order",
     "edit": {
       "theme_plus": "Profile colours come with Liner Plus",
       "banner_plus": "Banners come with Liner Plus",
