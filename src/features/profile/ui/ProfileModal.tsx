@@ -4,7 +4,8 @@ import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
 import { PANEL_GLASS_CLASS } from "@/shared/ui/Panel";
-import type { ProfileDiscord } from "@/shared/api";
+import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
+import type { AddableModule } from "./modules/HiddenModules";
 import type { ProfileCard } from "../model/types";
 import { PROFILE_VEIL_CLASS, themedCardStyle } from "../lib/profileTheme";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
@@ -55,6 +56,14 @@ export interface ProfileModalProps {
   discord?: ProfileDiscord | null;
   /** opens Discord's OAuth page to connect the account */
   onConnectDiscord?: () => void;
+  /** reads an api card again, for one that could not be read */
+  onRetryModule?: (moduleId: string) => Promise<void> | void;
+  /** module types the owner can add under the hidden section */
+  addableModules?: AddableModule[];
+  onAddModule?: (type: AddableModule["type"]) => void;
+  /** who sees the history modules and the now playing; null while unknown, absent to hide the switches */
+  activity?: ProfileActivitySettings | null;
+  onActivityChange?: (activity: ProfileActivitySettings) => void;
   onShare?: () => void;
   onJam?: () => void;
   onStats?: () => void;
@@ -71,6 +80,11 @@ export default function ProfileModal({
   themeLocked,
   discord,
   onConnectDiscord,
+  onRetryModule,
+  addableModules,
+  onAddModule,
+  activity,
+  onActivityChange,
   onShare,
   onJam,
   onStats,
@@ -180,6 +194,9 @@ export default function ProfileModal({
                 layout={shown.moduleLayout}
                 editable={isOwner && !editing}
                 onLayoutChange={onModuleLayoutChange}
+                onRetryModule={isOwner ? onRetryModule : undefined}
+                addable={addableModules}
+                onAddModule={onAddModule}
               />
             ) : null}
           </div>
@@ -223,6 +240,8 @@ export default function ProfileModal({
                   themeLocked={themeLocked}
                   discord={discord}
                   onConnectDiscord={onConnectDiscord}
+                  activity={activity}
+                  onActivityChange={onActivityChange}
                 />
               </motion.div>
             </motion.aside>

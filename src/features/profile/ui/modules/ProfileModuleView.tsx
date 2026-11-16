@@ -13,12 +13,20 @@ import { TopTracksModule } from "./TopTracksModule";
 
 interface ProfileModuleViewProps {
   module: ProfileModule;
+  /** reads an api card again; offered on one that could not be read */
+  onRetry?: (moduleId: string) => Promise<void> | void;
 }
 
-export function ProfileModuleView({ module }: ProfileModuleViewProps) {
+export function ProfileModuleView({ module, onRetry }: ProfileModuleViewProps) {
   switch (module.kind) {
     case "placeholder":
-      return <PlaceholderModule type={module.type} state={module.state} />;
+      return (
+        <PlaceholderModule
+          type={module.type}
+          state={module.state}
+          onRetry={onRetry && module.id ? () => onRetry(module.id!) : undefined}
+        />
+      );
     case "top-tracks":
       return (
         <TopTracksModule

@@ -1221,6 +1221,8 @@
     "error_details": "Детали ошибки"
   },
   "profile": {
+    "retry": "Повторить",
+    "add_module": "Добавить модуль",
     "pinned_title": "Закреплённые плейлисты",
     "lyric_title": "Строчка",
     "module_empty": "Пока пусто",
@@ -1228,6 +1230,11 @@
     "layout_conflict": "Профиль изменили на другом устройстве, показываем свежий",
     "layout_save_failed": "Не удалось сохранить порядок модулей",
     "edit": {
+      "section_privacy": "Приватность",
+      "activity_history": "История прослушиваний",
+      "activity_history_hint": "Топ треков, артисты, недавнее и итоги месяца для других",
+      "activity_now_playing": "Что сейчас играет",
+      "activity_now_playing_hint": "Показывать другим, что вы слушаете прямо сейчас",
       "theme_plus": "Цвета профиля доступны с Liner Plus",
       "banner_plus": "Баннер доступен с Liner Plus",
       "discord_connected": "Подключён",
@@ -1235,6 +1242,7 @@
       "discord_connect": "Подключить",
       "discord_reconnect": "Переподключить",
       "errors": {
+        "activity_failed": "Не удалось сохранить настройки приватности",
         "username_taken": "Этот ник уже занят",
         "username_invalid": "Ник: 3–30 символов, a-z, 0-9 и _",
         "telegram_not_found": "Такого аккаунта в Telegram нет",

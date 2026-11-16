@@ -3,7 +3,9 @@ import type {
   ApiProfileTrack,
   ProfileLayoutBody,
   ProfileLayout,
+  ProfileLayoutEntry,
   ProfileLayoutModule,
+  ProfileModuleType,
 } from "@/shared/api";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileModule, ProfileTrack } from "../model/types";
@@ -145,6 +147,27 @@ export function moduleFromApi(
   }
 }
 
+const NEW_MODULE_PREFIX = "new:";
+
+/**
+ * The layout key of a module added on the desktop and not saved yet: the api gives it an id on
+ * save, until then the key carries its type.
+ */
+export function newModuleKey(type: ProfileModuleType, n: number): string {
+  return `${NEW_MODULE_PREFIX}${type}:${n}`;
+}
+
+/** whether a layout key is a module not saved yet (see {@link newModuleKey}) */
+export function isNewModuleKey(key: string): boolean {
+  return key.startsWith(NEW_MODULE_PREFIX);
+}
+
+function typeOfNewKey(key: string): ProfileModuleType | null {
+  if (!isNewModuleKey(key)) return null;
+  const type = key.slice(NEW_MODULE_PREFIX.length).split(":")[0];
+  return (type as ProfileModuleType) || null;
+}
+
 /**
  * The desktop's columns of module ids for a profile view: the two columns of the profile, then the
  * two of the hidden section (empty for a visitor, who never gets one).
@@ -163,7 +186,8 @@ export function layoutFromView(view: {
 
 /**
  * The layout save for desktop columns: the first two are the profile's columns, the rest its
- * hidden section, sent as they are (the server keeps each module's visibility and settings). A
+ * hidden section, sent as they are (the server keeps each module's visibility and settings); a
+ * module added on the desktop goes without an id and gets one from the save. A
  * stored module the columns do not hold stays at the bottom of the column it was in, so nothing is
  * removed by accident.
  */
@@ -177,8 +201,14 @@ export function layoutBody(
     byId.set(module.id, module);
   }
   const placed = new Set<string>();
-  const entries = (ids: string[] | undefined) =>
-    (ids ?? []).flatMap((id) => {
+  const entries = (ids: string[] | undefined): ProfileLayoutEntry[] =>
+    (ids ?? []).flatMap((id): ProfileLayoutEntry[] => {
+      // a module added here and not saved yet: sent without an id, the api makes one
+      const added = typeOfNewKey(id);
+      if (added && !placed.has(id)) {
+        placed.add(id);
+        return [{ type: added }];
+      }
       const module = byId.get(id);
       if (!module || placed.has(id)) return [];
       placed.add(id);

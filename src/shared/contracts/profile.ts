@@ -65,12 +65,33 @@ export interface ProfileLayoutModule {
   settings: Record<string, unknown>;
 }
 
+/**
+ * The owner's activity settings: `listeningHistory` off hides the modules built from the history
+ * from everyone else; `nowPlaying` off stops sharing what they play. Also the body of
+ * `PUT /v1/me/profile/activity`.
+ */
+export interface ProfileActivitySettings {
+  listeningHistory: boolean;
+  nowPlaying: boolean;
+}
+
 /** `GET /v1/me/profile`: the owner's editor */
 export interface MyProfileResponse {
   /** grows on every layout save; the next save names it */
   revision: number;
   layout: ProfileLayout<ProfileLayoutModule>;
+  activity: ProfileActivitySettings;
   identity: ProfileIdentityFields;
+}
+
+/** one module of `GET /v1/profile-modules`, the parts the desktop reads */
+export interface ProfileModuleInfo {
+  type: ProfileModuleType;
+  /** `plus`: a Plus module (every tier is open while the plans are redrawn) */
+  tier: "free" | "plus";
+  /** how often one profile may hold it */
+  maxInstances: number;
+  hiddenByDefault: boolean;
 }
 
 /**

@@ -8,11 +8,11 @@ import {
   PicLine,
   TelegramLine,
 } from "@mingcute/react";
-import type { ProfileDiscord } from "@/shared/api";
+import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { UserAvatar } from "@/shared/ui";
+import { ToggleSwitch, UserAvatar } from "@/shared/ui";
 import type { UsernameStatus } from "@/features/auth";
 import {
   BIO_MAX,
@@ -61,6 +61,9 @@ interface ProfileEditPanelProps {
   discord?: ProfileDiscord | null;
   /** opens the Discord OAuth page; absent: connecting is not possible here */
   onConnectDiscord?: () => void;
+  /** the activity settings, saved as they are switched (not with the editor's Save) */
+  activity?: ProfileActivitySettings | null;
+  onActivityChange?: (activity: ProfileActivitySettings) => void;
 }
 
 export default function ProfileEditPanel({
@@ -78,6 +81,8 @@ export default function ProfileEditPanel({
   themeLocked = false,
   discord,
   onConnectDiscord,
+  activity,
+  onActivityChange,
 }: ProfileEditPanelProps) {
   const { t } = useTranslation();
   const nameError = errors.includes("display_name_empty")
@@ -224,6 +229,27 @@ export default function ProfileEditPanel({
           />
           <DiscordPlate discord={discord} onConnect={onConnectDiscord} />
         </ModuleCard>
+
+        {activity && onActivityChange ? (
+          <ModuleCard title={t("profile.edit.section_privacy")}>
+            <SwitchPlate
+              title={t("profile.edit.activity_history")}
+              description={t("profile.edit.activity_history_hint")}
+              checked={activity.listeningHistory}
+              onChange={(listeningHistory) =>
+                onActivityChange({ ...activity, listeningHistory })
+              }
+            />
+            <SwitchPlate
+              title={t("profile.edit.activity_now_playing")}
+              description={t("profile.edit.activity_now_playing_hint")}
+              checked={activity.nowPlaying}
+              onChange={(nowPlaying) =>
+                onActivityChange({ ...activity, nowPlaying })
+              }
+            />
+          </ModuleCard>
+        ) : null}
       </div>
 
       <div className="flex gap-2 px-3 pt-1 pb-3">
@@ -515,6 +541,31 @@ function DiscordPlate({ discord, onConnect }: DiscordPlateProps) {
             : t("profile.edit.discord_connect")}
         </Press>
       ) : null}
+    </div>
+  );
+}
+
+interface SwitchPlateProps {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+/** a filled plate with a title, a hint and a switch, like the link plates above it */
+function SwitchPlate({
+  title,
+  description,
+  checked,
+  onChange,
+}: SwitchPlateProps) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-item bg-fill px-3 py-2.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+        <span className="text-label font-[600] text-text-primary">{title}</span>
+        <span className="text-caption text-text-tertiary">{description}</span>
+      </span>
+      <ToggleSwitch checked={checked} onChange={onChange} ariaLabel={title} />
     </div>
   );
 }

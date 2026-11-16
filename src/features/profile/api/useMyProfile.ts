@@ -3,14 +3,24 @@ import { useTranslation } from "@/languages";
 import {
   api,
   ApiError,
+  type ApiProfileModule,
+  type ProfileActivitySettings,
   type ProfileIdentityFields,
   type ProfileLayout,
   type ProfileLayoutModule,
+  type ProfileModuleInfo,
+  type ProfileModuleType,
 } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import type { ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileModule } from "../model/types";
-import { layoutBody, layoutFromView, moduleFromApi } from "./profileModules";
+import {
+  isNewModuleKey,
+  layoutBody,
+  layoutFromView,
+  moduleFromApi,
+  newModuleKey,
+} from "./profileModules";
 
 interface Editor {
   revision: number;
@@ -21,13 +31,25 @@ interface Editor {
  * The signed-in owner's own profile from the api: the identity card fields, every module card as
  * the owner sees it (placeholders for the empty ones) and their layout. `saveLayout` writes the
  * desktop columns back on the editor's revision; saves run one at a time, the newest waiting one
- * wins, and a revision conflict (another device saved first) reloads everything.
+ * wins, and a revision conflict (another device saved first) reloads everything. Also the
+ * activity settings, retrying a card that could not be read, and adding a module from the
+ * catalogue: it shows at once from the previews and gets its id from the save.
  */
 export function useMyProfile(userId: string | null, active: boolean) {
   const { t } = useTranslation();
   const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
   const [modules, setModules] = useState<ProfileModule[] | null>(null);
   const [layout, setLayout] = useState<ModuleLayout | undefined>();
+  // the api type of every card on the profile, by key, to count what can still be added
+  const [types, setTypes] = useState<Map<string, ProfileModuleType>>(
+    () => new Map(),
+  );
+  const [activity, setActivity] = useState<ProfileActivitySettings | null>(
+    null,
+  );
+  const [catalogue, setCatalogue] = useState<ProfileModuleInfo[]>([]);
+  const previews = useRef(new Map<ProfileModuleType, ApiProfileModule>());
+  const added = useRef(0);
   const editor = useRef<Editor | null>(null);
   const saving = useRef(false);
   const queued = useRef<ModuleLayout | null>(null);
@@ -41,6 +63,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
       ]);
       editor.current = { revision: mine.revision, stored: mine.layout };
       setIdentity(mine.identity);
+      setActivity(mine.activity);
       const cards = [...view.columns.flat(), ...(view.hidden ?? []).flat()];
       // the owner's own view: taste match is always empty there, no viewer avatar needed
       setModules(
@@ -49,6 +72,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
         ),
       );
       setLayout(layoutFromView(view));
+      setTypes(new Map(cards.map((card) => [card.id, card.type])));
     } catch {
       // the card keeps what it showed; the next open tries again
     }
@@ -71,6 +95,8 @@ export function useMyProfile(userId: string | null, active: boolean) {
             layoutBody(next, stored, revision),
           );
           editor.current = { revision: saved.revision, stored: saved.layout };
+          // a new module got its id from this save: read the profile again to know it
+          if (next.flat().some(isNewModuleKey)) await reload();
         } catch (error) {
           queued.current = null;
           const conflict =
@@ -101,5 +127,97 @@ export function useMyProfile(userId: string | null, active: boolean) {
     [flush],
   );
 
-  return { identity, modules, layout, saveLayout, reload };
+  // the catalogue and the previews, for adding modules; read once the profile is open
+  useEffect(() => {
+    if (!active || !userId) return;
+    Promise.all([api.getProfileModules(), api.getProfilePreviews()])
+      .then(([info, cards]) => {
+        setCatalogue(info.items);
+        previews.current = new Map(
+          cards.items.map((card) => [card.type, card]),
+        );
+      })
+      .catch(() => {
+        // no catalogue: nothing to add this time
+      });
+  }, [active, userId]);
+
+  /** every module type the profile can hold one more of */
+  const addable = catalogue.filter((info) => {
+    const placed = (layout ?? [])
+      .flat()
+      .filter((key) => types.get(key) === info.type).length;
+    return placed < info.maxInstances;
+  });
+
+  /** adds a module at the bottom of the first hidden column, shown from its preview, and saves */
+  const addModule = useCallback(
+    (type: ProfileModuleType) => {
+      if (!layout) return;
+      added.current += 1;
+      const key = newModuleKey(type, added.current);
+      const preview = previews.current.get(type);
+      const card = preview
+        ? { ...moduleFromApi(preview), id: key }
+        : {
+            id: key,
+            kind: "placeholder" as const,
+            type,
+            state: "empty" as const,
+          };
+      setModules((prev) => [...(prev ?? []), card]);
+      setTypes((prev) => new Map(prev).set(key, type));
+      const next = layout.map((column) => [...column]);
+      next[2] = [...(next[2] ?? []), key];
+      saveLayout(next);
+    },
+    [layout, saveLayout],
+  );
+
+  /** reads one card again, for one that could not be read the first time */
+  const retryModule = useCallback(
+    async (moduleId: string) => {
+      if (!userId) return;
+      try {
+        const card = await api.getProfileModule(userId, moduleId);
+        setModules((prev) =>
+          (prev ?? []).map((module) =>
+            module.id === moduleId ? moduleFromApi(card) : module,
+          ),
+        );
+      } catch {
+        showToast(t("profile.module_unavailable"), "error");
+      }
+    },
+    [t, userId],
+  );
+
+  /** saves the activity settings, showing them at once and putting them back if the save fails */
+  const saveActivity = useCallback(
+    async (next: ProfileActivitySettings) => {
+      const previous = activity;
+      setActivity(next);
+      try {
+        const saved = await api.saveProfileActivity(next);
+        setActivity(saved.activity);
+      } catch {
+        setActivity(previous);
+        showToast(t("profile.edit.errors.activity_failed"), "error");
+      }
+    },
+    [activity, t],
+  );
+
+  return {
+    identity,
+    modules,
+    layout,
+    activity,
+    addable,
+    saveLayout,
+    addModule,
+    retryModule,
+    saveActivity,
+    reload,
+  };
 }

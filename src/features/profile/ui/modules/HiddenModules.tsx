@@ -1,19 +1,34 @@
 import type { ReactNode } from "react";
+import { PlusLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
+import type { ProfilePlaceholderType } from "../../model/types";
+import { MODULE_TITLE_KEY } from "./PlaceholderModule";
 import { useGlideHeight } from "./useGlideHeight";
 import EyeSlashIcon from "~icons/ph/eye-slash";
+
+/** a module type the profile can hold one more of */
+export interface AddableModule {
+  type: ProfilePlaceholderType;
+  /** a Plus module, marked on its chip */
+  plus: boolean;
+}
 
 interface HiddenModulesProps {
   columns: string[][];
   dragging: boolean;
   renderCard: (key: string) => ReactNode;
+  /** module types to add; a new one lands here, hidden, until it is dragged onto the profile */
+  addable?: AddableModule[];
+  onAdd?: (type: ProfilePlaceholderType) => void;
 }
 
 export function HiddenModules({
   columns,
   dragging,
   renderCard,
+  addable = [],
+  onAdd,
 }: HiddenModulesProps) {
   const { t } = useTranslation();
   const sectionRef = useGlideHeight<HTMLElement>();
@@ -50,6 +65,31 @@ export function HiddenModules({
           ))}
         </div>
       )}
+      {onAdd && addable.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-body font-[500] text-text-tertiary">
+            {t("profile.add_module")}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {addable.map(({ type, plus }) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => onAdd(type)}
+                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-control border-0 bg-fill px-2.5 text-body font-[500] text-text-secondary transition-colors duration-150 hover:bg-fill-hover hover:text-text-primary active:scale-[0.97]"
+              >
+                <PlusLine size={14} className="shrink-0" />
+                {t(MODULE_TITLE_KEY[type])}
+                {plus ? (
+                  <span className="rounded-[5px] bg-btn-primary-bg px-1 text-[10px] leading-[14px] font-[700] tracking-[0.04em] text-btn-primary-text uppercase">
+                    Plus
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

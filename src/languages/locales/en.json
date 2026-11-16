@@ -1176,6 +1176,8 @@
     "error_details": "Error Details"
   },
   "profile": {
+    "retry": "Retry",
+    "add_module": "Add a module",
     "pinned_title": "Pinned playlists",
     "lyric_title": "Lyric",
     "module_empty": "Nothing here yet",
@@ -1183,6 +1185,11 @@
     "layout_conflict": "The profile changed on another device, showing the latest",
     "layout_save_failed": "Couldn't save the module order",
     "edit": {
+      "section_privacy": "Privacy",
+      "activity_history": "Listening history",
+      "activity_history_hint": "Top tracks, artists, recent and the recap for others",
+      "activity_now_playing": "Now playing",
+      "activity_now_playing_hint": "Show others what you are listening to right now",
       "theme_plus": "Profile colours come with Liner Plus",
       "banner_plus": "Banners come with Liner Plus",
       "discord_connected": "Connected",
@@ -1190,6 +1197,7 @@
       "discord_connect": "Connect",
       "discord_reconnect": "Reconnect",
       "errors": {
+        "activity_failed": "Couldn't save the privacy settings",
         "username_taken": "This username is taken",
         "username_invalid": "Username: 3-30 characters, a-z, 0-9 and _",
         "telegram_not_found": "There's no Telegram account with this name",

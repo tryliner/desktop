@@ -7,7 +7,7 @@ import {
   type ModuleLayout,
 } from "../../lib/moduleLayout";
 import type { ProfileModule } from "../../model/types";
-import { HiddenModules } from "./HiddenModules";
+import { HiddenModules, type AddableModule } from "./HiddenModules";
 import { ProfileModuleView } from "./ProfileModuleView";
 import { useFollowWhileDragging } from "./useFollowWhileDragging";
 import { useGlideHeight } from "./useGlideHeight";
@@ -29,6 +29,11 @@ interface ProfileModulesProps {
   layout?: ModuleLayout;
   editable?: boolean;
   onLayoutChange?: (layout: ModuleLayout) => void;
+  /** reads an api card again, for one that could not be read */
+  onRetryModule?: (moduleId: string) => Promise<void> | void;
+  /** module types the owner can add, offered under the hidden section */
+  addable?: AddableModule[];
+  onAddModule?: (type: AddableModule["type"]) => void;
 }
 
 export function ProfileModules({
@@ -36,6 +41,9 @@ export function ProfileModules({
   layout: savedLayout,
   editable,
   onLayoutChange,
+  onRetryModule,
+  addable,
+  onAddModule,
 }: ProfileModulesProps) {
   const keyed = keyModules(modules);
   const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
@@ -74,7 +82,7 @@ export function ProfileModules({
           hidden.has(key) && draggingKey !== key && "opacity-60",
         )}
       >
-        <ProfileModuleView module={byKey.get(key)!} />
+        <ProfileModuleView module={byKey.get(key)!} onRetry={onRetryModule} />
       </div>
     </div>
   );
@@ -99,6 +107,8 @@ export function ProfileModules({
           columns={hiddenColumns(layout)}
           dragging={draggingKey !== null}
           renderCard={renderCard}
+          addable={addable}
+          onAdd={onAddModule}
         />
       ) : null}
     </div>

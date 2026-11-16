@@ -22,6 +22,9 @@ import type {
   ProfileMediaUpload,
   ProfileLayoutBody,
   ProfileViewResponse,
+  ApiProfileModule,
+  ProfileActivitySettings,
+  ProfileModuleInfo,
   UserProfile,
   LeaderboardResponse,
   DailyMixesResponse,
@@ -808,6 +811,33 @@ export const api = {
     return request<ProfileViewResponse>(
       `/v1/profiles/${encodeURIComponent(ref)}`,
     );
+  },
+
+  /** one card of a profile as the caller sees it: to retry an unavailable one */
+  getProfileModule(ref: string, moduleId: string): Promise<ApiProfileModule> {
+    return request<ApiProfileModule>(
+      `/v1/profiles/${encodeURIComponent(ref)}/modules/${encodeURIComponent(moduleId)}`,
+    );
+  },
+
+  /** every profile module type the api has, in catalogue order (static, cached 5 minutes) */
+  getProfileModules(): Promise<{ items: ProfileModuleInfo[] }> {
+    return request<{ items: ProfileModuleInfo[] }>("/v1/profile-modules");
+  },
+
+  /** every module once with the caller's own data: the cards to add to the profile */
+  getProfilePreviews(): Promise<{ items: ApiProfileModule[] }> {
+    return request<{ items: ApiProfileModule[] }>("/v1/me/profile/previews");
+  },
+
+  /** sets who sees the history modules and the now playing; answers the editor */
+  saveProfileActivity(
+    settings: ProfileActivitySettings,
+  ): Promise<MyProfileResponse> {
+    return request<MyProfileResponse>("/v1/me/profile/activity", {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    });
   },
 
   /**

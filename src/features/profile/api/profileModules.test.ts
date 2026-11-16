@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ApiProfileModule, ProfileLayoutModule } from "@/shared/api";
 import {
+  isNewModuleKey,
   layoutBody,
   layoutFromView,
   moduleFromApi,
+  newModuleKey,
   weekdayPlays,
 } from "./profileModules";
 
@@ -125,6 +127,22 @@ describe("layout", () => {
       [],
       [],
     ]);
+  });
+
+  it("sends a module added on the desktop without an id, once", () => {
+    const added = newModuleKey("shelf", 1);
+    expect(isNewModuleKey(added)).toBe(true);
+    expect(isNewModuleKey("shelf")).toBe(false);
+    const body = layoutBody(
+      [["a"], [], [added, added], []],
+      { columns: [[stored("a")], []], hidden: [[], []] },
+      2,
+    );
+    expect(body).toEqual({
+      revision: 2,
+      columns: [[{ id: "a", type: "top_tracks" }], []],
+      hidden: [[{ type: "shelf" }], []],
+    });
   });
 
   it("sends the columns as they are and keeps a stored module they do not hold", () => {
