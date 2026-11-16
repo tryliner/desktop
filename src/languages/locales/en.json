@@ -1177,14 +1177,18 @@
   },
   "profile": {
     "retry": "Retry",
-    "add_module": "Add a module",
     "pinned_title": "Pinned playlists",
     "lyric_title": "Lyric",
     "module_empty": "Nothing here yet",
     "module_unavailable": "Couldn't load this card",
     "layout_conflict": "The profile changed on another device, showing the latest",
     "no_name": "No name yet",
-    "status": { "unavailable": "Profiles aren't on this server yet", "unavailable_hint": "The modules show up once the server you're signed in to supports them", "failed": "Couldn't load the profile", "failed_hint": "Check the connection and try again" },
+    "status": {
+      "unavailable": "Profiles aren't on this server yet",
+      "unavailable_hint": "The modules show up once the server you're signed in to supports them",
+      "failed": "Couldn't load the profile",
+      "failed_hint": "Check the connection and try again"
+    },
     "layout_save_failed": "Couldn't save the module order",
     "edit": {
       "section_privacy": "Privacy",
@@ -1295,7 +1299,7 @@
     "wall_leave": "Leave a sticker",
     "hidden_title": "Hidden",
     "hidden_caption": "Only you can see these",
-    "hidden_empty": "Drag a module here to hide it from your profile",
+    "hidden_empty": "Every module is on your profile",
     "module_unavailable_hint": "The server didn't answer in time",
     "module_menu": "Card options",
     "empty": {
@@ -1317,7 +1321,7 @@
       "shelf": "The shelf is empty",
       "shelf_hint": "Save albums to your library to fill it",
       "lyric_quote": "No quote yet",
-      "lyric_quote_hint": "Pick a line from a song you played",
+      "lyric_quote_hint": "Pick a line from any song",
       "lyric_quote_action": "Choose a line"
     },
     "menu": {
@@ -1329,31 +1333,38 @@
       "pick_line": "Choose a line…",
       "pick_playlists": "Pin playlists…",
       "hide": "Hide",
-      "show": "Show on profile",
-      "remove": "Remove"
+      "show": "Show on profile"
     },
     "picker": {
       "loading": "Loading…",
       "lyric_title": "Quote a lyric",
-      "lyric_track_hint": "Pick a song from your history",
+      "lyric_track_hint": "Find any song Liner knows",
       "lyric_line_hint": "Pick the line to quote",
       "lyric_loading": "Looking for the lyrics…",
       "lyric_none": "No lyrics for this song yet",
       "lyric_error": "Couldn't load the lyrics",
-      "lyric_no_history": "Play a few songs first",
+      "lyric_no_history": "Search for a song above",
       "playlists_title": "Pin playlists",
       "playlists_hint": "Up to {count}, in the order you pick them",
       "playlists_none": "You have no playlists yet",
       "playlist_private": "Private — make it public to pin",
-      "pin": "Pin"
+      "pin": "Pin",
+      "lyric_search": "Song or artist",
+      "lyric_recent": "Recently played",
+      "lyric_no_results": "No songs found",
+      "lyric_search_error": "Couldn't search right now",
+      "lyric_filter": "Find a line",
+      "lyric_no_match": "No line has that"
     },
     "layout_errors": {
-      "lyrics_not_found": "Open the song's lyrics in the player first",
+      "lyrics_not_found": "Pick the line again: its lyrics weren't found",
       "line_not_found": "That line isn't in the song's lyrics",
-      "track_not_found": "Only a song you played can be quoted",
+      "track_not_found": "Liner doesn't know this song",
       "playlist_private": "Only public playlists can be pinned",
-      "limit": "The profile can't hold more modules"
-    }
+      "limit": "The profile can't hold more modules",
+      "not_set_up": "Set this module up before showing it"
+    },
+    "shown_empty": "Drag a module up from Hidden to show it on your profile"
   },
   "connectivity": {
     "wall_title": "Connection failed",

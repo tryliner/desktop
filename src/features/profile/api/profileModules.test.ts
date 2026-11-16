@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ApiProfileModule, ProfileLayoutModule } from "@/shared/api";
 import {
-  isNewModuleKey,
+  isSetUp,
   layoutBody,
   layoutFromView,
   moduleFromApi,
-  newModuleKey,
   weekdayPlays,
 } from "./profileModules";
 
@@ -129,42 +128,26 @@ describe("layout", () => {
     ]);
   });
 
-  it("sends settings for the modules they name and leaves removed ones out", () => {
+  it("sends settings for the modules they name, each module once", () => {
     const body = layoutBody(
-      [["a", "b"], [], [], []],
+      [["a", "b", "a"], [], [], []],
       {
         columns: [[stored("a"), stored("b")], []],
-        hidden: [[], [stored("c")]],
+        hidden: [[], []],
       },
       3,
-      {
-        settings: new Map([["a", { range: "all" }]]),
-        removed: new Set(["b", "c"]),
-      },
+      new Map([["a", { range: "all" }]]),
     );
     expect(body).toEqual({
       revision: 3,
       columns: [
-        [{ id: "a", type: "top_tracks", settings: { range: "all" } }],
+        [
+          { id: "a", type: "top_tracks", settings: { range: "all" } },
+          { id: "b", type: "top_tracks" },
+        ],
         [],
       ],
       hidden: [[], []],
-    });
-  });
-
-  it("sends a module added on the desktop without an id, once", () => {
-    const added = newModuleKey("shelf", 1);
-    expect(isNewModuleKey(added)).toBe(true);
-    expect(isNewModuleKey("shelf")).toBe(false);
-    const body = layoutBody(
-      [["a"], [], [added, added], []],
-      { columns: [[stored("a")], []], hidden: [[], []] },
-      2,
-    );
-    expect(body).toEqual({
-      revision: 2,
-      columns: [[{ id: "a", type: "top_tracks" }], []],
-      hidden: [[{ type: "shelf" }], []],
     });
   });
 
@@ -184,5 +167,15 @@ describe("layout", () => {
       // "kept" is not in the columns: it stays where it was instead of being removed
       hidden: [[entry("d")], [entry("kept")]],
     });
+  });
+});
+
+describe("isSetUp", () => {
+  it("needs a line for the quote and a playlist for the pins, nothing for the rest", () => {
+    expect(isSetUp("lyric_quote", { trackId: null, line: null })).toBe(false);
+    expect(isSetUp("lyric_quote", { trackId: "t", line: "a line" })).toBe(true);
+    expect(isSetUp("pinned_playlists", { playlistIds: [] })).toBe(false);
+    expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(true);
+    expect(isSetUp("top_tracks", {})).toBe(true);
   });
 });

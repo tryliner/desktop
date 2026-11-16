@@ -147,33 +147,22 @@ export function moduleFromApi(
   }
 }
 
-/** what a layout save changes besides the order: module settings, and modules to remove */
-export interface LayoutChanges {
-  settings?: Map<string, Record<string, unknown>>;
-  removed?: Set<string>;
-}
-
-const NEW_MODULE_PREFIX = "new:";
-
 /**
- * The layout key of a module added on the desktop and not saved yet: the api gives it an id on
- * save, until then the key carries its type.
+ * Whether a module with these settings may be shown: the lyric quote needs its line, pinned
+ * playlists at least one playlist (the api refuses showing them before, `MODULE_NOT_SET_UP`).
  */
-export function newModuleKey(type: ProfileModuleType, n: number): string {
-  return `${NEW_MODULE_PREFIX}${type}:${n}`;
+export function isSetUp(
+  type: ProfileModuleType,
+  settings: Record<string, unknown>,
+): boolean {
+  if (type === "lyric_quote") return Boolean(settings.trackId && settings.line);
+  if (type === "pinned_playlists") {
+    return (
+      Array.isArray(settings.playlistIds) && settings.playlistIds.length > 0
+    );
+  }
+  return true;
 }
-
-/** whether a layout key is a module not saved yet (see {@link newModuleKey}) */
-export function isNewModuleKey(key: string): boolean {
-  return key.startsWith(NEW_MODULE_PREFIX);
-}
-
-function typeOfNewKey(key: string): ProfileModuleType | null {
-  if (!isNewModuleKey(key)) return null;
-  const type = key.slice(NEW_MODULE_PREFIX.length).split(":")[0];
-  return (type as ProfileModuleType) || null;
-}
-
 /**
  * The desktop's columns of module ids for a profile view: the two columns of the profile, then the
  * two of the hidden section (empty for a visitor, who never gets one).
@@ -192,19 +181,17 @@ export function layoutFromView(view: {
 
 /**
  * The layout save for desktop columns: the first two are the profile's columns, the rest its
- * hidden section, sent as they are (the server keeps each module's visibility and settings); a
- * module added on the desktop goes without an id and gets one from the save. A
- * stored module the columns do not hold stays at the bottom of the column it was in, so nothing is
- * removed by accident; only the ids in `removed` are left out. `settings` are sent for the modules
- * they name (the server merges them over the current ones and checks them).
+ * hidden section, sent as they are (the server keeps each module's visibility and settings). A
+ * stored module the columns do not hold stays at the bottom of the column it was in. `settings`
+ * are sent for the modules they name (the server merges them over the current ones and checks
+ * them).
  */
 export function layoutBody(
   layout: ModuleLayout,
   stored: ProfileLayout<ProfileLayoutModule>,
   revision: number,
-  changes: LayoutChanges = {},
+  settings: Map<string, Record<string, unknown>> = new Map(),
 ): ProfileLayoutBody {
-  const { settings = new Map(), removed = new Set<string>() } = changes;
   const byId = new Map<string, ProfileLayoutModule>();
   for (const module of [...stored.columns.flat(), ...stored.hidden.flat()]) {
     byId.set(module.id, module);
@@ -212,14 +199,8 @@ export function layoutBody(
   const placed = new Set<string>();
   const entries = (ids: string[] | undefined): ProfileLayoutEntry[] =>
     (ids ?? []).flatMap((id): ProfileLayoutEntry[] => {
-      // a module added here and not saved yet: sent without an id, the api makes one
-      const added = typeOfNewKey(id);
-      if (added && !placed.has(id)) {
-        placed.add(id);
-        return [{ type: added }];
-      }
       const module = byId.get(id);
-      if (!module || placed.has(id) || removed.has(id)) return [];
+      if (!module || placed.has(id)) return [];
       placed.add(id);
       const given = settings.get(id);
       return [{ id, type: module.type, ...(given ? { settings: given } : {}) }];
@@ -233,7 +214,7 @@ export function layoutBody(
   const keep = (from: ProfileLayoutModule[][], into: typeof columns) =>
     from.forEach((column, index) => {
       for (const module of column) {
-        if (placed.has(module.id) || removed.has(module.id)) continue;
+        if (placed.has(module.id)) continue;
         placed.add(module.id);
         into[index]?.push({ id: module.id, type: module.type });
       }

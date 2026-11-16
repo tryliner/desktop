@@ -21,13 +21,19 @@ export function ProfileModulesStatus({
   if (status === "loading") {
     return (
       <div aria-busy className="grid grid-cols-2 items-start gap-3">
-        {[[112, 168], [148, 120]].map((heights, column) => (
+        {[
+          [112, 168],
+          [148, 120],
+        ].map((heights, column) => (
           <div key={column} className="flex flex-col gap-3">
             {heights.map((height, index) => (
               <div
                 key={index}
                 className="animate-pulse rounded-item bg-fill-subtle"
-                style={{ height, animationDelay: `${(column + index) * 120}ms` }}
+                style={{
+                  height,
+                  animationDelay: `${(column + index) * 120}ms`,
+                }}
               />
             ))}
           </div>

@@ -1,7 +1,6 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   CheckLine,
-  Delete2Line,
   EyeCloseLine,
   EyeLine,
   PlaylistLine,
@@ -22,9 +21,16 @@ export interface ModuleControlsSource {
         hidden: boolean;
       }
     | undefined;
-  updateSettings: (key: string, settings: Record<string, unknown>) => void;
+  /** `show`: also move it out of the hidden section in the same save */
+  updateSettings: (
+    key: string,
+    settings: Record<string, unknown>,
+    show?: boolean,
+  ) => void;
   toggleHidden: (key: string) => void;
-  removeModule: (key: string) => void;
+  /** a module the owner tried to show before it was set up */
+  setupRequest: string | null;
+  clearSetupRequest: () => void;
 }
 
 const RANGES = ["week", "month", "all"] as const;
@@ -36,41 +42,56 @@ const COUNTED: ProfileModuleType[] = [
   "recent_tracks",
 ];
 
+/** `show`: the module was being shown; the pick shows it too */
 type Picker =
-  | { kind: "lyric"; key: string }
-  | { kind: "playlists"; key: string; selected: string[] };
+  | { kind: "lyric"; key: string; show: boolean }
+  | { kind: "playlists"; key: string; selected: string[]; show: boolean };
 
 /**
  * The owner's controls of each module card: the "⋯" menu (time range and length of the lists,
- * the lyric and playlist pickers, hide or show, remove) and the pickers' dialogs, which the caller
- * renders once.
+ * the lyric and playlist pickers, hide or show) and the pickers' dialogs, which the caller renders
+ * once. A module shown before it was set up opens its picker here, and the pick shows it.
  */
 export function useModuleControls(source: ModuleControlsSource | null) {
   const { t } = useTranslation();
   const [picker, setPicker] = useState<Picker | null>(null);
 
-  const openPicker = useCallback(
-    (key: string) => {
+  const pickerOf = useCallback(
+    (key: string, show: boolean): Picker | null => {
       const info = source?.moduleInfo(key);
-      if (!info) return undefined;
-      if (info.type === "lyric_quote") {
-        return () => setPicker({ kind: "lyric", key });
-      }
-      if (info.type === "pinned_playlists") {
+      if (info?.type === "lyric_quote") return { kind: "lyric", key, show };
+      if (info?.type === "pinned_playlists") {
         const ids = info.settings.playlistIds;
-        return () =>
-          setPicker({
-            kind: "playlists",
-            key,
-            selected: Array.isArray(ids)
-              ? ids.filter((id): id is string => typeof id === "string")
-              : [],
-          });
+        return {
+          kind: "playlists",
+          key,
+          show,
+          selected: Array.isArray(ids)
+            ? ids.filter((id): id is string => typeof id === "string")
+            : [],
+        };
       }
-      return undefined;
+      return null;
     },
     [source],
   );
+
+  const openPicker = useCallback(
+    (key: string) => {
+      const next = pickerOf(key, false);
+      return next ? () => setPicker(next) : undefined;
+    },
+    [pickerOf],
+  );
+
+  // the owner tried to show a module that is not set up: its picker opens
+  const request = source?.setupRequest ?? null;
+  const clearRequest = source?.clearSetupRequest;
+  useEffect(() => {
+    if (!request) return;
+    setPicker(pickerOf(request, true));
+    clearRequest?.();
+  }, [clearRequest, pickerOf, request]);
 
   const cardMenu = useCallback(
     (key: string): DropdownMenuItem[] => {
@@ -118,25 +139,12 @@ export function useModuleControls(source: ModuleControlsSource | null) {
           onClick: pick,
         });
       }
-      items.push(
-        {
-          id: "hide",
-          label: info.hidden ? t("profile.menu.show") : t("profile.menu.hide"),
-          icon: info.hidden ? (
-            <EyeLine size={14} />
-          ) : (
-            <EyeCloseLine size={14} />
-          ),
-          onClick: () => source.toggleHidden(key),
-        },
-        {
-          id: "remove",
-          label: t("profile.menu.remove"),
-          icon: <Delete2Line size={14} />,
-          danger: true,
-          onClick: () => source.removeModule(key),
-        },
-      );
+      items.push({
+        id: "hide",
+        label: info.hidden ? t("profile.menu.show") : t("profile.menu.hide"),
+        icon: info.hidden ? <EyeLine size={14} /> : <EyeCloseLine size={14} />,
+        onClick: () => source.toggleHidden(key),
+      });
       return items;
     },
     [openPicker, source, t],
@@ -149,7 +157,7 @@ export function useModuleControls(source: ModuleControlsSource | null) {
         open
         onClose={() => setPicker(null)}
         onPick={({ trackId, line }) =>
-          source.updateSettings(picker.key, { trackId, line })
+          source.updateSettings(picker.key, { trackId, line }, picker.show)
         }
       />
     );
@@ -160,7 +168,11 @@ export function useModuleControls(source: ModuleControlsSource | null) {
         selected={picker.selected}
         onClose={() => setPicker(null)}
         onPick={(playlistIds) =>
-          source.updateSettings(picker.key, { playlistIds })
+          source.updateSettings(
+            picker.key,
+            { playlistIds },
+            picker.show && playlistIds.length > 0,
+          )
         }
       />
     );

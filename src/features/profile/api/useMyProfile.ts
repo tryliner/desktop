@@ -3,23 +3,19 @@ import { useTranslation } from "@/languages";
 import {
   api,
   ApiError,
-  type ApiProfileModule,
   type ProfileActivitySettings,
   type ProfileIdentityFields,
   type ProfileLayout,
   type ProfileLayoutModule,
-  type ProfileModuleInfo,
-  type ProfileModuleType,
 } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileModule } from "../model/types";
 import {
-  isNewModuleKey,
+  isSetUp,
   layoutBody,
   layoutFromView,
   moduleFromApi,
-  newModuleKey,
 } from "./profileModules";
 
 /** loading the owner's profile: still loading, loaded, no profile api on this server, or failed */
@@ -32,28 +28,25 @@ interface Editor {
 
 /**
  * The signed-in owner's own profile from the api: the identity card fields, every module card as
- * the owner sees it (placeholders for the empty ones) and their layout. `saveLayout` writes the
- * desktop columns back on the editor's revision; saves run one at a time, the newest waiting one
- * wins, and a revision conflict (another device saved first) reloads everything. Also the
- * activity settings, retrying a card that could not be read, and adding a module from the
- * catalogue: it shows at once from the previews and gets its id from the save. A card's menu
- * changes its settings, hides or shows it, or removes it; those go with the next layout save.
+ * the owner sees it (placeholders for the empty ones) and their layout. The profile holds every
+ * module once; what is not shown sits in the hidden section. `saveLayout` writes the desktop
+ * columns back on the editor's revision; saves run one at a time, the newest waiting one wins, and
+ * a revision conflict (another device saved first) reloads everything. A module that needs setup
+ * (a lyric line, pinned playlists) cannot leave the hidden section before: moving it out puts it
+ * back and asks for its setup (`setupRequest`), and the setup then shows it in the same save. Also
+ * the activity settings and retrying a card that could not be read. A card's menu changes its
+ * settings or hides and shows it; those go with the next layout save.
  */
 export function useMyProfile(userId: string | null, active: boolean) {
   const { t } = useTranslation();
   const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
   const [modules, setModules] = useState<ProfileModule[] | null>(null);
   const [layout, setLayout] = useState<ModuleLayout | undefined>();
-  // the api type of every card on the profile, by key, to count what can still be added
-  const [types, setTypes] = useState<Map<string, ProfileModuleType>>(
-    () => new Map(),
-  );
   const [activity, setActivity] = useState<ProfileActivitySettings | null>(
     null,
   );
-  const [catalogue, setCatalogue] = useState<ProfileModuleInfo[]>([]);
-  const previews = useRef(new Map<ProfileModuleType, ApiProfileModule>());
-  const added = useRef(0);
+  // a module the owner tried to show before it was set up: its picker opens, then it shows
+  const [setupRequest, setSetupRequest] = useState<string | null>(null);
   const editor = useRef<Editor | null>(null);
   const saving = useRef(false);
   const queued = useRef<ModuleLayout | null>(null);
@@ -61,11 +54,12 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const [stored, setStored] = useState<Map<string, ProfileLayoutModule>>(
     () => new Map(),
   );
-  // what the next layout save changes besides the order
+  // the settings the next layout save changes besides the order
   const pendingSettings = useRef(new Map<string, Record<string, unknown>>());
-  const pendingRemoved = useRef(new Set<string>());
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
 
   // where loading the profile stands: the server may not have the profile api at all
   const [status, setStatus] = useState<ProfileLoadStatus>("loading");
@@ -99,7 +93,6 @@ export function useMyProfile(userId: string | null, active: boolean) {
         ),
       );
       setLayout(layoutFromView(view));
-      setTypes(new Map(cards.map((card) => [card.id, card.type])));
       setStatus("ready");
     } catch (error) {
       // a server without the profile api answers 404 for its routes; anything else may pass
@@ -130,18 +123,14 @@ export function useMyProfile(userId: string | null, active: boolean) {
         queued.current = null;
         const { revision, stored: current } = editor.current;
         const settings = new Map(pendingSettings.current);
-        const removed = new Set(pendingRemoved.current);
         pendingSettings.current.clear();
-        pendingRemoved.current.clear();
         try {
           const saved = await api.saveProfileLayout(
-            layoutBody(next, current, revision, { settings, removed }),
+            layoutBody(next, current, revision, settings),
           );
           keepEditor({ revision: saved.revision, stored: saved.layout });
-          // a new module got its id, or a module's data changed with its settings: read again
-          if (next.flat().some(isNewModuleKey) || settings.size > 0) {
-            await reload();
-          }
+          // a module's data changed with its settings: read the cards again
+          if (settings.size > 0) await reload();
         } catch (error) {
           queued.current = null;
           showToast(t(layoutErrorKey(error)), "error");
@@ -153,60 +142,32 @@ export function useMyProfile(userId: string | null, active: boolean) {
     }
   }, [keepEditor, reload, t]);
 
+  /**
+   * Saves new columns, unless they show a module that is not set up yet: then the layout stays as
+   * it was (the card snaps back) and that module's setup is asked for.
+   */
   const saveLayout = useCallback(
     (next: ModuleLayout) => {
+      const shown = next.slice(0, MODULE_COLUMNS).flat();
+      const unset = shown.find((key) => {
+        const module = storedRef.current.get(key);
+        const pending = pendingSettings.current.get(key);
+        return (
+          module !== undefined &&
+          !isSetUp(module.type, { ...module.settings, ...pending })
+        );
+      });
+      if (unset) {
+        // a fresh copy, so the columns that follow the prop put the card back
+        setLayout((current) => current?.map((column) => [...column]));
+        setSetupRequest(unset);
+        return;
+      }
       setLayout(next);
       queued.current = next;
       void flush();
     },
     [flush],
-  );
-
-  // the catalogue and the previews, for adding modules; read once the profile is open
-  useEffect(() => {
-    if (!active || !userId) return;
-    Promise.all([api.getProfileModules(), api.getProfilePreviews()])
-      .then(([info, cards]) => {
-        setCatalogue(info.items);
-        previews.current = new Map(
-          cards.items.map((card) => [card.type, card]),
-        );
-      })
-      .catch(() => {
-        // no catalogue: nothing to add this time
-      });
-  }, [active, userId]);
-
-  /** every module type the profile can hold one more of */
-  const addable = catalogue.filter((info) => {
-    const placed = (layout ?? [])
-      .flat()
-      .filter((key) => types.get(key) === info.type).length;
-    return placed < info.maxInstances;
-  });
-
-  /** adds a module at the bottom of the first hidden column, shown from its preview, and saves */
-  const addModule = useCallback(
-    (type: ProfileModuleType) => {
-      if (!layout) return;
-      added.current += 1;
-      const key = newModuleKey(type, added.current);
-      const preview = previews.current.get(type);
-      const card = preview
-        ? { ...moduleFromApi(preview), id: key }
-        : {
-            id: key,
-            kind: "placeholder" as const,
-            type,
-            state: "empty" as const,
-          };
-      setModules((prev) => [...(prev ?? []), card]);
-      setTypes((prev) => new Map(prev).set(key, type));
-      const next = layout.map((column) => [...column]);
-      next[2] = [...(next[2] ?? []), key];
-      saveLayout(next);
-    },
-    [layout, saveLayout],
   );
 
   /** reads one card again, for one that could not be read the first time */
@@ -256,16 +217,22 @@ export function useMyProfile(userId: string | null, active: boolean) {
     [layout, stored],
   );
 
-  /** merges settings into a module and saves; the card reads its data again after the save */
+  /**
+   * Merges settings into a module and saves; the card reads its data again after the save. `show`
+   * also moves it out of the hidden section in the same save (the setup of a module that asked).
+   */
   const updateSettings = useCallback(
-    (key: string, settings: Record<string, unknown>) => {
+    (key: string, settings: Record<string, unknown>, show = false) => {
       const current = layoutRef.current;
       if (!current) return;
       pendingSettings.current.set(key, {
         ...pendingSettings.current.get(key),
         ...settings,
       });
-      saveLayout(current);
+      const hidden = current
+        .slice(MODULE_COLUMNS)
+        .some((column) => column.includes(key));
+      saveLayout(show && hidden ? (toggled(current, key) ?? current) : current);
     },
     [saveLayout],
   );
@@ -274,28 +241,14 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const toggleHidden = useCallback(
     (key: string) => {
       const current = layoutRef.current;
-      if (!current) return;
-      const from = current.findIndex((column) => column.includes(key));
-      if (from < 0) return;
-      const to = (from + MODULE_COLUMNS) % (MODULE_COLUMNS * 2);
-      const next = current.map((column) => column.filter((k) => k !== key));
-      next[to] = [...(next[to] ?? []), key];
-      saveLayout(next);
+      const next = current && toggled(current, key);
+      if (next) saveLayout(next);
     },
     [saveLayout],
   );
 
-  /** removes a module from the profile for good (it can be added again from the catalogue) */
-  const removeModule = useCallback(
-    (key: string) => {
-      const current = layoutRef.current;
-      if (!current) return;
-      if (!isNewModuleKey(key)) pendingRemoved.current.add(key);
-      setModules((prev) => (prev ?? []).filter((module) => module.id !== key));
-      saveLayout(current.map((column) => column.filter((k) => k !== key)));
-    },
-    [saveLayout],
-  );
+  /** the setup request was answered (picked, or the picker closed) */
+  const clearSetupRequest = useCallback(() => setSetupRequest(null), []);
 
   return {
     status,
@@ -303,18 +256,27 @@ export function useMyProfile(userId: string | null, active: boolean) {
     modules,
     layout,
     activity,
-    addable,
+    setupRequest,
+    clearSetupRequest,
     saveLayout,
-    addModule,
     retryModule,
     saveActivity,
     moduleInfo,
     updateSettings,
     toggleHidden,
-    removeModule,
     reload,
     retryLoad,
   };
+}
+
+/** the layout with the card moved to the same column of the other section (profile <-> hidden) */
+function toggled(current: ModuleLayout, key: string): ModuleLayout | null {
+  const from = current.findIndex((column) => column.includes(key));
+  if (from < 0) return null;
+  const to = (from + MODULE_COLUMNS) % (MODULE_COLUMNS * 2);
+  const next = current.map((column) => column.filter((k) => k !== key));
+  next[to] = [...(next[to] ?? []), key];
+  return next;
 }
 
 /** the message of a failed layout save: what the api refused, or the generic one */
@@ -333,6 +295,8 @@ function layoutErrorKey(error: unknown): string {
       return "profile.layout_errors.playlist_private";
     case "PLAN_LIMIT_REACHED":
       return "profile.layout_errors.limit";
+    case "MODULE_NOT_SET_UP":
+      return "profile.layout_errors.not_set_up";
     default:
       return "profile.layout_save_failed";
   }

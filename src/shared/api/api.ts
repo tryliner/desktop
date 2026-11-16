@@ -23,6 +23,8 @@ import type {
   ProfileLayoutBody,
   ProfileViewResponse,
   ApiProfileModule,
+  ApiProfileTrack,
+  QuoteLinesResponse,
   ProfileActivitySettings,
   ProfileModuleInfo,
   UserProfile,
@@ -825,9 +827,30 @@ export const api = {
     return request<{ items: ProfileModuleInfo[] }>("/v1/profile-modules");
   },
 
-  /** every module once with the caller's own data: the cards to add to the profile */
-  getProfilePreviews(): Promise<{ items: ApiProfileModule[] }> {
-    return request<{ items: ApiProfileModule[] }>("/v1/me/profile/previews");
+  /** tracks Liner knows by title and artist words, for the lyric quote; at most 20, best first */
+  searchQuoteTracks(
+    query: string,
+    signal?: AbortSignal,
+  ): Promise<{ items: ApiProfileTrack[] }> {
+    const params = new URLSearchParams({ q: query });
+    return request<{ items: ApiProfileTrack[] }>(
+      `/v1/me/profile/quote/tracks?${params}`,
+      { signal },
+    );
+  },
+
+  /**
+   * a track and every line of its lyrics a lyric quote may pick, from the server's lyrics;
+   * 404 TRACK_NOT_FOUND / LYRICS_NOT_FOUND
+   */
+  getQuoteLines(
+    trackId: string,
+    signal?: AbortSignal,
+  ): Promise<QuoteLinesResponse> {
+    return request<QuoteLinesResponse>(
+      `/v1/me/profile/quote/tracks/${encodeURIComponent(trackId)}/lines`,
+      { signal },
+    );
   },
 
   /** sets who sees the history modules and the now playing; answers the editor */

@@ -265,15 +265,7 @@ export default function ProfileModalTestButton() {
         onConnectDiscord={signedIn ? connectDiscord : undefined}
         onModuleLayoutChange={signedIn ? mine.saveLayout : setFixtureLayout}
         onRetryModule={signedIn ? mine.retryModule : undefined}
-        addableModules={
-          signedIn
-            ? mine.addable.map((info) => ({
-                type: info.type,
-                plus: info.tier === "plus",
-              }))
-            : undefined
-        }
-        onAddModule={signedIn ? mine.addModule : undefined}
+
         cardMenu={signedIn ? controls.cardMenu : undefined}
         onConfigureModule={signedIn ? controls.onConfigure : undefined}
         modulesStatus={signedIn ? mine.status : undefined}

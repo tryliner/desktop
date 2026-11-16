@@ -5,7 +5,6 @@ import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
 import { PANEL_GLASS_CLASS } from "@/shared/ui/Panel";
 import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
-import type { AddableModule } from "./modules/HiddenModules";
 import { ProfileModulesStatus } from "./modules/ProfileModulesStatus";
 import type { ProfileLoadStatus } from "../api/useMyProfile";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
@@ -61,13 +60,11 @@ export interface ProfileModalProps {
   onConnectDiscord?: () => void;
   /** reads an api card again, for one that could not be read */
   onRetryModule?: (moduleId: string) => Promise<void> | void;
-  /** module types the owner can add under the hidden section */
-  addableModules?: AddableModule[];
-  onAddModule?: (type: AddableModule["type"]) => void;
+
   /** loading the modules from the api; absent for a profile whose modules are given (fixtures) */
   modulesStatus?: ProfileLoadStatus;
   onRetryProfile?: () => void;
-  /** the owner's menu of each card (settings, hide, remove) */
+  /** the owner's menu of each card (settings, hide or show) */
   cardMenu?: (key: string) => DropdownMenuItem[];
   /** opens what fills an empty card, when the owner fills it by hand */
   onConfigureModule?: (key: string) => (() => void) | undefined;
@@ -91,8 +88,6 @@ export default function ProfileModal({
   discord,
   onConnectDiscord,
   onRetryModule,
-  addableModules,
-  onAddModule,
   cardMenu,
   onConfigureModule,
   modulesStatus,
@@ -216,8 +211,6 @@ export default function ProfileModal({
                 editable={isOwner && !editing}
                 onLayoutChange={onModuleLayoutChange}
                 onRetryModule={isOwner ? onRetryModule : undefined}
-                addable={addableModules}
-                onAddModule={onAddModule}
                 cardMenu={isOwner ? cardMenu : undefined}
                 onConfigure={isOwner ? onConfigureModule : undefined}
               />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import {
   hiddenColumns,
@@ -9,7 +10,7 @@ import {
 import type { ProfileModule } from "../../model/types";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { CardMenu } from "./CardMenu";
-import { HiddenModules, type AddableModule } from "./HiddenModules";
+import { HiddenModules } from "./HiddenModules";
 import { ProfileModuleView } from "./ProfileModuleView";
 import { useFollowWhileDragging } from "./useFollowWhileDragging";
 import { useGlideHeight } from "./useGlideHeight";
@@ -33,10 +34,7 @@ interface ProfileModulesProps {
   onLayoutChange?: (layout: ModuleLayout) => void;
   /** reads an api card again, for one that could not be read */
   onRetryModule?: (moduleId: string) => Promise<void> | void;
-  /** module types the owner can add, offered under the hidden section */
-  addable?: AddableModule[];
-  onAddModule?: (type: AddableModule["type"]) => void;
-  /** the owner's menu of a card (settings, hide, remove); empty for none */
+  /** the owner's menu of a card (settings, hide or show); empty for none */
   cardMenu?: (key: string) => DropdownMenuItem[];
   /** opens what fills an empty card (the lyric or playlist picker), when it has one */
   onConfigure?: (key: string) => (() => void) | undefined;
@@ -48,11 +46,10 @@ export function ProfileModules({
   editable,
   onLayoutChange,
   onRetryModule,
-  addable,
-  onAddModule,
   cardMenu,
   onConfigure,
 }: ProfileModulesProps) {
+  const { t } = useTranslation();
   const keyed = keyModules(modules);
   const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
   const [arranged, setArranged] = useState(savedLayout);
@@ -71,6 +68,10 @@ export function ProfileModules({
     useModuleDrag(layout, setArranged, onLayoutChange);
   useFollowWhileDragging(draggingKey !== null, followPointer);
   const hidden = new Set(hiddenColumns(layout).flat());
+  // a new profile shows nothing: the owner drags modules up from the hidden section
+  const nothingShown = visibleColumns(layout).every((column) =>
+    column.every((key) => key === draggingKey),
+  );
 
   const renderCard = (key: string) => (
     <div
@@ -116,14 +117,22 @@ export function ProfileModules({
             {column.map(renderCard)}
           </div>
         ))}
+        {editable && nothingShown ? (
+          <p
+            className={cn(
+              "col-span-2 m-0 flex min-h-24 items-center justify-center rounded-item border border-dashed border-border-primary px-6 text-center text-body text-text-tertiary transition-colors duration-150",
+              draggingKey && "border-text-tertiary text-text-secondary",
+            )}
+          >
+            {t("profile.shown_empty")}
+          </p>
+        ) : null}
       </div>
       {editable ? (
         <HiddenModules
           columns={hiddenColumns(layout)}
           dragging={draggingKey !== null}
           renderCard={renderCard}
-          addable={addable}
-          onAdd={onAddModule}
         />
       ) : null}
     </div>

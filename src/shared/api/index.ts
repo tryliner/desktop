@@ -67,6 +67,7 @@ export type {
   PlanFeature,
   ApiProfileModule,
   ApiProfileTrack,
+  QuoteLinesResponse,
   ApiProfileCover,
   ProfileLayout,
   ProfileActivitySettings,

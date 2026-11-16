@@ -89,14 +89,13 @@ export interface ProfileModuleInfo {
   type: ProfileModuleType;
   /** `plus`: a Plus module (every tier is open while the plans are redrawn) */
   tier: "free" | "plus";
-  /** how often one profile may hold it */
-  maxInstances: number;
-  hiddenByDefault: boolean;
+  /** it shows nothing until set up (a lyric line, pinned playlists) and stays hidden until then */
+  needsSetup: boolean;
 }
 
 /**
- * One card of `PUT /v1/me/profile/layout`, placed where it is listed: `id` of a module already
- * there (a new one has none); `visibility` and `settings` left out keep their values.
+ * One card of `PUT /v1/me/profile/layout`, placed where it is listed: the profile's module of
+ * `type` (a profile holds each type once); `visibility` and `settings` left out keep their values.
  */
 export interface ProfileLayoutEntry {
   id?: string;
@@ -106,7 +105,7 @@ export interface ProfileLayoutEntry {
   settings?: Record<string, unknown>;
 }
 
-/** body of `PUT /v1/me/profile/layout`: every module the profile keeps; one left out is removed */
+/** body of `PUT /v1/me/profile/layout`: where every module goes; one left out goes to the hidden section */
 export interface ProfileLayoutBody extends ProfileLayout<ProfileLayoutEntry> {
   revision: number;
 }
@@ -277,4 +276,10 @@ export interface MyPlanResponse {
   plusUntil: string | null;
   /** what the caller may use now, open profile features included */
   features: PlanFeature[];
+}
+
+/** `GET /v1/me/profile/quote/tracks/:trackId/lines`: a track and the lines a lyric quote may pick */
+export interface QuoteLinesResponse {
+  track: ApiProfileTrack;
+  lines: string[];
 }
