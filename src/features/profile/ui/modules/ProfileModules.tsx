@@ -7,6 +7,8 @@ import {
   type ModuleLayout,
 } from "../../lib/moduleLayout";
 import type { ProfileModule } from "../../model/types";
+import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
+import { CardMenu } from "./CardMenu";
 import { HiddenModules, type AddableModule } from "./HiddenModules";
 import { ProfileModuleView } from "./ProfileModuleView";
 import { useFollowWhileDragging } from "./useFollowWhileDragging";
@@ -34,6 +36,10 @@ interface ProfileModulesProps {
   /** module types the owner can add, offered under the hidden section */
   addable?: AddableModule[];
   onAddModule?: (type: AddableModule["type"]) => void;
+  /** the owner's menu of a card (settings, hide, remove); empty for none */
+  cardMenu?: (key: string) => DropdownMenuItem[];
+  /** opens what fills an empty card (the lyric or playlist picker), when it has one */
+  onConfigure?: (key: string) => (() => void) | undefined;
 }
 
 export function ProfileModules({
@@ -44,6 +50,8 @@ export function ProfileModules({
   onRetryModule,
   addable,
   onAddModule,
+  cardMenu,
+  onConfigure,
 }: ProfileModulesProps) {
   const keyed = keyModules(modules);
   const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
@@ -70,7 +78,7 @@ export function ProfileModules({
       ref={cardRef(key)}
       onPointerDown={editable ? onPointerDown(key) : undefined}
       className={cn(
-        "flex flex-col rounded-item",
+        "group/card relative flex flex-col rounded-item",
         editable && "touch-none",
         draggingKey === key &&
           "relative z-20 bg-surface-glass bg-[linear-gradient(var(--surface-glass),var(--surface-glass))] shadow-[0_16px_40px_rgb(0_0_0/0.35)]",
@@ -82,8 +90,15 @@ export function ProfileModules({
           hidden.has(key) && draggingKey !== key && "opacity-60",
         )}
       >
-        <ProfileModuleView module={byKey.get(key)!} onRetry={onRetryModule} />
+        <ProfileModuleView
+          module={byKey.get(key)!}
+          onRetry={onRetryModule}
+          onConfigure={editable ? onConfigure?.(key) : undefined}
+        />
       </div>
+      {editable && cardMenu && draggingKey === null ? (
+        <CardMenu items={cardMenu(key)} />
+      ) : null}
     </div>
   );
 

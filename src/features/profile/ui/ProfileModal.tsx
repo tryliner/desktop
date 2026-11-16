@@ -6,6 +6,7 @@ import Dialog from "@/shared/ui/Dialog";
 import { PANEL_GLASS_CLASS } from "@/shared/ui/Panel";
 import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
 import type { AddableModule } from "./modules/HiddenModules";
+import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { ProfileCard } from "../model/types";
 import { PROFILE_VEIL_CLASS, themedCardStyle } from "../lib/profileTheme";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
@@ -61,6 +62,10 @@ export interface ProfileModalProps {
   /** module types the owner can add under the hidden section */
   addableModules?: AddableModule[];
   onAddModule?: (type: AddableModule["type"]) => void;
+  /** the owner's menu of each card (settings, hide, remove) */
+  cardMenu?: (key: string) => DropdownMenuItem[];
+  /** opens what fills an empty card, when the owner fills it by hand */
+  onConfigureModule?: (key: string) => (() => void) | undefined;
   /** who sees the history modules and the now playing; null while unknown, absent to hide the switches */
   activity?: ProfileActivitySettings | null;
   onActivityChange?: (activity: ProfileActivitySettings) => void;
@@ -83,6 +88,8 @@ export default function ProfileModal({
   onRetryModule,
   addableModules,
   onAddModule,
+  cardMenu,
+  onConfigureModule,
   activity,
   onActivityChange,
   onShare,
@@ -197,6 +204,8 @@ export default function ProfileModal({
                 onRetryModule={isOwner ? onRetryModule : undefined}
                 addable={addableModules}
                 onAddModule={onAddModule}
+                cardMenu={isOwner ? cardMenu : undefined}
+                onConfigure={isOwner ? onConfigureModule : undefined}
               />
             ) : null}
           </div>

@@ -98,14 +98,27 @@ interface ProfileAboutProps {
   friends?: ProfileFriends;
 }
 
+/**
+ * The bio and the friends preview under the name. Without a bio the friends sit on the left, under
+ * the avatar, instead of floating alone at the far end; with neither the cell stays empty so the
+ * grid keeps its columns.
+ */
 export function ProfileAbout({ bio, friends }: ProfileAboutProps) {
   const { t } = useTranslation();
+  const text = bio?.trim();
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-4">
-      <p className="m-0 line-clamp-3 max-w-[220px] min-w-0 text-body leading-[1.25] font-[500] break-words text-text-secondary select-text">
-        {bio}
-      </p>
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-4",
+        text ? "justify-between" : "justify-start",
+      )}
+    >
+      {text ? (
+        <p className="m-0 line-clamp-3 max-w-[220px] min-w-0 text-body leading-[1.25] font-[500] break-words text-text-secondary select-text">
+          {text}
+        </p>
+      ) : null}
       {friends ? (
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex">

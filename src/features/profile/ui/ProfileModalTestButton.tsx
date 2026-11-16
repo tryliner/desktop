@@ -12,6 +12,7 @@ import type { ProfileCard, ProfileModule } from "../model/types";
 import type { ProfileDraft } from "../model/profileDraft";
 import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
 import { useMyProfile } from "../api/useMyProfile";
+import { useModuleControls } from "./pickers/useModuleControls";
 import HandPointIcon from "~icons/streamline-pixel/hand-point";
 import ProfileModal from "./ProfileModal";
 import { showcaseTestModules } from "./fixtures/showcaseModules";
@@ -107,8 +108,8 @@ function testModules(): ProfileModule[] {
 
 /**
  * signed in: the real identity card (`/v1/me`, `/v1/me/profile`) and the real modules once they
- * load (`/v1/profiles/:ref`); signed out: fixtures only. Friends and the badge are fixtures until
- * the api has them.
+ * load (`/v1/profiles/:ref`), without friends or a badge (the api has neither yet); signed out:
+ * fixtures only.
  */
 function testProfile(
   user: PublicUser | null,
@@ -119,15 +120,11 @@ function testProfile(
     ...testModules(),
     ...showcaseTestModules(name),
   ];
-  const shared = {
-    online: true,
-    badge: <HandPointIcon width={24} height={24} />,
-    friends: { count: 5, online: 2, preview: TEST_FRIENDS },
-  };
   if (user) {
     const username = user.username ?? "";
+    // the owner looking at their own profile is online; friends and badges have no api yet
     return {
-      ...shared,
+      online: true,
       displayName: user.displayName ?? username,
       username,
       avatarUrl: user.avatarUrl ?? null,
@@ -138,7 +135,9 @@ function testProfile(
     };
   }
   return {
-    ...shared,
+    online: true,
+    badge: <HandPointIcon width={24} height={24} />,
+    friends: { count: 5, online: 2, preview: TEST_FRIENDS },
     displayName: "bystrak",
     username: "bystraksk",
     avatarUrl: avatarFixture,
@@ -185,6 +184,7 @@ export default function ProfileModalTestButton() {
     features !== null && !features.includes(feature);
 
   const mine = useMyProfile(user?.id ?? null, open && signedIn);
+  const controls = useModuleControls(signedIn ? mine : null);
   const { identity, reload } = mine;
   const loadIdentity = useCallback(() => void reload(), [reload]);
 
@@ -268,11 +268,14 @@ export default function ProfileModalTestButton() {
             : undefined
         }
         onAddModule={signedIn ? mine.addModule : undefined}
+        cardMenu={signedIn ? controls.cardMenu : undefined}
+        onConfigureModule={signedIn ? controls.onConfigure : undefined}
         activity={signedIn ? mine.activity : undefined}
         onActivityChange={
           signedIn ? (next) => void mine.saveActivity(next) : undefined
         }
       />
+      {controls.dialogs}
     </>
   );
 }

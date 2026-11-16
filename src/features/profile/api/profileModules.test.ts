@@ -129,6 +129,29 @@ describe("layout", () => {
     ]);
   });
 
+  it("sends settings for the modules they name and leaves removed ones out", () => {
+    const body = layoutBody(
+      [["a", "b"], [], [], []],
+      {
+        columns: [[stored("a"), stored("b")], []],
+        hidden: [[], [stored("c")]],
+      },
+      3,
+      {
+        settings: new Map([["a", { range: "all" }]]),
+        removed: new Set(["b", "c"]),
+      },
+    );
+    expect(body).toEqual({
+      revision: 3,
+      columns: [
+        [{ id: "a", type: "top_tracks", settings: { range: "all" } }],
+        [],
+      ],
+      hidden: [[], []],
+    });
+  });
+
   it("sends a module added on the desktop without an id, once", () => {
     const added = newModuleKey("shelf", 1);
     expect(isNewModuleKey(added)).toBe(true);

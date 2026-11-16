@@ -102,6 +102,8 @@ export interface ProfileLayoutEntry {
   id?: string;
   type: ProfileModuleType;
   visibility?: ProfileModuleVisibility;
+  /** keys given replace the module's current ones; the api checks them (a quoted line, a pin) */
+  settings?: Record<string, unknown>;
 }
 
 /** body of `PUT /v1/me/profile/layout`: every module the profile keeps; one left out is removed */
