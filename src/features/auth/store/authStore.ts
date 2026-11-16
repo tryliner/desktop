@@ -7,8 +7,6 @@ import {
   refreshAuthSession,
   runSignOutTasks,
   type AuthUser,
-  type PublicUser,
-  type UpdateProfileInput,
 } from "@/shared/api";
 import { playerEngine } from "@/features/player";
 import { queryCache } from "@/shared/cache/queryCache";
@@ -31,7 +29,10 @@ export type AuthState = {
     username: string,
     displayName: string,
   ) => Promise<void>;
-  updateProfile: (patch: UpdateProfileInput) => Promise<PublicUser>;
+  /** merges fields the api just answered into the signed-in user (and the stored session) */
+  patchUser: (patch: Partial<AuthUser>) => void;
+  /** reads `GET /v1/me` again, e.g. after the avatar changed */
+  refreshUser: () => Promise<AuthUser>;
   logout: () => Promise<void>;
 };
 
@@ -121,16 +122,21 @@ export const useAuthStore = create<AuthState>((set) => ({
       window.dispatchEvent(new Event("library:changed"));
     }
   },
-  updateProfile: async (patch) => {
-    const updated = await api.updateProfile(patch);
+  patchUser: (patch) => {
     const current = getAuthSession();
     if (current) {
-      setAuthSession({ ...current, user: { ...current.user, ...updated } });
+      setAuthSession({ ...current, user: { ...current.user, ...patch } });
     }
     set((prev) => ({
-      user: prev.user ? { ...prev.user, ...updated } : updated,
+      user: prev.user ? { ...prev.user, ...patch } : prev.user,
     }));
-    return updated;
+  },
+  refreshUser: async () => {
+    const user = await api.getMe();
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
+    return user;
   },
   logout: async () => {
     await clearPlayback();

@@ -4,6 +4,8 @@ export interface PublicUser {
   username?: string | null;
   displayName?: string | null;
   avatarUrl?: string | null;
+  /** Plus only: null without Plus */
+  bannerUrl?: string | null;
   bio?: string | null;
   isPublic?: boolean;
   showActivity?: boolean;

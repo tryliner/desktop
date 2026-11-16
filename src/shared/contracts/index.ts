@@ -7,5 +7,6 @@ export * from "./imports";
 export * from "./auth";
 export * from "./history";
 export * from "./users";
+export * from "./profile";
 export * from "./leaderboards";
 export * from "./recommendations";

@@ -20,7 +20,7 @@ export function UserAvatar({
   className = "",
   style,
 }: UserAvatarProps) {
-  const [imgError, setImgError] = useState(false);
+  const [imgError, setImgError] = useState<string | null>(null);
 
   const initial = useMemo(() => {
     if (!user) return "";
@@ -32,7 +32,8 @@ export function UserAvatar({
     return name ? name[0].toUpperCase() : "";
   }, [user]);
 
-  const hasImage = Boolean(user?.avatarUrl && !imgError);
+  // keyed by url so swapping to a new avatar after a broken one shows it again
+  const hasImage = Boolean(user?.avatarUrl && imgError !== user.avatarUrl);
 
   return (
     <div
@@ -47,7 +48,7 @@ export function UserAvatar({
           src={user!.avatarUrl!}
           alt={user?.displayName || user?.username || "Avatar"}
           className="w-full h-full object-cover"
-          onError={() => setImgError(true)}
+          onError={() => setImgError(user!.avatarUrl!)}
           draggable={false}
         />
       ) : initial ? (

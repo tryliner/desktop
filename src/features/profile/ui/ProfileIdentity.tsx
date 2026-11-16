@@ -1,3 +1,4 @@
+import { CameraLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { UserAvatar } from "@/shared/ui";
 import { userDisplayName } from "@/entities/user";
@@ -10,7 +11,7 @@ import type {
 
 const ROUND = { borderRadius: "50%" };
 
-const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
+export const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
   medeo: "font-sans font-[600] tracking-[-0.02em]",
   "medeo-pixel": "font-medeo-pixel font-[400] tracking-[-0.3px]",
   pixelify: "font-pixelify font-[600]",
@@ -22,22 +23,47 @@ const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
 
 interface ProfileIdentityProps {
   profile: ProfileCard;
+  /** edit mode: the avatar itself becomes the button that changes it */
+  onPickAvatar?: () => void;
 }
 
-export function ProfileIdentity({ profile }: ProfileIdentityProps) {
+export function ProfileIdentity({
+  profile,
+  onPickAvatar,
+}: ProfileIdentityProps) {
+  const { t } = useTranslation();
+  const avatar = (
+    <UserAvatar
+      user={profile}
+      size={72}
+      className={cn(
+        "border-0 bg-bg-panel",
+        profile.online &&
+          !onPickAvatar &&
+          "[mask-image:radial-gradient(circle_at_68px_68px,transparent_12px,#000_12.5px)]",
+      )}
+    />
+  );
+
   return (
     <div className="flex min-w-0 items-center gap-4">
       <div className="relative shrink-0">
-        <UserAvatar
-          user={profile}
-          size={72}
-          className={cn(
-            "border-0 bg-bg-panel",
-            profile.online &&
-              "[mask-image:radial-gradient(circle_at_68px_68px,transparent_12px,#000_12.5px)]",
-          )}
-        />
-        {profile.online ? (
+        {onPickAvatar ? (
+          <button
+            type="button"
+            aria-label={t("profile.edit.change_avatar")}
+            onClick={onPickAvatar}
+            className="group relative block cursor-pointer rounded-item border-0 bg-transparent p-0 active:scale-[0.97] transition-transform duration-100"
+          >
+            {avatar}
+            <span className="absolute inset-0 flex items-center justify-center rounded-item bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <CameraLine size={22} />
+            </span>
+          </button>
+        ) : (
+          avatar
+        )}
+        {profile.online && !onPickAvatar ? (
           <span className="absolute -right-1 -bottom-1 size-4 rounded-full bg-emerald-500" />
         ) : null}
       </div>

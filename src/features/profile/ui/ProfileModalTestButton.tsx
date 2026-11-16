@@ -1,8 +1,16 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "@/features/auth";
 import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
+import {
+  api,
+  type PlanFeature,
+  type ProfileIdentityFields,
+} from "@/shared/api";
+import { showToast } from "@/shared/ui";
 import type { ProfileCard, ProfileModule } from "../model/types";
+import type { ProfileDraft } from "../model/profileDraft";
+import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
 import HandPointIcon from "~icons/streamline-pixel/hand-point";
 import ProfileModal from "./ProfileModal";
 import { showcaseTestModules } from "./fixtures/showcaseModules";
@@ -55,13 +63,13 @@ function testModules(): ProfileModule[] {
       kind: "pinned-playlists",
       playlists: [
         {
-          title: "Ночная смена",
+          title: "РќРѕС‡РЅР°СЏ СЃРјРµРЅР°",
           coverUrl: playlistFixture1,
           trackCount: 48,
           durationMs: (2 * 60 + 51) * 60000,
         },
         {
-          title: "Летнее",
+          title: "Р›РµС‚РЅРµРµ",
           coverUrl: playlistFixture2,
           trackCount: 12,
           durationMs: 51 * 60000,
@@ -80,7 +88,7 @@ function testModules(): ProfileModule[] {
     {
       kind: "on-repeat",
       track: {
-        title: "Кусай локти",
+        title: "РљСѓСЃР°Р№ Р»РѕРєС‚Рё",
         artist: "MAYOT",
         coverUrl: playlistFixture1,
       },
@@ -96,20 +104,68 @@ function testModules(): ProfileModule[] {
   ];
 }
 
-function testProfile(user: PublicUser | null): ProfileCard {
-  const username = user?.username ?? "bystraksk";
-  return {
-    displayName: user?.displayName ?? "bystrak",
-    username,
-    avatarUrl: user?.avatarUrl || avatarFixture,
-    bannerUrl: bannerFixture,
+/**
+ * signed in: the real identity card (`/v1/me`, `/v1/me/profile`) on top of fixture modules;
+ * signed out: fixtures only
+ */
+function testProfile(
+  user: PublicUser | null,
+  identity: ProfileIdentityFields | null,
+): ProfileCard {
+  const modulesFor = (name: string) => [
+    ...testModules(),
+    ...showcaseTestModules(name),
+  ];
+  const shared = {
     online: true,
-    bio: user?.bio || "Здравствуйте я крутой бла бла бла не пишите мне пж",
     badge: <HandPointIcon width={24} height={24} />,
-    nameFont: "medeo-pixel",
     friends: { count: 5, online: 2, preview: TEST_FRIENDS },
-    links: { telegram: `@${username}`, discord: `@${username}_` },
-    modules: [...testModules(), ...showcaseTestModules(username)],
+  };
+  if (user) {
+    const username = user.username ?? "";
+    return {
+      ...shared,
+      displayName: user.displayName ?? username,
+      username,
+      avatarUrl: user.avatarUrl ?? null,
+      bannerUrl: user.bannerUrl ?? null,
+      bio: user.bio ?? null,
+      ...(identity ? cardFromIdentity(identity) : {}),
+      modules: modulesFor(username),
+    };
+  }
+  return {
+    ...shared,
+    displayName: "bystrak",
+    username: "bystraksk",
+    avatarUrl: avatarFixture,
+    bannerUrl: bannerFixture,
+    bio: "Р—РґСЂР°РІСЃС‚РІСѓР№С‚Рµ СЏ РєСЂСѓС‚РѕР№ Р±Р»Р° Р±Р»Р° Р±Р»Р° РЅРµ РїРёС€РёС‚Рµ РјРЅРµ РїР¶",
+    nameFont: "medeo-pixel",
+    links: { telegram: "@bystraksk", discord: "@bystraksk_" },
+    modules: modulesFor("bystraksk"),
+  };
+}
+
+/** signed out there is nothing to send: the changes only show on this card */
+function localChanges(changes: Partial<ProfileDraft>): Partial<ProfileCard> {
+  const { displayName, username, bio, avatarUrl, bannerUrl, nameFont, links } =
+    changes;
+  return {
+    ...(displayName !== undefined ? { displayName } : {}),
+    ...(username !== undefined ? { username } : {}),
+    ...(bio !== undefined ? { bio: bio || null } : {}),
+    ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+    ...(bannerUrl !== undefined ? { bannerUrl } : {}),
+    ...(nameFont !== undefined ? { nameFont } : {}),
+    ...(links !== undefined
+      ? {
+          links: {
+            ...(links.telegram ? { telegram: links.telegram } : {}),
+            ...(links.discord ? { discord: links.discord } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -118,10 +174,46 @@ export default function ProfileModalTestButton() {
   const user = useAuthStore((state) => state.user);
   const [open, setOpen] = useState(false);
   const [moduleLayout, setModuleLayout] = useState<string[][]>();
+  const [local, setLocal] = useState<Partial<ProfileCard>>({});
+  const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
+  // what the plan opens now (the api may open Plus profile features to everyone); null: unknown
+  const [features, setFeatures] = useState<PlanFeature[] | null>(null);
+  const signedIn = Boolean(user);
+  const locked = (feature: PlanFeature) =>
+    features !== null && !features.includes(feature);
+
+  const loadIdentity = useCallback(() => {
+    api
+      .getMyProfile()
+      .then((answer) => setIdentity(answer.identity))
+      .catch(() => {});
+  }, []);
+
+  // the editor's real values: identity card fields and whether the banner is open (Plus)
+  useEffect(() => {
+    if (!open || !signedIn) return;
+    loadIdentity();
+    api
+      .getMyPlan()
+      .then((answer) => setFeatures(answer.features))
+      .catch(() => {});
+  }, [open, signedIn, loadIdentity]);
+
   const profile = useMemo(
-    () => ({ ...testProfile(user), moduleLayout }),
-    [user, moduleLayout],
+    () => ({ ...testProfile(user, identity), ...local, moduleLayout }),
+    [user, identity, local, moduleLayout],
   );
+
+  const connectDiscord = useCallback(() => {
+    api
+      .connectAccount("discord")
+      .then(({ authorizeUrl }) => {
+        window.open(authorizeUrl, "_blank", "noopener,noreferrer");
+        // the account shows up once the user is back from the browser
+        window.addEventListener("focus", loadIdentity, { once: true });
+      })
+      .catch(() => showToast(t("profile.edit.errors.discord_failed"), "error"));
+  }, [loadIdentity, t]);
 
   return (
     <>
@@ -143,6 +235,26 @@ export default function ProfileModalTestButton() {
         onClose={() => setOpen(false)}
         profile={profile}
         isOwner
+        onSaveProfile={async (changes, _draft, files) => {
+          if (!signedIn) {
+            setLocal((prev) => ({ ...prev, ...localChanges(changes) }));
+            return;
+          }
+          const saved = await saveMyProfile(changes, files);
+          const { displayName, username, avatarUrl, bannerUrl } = saved;
+          useAuthStore.getState().patchUser({
+            ...(displayName !== undefined ? { displayName } : {}),
+            ...(username !== undefined ? { username } : {}),
+            ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+            ...(bannerUrl !== undefined ? { bannerUrl } : {}),
+          });
+          setLocal((prev) => ({ ...prev, ...saved }));
+          loadIdentity();
+        }}
+        bannerLocked={signedIn && locked("profile_banner")}
+        themeLocked={signedIn && locked("profile_theme")}
+        discord={signedIn ? (identity?.discord ?? null) : undefined}
+        onConnectDiscord={signedIn ? connectDiscord : undefined}
         onModuleLayoutChange={setModuleLayout}
       />
     </>

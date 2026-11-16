@@ -26,8 +26,15 @@ export type ProfileNameFont =
   | "broken-fax"
   | "comic";
 
+/** discord-style profile colours: the card and its border fade from accent (bottom) to primary (top) */
+export interface ProfileTheme {
+  primary: string;
+  accent: string;
+}
+
 export interface ProfileCard extends ProfilePerson {
   bannerUrl?: string | null;
+  theme?: ProfileTheme | null;
   online?: boolean;
   nameFont?: ProfileNameFont;
   bio?: string | null;

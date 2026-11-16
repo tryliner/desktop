@@ -13,8 +13,13 @@ import { getLocalImportHandler } from "./localImports";
 import type { Track } from "@/shared/contracts";
 import { telemetry } from "@/shared/telemetry";
 import type {
-  PublicUser,
-  UpdateProfileInput,
+  MyPlanResponse,
+  MyProfileResponse,
+  ProfileIdentityInput,
+  ProfileMediaContentType,
+  ProfileMediaImage,
+  ProfileMediaKind,
+  ProfileMediaUpload,
   UserProfile,
   LeaderboardResponse,
   DailyMixesResponse,
@@ -602,7 +607,6 @@ export type {
   ImportedPlaylist,
   PublicUser,
   UserProfile,
-  UpdateProfileInput,
   UserPrivacySettings,
   LeaderboardResponse,
   LeaderboardEntry,
@@ -792,11 +796,61 @@ export const api = {
     return request<AuthUser>("/v1/me");
   },
 
-  updateProfile(data: UpdateProfileInput): Promise<PublicUser> {
-    return request<PublicUser>("/v1/users/me", {
+  /** the caller's profile editor: identity card fields and the layout revision */
+  getMyProfile(): Promise<MyProfileResponse> {
+    return request<MyProfileResponse>("/v1/me/profile");
+  },
+
+  /** edits the identity card; answers the editor as `getMyProfile` */
+  saveProfileIdentity(input: ProfileIdentityInput): Promise<MyProfileResponse> {
+    return request<MyProfileResponse>("/v1/me/profile", {
       method: "PATCH",
-      body: JSON.stringify(data),
+      body: JSON.stringify(input),
     });
+  },
+
+  /** 409 USERNAME_TAKEN, 400 INVALID_USERNAME */
+  changeUsername(username: string): Promise<AuthUser> {
+    return request<AuthUser>("/v1/me/username", {
+      method: "PUT",
+      body: JSON.stringify({ username: username.trim().toLowerCase() }),
+    });
+  },
+
+  createMediaUpload(
+    kind: ProfileMediaKind,
+    contentType: ProfileMediaContentType,
+    size: number,
+  ): Promise<ProfileMediaUpload> {
+    return request<ProfileMediaUpload>(`/v1/me/media/${kind}/uploads`, {
+      method: "POST",
+      body: JSON.stringify({ contentType, size }),
+    });
+  },
+
+  finishMediaUpload(
+    kind: ProfileMediaKind,
+    uploadId: string,
+  ): Promise<ProfileMediaImage> {
+    return request<ProfileMediaImage>(`/v1/me/media/${kind}`, {
+      method: "PUT",
+      body: JSON.stringify({ uploadId }),
+    });
+  },
+
+  removeMedia(kind: ProfileMediaKind): Promise<void> {
+    return request<void>(`/v1/me/media/${kind}`, { method: "DELETE" });
+  },
+
+  /** the provider's page to open in the browser, valid 10 minutes */
+  connectAccount(provider: "discord"): Promise<{ authorizeUrl: string }> {
+    return request<{ authorizeUrl: string }>(`/v1/me/connections/${provider}`, {
+      method: "POST",
+    });
+  },
+
+  getMyPlan(): Promise<MyPlanResponse> {
+    return request<MyPlanResponse>("/v1/me/plan");
   },
 
   getUserProfile(idOrUsername: string): Promise<UserProfile> {
