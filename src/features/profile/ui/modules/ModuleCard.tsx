@@ -1,5 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/shared/lib";
+import type { ProfileTrack } from "../../model/types";
+import { TrackArtistsLink } from "./ProfileLinks";
 
 interface ModuleCardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: ReactNode;
@@ -66,33 +68,30 @@ export function TrackCover({
   src,
   className,
 }: {
-  src: string;
+  src?: string;
   className?: string;
 }) {
+  const shape = cn("size-8 shrink-0 rounded-control", className);
+  if (!src) return <div aria-hidden className={cn(shape, "bg-fill-strong")} />;
   return (
     <img
       src={src}
       alt=""
       draggable={false}
-      className={cn(
-        "size-8 shrink-0 rounded-control object-cover select-none",
-        className,
-      )}
+      className={cn(shape, "object-cover select-none")}
     />
   );
 }
 
 interface TrackTextProps {
-  title: string;
-  artist: string;
+  track: ProfileTrack;
   className?: string;
   titleClassName?: string;
   artistClassName?: string;
 }
 
 export function TrackText({
-  title,
-  artist,
+  track,
   className,
   titleClassName,
   artistClassName,
@@ -107,16 +106,12 @@ export function TrackText({
           titleClassName,
         )}
       >
-        {title}
+        {track.title}
       </span>
-      <span
-        className={cn(
-          "truncate text-caption text-text-secondary",
-          artistClassName,
-        )}
-      >
-        {artist}
-      </span>
+      <TrackArtistsLink
+        track={track}
+        className={cn("text-caption text-text-secondary", artistClassName)}
+      />
     </div>
   );
 }

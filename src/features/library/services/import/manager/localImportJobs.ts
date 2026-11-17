@@ -2,6 +2,8 @@ import {
   LOCAL_IMPORT_PREFIX,
   registerLocalImportHandler,
 } from "@/shared/api/localImports";
+import { planLimitMessage } from "@/shared/api/apiError";
+import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type {
   ImportJob,
   ImportReview,
@@ -90,7 +92,7 @@ export async function finalizeLocalImport(
   const total = record.job.result?.total ?? tracks.length;
   updateLocalImportJob(jobId, { status: "finalizing" });
   try {
-    const { playlistId, saved } = await finalizeImportedPlaylist(
+    const { playlistId, saved, overLimit } = await finalizeImportedPlaylist(
       title || record.job.title || "Imported playlist",
       description ?? record.job.description,
       tracks,
@@ -101,7 +103,12 @@ export async function finalizeLocalImport(
         status: "completed",
         requiresDecision: false,
         playlistId,
-        result: { total, imported: saved, skipped: Math.max(0, total - saved) },
+        result: {
+          total,
+          imported: saved,
+          skipped: Math.max(0, total - saved),
+          overLimit,
+        },
         finishedAt: new Date().toISOString(),
       },
       [],
@@ -109,9 +116,10 @@ export async function finalizeLocalImport(
     return { finalized: true };
   } catch (error) {
     const message =
-      error instanceof Error
+      planLimitMessage(error, createTranslatorSync(getStoredLocale())) ??
+      (error instanceof Error
         ? error.message
-        : "Failed to save imported playlist";
+        : "Failed to save imported playlist");
     updateLocalImportJob(jobId, {
       status: "failed",
       error: { code: "FINALIZE_FAILED", message },

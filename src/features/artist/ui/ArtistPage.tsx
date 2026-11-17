@@ -255,7 +255,7 @@ function ArtistContent() {
             >
               <div>
                 <ArtistBanner
-                  imageUrl={data.coverUrl || data.geniusImageUrl}
+                  imageUrl={data.coverUrl}
                   alt={data.title}
                   title={
                     <div className="flex items-center gap-[8px] min-w-0">
@@ -472,10 +472,7 @@ function ArtistContent() {
           onClose={() => setIsProfileModalOpen(false)}
           name={data.title}
           verified={data.verified}
-          geniusImageUrl={data.geniusImageUrl}
           fallbackImageUrl={data.coverUrl}
-          geniusUsername={data.geniusUsername}
-          geniusAka={data.geniusAka}
           bio={data.description}
         />
       )}

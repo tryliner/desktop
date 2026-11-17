@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "@/features/auth";
+import { useMyBadges } from "@/features/discord";
+import { LinerBadges } from "@/entities/badge";
+import type { ProfileBadge } from "@/shared/contracts";
 import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import {
@@ -32,9 +35,9 @@ import playlistFixture1 from "./fixtures/playlist-1.webp";
 import playlistFixture2 from "./fixtures/playlist-2.webp";
 
 const TEST_FRIENDS = [
-  { displayName: "Alex", avatarUrl: friendFixture1 },
-  { displayName: "Mira", avatarUrl: friendFixture2 },
-  { displayName: "Theo", avatarUrl: friendFixture3 },
+  { displayName: "Alex", username: "alex", avatarUrl: friendFixture1 },
+  { displayName: "Mira", username: "mira", avatarUrl: friendFixture2 },
+  { displayName: "Theo", username: "theo", avatarUrl: friendFixture3 },
 ];
 
 const TEST_TRACK = {
@@ -115,16 +118,20 @@ function testProfile(
   user: PublicUser | null,
   identity: ProfileIdentityFields | null,
   apiModules: ProfileModule[] | null,
+  badges: ProfileBadge[],
 ): ProfileCard {
   const modulesFor = (name: string) => [
     ...testModules(),
     ...showcaseTestModules(name),
   ];
+  const badge =
+    badges.length > 0 ? <LinerBadges badges={badges} size={24} /> : undefined;
   if (user) {
     const username = user.username ?? "";
-    // the owner looking at their own profile is online; friends and badges have no api yet
+    // the owner looking at their own profile is online
     return {
       online: true,
+      ...(badge ? { badge } : {}),
       // a few old accounts have neither a name nor a username: the email's name stands in
       displayName: user.displayName || username || emailName(user.email),
       username,
@@ -137,7 +144,7 @@ function testProfile(
   }
   return {
     online: true,
-    badge: <HandPointIcon width={24} height={24} />,
+    badge: badge ?? <HandPointIcon width={24} height={24} />,
     friends: { count: 5, online: 2, preview: TEST_FRIENDS },
     displayName: "bystrak",
     username: "bystraksk",
@@ -180,6 +187,7 @@ function localChanges(changes: Partial<ProfileDraft>): Partial<ProfileCard> {
 export default function ProfileModalTestButton() {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
+  const badges = useMyBadges();
   const [open, setOpen] = useState(false);
   const [fixtureLayout, setFixtureLayout] = useState<string[][]>();
   const [local, setLocal] = useState<Partial<ProfileCard>>({});
@@ -205,11 +213,20 @@ export default function ProfileModalTestButton() {
 
   const profile = useMemo(
     () => ({
-      ...testProfile(user, identity, mine.modules),
+      ...testProfile(user, identity, mine.modules, badges),
       ...local,
       moduleLayout: signedIn ? mine.layout : fixtureLayout,
     }),
-    [user, identity, mine.modules, mine.layout, local, signedIn, fixtureLayout],
+    [
+      user,
+      identity,
+      mine.modules,
+      badges,
+      mine.layout,
+      local,
+      signedIn,
+      fixtureLayout,
+    ],
   );
 
   const connectDiscord = useCallback(() => {
@@ -229,7 +246,7 @@ export default function ProfileModalTestButton() {
         type="button"
         aria-label={t("profile.title")}
         onClick={() => setOpen(true)}
-        className="flex h-[40px] w-[40px] shrink-0 cursor-pointer overflow-hidden rounded-control border-0 bg-bg-elevated p-0 select-none active:scale-[0.96] transition-transform duration-100"
+        className="flex h-[40px] w-[40px] shrink-0 cursor-pointer overflow-hidden rounded-control border-0 bg-bg-elevated p-0 select-none"
       >
         <img
           src={profile.avatarUrl ?? undefined}

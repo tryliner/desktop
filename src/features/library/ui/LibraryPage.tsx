@@ -24,6 +24,8 @@ import ImportingPlaylistCard from "./ImportingPlaylistCard";
 import OfflineMixCard from "./OfflineMixCard";
 import { LocalFilesCard } from "../local";
 import { CachedSongsCard, useCachedTracksStore } from "../cached";
+import { pinnedFirst, useSidebarPrefsStore } from "../store/sidebarPrefsStore";
+import { SidebarVisibilityMenu } from "./SidebarVisibilityMenu";
 import { WifiOffLine } from "@mingcute/react";
 import { useOfflineModeStore } from "@/features/connectivity";
 import { goOnline } from "@/features/connectivity/engine/offlineController";
@@ -204,6 +206,15 @@ function OnlineLibraryPage() {
     (state) => state.visibleOnline,
   );
   const showCachedSongs = cachedVisibleOnline;
+  const pinnedIds = useSidebarPrefsStore((state) => state.pinnedPlaylistIds);
+  const sidebarShowsCached = useSidebarPrefsStore((state) => state.showCached);
+  const sidebarShowsLocal = useSidebarPrefsStore((state) => state.showLocal);
+  const setSidebarShowsCached = useSidebarPrefsStore(
+    (state) => state.setShowCached,
+  );
+  const setSidebarShowsLocal = useSidebarPrefsStore(
+    (state) => state.setShowLocal,
+  );
   const { data: likedCount, isLoading: likedCountLoading } =
     useLikedTrackCount();
   const openCreatePlaylist = useModalStore((state) => state.openCreatePlaylist);
@@ -219,6 +230,7 @@ function OnlineLibraryPage() {
       coverUrls: playlist.coverUrls,
       kind: "playlist" as const,
       isOwned: true,
+      isPublic: playlist.isPublic,
       href: `/library/playlist?id=${encodeURIComponent(playlist.id)}`,
       addedAt:
         playlist.updatedAt || playlist.createdAt || new Date().toISOString(),
@@ -272,8 +284,9 @@ function OnlineLibraryPage() {
             return haystack.includes(debouncedQuery);
           });
 
-    return sortByRecent(filtered);
+    return pinnedFirst(sortByRecent(filtered), pinnedIds, (item) => item.id);
   }, [
+    pinnedIds,
     activeTab,
     debouncedQuery,
     playlistItems,
@@ -461,16 +474,22 @@ function OnlineLibraryPage() {
                           />,
                           ...(showCachedSongs
                             ? [
-                                <CachedSongsCard
+                                <SidebarVisibilityMenu
                                   key="cached-songs-card"
-                                  viewMode={viewMode}
-                                />,
+                                  shown={sidebarShowsCached}
+                                  onChange={setSidebarShowsCached}
+                                >
+                                  <CachedSongsCard viewMode={viewMode} />
+                                </SidebarVisibilityMenu>,
                               ]
                             : []),
-                          <LocalFilesCard
+                          <SidebarVisibilityMenu
                             key="local-files-card"
-                            viewMode={viewMode}
-                          />,
+                            shown={sidebarShowsLocal}
+                            onChange={setSidebarShowsLocal}
+                          >
+                            <LocalFilesCard viewMode={viewMode} />
+                          </SidebarVisibilityMenu>,
                           ...(isImporting && importJob
                             ? [
                                 <ImportingPlaylistCard

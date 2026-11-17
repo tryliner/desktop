@@ -27,6 +27,7 @@ export interface DropdownMenuProps {
   position?: { x: number; y: number } | null;
   side?: "top" | "bottom";
   align?: "start" | "end";
+  solid?: boolean;
 }
 
 function useFixedStyle(
@@ -84,6 +85,7 @@ export default function DropdownMenu({
   position,
   side = "bottom",
   align = "start",
+  solid = false,
 }: DropdownMenuProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -152,7 +154,7 @@ export default function DropdownMenu({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: side === "top" ? 2 : -2 }}
           transition={{ duration: 0.1, ease: "easeOut" }}
-          className={`overflow-y-auto overscroll-contain rounded-[11px] p-[4px] min-w-[160px] border-0 bg-bg-panel/90 backdrop-blur-2xl ${
+          className={`overflow-y-auto overscroll-contain rounded-[11px] p-[4px] min-w-[160px] border-0 ${solid ? "bg-bg-panel" : "bg-bg-panel/90 backdrop-blur-2xl"} ${
             isFixed
               ? "fixed z-[99999]"
               : side === "top"

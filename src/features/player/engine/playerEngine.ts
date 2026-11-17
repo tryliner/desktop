@@ -7,6 +7,7 @@ import {
 } from "../store/playerStore";
 import { playerRuntime } from "./playerRuntime";
 import { isRadioContext, shouldRefillRadio } from "./radioMode";
+import { playbackSnapshot } from "./playbackSnapshot";
 import {
   LazyShuffle,
   SHUFFLE_REFILL_AT,
@@ -22,6 +23,7 @@ import { pitchShifter } from "./pitchShifter";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
   api,
+  ApiError,
   type ApiRadioTrack,
   type LyricsCandidate,
   type LyricsSyncLevel,
@@ -95,28 +97,28 @@ function restoreOriginalRelativeOrder<T>(
   });
 }
 
-function parsePlaybackContext(
+// "type:id" as the store keeps it; the api takes a type of 1-64 and an id of
+// 1-256 characters (400 otherwise)
+export function parsePlaybackContext(
   context: string | null,
 ): PlaybackContext | undefined {
   if (!context) return undefined;
-  if (context.includes(":")) {
-    const [type, ...rest] = context.split(":");
-    return { type, id: rest.join(":") };
-  }
-  return { type: context };
+  const [rawType = "", ...rest] = context.split(":");
+  const type = rawType.slice(0, 64);
+  if (!type) return undefined;
+  const id = rest.join(":").slice(0, 256);
+  return id ? { type, id } : { type };
 }
 
-// fresh station instance id so the backend can tell paginated waves apart
-// even when seed + history windows coincide
+// the api refuses a play longer than a day (400); no real event comes close
+const MAX_EVENT_DURATION_MS = 86_400_000;
+
+// tracks the server answered 404 TRACK_UNKNOWN for: without metadata to send,
+// another event for them would only fail the same way
+const unknownTrackIds = new Set<string>();
+
 function continuesWithSimilar(state: PlayerState): boolean {
   return state.autoplaySimilar && state.repeat === "off";
-}
-
-function newRadioWaveId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `wave-${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`;
 }
 
 type LyricsHint = { title: string; artist: string; durationMs?: number };
@@ -259,45 +261,32 @@ class PlaybackTelemetryTracker {
     const completionRate = Math.min(1.0, Math.max(0.0, rawRate));
     const isSkipped = !this.completed && this.playedDurationMs < 30000;
 
+    const track = this.activeTrack
+      ? playbackSnapshot(this.activeTrack, this.trackDurationMs)
+      : undefined;
     if (
       (this.playedDurationMs >= 3000 || this.completed) &&
-      !isLocalTrackId(this.activeTrackId)
+      !isLocalTrackId(this.activeTrackId) &&
+      (track || !unknownTrackIds.has(this.activeTrackId))
     ) {
-      const snap = this.activeTrack;
-      const artistsList = snap?.artistList?.length
-        ? snap.artistList.map((a) => ({ id: a.id || "unknown", name: a.name }))
-        : snap?.artists
-          ? snap.artists.split(",").map((name) => ({
-              id: snap?.artistId || "unknown",
-              name: name.trim(),
-            }))
-          : [{ id: "unknown", name: "Unknown Artist" }];
-
       reported = this.sendEvent({
         playbackSessionId: this.playbackSessionId,
         listeningSessionId: this.getOrCreateListeningSession(),
         trackId: this.activeTrackId,
-        trackSnapshot: snap
-          ? {
-              id: snap.id,
-              title: snap.title || "Unknown Track",
-              artists: artistsList,
-              album: snap.album
-                ? { id: snap.album.id || "", title: snap.album.title || "" }
-                : undefined,
-              cover: snap.coverUrl
-                ? { url: snap.coverUrl, width: 512, height: 512 }
-                : undefined,
-              durationMs: snap.durationMs || this.trackDurationMs,
-            }
-          : undefined,
-        playedDurationMs: Math.round(this.playedDurationMs),
+        ...(track ? { track } : {}),
+        playedDurationMs: Math.min(
+          MAX_EVENT_DURATION_MS,
+          Math.round(this.playedDurationMs),
+        ),
         trackDurationMs:
-          this.trackDurationMs > 0 ? this.trackDurationMs : undefined,
+          this.trackDurationMs > 0 &&
+          this.trackDurationMs <= MAX_EVENT_DURATION_MS
+            ? Math.round(this.trackDurationMs)
+            : undefined,
         completionRate: Number(completionRate.toFixed(4)),
         completed: this.completed,
         skipped: isSkipped,
-        loopCount: this.loopCount,
+        loopCount: Math.min(10_000, this.loopCount),
         hasSeekBackward: this.hasSeekBackward,
         context: this.context,
       });
@@ -318,6 +307,9 @@ class PlaybackTelemetryTracker {
     return api.recordPlaybackEvent(payload).then(
       () => undefined,
       (err) => {
+        if (err instanceof ApiError && err.code === "TRACK_UNKNOWN") {
+          unknownTrackIds.add(payload.trackId);
+        }
         log(
           "yellow",
           "telemetry",
@@ -338,7 +330,6 @@ class PlayerEngine {
   private playlistSource: PlaylistSource | null = null;
   private telemetry = new PlaybackTelemetryTracker();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
-  private radioWaveId: string | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
   private consecutiveAutoSkips = 0;
@@ -503,7 +494,6 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
-    this.radioWaveId = newRadioWaveId();
 
     if (context !== undefined) {
       store.setPlaybackContext(context);
@@ -625,7 +615,6 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
-    this.radioWaveId = newRadioWaveId();
 
     store.setQueue(finalQueue);
     store.setCurrentTrack(seedTrack, 0);
@@ -645,9 +634,6 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     this.sessionId += 1;
     const mySession = this.sessionId;
-    // new station, new wave instance
-    this.radioWaveId = newRadioWaveId();
-    const waveId = this.radioWaveId;
 
     store.setPlaybackContext(`radio:${track.id}`);
     // a station never loops back to its first track
@@ -667,7 +653,7 @@ class PlayerEngine {
     }
 
     try {
-      const response = await api.getRadio(track.id, { k: 20, wave_id: waveId });
+      const response = await api.getRadio(track.id, { k: 20 });
       if (mySession !== this.sessionId) return;
       const additions = response.items
         .map(toClientTrack)
@@ -1065,7 +1051,6 @@ class PlayerEngine {
       this.radioAppendTimeout = null;
     }
     this.radioFetchInFlight = null;
-    this.radioWaveId = null;
     this.lyricsAbort?.abort();
     this.lyricsAbort = null;
     this.lyricsLoadToken += 1;
@@ -1433,16 +1418,12 @@ class PlayerEngine {
     const historyIds = currentState.queue
       .map((track) => track.id)
       .filter((id) => !isLocalTrackId(id));
-    // keep paginating the same wave instance across queue generations
-    if (!this.radioWaveId) this.radioWaveId = newRadioWaveId();
-    const waveId = this.radioWaveId;
 
     let items: ApiRadioTrack[];
     try {
       const response = await api.getRadio(seedTrackId, {
         history: historyIds.slice(-20),
         k: 20,
-        wave_id: waveId,
       });
       items = response.items;
     } catch (error) {
@@ -1478,7 +1459,7 @@ class PlayerEngine {
     log(
       "green",
       "radio",
-      `appending ${additions.length} tracks from Radio Wave engine (wave=${waveId.slice(0, 8)} history=${historyIds.length}): [${sample}]`,
+      `appending ${additions.length} tracks from radio (history=${historyIds.length}): [${sample}]`,
     );
     state.setQueue([...state.queue, ...additions]);
     this.preloadNextTrack(state);

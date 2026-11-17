@@ -25,9 +25,6 @@ export interface ArtistPageData {
   title: string;
   description: string;
   coverUrl: string;
-  geniusImageUrl?: string;
-  geniusAka?: string[];
-  geniusUsername?: string;
   monthlyListeners?: string;
   verified: boolean;
   followers?: number;
@@ -52,11 +49,6 @@ async function loadArtistPage(artistId: string): Promise<ArtistPageData> {
     coverUrl: artist.cover
       ? toMaxQualityAvatarUrl(mediaUrl(artist.cover.url))
       : "",
-    geniusImageUrl: artist.geniusImageUrl
-      ? mediaUrl(artist.geniusImageUrl)
-      : undefined,
-    geniusAka: artist.geniusAka,
-    geniusUsername: artist.geniusUsername,
     totalTracks: tracks.length,
     tracks,
     popularSongs: tracks.slice(0, 5),

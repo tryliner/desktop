@@ -4,6 +4,9 @@ import icons from "unplugin-icons/vite";
 
 export default defineConfig({
   plugins: [icons({ compiler: "jsx", jsx: "react" })],
+  define: {
+    __LINER_CHANNEL__: JSON.stringify("production"),
+  },
   test: {
     environment: "jsdom",
     globals: false,

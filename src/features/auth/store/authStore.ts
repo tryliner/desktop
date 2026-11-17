@@ -6,6 +6,7 @@ import {
   setAuthSession,
   refreshAuthSession,
   runSignOutTasks,
+  type AuthTokens,
   type AuthUser,
 } from "@/shared/api";
 import { playerEngine } from "@/features/player";
@@ -34,6 +35,8 @@ export type AuthState = {
   /** reads `GET /v1/me` again, e.g. after the avatar changed */
   refreshUser: () => Promise<AuthUser>;
   logout: () => Promise<void>;
+  setUser: (user: AuthUser) => void;
+  acceptTokens: (tokens: AuthTokens) => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -137,6 +140,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (current) setAuthSession({ ...current, user });
     set({ user });
     return user;
+  },
+  acceptTokens: (tokens) => {
+    setAuthSession(tokens);
+    set({ status: "authenticated", user: tokens.user });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("library:changed"));
+    }
+  },
+  setUser: (user) => {
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
   },
   logout: async () => {
     await clearPlayback();

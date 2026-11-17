@@ -27,14 +27,52 @@ export const REPEATABLE_MEDIA_ACTIONS: readonly MediaShortcutAction[] = [
   "volumeUp",
   "volumeDown",
 ];
-export const HELD_KEY_COOLDOWN_MS = 600;
+export const AUTO_REPEAT_GAP_MS = 150;
+export const HOLD_CONFIRM_MS = 100;
+export const MAX_REPEAT_DELAY_MS = 1100;
 
-export function createRepeatGate(cooldownMs = HELD_KEY_COOLDOWN_MS) {
+export interface HeldKeyTimers {
+  set(run: () => void, ms: number): unknown;
+  clear(handle: unknown): void;
+}
+
+const realTimers: HeldKeyTimers = {
+  set: (run, ms) => setTimeout(run, ms),
+  clear: (handle) => clearTimeout(handle as NodeJS.Timeout),
+};
+
+export function createHeldKeyFilter(
+  fire: (key: string) => void,
+  timers: HeldKeyTimers = realTimers,
+) {
   const lastSeen = new Map<string, number>();
-  return (key: string, now: number): boolean => {
+  const pending = new Map<string, unknown>();
+  const settle = (key: string) => {
+    const handle = pending.get(key);
+    if (handle === undefined) return false;
+    timers.clear(handle);
+    pending.delete(key);
+    return true;
+  };
+  return (key: string, now: number): void => {
     const previous = lastSeen.get(key);
     lastSeen.set(key, now);
-    return previous === undefined || now - previous >= cooldownMs;
+    if (previous !== undefined && now - previous < AUTO_REPEAT_GAP_MS) {
+      settle(key);
+      return;
+    }
+    if (settle(key)) fire(key);
+    if (previous === undefined || now - previous >= MAX_REPEAT_DELAY_MS) {
+      fire(key);
+      return;
+    }
+    pending.set(
+      key,
+      timers.set(() => {
+        pending.delete(key);
+        fire(key);
+      }, HOLD_CONFIRM_MS),
+    );
   };
 }
 

@@ -12,6 +12,7 @@ import type { ProfileCard } from "../model/types";
 import { PROFILE_VEIL_CLASS, themedCardStyle } from "../lib/profileTheme";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
 import { ProfileActions, ProfileSocials } from "./ProfileActions";
+import { LeaveProfileProvider } from "./modules/ProfileLinks";
 import { ProfileModules } from "./modules/ProfileModules";
 import ProfileEditPanel, { EDIT_PANEL_WIDTH } from "./edit/ProfileEditPanel";
 import {
@@ -205,15 +206,17 @@ export default function ProfileModal({
                 }
               />
             ) : shown.modules?.length ? (
-              <ProfileModules
-                modules={shown.modules}
-                layout={shown.moduleLayout}
-                editable={isOwner && !editing}
-                onLayoutChange={onModuleLayoutChange}
-                onRetryModule={isOwner ? onRetryModule : undefined}
-                cardMenu={isOwner ? cardMenu : undefined}
-                onConfigure={isOwner ? onConfigureModule : undefined}
-              />
+              <LeaveProfileProvider onLeave={onClose}>
+                <ProfileModules
+                  modules={shown.modules}
+                  layout={shown.moduleLayout}
+                  editable={isOwner && !editing}
+                  onLayoutChange={onModuleLayoutChange}
+                  onRetryModule={isOwner ? onRetryModule : undefined}
+                  cardMenu={isOwner ? cardMenu : undefined}
+                  onConfigure={isOwner ? onConfigureModule : undefined}
+                />
+              </LeaveProfileProvider>
             ) : null}
           </div>
         </div>

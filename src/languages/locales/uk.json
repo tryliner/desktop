@@ -294,6 +294,12 @@
       "subtitle": "Улюблені треки, завантажені на цей пристрій. Грають без з’єднання, разом з текстами.",
       "empty_title": "Немає завантажених улюблених треків",
       "empty_subtitle": "Улюблені треки завантажуються у фоні, поки ви в мережі."
+    },
+    "sidebar": {
+      "pin": "Закріпити на панелі",
+      "unpin": "Відкріпити",
+      "hide": "Сховати з панелі",
+      "show": "Показати на панелі"
     }
   },
   "login": {
@@ -365,6 +371,16 @@
     "select_language": "Обрати мову",
     "show_password": "Показати пароль",
     "hide_password": "Сховати пароль",
+    "forgot_password": "Забули пароль?",
+    "reset_title": "Скидання пароля",
+    "reset_subtitle": "Введіть email акаунта, і ми надішлемо посилання, щоб задати новий пароль.",
+    "btn_send_link": "Надіслати посилання",
+    "btn_sending_link": "Надсилаємо…",
+    "reset_sent_title": "Перевірте пошту",
+    "reset_sent_subtitle": "Якщо акаунт із цим email існує, ми надіслали посилання. Перевірте пошту, посилання діє {minutes} хвилин.",
+    "btn_back_to_sign_in": "Повернутися до входу",
+    "reset_sent_card_title": "Лист уже в дорозі",
+    "reset_sent_card_hint": "Не прийшов? Перевірте спам або спробуйте ще раз за кілька хвилин.",
     "errors": {
       "email_invalid": "Введіть коректну адресу електронної пошти.",
       "password_min_8": "Пароль має містити щонайменше 8 символів.",
@@ -404,7 +420,52 @@
     "error_handle_required": "Введіть імʼя користувача або email",
     "error_password_required": "Введіть пароль",
     "error_passwords_no_match": "Паролі не збігаються",
-    "error_wrong_password": "Невірний пароль"
+    "error_wrong_password": "Невірний пароль",
+    "providers": {
+      "or": "або",
+      "waiting": "Завершіть вхід у браузері.",
+      "errors": {
+        "cancelled": "Вхід скасовано в браузері",
+        "expired": "Посилання для входу застаріло. Спробуйте ще раз",
+        "failed": "Не вдалося увійти. Спробуйте за хвилину",
+        "not_configured": "Цей спосіб входу поки недоступний",
+        "blocked": "Акаунт заблоковано",
+        "offline": "Немає зв’язку із сервером. Перевірте підключення"
+      },
+      "continue_with": "Продовжити з {provider}"
+    },
+    "link": {
+      "title": "У вас уже є акаунт Liner",
+      "description": "{email} уже використовується акаунтом Liner. Введіть його пароль, щоб підключити {provider} — далі можна буде входити будь-яким способом.",
+      "password_label": "Пароль Liner",
+      "submit": "Підключити {provider}",
+      "takeover_offer": "Це не ваш акаунт або забули пароль? Заберіть його через {provider}",
+      "forgot_hint": "Забули пароль? Скиньте його на екрані входу, потім підключіть {provider} у Налаштування → Акаунт.",
+      "other_method": "{email} уже використовується акаунтом Liner з іншим способом входу. Увійдіть ним, потім підключіть {provider} у Налаштування → Акаунт.",
+      "takeover_title": "Забрати цей акаунт?",
+      "takeover_description": "{provider} підтвердив, що пошта {email} ваша. Пароль акаунта буде видалено, усі пристрої вийдуть, інші способи входу відключаться — той, хто створив акаунт без доступу до вашої пошти, більше не увійде. Плейлисти, вподобання та історія залишаться.",
+      "takeover_submit": "Забрати акаунт",
+      "errors": {
+        "password_required": "Введіть пароль",
+        "wrong_password": "Неправильний пароль",
+        "too_many_attempts": "Забагато спроб. Спробуйте за 15 хвилин",
+        "expired": "Вхід застарів. Почніть заново",
+        "taken": "Цей акаунт {provider} уже підключено до іншого акаунта Liner",
+        "blocked": "Акаунт заблоковано",
+        "offline": "Немає зв’язку із сервером. Перевірте підключення",
+        "unknown": "Щось пішло не так. Спробуйте ще раз"
+      }
+    },
+    "sign_up_email": {
+      "title": "Ще один крок",
+      "description": "{provider} не передав підтверджену пошту. Вкажіть пошту для акаунта Liner: вона потрібна для входу й відновлення пароля.",
+      "label": "Пошта",
+      "submit": "Створити акаунт",
+      "errors": {
+        "invalid": "Введіть коректну пошту",
+        "network_limit": "З цієї мережі нещодавно створено забагато акаунтів"
+      }
+    }
   },
   "player": {
     "mute": "Вимкнути звук",
@@ -545,6 +606,12 @@
     }
   },
   "playlist": {
+    "make_public": "Зробити публічним",
+    "make_private": "Зробити приватним",
+    "made_public": "Плейліст тепер публічний",
+    "made_private": "Плейліст тепер приватний",
+    "visibility_failed": "Не вдалося змінити доступ до плейліста",
+    "share_private": "Зробіть плейліст публічним, щоб поділитися ним",
     "playlist": "Плейліст",
     "liked_songs": "Вподобані",
     "untitled_playlist": "Плейліст без назви",
@@ -583,6 +650,7 @@
     "reset_defaults": "Скинути за замовчуванням",
     "save_preferences": "Зберегти налаштування",
     "groups": {
+      "account": "Акаунт",
       "preferences": "Вподобання",
       "player": "Плеєр",
       "interface": "Інтерфейс",
@@ -786,6 +854,20 @@
         "waiting": "Очікування Discord",
         "disabled": "Вимкнено",
         "via_arrpc": "Підключено через arRPC"
+      },
+      "app": {
+        "title": "Застосунок Discord",
+        "on": "Rich Presence увімкнено",
+        "on_as": "Rich Presence увімкнено як {user}",
+        "waiting": "Rich Presence увімкнено, чекаємо на застосунок Discord",
+        "off": "Rich Presence вимкнено"
+      },
+      "link": {
+        "title": "Прив'язка акаунта",
+        "description": "Необов'язково. Додає ролі з сервера Liner як значки",
+        "connected": "@{username} · значки в профілі",
+        "note": "Для Rich Presence потрібен лише запущений застосунок Discord. Прив'язка акаунта — окрема функція, вона лише додає значки в профіль.",
+        "note_account": "Для Rich Presence потрібен лише запущений застосунок Discord. Підключіть акаунт Discord у Налаштування → Акаунт, щоб ролі із сервера показувалися бейджами."
       }
     },
     "miniplayer": {
@@ -1131,6 +1213,143 @@
     },
     "connection": {
       "open_folder": "Відкрити папку з звітом"
+    },
+    "connectors": {
+      "connect": "Підключити",
+      "reopen": "Відкрити знову",
+      "disconnect": "Відключити",
+      "discord": {
+        "waiting": "Завершіть у браузері й поверніться сюди",
+        "sign_in_required": "Увійдіть у Liner, щоб підключити Discord",
+        "not_configured": "Підключення Discord недоступне на цьому сервері",
+        "timeout": "Задовго. Спробуйте ще раз",
+        "failed": "Не вдалося зв'язатися з Discord. Спробуйте ще раз"
+      }
+    },
+    "account": {
+      "description": "Пошта, пароль і пристрої, на яких виконано вхід у Liner.",
+      "change": "Змінити",
+      "email": {
+        "title": "Пошта",
+        "dialog_title": "Зміна пошти",
+        "dialog_description": "Поточна пошта: {email}. Входити потрібно буде з новою.",
+        "new": "Нова пошта",
+        "submit": "Змінити пошту",
+        "needs_password": "{email} · щоб змінити, задайте пароль"
+      },
+      "password": {
+        "title": "Пароль",
+        "changed": "Змінено {date}",
+        "never_changed": "Не змінювався з реєстрації",
+        "dialog_title": "Зміна пароля",
+        "dialog_description": "Введіть поточний пароль, потім двічі новий.",
+        "current": "Поточний пароль",
+        "new": "Новий пароль",
+        "new_hint": "Щонайменше 8 символів",
+        "repeat": "Повторіть новий пароль",
+        "sign_out_others": "Вийти на інших пристроях",
+        "submit": "Змінити пароль",
+        "set": "Задати",
+        "set_title": "Задати пароль",
+        "set_description": "З паролем можна буде входити й поштою.",
+        "set_submit": "Задати пароль",
+        "not_set": "Не задано · ви входите через Google або Discord",
+        "forgot": "Забули пароль?",
+        "reset_sending": "Надсилаємо посилання…",
+        "reset_sent": "Посилання для скидання надіслано на {email}. Воно діє {minutes} хв.",
+        "reset_limited": "Забагато запитів. Спробуйте пізніше.",
+        "reset_failed": "Не вдалося надіслати посилання. Спробуйте ще раз."
+      },
+      "devices": {
+        "title": "Пристрої",
+        "end": "Вийти",
+        "end_others": "Вийти на інших",
+        "unknown": "Невідомий пристрій",
+        "loading": "Завантажуємо пристрої…",
+        "failed": "Не вдалося завантажити пристрої",
+        "retry": "Повторити",
+        "now": "Зараз",
+        "this_device_since": "Цей пристрій · вхід {date}",
+        "signed_in": "Вхід {date}",
+        "end_named": "Вийти: {device}",
+        "end_others_count": "Вийти ще на {count}"
+      },
+      "errors": {
+        "wrong_password": "Поточний пароль вказано неправильно",
+        "email_taken": "Ця пошта вже використовується іншим акаунтом",
+        "invalid_input": "Перевірте поля та спробуйте ще раз",
+        "invalid_email": "Введіть коректну пошту",
+        "same_email": "Це і так ваша пошта",
+        "current_required": "Введіть поточний пароль",
+        "too_short": "Новий пароль має бути не коротшим за 8 символів",
+        "mismatch": "Нові паролі не збігаються",
+        "too_many_attempts": "Забагато спроб. Спробуйте за 15 хвилин",
+        "offline": "Немає зв'язку із сервером. Перевірте підключення",
+        "unknown": "Щось пішло не так. Спробуйте ще раз",
+        "password_required": "Спершу задайте пароль",
+        "confirmation_mismatch": "Не збігається з вашим ніком"
+      },
+      "methods": {
+        "title": "Способи входу",
+        "errors": {
+          "not_configured": "Поки недоступно на цьому сервері",
+          "last_method": "Спершу задайте пароль або підключіть інший акаунт",
+          "timeout": "Надто довго. Спробуйте ще раз",
+          "failed": "Не вдалося зв’язатися із сервісом. Спробуйте ще раз"
+        },
+        "not_connected": "Не підключено",
+        "unavailable": "Поки недоступно",
+        "waiting_short": "Чекаємо на браузер…",
+        "only_method": "{name} · єдиний спосіб входу",
+        "disconnect_title": "Відключити {provider}?",
+        "disconnect_description": "Увійти через {provider} не вийде, доки ви не підключите його знову.",
+        "disconnect_discord_description": "Увійти через Discord не вийде, а бейджі із сервера зникнуть із профілю, доки ви не підключите його знову."
+      },
+      "delete": {
+        "title": "Видалити акаунт",
+        "description": "Профіль, плейлисти, вподобання та історія видаляться назавжди",
+        "dialog_title": "Видалити акаунт?",
+        "dialog_description": "Профіль, плейлисти, вподобання, історія прослуховувань і підключені акаунти видаляться без можливості відновлення. Усі пристрої вийдуть з акаунта.",
+        "type_handle": "Введіть {handle} для підтвердження",
+        "submit": "Видалити акаунт",
+        "link": "Видалити акаунт…"
+      },
+      "sign_in_title": "Вхід",
+      "member_since": "у Liner з {date}",
+      "profile_title": "Профіль",
+      "name": {
+        "title": "Ім'я та нік",
+        "dialog_title": "Ім'я та нік",
+        "dialog_description": "Ім'я може бути будь-яким. Нік — це ваш @handle і посилання на профіль, тому він має бути вільним.",
+        "display_name": "Ім'я",
+        "handle": "Нік",
+        "handle_current": "Це ваш нік",
+        "handle_rules": "3–30 символів: a–z, 0–9 і _",
+        "handle_checking": "Перевіряємо…",
+        "handle_available": "Вільний, можна зайняти",
+        "handle_taken": "Уже зайнятий",
+        "submit": "Зберегти",
+        "errors": {
+          "taken": "Цей нік уже зайнятий",
+          "invalid_username": "Використовуйте 3–30 символів: a–z, 0–9 і _",
+          "empty_name": "Введіть ім'я"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Бічна панель",
+      "show_cached": {
+        "title": "Кешовані треки",
+        "description": "Показувати кеш на бічній панелі."
+      },
+      "show_local": {
+        "title": "Файли на пристрої",
+        "description": "Показувати файли на пристрої на бічній панелі."
+      },
+      "pinned_only": {
+        "title": "Лише закріплені плейлисти",
+        "description": "Показувати лише закріплені плейлисти. Вподобання залишаються завжди."
+      }
     }
   },
   "toast": {
@@ -1327,6 +1546,91 @@
     "hours_ago_few": "{count} години",
     "hours_ago_many": "{count} годин",
     "hours_ago_other": "{count} години",
+    "days_ago_one": "{count} день",
+    "days_ago_few": "{count} дні",
+    "days_ago_many": "{count} днів",
+    "days_ago_other": "{count} дня",
+    "modules": {
+      "top_tracks": "Топ треків",
+      "top_artists": "Топ виконавців",
+      "on_repeat": "На повторі",
+      "recent_tracks": "Нещодавно слухав",
+      "pinned_playlists": "Закріплені плейлисти",
+      "taste_match": "Збіг смаків",
+      "top_genres": "Топ жанрів",
+      "monthly_recap": "Підсумки місяця",
+      "lyric_quote": "Цитата",
+      "shelf": "Полиця",
+      "friends_wall": "Стіна друзів"
+    },
+    "module_empty": {
+      "top_tracks": "Найпопулярніші треки з'являться після кількох прослуховувань.",
+      "top_artists": "Найпопулярніші виконавці з'являться після кількох прослуховувань.",
+      "on_repeat": "Трек, прослуханий тричі за тиждень, з'явиться тут.",
+      "recent_tracks": "Тут з'являться треки, які ви слухаєте.",
+      "pinned_playlists": "Виберіть публічні плейлисти, щоб закріпити їх.",
+      "taste_match": "Гості побачать, наскільки їхній смак схожий на ваш.",
+      "top_genres": "Жанри зʼявляться після кількох прослуховувань.",
+      "monthly_recap": "Підсумки зʼявляться після місяця прослуховувань.",
+      "lyric_quote": "Виберіть рядок із улюбленої пісні.",
+      "shelf": "Поставте альбоми на полицю.",
+      "friends_wall": "Друзі зможуть залишати тут стікери."
+    },
+    "module_unavailable": "Не вдалося завантажити картку.",
+    "module_after_save": "Дані з'являться після збереження.",
+    "playlist_private": "Приватний",
+    "playlist_public": "Публічний",
+    "make_public_title": "Зробити «{title}» публічним?",
+    "make_public_description": "Закріпити можна лише публічний плейлист. Його зможе відкрити будь-хто, хто ввійшов у Liner.",
+    "make_public_confirm": "Зробити публічним",
+    "unsaved_title": "Скасувати зміни?",
+    "unsaved_description": "Ви змінили профіль і не зберегли його. Якщо піти зараз, зміни зникнуть.",
+    "unsaved_keep": "Продовжити",
+    "unsaved_discard": "Скасувати",
+    "discord_add": "Discord",
+    "discord_connect_title": "Підключити Discord",
+    "discord_connect_description": "Liner прочитає ваше ім'я в Discord і ваші ролі на сервері Liner та покаже ролі як значки. У Discord нічого не публікується.",
+    "discord_waiting_title": "Завершіть у браузері",
+    "discord_waiting_description": "Дозвольте доступ Liner у Discord і поверніться сюди.",
+    "discord_badges": "Ваші значки із сервера Liner:",
+    "discord_no_badges": "Підключено. Значки з'являться, коли у вас буде роль на сервері Liner.",
+    "discord_open": "Відкрити Discord",
+    "discord_done": "Готово",
+    "discord_disconnect": "Відключити",
+    "discord_timeout": "Занадто довго. Спробуйте ще раз.",
+    "discord_not_configured": "Підключення Discord недоступне на цьому сервері.",
+    "discord_failed": "Не вдалося зв'язатися з Discord. Спробуйте ще раз.",
+    "setting_range": "Період",
+    "setting_size": "Розмір",
+    "resize_card": "Змінити розмір",
+    "taste_match_short": "Музичний смак",
+    "taste_with": "з {name}",
+    "setting_limit": "Скільки показувати",
+    "setting_visibility": "Хто бачить",
+    "range_week": "Тиждень",
+    "range_month": "Місяць",
+    "range_all": "Весь час",
+    "visibility_everyone": "Усі",
+    "visibility_friends": "Друзі",
+    "visibility_only_me": "Лише я",
+    "remove_module": "Прибрати з профілю",
+    "save": "Зберегти",
+    "saving": "Збереження…",
+    "save_conflict": "Профіль змінили на іншому пристрої. Завантажено останню версію.",
+    "save_failed": "Не вдалося зберегти профіль.",
+    "drag_to_add": "Перетягніть картку в профіль.",
+    "drop_to_remove": "Відпустіть тут, щоб прибрати.",
+    "nothing_to_add": "Усе вже в профілі.",
+    "editor_failed": "Не вдалося відкрити редактор.",
+    "banner_title": "Фон",
+    "modules_title": "Модулі",
+    "banner_none": "Фону поки немає",
+    "banner_add": "Додати зображення",
+    "banner_change": "Змінити",
+    "banner_remove": "Прибрати",
+    "banner_type": "Потрібне зображення PNG, JPEG, WebP або GIF.",
+    "banner_failed": "Не вдалося оновити фон.",
+    "top_genres": "Топ жанрів",
     "recap_title": "Підсумки місяця",
     "recap_track_one": "Трек місяця · {count} раз",
     "recap_track_few": "Трек місяця · {count} рази",
@@ -1337,6 +1641,7 @@
     "recap_artist_many": "Артист місяця · {count} разів",
     "recap_artist_other": "Артист місяця · {count} рази",
     "recap_minutes": "Хвилин",
+    "recap_genre": "Жанр",
     "shelf_title": "Полиця",
     "shelf_count": "{shown} з {total}",
     "shelf_more": "{title} і ще {count}",
@@ -1348,6 +1653,31 @@
     "wall_empty": "Стіна поки порожня",
     "wall_empty_hint": "Залиш перший стікер для {name}",
     "wall_leave": "Залишити стікер",
+    "edit_module": "Змінити",
+    "done": "Готово",
+    "focus_hint": "Зміни одразу видно на картці",
+    "section_show": "Показ",
+    "section_card": "Картка",
+    "setting_window": "Період",
+    "window_week": "7 днів",
+    "window_month": "30 днів",
+    "setting_showShared": "Спільні артисти",
+    "setting_month": "Місяць",
+    "setting_quote_song": "Пісня",
+    "setting_quote_line": "Натисніть на рядок для цитати",
+    "setting_albums": "Ваша полиця",
+    "albums_hint": "Позначайте альбоми в тому порядку, в якому їх поставити",
+    "setting_whoCanPost": "Хто може залишати стікери",
+    "whoCanPost_everyone": "Усі",
+    "whoCanPost_friends": "Друзі",
+    "whoCanPost_nobody": "Ніхто",
+    "setting_approveFirst": "Схвалювати стікери заздалегідь",
+    "setting_playlists": "Закріплені плейлисти",
+    "playlists_hint": "Закріпити можна лише публічні плейлисти.",
+    "storage_hint": "Перетягніть модуль на профіль",
+    "storage_empty": "Усі модулі вже на профілі",
+    "catalog_empty_title": "Усі модулі вже на профілі",
+    "catalog_empty_hint": "Приберіть модуль із профілю, і він знову з’явиться тут.",
     "hidden_title": "Приховані",
     "hidden_caption": "Бачиш лише ти",
     "hidden_empty": "Усі модулі вже в профілі",

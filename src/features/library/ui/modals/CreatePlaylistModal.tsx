@@ -16,7 +16,7 @@ import {
 import { useTranslation } from "@/languages";
 import { useModalStore } from "../../store/modalStore";
 import { useImportStore } from "../../store/importStore";
-import { resolveApiErrorMessage } from "@/shared/api";
+import { planLimitMessage, resolveApiErrorMessage } from "@/shared/api";
 import { isYoutubeHost } from "@/shared/youtube";
 import { useElementSize } from "@/shared/hooks/useElementSize";
 
@@ -170,21 +170,27 @@ export default function CreatePlaylistModal() {
 
       if (pendingTrack) {
         try {
-          await addTrack.mutateAsync({
+          const { added } = await addTrack.mutateAsync({
             playlistId: playlist.id,
             trackId: pendingTrack.id,
           });
+          if (added === 0) throw new Error("track was rejected");
           toast(t("common.added_to_playlist"), "checkmark", {
             description: playlist.title || trimmed,
           });
-        } catch {
-          toast(t("common.failed_add_playlist"), "error");
+        } catch (err) {
+          toast(
+            planLimitMessage(err, t) ?? t("common.failed_add_playlist"),
+            "error",
+          );
         }
       }
 
       close();
-    } catch {
-      setCreateError(t("common.failed_create_playlist"));
+    } catch (err) {
+      setCreateError(
+        planLimitMessage(err, t) ?? t("common.failed_create_playlist"),
+      );
     }
   }
 

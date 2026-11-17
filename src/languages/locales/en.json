@@ -190,6 +190,7 @@
     "error_not_found": "Not found. It might have been deleted.",
     "error_session_expired": "Session expired. Please sign in again.",
     "error_too_many": "Too many requests. Wait a bit and try again.",
+    "error_plan_limit": "Limit reached: {used} of {limit}. Liner Plus allows {plusLimit}.",
     "error_something_wrong": "Something went wrong. Try again.",
     "tracks_plural": "{count} tracks",
     "songs_plural": "{count} songs",
@@ -286,6 +287,12 @@
       "subtitle": "Liked songs downloaded to this device. They play without a connection, with lyrics.",
       "empty_title": "No downloaded liked songs",
       "empty_subtitle": "Liked songs are downloaded in the background while you're online."
+    },
+    "sidebar": {
+      "pin": "Pin to sidebar",
+      "unpin": "Unpin from sidebar",
+      "hide": "Hide from sidebar",
+      "show": "Show in sidebar"
     }
   },
   "login": {
@@ -361,6 +368,16 @@
     "select_language": "Select language",
     "show_password": "Show password",
     "hide_password": "Hide password",
+    "forgot_password": "Forgot password?",
+    "reset_title": "Reset your password",
+    "reset_subtitle": "Enter your account's email and we'll send you a link to choose a new password.",
+    "btn_send_link": "Send link",
+    "btn_sending_link": "Sending…",
+    "reset_sent_title": "Check your inbox",
+    "reset_sent_subtitle": "If an account with this email exists, we sent a link. Check your inbox, it expires in {minutes} minutes.",
+    "btn_back_to_sign_in": "Back to sign in",
+    "reset_sent_card_title": "Email on its way",
+    "reset_sent_card_hint": "Didn't get it? Check your spam folder or try again in a few minutes.",
     "errors": {
       "email_invalid": "Enter a valid email address.",
       "password_min_8": "Password must contain at least 8 characters.",
@@ -396,6 +413,51 @@
       "login_successful": "Login successful",
       "account_created": "Account created!",
       "logged_in": "Logged in!"
+    },
+    "providers": {
+      "or": "or",
+      "waiting": "Finish signing in in your browser.",
+      "errors": {
+        "cancelled": "Sign-in was cancelled in the browser",
+        "expired": "The sign-in link expired. Try again",
+        "failed": "Couldn't sign in. Try again in a minute",
+        "not_configured": "This sign-in method is not available yet",
+        "blocked": "This account is blocked",
+        "offline": "Couldn't reach the server. Check your connection"
+      },
+      "continue_with": "Continue with {provider}"
+    },
+    "link": {
+      "title": "You already have a Liner account",
+      "description": "{email} is already used by a Liner account. Enter its password to connect {provider} — after that you can sign in with either.",
+      "password_label": "Liner password",
+      "submit": "Connect {provider}",
+      "takeover_offer": "Not your account or forgot the password? Take it over with {provider}",
+      "forgot_hint": "Forgot the password? Reset it from the sign-in screen, then connect {provider} in Settings → Account.",
+      "other_method": "{email} is already used by a Liner account that signs in another way. Sign in with it, then connect {provider} in Settings → Account.",
+      "takeover_title": "Take over this account?",
+      "takeover_description": "{provider} confirmed that you own {email}. Taking the account over removes its password, signs out every device and disconnects other sign-in methods, so nobody who set it up without your email can get back in. Playlists, likes and history stay.",
+      "takeover_submit": "Take over",
+      "errors": {
+        "password_required": "Enter the password",
+        "wrong_password": "The password is incorrect",
+        "too_many_attempts": "Too many attempts. Try again in 15 minutes",
+        "expired": "This sign-in expired. Start again",
+        "taken": "This {provider} account is already connected to another Liner account",
+        "blocked": "This account is blocked",
+        "offline": "Couldn't reach the server. Check your connection",
+        "unknown": "Something went wrong. Try again"
+      }
+    },
+    "sign_up_email": {
+      "title": "One more step",
+      "description": "{provider} didn't share a confirmed email. Enter the email for your Liner account: it's used to sign in and to reset the password.",
+      "label": "Email",
+      "submit": "Create account",
+      "errors": {
+        "invalid": "Enter a valid email",
+        "network_limit": "Too many accounts were created from this network recently"
+      }
     }
   },
   "player": {
@@ -542,6 +604,12 @@
     }
   },
   "playlist": {
+    "make_public": "Make public",
+    "make_private": "Make private",
+    "made_public": "Playlist is public",
+    "made_private": "Playlist is private",
+    "visibility_failed": "Couldn't change who can see the playlist",
+    "share_private": "Make the playlist public to share it",
     "playlist": "Playlist",
     "liked_songs": "Liked songs",
     "untitled_playlist": "Untitled Playlist",
@@ -580,6 +648,7 @@
     "reset_defaults": "Reset to defaults",
     "save_preferences": "Save preferences",
     "groups": {
+      "account": "Account",
       "preferences": "Preferences",
       "player": "Player",
       "interface": "Interface",
@@ -784,6 +853,20 @@
         "waiting": "Waiting for Discord",
         "disabled": "Disabled",
         "via_arrpc": "Connected via arRPC"
+      },
+      "app": {
+        "title": "Discord app",
+        "on": "Rich Presence is on",
+        "on_as": "Rich Presence is on as {user}",
+        "waiting": "Rich Presence is on, waiting for the Discord app",
+        "off": "Rich Presence is off"
+      },
+      "link": {
+        "title": "Account link",
+        "description": "Optional. Adds your Liner server roles as badges",
+        "connected": "@{username} · badges on your profile",
+        "note": "Rich Presence only needs the Discord app running. Linking your account is separate and only adds badges to your profile.",
+        "note_account": "Rich Presence only needs the Discord app running. Connect your Discord account in Settings → Account to show your server roles as badges."
       }
     },
     "audio_data": {
@@ -1088,6 +1171,143 @@
     },
     "connection": {
       "open_folder": "Open saved location"
+    },
+    "connectors": {
+      "connect": "Connect",
+      "reopen": "Open again",
+      "disconnect": "Disconnect",
+      "discord": {
+        "waiting": "Finish in your browser, then come back here",
+        "sign_in_required": "Sign in to Liner to connect Discord",
+        "not_configured": "Connecting Discord isn't available on this server",
+        "timeout": "That took too long. Try again",
+        "failed": "Couldn't reach Discord. Try again"
+      }
+    },
+    "account": {
+      "description": "Your email, password and the devices signed in to Liner.",
+      "change": "Change",
+      "email": {
+        "title": "Email",
+        "dialog_title": "Change email",
+        "dialog_description": "Current email: {email}. You will sign in with the new one.",
+        "new": "New email",
+        "submit": "Change email",
+        "needs_password": "{email} · set a password to change it"
+      },
+      "password": {
+        "title": "Password",
+        "changed": "Changed {date}",
+        "never_changed": "Not changed since sign-up",
+        "dialog_title": "Change password",
+        "dialog_description": "Enter your current password, then the new one twice.",
+        "current": "Current password",
+        "new": "New password",
+        "new_hint": "At least 8 characters",
+        "repeat": "Repeat new password",
+        "sign_out_others": "Sign out of other devices",
+        "submit": "Change password",
+        "set": "Set",
+        "set_title": "Set a password",
+        "set_description": "Add a password to also sign in with your email.",
+        "set_submit": "Set password",
+        "not_set": "Not set · you sign in with Google or Discord",
+        "forgot": "Forgot your password?",
+        "reset_sending": "Sending a link…",
+        "reset_sent": "We sent a reset link to {email}. It works for {minutes} minutes.",
+        "reset_limited": "Too many links were requested. Try again later.",
+        "reset_failed": "Couldn't send the link. Try again."
+      },
+      "devices": {
+        "title": "Devices",
+        "end": "Sign out",
+        "end_others": "Sign out of others",
+        "unknown": "Unknown device",
+        "loading": "Loading devices…",
+        "failed": "Couldn't load devices",
+        "retry": "Retry",
+        "now": "Now",
+        "this_device_since": "This device · signed in {date}",
+        "signed_in": "Signed in {date}",
+        "end_named": "Sign out {device}",
+        "end_others_count": "Sign out {count} more"
+      },
+      "errors": {
+        "wrong_password": "The current password is incorrect",
+        "email_taken": "This email is already used by another account",
+        "invalid_input": "Check the fields and try again",
+        "invalid_email": "Enter a valid email",
+        "same_email": "This is already your email",
+        "current_required": "Enter your current password",
+        "too_short": "The new password must be at least 8 characters",
+        "mismatch": "The new passwords don't match",
+        "too_many_attempts": "Too many attempts. Try again in 15 minutes",
+        "offline": "Couldn't reach the server. Check your connection",
+        "unknown": "Something went wrong. Try again",
+        "password_required": "Set a password first",
+        "confirmation_mismatch": "That doesn't match your username"
+      },
+      "methods": {
+        "title": "Sign-in methods",
+        "errors": {
+          "not_configured": "Not available on this server yet",
+          "last_method": "Set a password or connect another account first",
+          "timeout": "Took too long. Try again",
+          "failed": "Couldn't reach the provider. Try again"
+        },
+        "not_connected": "Not connected",
+        "unavailable": "Not available yet",
+        "waiting_short": "Waiting for the browser…",
+        "only_method": "{name} · your only way to sign in",
+        "disconnect_title": "Disconnect {provider}?",
+        "disconnect_description": "You won't be able to sign in with {provider} until you connect it again.",
+        "disconnect_discord_description": "You won't be able to sign in with Discord, and your server badges leave your profile until you connect it again."
+      },
+      "delete": {
+        "title": "Delete account",
+        "description": "Profile, playlists, likes and history go for good",
+        "dialog_title": "Delete your account?",
+        "dialog_description": "Your profile, playlists, likes, listening history and connected accounts are deleted and can't be restored. Every device is signed out.",
+        "type_handle": "Type {handle} to confirm",
+        "submit": "Delete account",
+        "link": "Delete account…"
+      },
+      "sign_in_title": "Sign-in",
+      "member_since": "in Liner since {date}",
+      "profile_title": "Profile",
+      "name": {
+        "title": "Name and username",
+        "dialog_title": "Name and username",
+        "dialog_description": "Your name can be anything. The username is your @handle and the link to your profile, so it has to be free.",
+        "display_name": "Name",
+        "handle": "Username",
+        "handle_current": "This is your username",
+        "handle_rules": "3–30 characters: a–z, 0–9 and _",
+        "handle_checking": "Checking…",
+        "handle_available": "Free, it can be yours",
+        "handle_taken": "Already taken",
+        "submit": "Save",
+        "errors": {
+          "taken": "This username is already taken",
+          "invalid_username": "Use 3–30 characters: a–z, 0–9 and _",
+          "empty_name": "Enter a name"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Sidebar",
+      "show_cached": {
+        "title": "Cached songs",
+        "description": "Show the cached songs shortcut in the sidebar."
+      },
+      "show_local": {
+        "title": "Files on this device",
+        "description": "Show the local files shortcut in the sidebar."
+      },
+      "pinned_only": {
+        "title": "Only pinned playlists",
+        "description": "Show only the playlists you pinned. Liked songs always stay."
+      }
     }
   },
   "toast": {
@@ -1151,6 +1371,7 @@
     "status_completed_sub": "Imported {count} of {total} tracks",
     "error_no_matches": "Couldn't find these tracks on YouTube Music",
     "status_completed_sub_empty": "Playlist is ready to play",
+    "status_completed_over_limit": "{added} added, {left} left out: the playlist is at its limit",
     "status_failed": "Import failed",
     "status_failed_sub": "Something went wrong",
     "view_playlist": "Open playlist",
@@ -1282,12 +1503,96 @@
     "minutes_ago_other": "{count} minutes",
     "hours_ago_one": "{count} hour",
     "hours_ago_other": "{count} hours",
+    "days_ago_one": "{count} day",
+    "days_ago_other": "{count} days",
+    "modules": {
+      "top_tracks": "Top tracks",
+      "top_artists": "Top artists",
+      "on_repeat": "On repeat",
+      "recent_tracks": "Recently played",
+      "pinned_playlists": "Pinned playlists",
+      "taste_match": "Taste match",
+      "top_genres": "Top genres",
+      "monthly_recap": "Month in review",
+      "lyric_quote": "Lyric quote",
+      "shelf": "Shelf",
+      "friends_wall": "Friends wall"
+    },
+    "module_empty": {
+      "top_tracks": "Your most played tracks show up after a few plays.",
+      "top_artists": "Your most played artists show up after a few plays.",
+      "on_repeat": "A track you play three times this week shows up here.",
+      "recent_tracks": "Tracks you play show up here.",
+      "pinned_playlists": "Pick public playlists to pin.",
+      "taste_match": "Visitors see how close their taste is to yours.",
+      "top_genres": "Your genres show up after a few plays.",
+      "monthly_recap": "Your month in review shows up after a month of listening.",
+      "lyric_quote": "Pick a line from a song you love.",
+      "shelf": "Put albums on your shelf.",
+      "friends_wall": "Friends can leave stickers here."
+    },
+    "module_unavailable": "Couldn't load this card right now.",
+    "module_after_save": "Shows your data after you save.",
+    "playlist_private": "Private",
+    "playlist_public": "Public",
+    "make_public_title": "Make “{title}” public?",
+    "make_public_description": "Only public playlists can be pinned. Anyone signed in to Liner will be able to open it.",
+    "make_public_confirm": "Make public",
+    "unsaved_title": "Discard your changes?",
+    "unsaved_description": "You changed your profile and haven't saved it. If you leave now, those changes are lost.",
+    "unsaved_keep": "Keep editing",
+    "unsaved_discard": "Discard",
+    "discord_add": "Discord",
+    "discord_connect_title": "Connect Discord",
+    "discord_connect_description": "Liner reads your Discord name and your roles in the Liner server, and shows the roles as badges. Nothing is posted to Discord.",
+    "discord_waiting_title": "Finish in your browser",
+    "discord_waiting_description": "Approve Liner on Discord, then come back here.",
+    "discord_badges": "Your badges from the Liner server:",
+    "discord_no_badges": "Connected. Badges appear when you hold a role in the Liner server.",
+    "discord_open": "Open Discord",
+    "discord_done": "Done",
+    "discord_disconnect": "Disconnect",
+    "discord_timeout": "That took too long. Try again.",
+    "discord_not_configured": "Connecting Discord isn't available on this server.",
+    "discord_failed": "Couldn't reach Discord. Try again.",
+    "setting_range": "Range",
+    "setting_size": "Size",
+    "resize_card": "Resize",
+    "taste_match_short": "Music taste",
+    "taste_with": "with {name}",
+    "setting_limit": "Items shown",
+    "setting_visibility": "Who sees it",
+    "range_week": "Week",
+    "range_month": "Month",
+    "range_all": "All time",
+    "visibility_everyone": "Everyone",
+    "visibility_friends": "Friends",
+    "visibility_only_me": "Only me",
+    "remove_module": "Remove from profile",
+    "save": "Save",
+    "saving": "Saving…",
+    "save_conflict": "Your profile changed on another device. The latest version is loaded.",
+    "save_failed": "Couldn't save your profile.",
+    "drag_to_add": "Drag a card onto your profile.",
+    "drop_to_remove": "Drop here to remove it.",
+    "nothing_to_add": "Everything is already on your profile.",
+    "editor_failed": "Couldn't open the editor.",
+    "banner_title": "Background",
+    "modules_title": "Modules",
+    "banner_none": "No background yet",
+    "banner_add": "Add image",
+    "banner_change": "Change",
+    "banner_remove": "Remove",
+    "banner_type": "Use a PNG, JPEG, WebP or GIF image.",
+    "banner_failed": "Couldn't update the background.",
+    "top_genres": "Top genres",
     "recap_title": "Month in review",
     "recap_track_one": "Track of the month · {count} play",
     "recap_track_other": "Track of the month · {count} plays",
     "recap_artist_one": "Artist of the month · {count} play",
     "recap_artist_other": "Artist of the month · {count} plays",
     "recap_minutes": "Minutes",
+    "recap_genre": "Genre",
     "shelf_title": "Shelf",
     "shelf_count": "{shown} of {total}",
     "shelf_more": "{title} and {count} more",
@@ -1297,6 +1602,31 @@
     "wall_empty": "The wall is empty",
     "wall_empty_hint": "Leave the first sticker for {name}",
     "wall_leave": "Leave a sticker",
+    "edit_module": "Edit",
+    "done": "Done",
+    "focus_hint": "Changes show on the card right away",
+    "section_show": "Show",
+    "section_card": "Card",
+    "setting_window": "Period",
+    "window_week": "7 days",
+    "window_month": "30 days",
+    "setting_showShared": "Shared artists",
+    "setting_month": "Month",
+    "setting_quote_song": "Song",
+    "setting_quote_line": "Tap the line to quote",
+    "setting_albums": "Your shelf",
+    "albums_hint": "Tap albums in the order you want them shelved",
+    "setting_whoCanPost": "Who can leave stickers",
+    "whoCanPost_everyone": "Everyone",
+    "whoCanPost_friends": "Friends",
+    "whoCanPost_nobody": "Nobody",
+    "setting_approveFirst": "Approve stickers first",
+    "setting_playlists": "Pinned playlists",
+    "playlists_hint": "Only public playlists can be pinned.",
+    "storage_hint": "Drag a module onto your profile",
+    "storage_empty": "Every module is already on your profile",
+    "catalog_empty_title": "Everything's on your profile",
+    "catalog_empty_hint": "Remove a module from your profile and it shows up here again.",
     "hidden_title": "Hidden",
     "hidden_caption": "Only you can see these",
     "hidden_empty": "Every module is on your profile",

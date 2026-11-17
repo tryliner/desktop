@@ -16,7 +16,7 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
     <div className="h-full w-[52px] flex flex-col items-center gap-[6px]">
       {/* one panel for nav and library; hugs its content and scrolls the
           library once it reaches the avatar */}
-      <div className="w-full min-h-0 flex flex-col rounded-item bg-bg-glass backdrop-blur-[20px]">
+      <div className="w-full min-h-0 flex flex-col rounded-item bg-bg-glass backdrop-blur-[20px] [transform:translateZ(0)]">
         <nav className="shrink-0 flex flex-col items-center gap-[20px] py-[16px]">
           <Link
             to="/"

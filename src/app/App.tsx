@@ -15,11 +15,12 @@ import { CoverSwRegistrar } from "@/features/covers";
 import { usePresenceSync } from "@/shared/presence";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
-import { useDiscordSync } from "@/features/discord";
+import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
+import { HumanCheckNotice } from "@/features/human-check";
 import { useThemeCustomizationSync } from "@/features/settings";
 import "./globals.css";
 
@@ -50,6 +51,7 @@ function OverlaySync() {
 
 function DiscordSync() {
   useDiscordSync();
+  useDiscordLinkWarmup();
   return null;
 }
 
@@ -80,6 +82,7 @@ export default function App() {
                   <DeeplinkHandler />
                   <EnvironmentWarning />
                   <ConnectionIssueModal />
+                  <HumanCheckNotice />
                   <AuthLock>
                     <AppRoutes />
                   </AuthLock>

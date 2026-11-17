@@ -28,7 +28,9 @@ export function formatPlaylistMeta(
 export function formatPlayedAgo(playedAt: number, t: Translate): string {
   const minutes = Math.max(1, Math.floor((Date.now() - playedAt) / 60000));
   if (minutes < 60) return t("profile.minutes_ago", { count: minutes });
-  return t("profile.hours_ago", { count: Math.floor(minutes / 60) });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("profile.hours_ago", { count: hours });
+  return t("profile.days_ago", { count: Math.floor(hours / 24) });
 }
 
 export function formatMonth(month: string, locale: string): string {

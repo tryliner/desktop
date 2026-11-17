@@ -294,6 +294,12 @@
       "subtitle": "Любимые треки, скачанные на это устройство. Играют без подключения, вместе с текстами.",
       "empty_title": "Нет скачанных любимых треков",
       "empty_subtitle": "Любимые треки скачиваются в фоне, пока вы в сети."
+    },
+    "sidebar": {
+      "pin": "Закрепить в панели",
+      "unpin": "Открепить",
+      "hide": "Скрыть из панели",
+      "show": "Показать в панели"
     }
   },
   "login": {
@@ -365,6 +371,16 @@
     "select_language": "Выбрать язык",
     "show_password": "Показать пароль",
     "hide_password": "Скрыть пароль",
+    "forgot_password": "Забыли пароль?",
+    "reset_title": "Сброс пароля",
+    "reset_subtitle": "Введите email аккаунта, и мы пришлём ссылку, чтобы задать новый пароль.",
+    "btn_send_link": "Отправить ссылку",
+    "btn_sending_link": "Отправляем…",
+    "reset_sent_title": "Проверьте почту",
+    "reset_sent_subtitle": "Если аккаунт с этим email существует, мы отправили ссылку. Проверьте почту, ссылка действует {minutes} минут.",
+    "btn_back_to_sign_in": "Вернуться ко входу",
+    "reset_sent_card_title": "Письмо уже в пути",
+    "reset_sent_card_hint": "Не пришло? Проверьте спам или попробуйте снова через пару минут.",
     "errors": {
       "email_invalid": "Введите корректный адрес электронной почты.",
       "password_min_8": "Пароль должен содержать не менее 8 символов.",
@@ -404,7 +420,52 @@
     "error_handle_required": "Введите имя пользователя или email",
     "error_password_required": "Введите пароль",
     "error_passwords_no_match": "Пароли не совпадают",
-    "error_wrong_password": "Неверный пароль"
+    "error_wrong_password": "Неверный пароль",
+    "providers": {
+      "or": "или",
+      "waiting": "Завершите вход в браузере.",
+      "errors": {
+        "cancelled": "Вход отменён в браузере",
+        "expired": "Ссылка для входа устарела. Попробуйте ещё раз",
+        "failed": "Не удалось войти. Попробуйте через минуту",
+        "not_configured": "Этот способ входа пока недоступен",
+        "blocked": "Аккаунт заблокирован",
+        "offline": "Нет связи с сервером. Проверьте подключение"
+      },
+      "continue_with": "Продолжить с {provider}"
+    },
+    "link": {
+      "title": "У вас уже есть аккаунт Liner",
+      "description": "{email} уже используется аккаунтом Liner. Введите его пароль, чтобы подключить {provider} — дальше можно будет входить любым способом.",
+      "password_label": "Пароль Liner",
+      "submit": "Подключить {provider}",
+      "takeover_offer": "Это не ваш аккаунт или забыли пароль? Заберите его через {provider}",
+      "forgot_hint": "Забыли пароль? Сбросьте его на экране входа, затем подключите {provider} в Настройки → Аккаунт.",
+      "other_method": "{email} уже используется аккаунтом Liner с другим способом входа. Войдите им, затем подключите {provider} в Настройки → Аккаунт.",
+      "takeover_title": "Забрать этот аккаунт?",
+      "takeover_description": "{provider} подтвердил, что почта {email} ваша. Пароль аккаунта будет удалён, все устройства выйдут, другие способы входа отключатся — тот, кто создал аккаунт без доступа к вашей почте, больше не войдёт. Плейлисты, лайки и история останутся.",
+      "takeover_submit": "Забрать аккаунт",
+      "errors": {
+        "password_required": "Введите пароль",
+        "wrong_password": "Неверный пароль",
+        "too_many_attempts": "Слишком много попыток. Попробуйте через 15 минут",
+        "expired": "Вход устарел. Начните заново",
+        "taken": "Этот аккаунт {provider} уже подключён к другому аккаунту Liner",
+        "blocked": "Аккаунт заблокирован",
+        "offline": "Нет связи с сервером. Проверьте подключение",
+        "unknown": "Что-то пошло не так. Попробуйте ещё раз"
+      }
+    },
+    "sign_up_email": {
+      "title": "Ещё один шаг",
+      "description": "{provider} не передал подтверждённую почту. Укажите почту для аккаунта Liner: она нужна для входа и восстановления пароля.",
+      "label": "Почта",
+      "submit": "Создать аккаунт",
+      "errors": {
+        "invalid": "Введите корректную почту",
+        "network_limit": "Из этой сети недавно создано слишком много аккаунтов"
+      }
+    }
   },
   "player": {
     "mute": "Выключить звук",
@@ -545,6 +606,12 @@
     }
   },
   "playlist": {
+    "make_public": "Сделать публичным",
+    "make_private": "Сделать приватным",
+    "made_public": "Плейлист теперь публичный",
+    "made_private": "Плейлист теперь приватный",
+    "visibility_failed": "Не удалось изменить доступ к плейлисту",
+    "share_private": "Сделайте плейлист публичным, чтобы поделиться им",
     "playlist": "Плейлист",
     "liked_songs": "Понравившиеся",
     "untitled_playlist": "Плейлист без названия",
@@ -583,6 +650,7 @@
     "reset_defaults": "Сбросить по умолчанию",
     "save_preferences": "Сохранить настройки",
     "groups": {
+      "account": "Аккаунт",
       "preferences": "Предпочтения",
       "player": "Плеер",
       "interface": "Интерфейс",
@@ -786,6 +854,20 @@
         "waiting": "Ожидание Discord",
         "disabled": "Отключено",
         "via_arrpc": "Подключено через arRPC"
+      },
+      "app": {
+        "title": "Приложение Discord",
+        "on": "Rich Presence включён",
+        "on_as": "Rich Presence включён как {user}",
+        "waiting": "Rich Presence включён, ждём приложение Discord",
+        "off": "Rich Presence выключен"
+      },
+      "link": {
+        "title": "Привязка аккаунта",
+        "description": "Необязательно. Добавляет роли с сервера Liner как значки",
+        "connected": "@{username} · значки в профиле",
+        "note": "Для Rich Presence нужно только запущенное приложение Discord. Привязка аккаунта — отдельная функция, она только добавляет значки в профиль.",
+        "note_account": "Для Rich Presence нужно только запущенное приложение Discord. Подключите аккаунт Discord в Настройки → Аккаунт, чтобы роли с сервера показывались бейджами."
       }
     },
     "miniplayer": {
@@ -1131,6 +1213,143 @@
     },
     "connection": {
       "open_folder": "Открыть папку с отчётом"
+    },
+    "connectors": {
+      "connect": "Подключить",
+      "reopen": "Открыть снова",
+      "disconnect": "Отключить",
+      "discord": {
+        "waiting": "Завершите в браузере и вернитесь сюда",
+        "sign_in_required": "Войдите в Liner, чтобы подключить Discord",
+        "not_configured": "Подключение Discord недоступно на этом сервере",
+        "timeout": "Слишком долго. Попробуйте ещё раз",
+        "failed": "Не удалось связаться с Discord. Попробуйте ещё раз"
+      }
+    },
+    "account": {
+      "description": "Почта, пароль и устройства, на которых выполнен вход в Liner.",
+      "change": "Изменить",
+      "email": {
+        "title": "Почта",
+        "dialog_title": "Смена почты",
+        "dialog_description": "Текущая почта: {email}. Входить нужно будет с новой.",
+        "new": "Новая почта",
+        "submit": "Сменить почту",
+        "needs_password": "{email} · чтобы сменить, задайте пароль"
+      },
+      "password": {
+        "title": "Пароль",
+        "changed": "Изменён {date}",
+        "never_changed": "Не менялся с регистрации",
+        "dialog_title": "Смена пароля",
+        "dialog_description": "Введите текущий пароль, затем дважды новый.",
+        "current": "Текущий пароль",
+        "new": "Новый пароль",
+        "new_hint": "Минимум 8 символов",
+        "repeat": "Повторите новый пароль",
+        "sign_out_others": "Выйти на других устройствах",
+        "submit": "Сменить пароль",
+        "set": "Задать",
+        "set_title": "Задать пароль",
+        "set_description": "С паролем можно будет входить и по почте.",
+        "set_submit": "Задать пароль",
+        "not_set": "Не задан · вы входите через Google или Discord",
+        "forgot": "Забыли пароль?",
+        "reset_sending": "Отправляем ссылку…",
+        "reset_sent": "Ссылка для сброса отправлена на {email}. Она действует {minutes} мин.",
+        "reset_limited": "Слишком много запросов. Попробуйте позже.",
+        "reset_failed": "Не удалось отправить ссылку. Попробуйте ещё раз."
+      },
+      "devices": {
+        "title": "Устройства",
+        "end": "Выйти",
+        "end_others": "Выйти на остальных",
+        "unknown": "Неизвестное устройство",
+        "loading": "Загружаем устройства…",
+        "failed": "Не удалось загрузить устройства",
+        "retry": "Повторить",
+        "now": "Сейчас",
+        "this_device_since": "Это устройство · вход {date}",
+        "signed_in": "Вход {date}",
+        "end_named": "Выйти: {device}",
+        "end_others_count": "Выйти ещё на {count}"
+      },
+      "errors": {
+        "wrong_password": "Текущий пароль указан неверно",
+        "email_taken": "Эта почта уже используется другим аккаунтом",
+        "invalid_input": "Проверьте поля и попробуйте ещё раз",
+        "invalid_email": "Введите корректную почту",
+        "same_email": "Это и так ваша почта",
+        "current_required": "Введите текущий пароль",
+        "too_short": "Новый пароль должен быть не короче 8 символов",
+        "mismatch": "Новые пароли не совпадают",
+        "too_many_attempts": "Слишком много попыток. Попробуйте через 15 минут",
+        "offline": "Нет связи с сервером. Проверьте подключение",
+        "unknown": "Что-то пошло не так. Попробуйте ещё раз",
+        "password_required": "Сначала задайте пароль",
+        "confirmation_mismatch": "Не совпадает с вашим ником"
+      },
+      "methods": {
+        "title": "Способы входа",
+        "errors": {
+          "not_configured": "Пока недоступно на этом сервере",
+          "last_method": "Сначала задайте пароль или подключите другой аккаунт",
+          "timeout": "Слишком долго. Попробуйте ещё раз",
+          "failed": "Не удалось связаться с сервисом. Попробуйте ещё раз"
+        },
+        "not_connected": "Не подключён",
+        "unavailable": "Пока недоступно",
+        "waiting_short": "Ждём браузер…",
+        "only_method": "{name} · единственный способ входа",
+        "disconnect_title": "Отключить {provider}?",
+        "disconnect_description": "Войти через {provider} не получится, пока вы не подключите его снова.",
+        "disconnect_discord_description": "Войти через Discord не получится, а бейджи с сервера пропадут из профиля, пока вы не подключите его снова."
+      },
+      "delete": {
+        "title": "Удалить аккаунт",
+        "description": "Профиль, плейлисты, лайки и история удалятся навсегда",
+        "dialog_title": "Удалить аккаунт?",
+        "dialog_description": "Профиль, плейлисты, лайки, история прослушиваний и подключённые аккаунты удалятся без возможности восстановления. Все устройства выйдут из аккаунта.",
+        "type_handle": "Введите {handle} для подтверждения",
+        "submit": "Удалить аккаунт",
+        "link": "Удалить аккаунт…"
+      },
+      "sign_in_title": "Вход",
+      "member_since": "в Liner с {date}",
+      "profile_title": "Профиль",
+      "name": {
+        "title": "Имя и ник",
+        "dialog_title": "Имя и ник",
+        "dialog_description": "Имя может быть любым. Ник — это ваш @handle и ссылка на профиль, поэтому он должен быть свободен.",
+        "display_name": "Имя",
+        "handle": "Ник",
+        "handle_current": "Это ваш ник",
+        "handle_rules": "3–30 символов: a–z, 0–9 и _",
+        "handle_checking": "Проверяем…",
+        "handle_available": "Свободен, можно занять",
+        "handle_taken": "Уже занят",
+        "submit": "Сохранить",
+        "errors": {
+          "taken": "Этот ник уже занят",
+          "invalid_username": "Используйте 3–30 символов: a–z, 0–9 и _",
+          "empty_name": "Введите имя"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Боковая панель",
+      "show_cached": {
+        "title": "Кэшированные треки",
+        "description": "Показывать кэш в боковой панели."
+      },
+      "show_local": {
+        "title": "Файлы на устройстве",
+        "description": "Показывать файлы на устройстве в боковой панели."
+      },
+      "pinned_only": {
+        "title": "Только закреплённые плейлисты",
+        "description": "Показывать только закреплённые плейлисты. Лайки остаются всегда."
+      }
     }
   },
   "toast": {
@@ -1335,6 +1554,91 @@
     "hours_ago_few": "{count} часа",
     "hours_ago_many": "{count} часов",
     "hours_ago_other": "{count} часа",
+    "days_ago_one": "{count} день",
+    "days_ago_few": "{count} дня",
+    "days_ago_many": "{count} дней",
+    "days_ago_other": "{count} дня",
+    "modules": {
+      "top_tracks": "Топ треков",
+      "top_artists": "Топ исполнителей",
+      "on_repeat": "На повторе",
+      "recent_tracks": "Недавно слушал",
+      "pinned_playlists": "Закреплённые плейлисты",
+      "taste_match": "Совпадение вкусов",
+      "top_genres": "Топ жанров",
+      "monthly_recap": "Итоги месяца",
+      "lyric_quote": "Цитата",
+      "shelf": "Полка",
+      "friends_wall": "Стена друзей"
+    },
+    "module_empty": {
+      "top_tracks": "Самые прослушиваемые треки появятся после нескольких прослушиваний.",
+      "top_artists": "Самые прослушиваемые исполнители появятся после нескольких прослушиваний.",
+      "on_repeat": "Трек, прослушанный трижды за неделю, появится здесь.",
+      "recent_tracks": "Здесь появятся треки, которые вы слушаете.",
+      "pinned_playlists": "Выберите публичные плейлисты, чтобы закрепить их.",
+      "taste_match": "Гости увидят, насколько их вкус похож на ваш.",
+      "top_genres": "Жанры появятся после нескольких прослушиваний.",
+      "monthly_recap": "Итоги появятся после месяца прослушиваний.",
+      "lyric_quote": "Выберите строчку из любимой песни.",
+      "shelf": "Поставьте альбомы на полку.",
+      "friends_wall": "Друзья смогут оставлять здесь стикеры."
+    },
+    "module_unavailable": "Не удалось загрузить карточку.",
+    "module_after_save": "Данные появятся после сохранения.",
+    "playlist_private": "Приватный",
+    "playlist_public": "Публичный",
+    "make_public_title": "Сделать «{title}» публичным?",
+    "make_public_description": "Закрепить можно только публичный плейлист. Его сможет открыть любой, кто вошёл в Liner.",
+    "make_public_confirm": "Сделать публичным",
+    "unsaved_title": "Отменить изменения?",
+    "unsaved_description": "Вы изменили профиль и не сохранили его. Если уйти сейчас, изменения пропадут.",
+    "unsaved_keep": "Продолжить",
+    "unsaved_discard": "Отменить",
+    "discord_add": "Discord",
+    "discord_connect_title": "Подключить Discord",
+    "discord_connect_description": "Liner прочитает ваше имя в Discord и ваши роли на сервере Liner и покажет роли как значки. В Discord ничего не публикуется.",
+    "discord_waiting_title": "Завершите в браузере",
+    "discord_waiting_description": "Разрешите доступ Liner в Discord и вернитесь сюда.",
+    "discord_badges": "Ваши значки с сервера Liner:",
+    "discord_no_badges": "Подключено. Значки появятся, когда у вас будет роль на сервере Liner.",
+    "discord_open": "Открыть Discord",
+    "discord_done": "Готово",
+    "discord_disconnect": "Отключить",
+    "discord_timeout": "Слишком долго. Попробуйте ещё раз.",
+    "discord_not_configured": "Подключение Discord недоступно на этом сервере.",
+    "discord_failed": "Не удалось связаться с Discord. Попробуйте ещё раз.",
+    "setting_range": "Период",
+    "setting_size": "Размер",
+    "resize_card": "Изменить размер",
+    "taste_match_short": "Музыкальный вкус",
+    "taste_with": "с {name}",
+    "setting_limit": "Сколько показывать",
+    "setting_visibility": "Кто видит",
+    "range_week": "Неделя",
+    "range_month": "Месяц",
+    "range_all": "Всё время",
+    "visibility_everyone": "Все",
+    "visibility_friends": "Друзья",
+    "visibility_only_me": "Только я",
+    "remove_module": "Убрать из профиля",
+    "save": "Сохранить",
+    "saving": "Сохранение…",
+    "save_conflict": "Профиль изменили на другом устройстве. Загружена последняя версия.",
+    "save_failed": "Не удалось сохранить профиль.",
+    "drag_to_add": "Перетащите карточку в профиль.",
+    "drop_to_remove": "Отпустите здесь, чтобы убрать.",
+    "nothing_to_add": "Всё уже в профиле.",
+    "editor_failed": "Не удалось открыть редактор.",
+    "banner_title": "Фон",
+    "modules_title": "Модули",
+    "banner_none": "Фона пока нет",
+    "banner_add": "Добавить изображение",
+    "banner_change": "Изменить",
+    "banner_remove": "Убрать",
+    "banner_type": "Нужно изображение PNG, JPEG, WebP или GIF.",
+    "banner_failed": "Не удалось обновить фон.",
+    "top_genres": "Топ жанров",
     "recap_title": "Итоги месяца",
     "recap_track_one": "Трек месяца · {count} раз",
     "recap_track_few": "Трек месяца · {count} раза",
@@ -1345,6 +1649,7 @@
     "recap_artist_many": "Артист месяца · {count} раз",
     "recap_artist_other": "Артист месяца · {count} раза",
     "recap_minutes": "Минут",
+    "recap_genre": "Жанр",
     "shelf_title": "Полка",
     "shelf_count": "{shown} из {total}",
     "shelf_more": "{title} и ещё {count}",
@@ -1356,6 +1661,31 @@
     "wall_empty": "Стена пока пустая",
     "wall_empty_hint": "Оставь свой первый стикер для {name}",
     "wall_leave": "Оставить стикер",
+    "edit_module": "Изменить",
+    "done": "Готово",
+    "focus_hint": "Изменения сразу видны на карточке",
+    "section_show": "Показ",
+    "section_card": "Карточка",
+    "setting_window": "Период",
+    "window_week": "7 дней",
+    "window_month": "30 дней",
+    "setting_showShared": "Общие артисты",
+    "setting_month": "Месяц",
+    "setting_quote_song": "Песня",
+    "setting_quote_line": "Нажмите на строчку для цитаты",
+    "setting_albums": "Ваша полка",
+    "albums_hint": "Отмечайте альбомы в том порядке, в каком их поставить",
+    "setting_whoCanPost": "Кто может оставлять стикеры",
+    "whoCanPost_everyone": "Все",
+    "whoCanPost_friends": "Друзья",
+    "whoCanPost_nobody": "Никто",
+    "setting_approveFirst": "Одобрять стикеры заранее",
+    "setting_playlists": "Закреплённые плейлисты",
+    "playlists_hint": "Закрепить можно только публичные плейлисты.",
+    "storage_hint": "Перетащите модуль на профиль",
+    "storage_empty": "Все модули уже на профиле",
+    "catalog_empty_title": "Все модули уже на профиле",
+    "catalog_empty_hint": "Уберите модуль с профиля, и он снова появится здесь.",
     "hidden_title": "Скрытые",
     "hidden_caption": "Видишь только ты",
     "hidden_empty": "Все модули уже в профиле",

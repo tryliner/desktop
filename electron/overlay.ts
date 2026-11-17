@@ -10,7 +10,7 @@ import {
   MEDIA_SHORTCUT_ACTIONS,
   MediaShortcuts,
   REPEATABLE_MEDIA_ACTIONS,
-  createRepeatGate,
+  createHeldKeyFilter,
   mediaActionFromCompositor,
   sanitizeMediaBindings,
   type MediaShortcutAction,
@@ -179,7 +179,9 @@ export class OverlayManager {
   );
   private shortcutStatus: GlobalShortcutStatus = {};
   private volumeHoldRepeats = true;
-  private readonly allowHeldKey = createRepeatGate();
+  private readonly heldKeys = createHeldKeyFilter((action) =>
+    this.dispatchMediaShortcut(action as MediaShortcutAction),
+  );
   private autoShowOnMinimize = true;
   private alwaysOnTop = true;
   private wasAutoOpened = false;
@@ -234,13 +236,15 @@ export class OverlayManager {
 
   private handleMediaShortcut(action: MediaShortcutAction) {
     if (!this.isAuthenticated) return;
-    if (
-      !this.volumeHoldRepeats &&
-      REPEATABLE_MEDIA_ACTIONS.includes(action) &&
-      !this.allowHeldKey(action, Date.now())
-    ) {
+    if (!this.volumeHoldRepeats && REPEATABLE_MEDIA_ACTIONS.includes(action)) {
+      this.heldKeys(action, Date.now());
       return;
     }
+    this.dispatchMediaShortcut(action);
+  }
+
+  private dispatchMediaShortcut(action: MediaShortcutAction) {
+    if (!this.isAuthenticated) return;
     if (action === "showMainWindow") {
       this.focusMainWindow();
       return;

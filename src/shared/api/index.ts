@@ -3,6 +3,8 @@ export {
   mediaUrl,
   toMaxQualityAvatarUrl,
   ApiError,
+  planLimitMessage,
+  planLimitOf,
   resolveApiErrorMessage,
 } from "./api";
 export { DEFAULT_PRIMARY_API, getApiBaseUrl } from "./baseUrl";
@@ -35,6 +37,7 @@ export type {
   ApiCatalogPlaylistDetails,
   ApiUserPlaylist,
   ApiUserPlaylistItem,
+  ApiUserPlaylistDetails,
   ApiLikedTracksPage,
   LyricsSyncLevel,
   LyricsCandidate,
@@ -82,10 +85,25 @@ export type {
   LeaderboardResponse,
 } from "@/shared/contracts";
 
+export type {
+  MyProfileAnswer,
+  ProfileIdentityBody,
+  ProfileLayoutBody as ProfileLayoutRequestBody,
+  ProfileModuleCatalogueAnswer,
+  ProfilePreviewsAnswer,
+  ProfileViewAnswer,
+} from "./api";
+
+export type {
+  AccountConnection,
+  AccountSession,
+  AccountSessionsAnswer,
+  ConnectionProvider,
+} from "./api";
+
 export {
   getAuthSession,
   setAuthSession,
-  getAccessToken,
   getSessionExpiryMs,
   refreshAuthSession,
   clearAuthSession,

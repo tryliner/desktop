@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api, getAuthSession, toClientTrack } from "@/shared/api";
 import { notifyLibraryChanged } from "./usePlaylists";
+import { notifyPlanLimit } from "../lib/notifyPlanLimit";
 import type { Track } from "@/shared/types";
 
 type LikedData = { tracks: Track[]; total: number };
@@ -166,6 +167,7 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
     }
   } catch (error) {
     failure = error ?? new Error("like sync failed");
+    notifyPlanLimit(failure);
   }
   desiredLikes.delete(trackId);
   syncingLikes.delete(trackId);
