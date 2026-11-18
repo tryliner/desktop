@@ -6,7 +6,6 @@ type Answer<R extends ApiRoute> = ApiResponse<R>;
 export type ProfileViewAnswer = Answer<"GET /v1/profiles/:ref">;
 export type MyProfileAnswer = Answer<"GET /v1/me/profile">;
 export type ProfileModuleCatalogueAnswer = Answer<"GET /v1/profile-modules">;
-export type ProfilePreviewsAnswer = Answer<"GET /v1/me/profile/previews">;
 export type ProfileLayoutBody = ApiBody<"PUT /v1/me/profile/layout">;
 export type ProfileIdentityBody = ApiBody<"PATCH /v1/me/profile">;
 export type MediaUploadBody = ApiBody<"POST /v1/me/media/:kind/uploads">;
@@ -21,9 +20,6 @@ export const profileApi = {
   },
   getMyProfile(): Promise<MyProfileAnswer> {
     return call("GET /v1/me/profile");
-  },
-  getProfilePreviews(): Promise<ProfilePreviewsAnswer> {
-    return call("GET /v1/me/profile/previews");
   },
   saveProfileLayout(body: ProfileLayoutBody): Promise<MyProfileAnswer> {
     return call("PUT /v1/me/profile/layout", { body });

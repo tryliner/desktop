@@ -25,7 +25,6 @@ export type {
   MyProfile,
   NameFont,
   PlaybackPlan,
-  PlanLimitDetails,
   ProfileBadge,
   ProfileIdentity,
   ProfileModule,

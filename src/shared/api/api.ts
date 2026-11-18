@@ -38,7 +38,6 @@ export type {
   ProfileIdentityBody,
   ProfileLayoutBody,
   ProfileModuleCatalogueAnswer,
-  ProfilePreviewsAnswer,
   ProfileViewAnswer,
 } from "./endpoints/profile";
 
@@ -106,27 +105,6 @@ export const api = {
       path: "/v1/profile-modules",
     }) as Promise<{ items: ProfileModuleInfo[] }>;
   },
-  searchQuoteTracks(
-    query: string,
-    signal?: AbortSignal,
-  ): Promise<{ items: ApiProfileTrack[] }> {
-    const params = new URLSearchParams({ q: query });
-    return request({
-      method: "GET",
-      path: `/v1/me/profile/quote/tracks?${params}`,
-      signal,
-    }) as Promise<{ items: ApiProfileTrack[] }>;
-  },
-  getQuoteLines(
-    trackId: string,
-    signal?: AbortSignal,
-  ): Promise<QuoteLinesResponse> {
-    return request({
-      method: "GET",
-      path: `/v1/me/profile/quote/tracks/${encodeURIComponent(trackId)}/lines`,
-      signal,
-    }) as Promise<QuoteLinesResponse>;
-  },
   saveProfileActivity(
     settings: ProfileActivitySettings,
   ): Promise<MyProfileResponse> {
@@ -135,12 +113,6 @@ export const api = {
       path: "/v1/me/profile/activity",
       body: JSON.stringify(settings),
     }) as Promise<MyProfileResponse>;
-  },
-  getMyPlan(): Promise<MyPlanResponse> {
-    return request({
-      method: "GET",
-      path: "/v1/me/plan",
-    }) as Promise<MyPlanResponse>;
   },
   ...authApi,
   ...accountApi,

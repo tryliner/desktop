@@ -82,7 +82,6 @@ export type {
   ProfileIdentityBody,
   ProfileLayoutBody as ProfileLayoutRequestBody,
   ProfileModuleCatalogueAnswer,
-  ProfilePreviewsAnswer,
   ProfileViewAnswer,
 } from "./api";
 
