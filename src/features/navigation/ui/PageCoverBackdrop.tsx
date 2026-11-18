@@ -211,7 +211,11 @@ function PageCoverBackdropComponent({
 
   const isDarkCover = luma !== null && luma < 0.28;
   const brightness =
-    luma === null ? 1 : luma < 0.28 ? Math.min(2.6, 1 + (0.28 - luma) * 5.5) : 1;
+    luma === null
+      ? 1
+      : luma < 0.28
+        ? Math.min(2.6, 1 + (0.28 - luma) * 5.5)
+        : 1;
   const saturation = isDarkCover ? 175 : 135;
   const effectiveDim = isDarkCover ? 0.06 : dim;
   // Figma node 1072:1503 uses 0.30 opacity on bright covers; boost slightly for dark covers
@@ -244,7 +248,8 @@ function PageCoverBackdropComponent({
               draggable={false}
               decoding="async"
               onLoad={(e) => {
-                if (displaySrc === layer.src) handleLoad(layer, e.currentTarget);
+                if (displaySrc === layer.src)
+                  handleLoad(layer, e.currentTarget);
               }}
               onError={() =>
                 setOpaqueSrcs((prev) =>

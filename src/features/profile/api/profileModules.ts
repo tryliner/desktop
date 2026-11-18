@@ -13,12 +13,6 @@ import type { ProfileModule, ProfileTrack } from "../model/types";
 // the api lays the profile out the way the desktop draws it: two columns of whole-width cards and
 // a hidden section of two more columns only the owner sees, each listed top to bottom
 
-/** the people whose avatars a taste match card shows */
-export interface ModuleContext {
-  ownerAvatarUrl?: string | null;
-  viewerAvatarUrl?: string | null;
-}
-
 function trackOf(track: ApiProfileTrack): ProfileTrack {
   return {
     title: track.title,
@@ -27,26 +21,8 @@ function trackOf(track: ApiProfileTrack): ProfileTrack {
   };
 }
 
-/** plays per weekday, monday first, from the api's last seven utc days */
-export function weekdayPlays(
-  days: { date: string; plays: number }[],
-): number[] {
-  const plays = Array.from({ length: 7 }, () => 0);
-  for (const day of days) {
-    const time = Date.parse(`${day.date}T00:00:00Z`);
-    if (Number.isNaN(time)) continue;
-    // getUTCDay counts from sunday; the card starts on monday
-    const weekday = (new Date(time).getUTCDay() + 6) % 7;
-    plays[weekday] += day.plays;
-  }
-  return plays;
-}
-
 /** one api card as the desktop module it renders as; empty and unavailable become placeholders */
-export function moduleFromApi(
-  module: ApiProfileModule,
-  context: ModuleContext = {},
-): ProfileModule {
+export function moduleFromApi(module: ApiProfileModule): ProfileModule {
   const id = module.id;
   if (module.state !== "ready") {
     return { id, kind: "placeholder", type: module.type, state: module.state };
@@ -68,14 +44,6 @@ export function moduleFromApi(
           imageUrl: item.cover?.url ?? "",
         })),
       };
-    case "on_repeat":
-      return {
-        id,
-        kind: "on-repeat",
-        track: trackOf(module.data.track),
-        playCount: module.data.plays,
-        dailyPlays: weekdayPlays(module.data.days),
-      };
     case "recent_tracks":
       return {
         id,
@@ -96,36 +64,6 @@ export function moduleFromApi(
           durationMs: playlist.durationMs,
         })),
       };
-    case "taste_match":
-      return {
-        id,
-        kind: "taste-match",
-        percent: module.data.percent,
-        sharedArtists: module.data.sharedArtists.map((artist) => artist.name),
-        avatarUrls: [context.viewerAvatarUrl, context.ownerAvatarUrl].filter(
-          (url): url is string => Boolean(url),
-        ),
-      };
-    case "monthly_recap": {
-      const { artist } = module.data;
-      return {
-        id,
-        kind: "monthly-recap",
-        month: module.data.month,
-        minutes: Math.round(module.data.listenedMs / 60_000),
-        track: trackOf(module.data.track.track),
-        trackPlays: module.data.track.plays,
-        ...(artist
-          ? {
-              artist: {
-                name: artist.artist.name,
-                imageUrl: artist.cover?.url ?? "",
-              },
-              artistPlays: artist.plays,
-            }
-          : {}),
-      };
-    }
     case "shelf":
       return {
         id,
@@ -137,25 +75,17 @@ export function moduleFromApi(
           coverUrl: album.cover?.url ?? "",
         })),
       };
-    case "lyric_quote":
-      return {
-        id,
-        kind: "lyric-quote",
-        track: trackOf(module.data.track),
-        line: module.data.line,
-      };
   }
 }
 
 /**
- * Whether a module with these settings may be shown: the lyric quote needs its line, pinned
- * playlists at least one playlist (the api refuses showing them before, `MODULE_NOT_SET_UP`).
+ * Whether a module with these settings may be shown: pinned playlists need at least one playlist
+ * (the api refuses showing them before, `MODULE_NOT_SET_UP`).
  */
 export function isSetUp(
   type: ProfileModuleType,
   settings: Record<string, unknown>,
 ): boolean {
-  if (type === "lyric_quote") return Boolean(settings.trackId && settings.line);
   if (type === "pinned_playlists") {
     return (
       Array.isArray(settings.playlistIds) && settings.playlistIds.length > 0

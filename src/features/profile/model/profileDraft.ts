@@ -1,9 +1,4 @@
-import type {
-  ProfileCard,
-  ProfileLinks,
-  ProfileNameFont,
-  ProfileTheme,
-} from "./types";
+import type { ProfileCard, ProfileLinks, ProfileNameFont } from "./types";
 
 // the api's limits (`PATCH /v1/me/profile`): name 64, bio 300 after trimming
 export const DISPLAY_NAME_MAX = 64;
@@ -17,9 +12,7 @@ export interface ProfileDraft {
   username: string;
   bio: string;
   avatarUrl: string | null;
-  bannerUrl: string | null;
   nameFont: ProfileNameFont;
-  theme: ProfileTheme | null;
   links: Required<ProfileLinks>;
 }
 
@@ -36,9 +29,7 @@ export function draftFromProfile(profile: ProfileCard): ProfileDraft {
     username: profile.username ?? "",
     bio: profile.bio ?? "",
     avatarUrl: profile.avatarUrl ?? null,
-    bannerUrl: profile.bannerUrl ?? null,
     nameFont: profile.nameFont ?? "medeo",
-    theme: profile.theme ?? null,
     links: {
       telegram: profile.links?.telegram ?? "",
       discord: profile.links?.discord ?? "",
@@ -58,9 +49,7 @@ export function applyDraft(
     username: draft.username.trim().toLowerCase() || profile.username,
     bio: draft.bio.trim() || null,
     avatarUrl: draft.avatarUrl,
-    bannerUrl: draft.bannerUrl,
     nameFont: draft.nameFont,
-    theme: draft.theme,
     links: links.telegram || links.discord ? links : undefined,
   };
 }
@@ -97,9 +86,7 @@ export function isDraftDirty(a: ProfileDraft, b: ProfileDraft): boolean {
     a.username !== b.username ||
     a.bio !== b.bio ||
     a.avatarUrl !== b.avatarUrl ||
-    a.bannerUrl !== b.bannerUrl ||
     a.nameFont !== b.nameFont ||
-    !sameTheme(a.theme, b.theme) ||
     a.links.telegram !== b.links.telegram ||
     a.links.discord !== b.links.discord
   );
@@ -119,10 +106,7 @@ export function draftChanges(
   if (bio !== initial.bio) changes.bio = bio;
   if (draft.avatarUrl !== initial.avatarUrl)
     changes.avatarUrl = draft.avatarUrl;
-  if (draft.bannerUrl !== initial.bannerUrl)
-    changes.bannerUrl = draft.bannerUrl;
   if (draft.nameFont !== initial.nameFont) changes.nameFont = draft.nameFont;
-  if (!sameTheme(draft.theme, initial.theme)) changes.theme = draft.theme;
   const links = {
     telegram: draft.links.telegram.trim(),
     discord: draft.links.discord.trim(),
@@ -133,12 +117,4 @@ export function draftChanges(
   )
     changes.links = links;
   return changes;
-}
-
-function sameTheme(a: ProfileTheme | null, b: ProfileTheme | null): boolean {
-  if (!a || !b) return a === b;
-  return (
-    a.primary.toLowerCase() === b.primary.toLowerCase() &&
-    a.accent.toLowerCase() === b.accent.toLowerCase()
-  );
 }

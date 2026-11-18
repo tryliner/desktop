@@ -10,7 +10,7 @@ export type ProfilePreviewsAnswer = Answer<"GET /v1/me/profile/previews">;
 export type ProfileLayoutBody = ApiBody<"PUT /v1/me/profile/layout">;
 export type ProfileIdentityBody = ApiBody<"PATCH /v1/me/profile">;
 export type MediaUploadBody = ApiBody<"POST /v1/me/media/:kind/uploads">;
-type MediaKind = "avatar" | "banner";
+type MediaKind = "avatar";
 
 export const profileApi = {
   getProfile(ref: string): Promise<ProfileViewAnswer> {

@@ -297,11 +297,7 @@ export default function LoginPage() {
                   onSignedIn={() => navigate("/", { replace: true })}
                 />
               ) : null}
-              <form
-                noValidate
-                onSubmit={submit}
-                className="flex flex-col"
-              >
+              <form noValidate onSubmit={submit} className="flex flex-col">
                 <AnimatePresence initial={false}>
                   {mode !== "register" || registerStep === 1 ? (
                     <motion.div

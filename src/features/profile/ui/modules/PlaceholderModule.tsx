@@ -1,16 +1,12 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Album2Line,
-  CalendarLine,
   HeadphoneLine,
   MicLine,
   Music2Line,
   PlaylistLine,
-  QuoteLeftLine,
   Refresh2Line,
-  RepeatLine,
   TimeLine,
-  UserHeartLine,
 } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
@@ -21,13 +17,9 @@ import { ModuleCard } from "./ModuleCard";
 export const MODULE_TITLE_KEY: Record<ProfilePlaceholderType, string> = {
   top_tracks: "profile.top_tracks",
   top_artists: "profile.top_artists",
-  on_repeat: "profile.on_repeat_week",
   recent_tracks: "profile.recent",
   pinned_playlists: "profile.pinned_title",
-  taste_match: "profile.taste_match",
-  monthly_recap: "profile.recap_title",
   shelf: "profile.shelf_title",
-  lyric_quote: "profile.lyric_title",
 };
 
 type IconComponent = ComponentType<{ size?: number; className?: string }>;
@@ -39,13 +31,9 @@ const EMPTY: Record<
 > = {
   top_tracks: { icon: Music2Line, key: "top_tracks" },
   top_artists: { icon: MicLine, key: "top_artists" },
-  on_repeat: { icon: RepeatLine, key: "on_repeat" },
   recent_tracks: { icon: TimeLine, key: "recent_tracks" },
   pinned_playlists: { icon: PlaylistLine, key: "pinned_playlists" },
-  taste_match: { icon: UserHeartLine, key: "taste_match" },
-  monthly_recap: { icon: CalendarLine, key: "monthly_recap" },
   shelf: { icon: Album2Line, key: "shelf" },
-  lyric_quote: { icon: QuoteLeftLine, key: "lyric_quote" },
 };
 
 interface PlaceholderModuleProps {

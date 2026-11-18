@@ -4,8 +4,6 @@ import {
   Delete2Line,
   CheckCircleFill,
   DiscordLine,
-  LockLine,
-  PicLine,
   TelegramLine,
 } from "@mingcute/react";
 import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
@@ -21,11 +19,10 @@ import {
   type ProfileDraft,
   type ProfileDraftError,
 } from "../../model/profileDraft";
-import type { ProfileNameFont, ProfileTheme } from "../../model/types";
+import type { ProfileNameFont } from "../../model/types";
 import { ModuleCard } from "../modules/ModuleCard";
 import { NAME_FONT_CLASS } from "../ProfileIdentity";
 import { Press } from "./Press";
-import ThemeModule from "./ThemeModule";
 
 export const EDIT_PANEL_WIDTH = 360;
 
@@ -50,13 +47,8 @@ interface ProfileEditPanelProps {
   canSave: boolean;
   onChange: (patch: Partial<ProfileDraft>) => void;
   onPickAvatar: () => void;
-  onPickBanner: () => void;
   onCancel: () => void;
   onSave: () => void;
-  /** the banner needs Plus */
-  bannerLocked?: boolean;
-  /** the colour theme needs Plus */
-  themeLocked?: boolean;
   /** the Discord account connected through OAuth; undefined while unknown */
   discord?: ProfileDiscord | null;
   /** opens the Discord OAuth page; absent: connecting is not possible here */
@@ -74,11 +66,8 @@ export default function ProfileEditPanel({
   canSave,
   onChange,
   onPickAvatar,
-  onPickBanner,
   onCancel,
   onSave,
-  bannerLocked = false,
-  themeLocked = false,
   discord,
   onConnectDiscord,
   activity,
@@ -111,11 +100,8 @@ export default function ProfileEditPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 [&>*]:shrink-0">
         <MediaHeader
           draft={draft}
-          bannerLocked={bannerLocked}
           onPickAvatar={onPickAvatar}
-          onPickBanner={onPickBanner}
           onRemoveAvatar={() => onChange({ avatarUrl: null })}
-          onRemoveBanner={() => onChange({ bannerUrl: null })}
         />
 
         <ModuleCard title={t("profile.edit.section_about")}>
@@ -212,12 +198,6 @@ export default function ProfileEditPanel({
           </div>
         </ModuleCard>
 
-        <ThemeModule
-          locked={themeLocked}
-          theme={draft.theme}
-          onChange={(theme) => onChange({ theme })}
-        />
-
         <ModuleCard title={t("profile.edit.section_integrations")}>
           <LinkPlate
             icon={<TelegramLine size={20} />}
@@ -238,14 +218,6 @@ export default function ProfileEditPanel({
               checked={activity.listeningHistory}
               onChange={(listeningHistory) =>
                 onActivityChange({ ...activity, listeningHistory })
-              }
-            />
-            <SwitchPlate
-              title={t("profile.edit.activity_now_playing")}
-              description={t("profile.edit.activity_now_playing_hint")}
-              checked={activity.nowPlaying}
-              onChange={(nowPlaying) =>
-                onActivityChange({ ...activity, nowPlaying })
               }
             />
           </ModuleCard>
@@ -294,114 +266,23 @@ export default function ProfileEditPanel({
   );
 }
 
-/**
- * no banner yet: a soft fill (the profile's two colours once a theme is picked), a dot grid and a
- * picture icon that lights up on hover, fading out towards the avatar like a real banner
- */
-function BannerPlaceholder({ theme }: { theme: ProfileTheme | null }) {
-  return (
-    <span className="absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)]">
-      <span
-        className="absolute inset-0 bg-fill"
-        style={
-          theme
-            ? {
-                backgroundImage: `linear-gradient(135deg, ${theme.primary}, ${theme.accent})`,
-                opacity: 0.35,
-              }
-            : undefined
-        }
-      />
-      <span className="absolute inset-0 bg-[radial-gradient(var(--border-white-alpha-14)_1px,transparent_1px)] [background-size:12px_12px]" />
-      <span className="absolute inset-x-0 top-0 flex h-[76px] items-center justify-center">
-        <span className="flex size-9 items-center justify-center rounded-full bg-fill text-text-tertiary transition-colors duration-150 group-hover:bg-fill-hover group-hover:text-text-primary group-focus-visible:text-text-primary">
-          <PicLine size={18} />
-        </span>
-      </span>
-    </span>
-  );
-}
-
 interface MediaHeaderProps {
   draft: ProfileDraft;
-  bannerLocked: boolean;
   onPickAvatar: () => void;
-  onPickBanner: () => void;
   onRemoveAvatar: () => void;
-  onRemoveBanner: () => void;
 }
 
-/** a small copy of the profile head: banner fading out, avatar sitting on it */
+/** the avatar card at the top of the editor */
 function MediaHeader({
   draft,
-  bannerLocked,
   onPickAvatar,
-  onPickBanner,
   onRemoveAvatar,
-  onRemoveBanner,
 }: MediaHeaderProps) {
   const { t } = useTranslation();
 
   return (
     <section className="relative isolate overflow-hidden rounded-item bg-fill-subtle">
-      <button
-        type="button"
-        onClick={onPickBanner}
-        aria-label={
-          draft.bannerUrl
-            ? t("profile.edit.change_banner")
-            : t("profile.edit.add_banner")
-        }
-        className="group relative block h-[112px] w-full cursor-pointer overflow-hidden border-0 bg-transparent p-0"
-      >
-        {draft.bannerUrl ? (
-          <img
-            src={draft.bannerUrl}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full object-cover [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.85),transparent)]"
-          />
-        ) : (
-          <BannerPlaceholder theme={draft.theme} />
-        )}
-      </button>
-
-      <div className="absolute top-2 right-2 z-10 flex gap-1.5">
-        <AnimatePresence initial={false}>
-          {draft.bannerUrl ? (
-            <motion.span
-              key="remove-banner"
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={SPRING}
-            >
-              <Press
-                tone="solid"
-                onClick={onRemoveBanner}
-                aria-label={t("profile.edit.remove_banner")}
-                title={t("profile.edit.remove_banner")}
-                className={ICON_PILL_CLASS}
-              >
-                <Delete2Line size={14} />
-              </Press>
-            </motion.span>
-          ) : null}
-        </AnimatePresence>
-        <Press tone="solid" onClick={onPickBanner} className={PILL_CLASS}>
-          {bannerLocked ? <LockLine size={14} /> : <PicLine size={14} />}
-          {draft.bannerUrl
-            ? t("profile.edit.change_banner")
-            : t("profile.edit.add_banner")}
-          {bannerLocked ? (
-            <span className="rounded-[5px] bg-btn-primary-bg px-1 text-[10px] leading-[14px] font-[700] tracking-[0.04em] text-btn-primary-text uppercase">
-              Plus
-            </span>
-          ) : null}
-        </Press>
-      </div>
-
-      <div className="relative -mt-9 flex items-end gap-3 px-3 pb-3">
+      <div className="relative flex items-end gap-3 p-3">
         <motion.button
           type="button"
           onClick={onPickAvatar}

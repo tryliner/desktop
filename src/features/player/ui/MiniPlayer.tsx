@@ -752,9 +752,7 @@ function MiniPlayer({
             </div>
           </div>
 
-          <div
-            className="col-start-3 flex h-full items-center pl-[10px] pr-[12px] pointer-events-none"
-          >
+          <div className="col-start-3 flex h-full items-center pl-[10px] pr-[12px] pointer-events-none">
             <div
               className="ml-auto flex items-center gap-[4px] pointer-events-auto prevent-seek cursor-default"
               onPointerDown={(e) => e.stopPropagation()}

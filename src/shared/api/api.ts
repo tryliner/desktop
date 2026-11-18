@@ -11,8 +11,6 @@ import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
 import type {
   ApiProfileModule,
-  ApiProfileTrack,
-  MyPlanResponse,
   MyProfileResponse,
   ProfileActivitySettings,
   ProfileIdentityInput,
@@ -23,15 +21,9 @@ import type {
   ProfileMediaUpload,
   ProfileModuleInfo,
   ProfileViewResponse,
-  QuoteLinesResponse,
 } from "../contracts";
 
-export {
-  ApiError,
-  planLimitMessage,
-  planLimitOf,
-  resolveApiErrorMessage,
-} from "./apiError";
+export { ApiError, resolveApiErrorMessage } from "./apiError";
 export { mediaUrl, toMaxQualityAvatarUrl } from "./media";
 export { call, type CallOptions } from "./call";
 export type { UserPlaylistRead } from "./endpoints/playlists";

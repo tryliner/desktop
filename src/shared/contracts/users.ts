@@ -1,8 +1,6 @@
 import type { PublicUser } from "./auth";
 
 export interface UserPrivacySettings {
-  isPublic: boolean;
-  showActivity: boolean;
   showHistory: boolean;
   showLikedTracks: boolean;
   participateLeaderboards: boolean;

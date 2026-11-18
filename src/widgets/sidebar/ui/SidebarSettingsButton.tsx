@@ -32,9 +32,7 @@ export function SidebarSettingsButton() {
           size={26}
           className={cn(
             "relative z-10 text-text-primary transition-opacity duration-150 ease-out",
-            settingsOpen
-              ? "opacity-100"
-              : "opacity-65 group-hover:opacity-95",
+            settingsOpen ? "opacity-100" : "opacity-65 group-hover:opacity-95",
           )}
         />
       </button>

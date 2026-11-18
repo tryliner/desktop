@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import ShareFatIcon from "~icons/ph/share-fat";
-import MediaPodcastIcon from "~icons/gg/media-podcast";
 import StatisticUpIcon from "~icons/akar-icons/statistic-up";
 import TelegramIcon from "~icons/bxl/telegram";
 import DiscordFillIcon from "~icons/akar-icons/discord-fill";
@@ -13,15 +12,10 @@ const ACTION_CLASS =
 
 interface ProfileActionsProps {
   onShare?: () => void;
-  onJam?: () => void;
   onStats?: () => void;
 }
 
-export function ProfileActions({
-  onShare,
-  onJam,
-  onStats,
-}: ProfileActionsProps) {
+export function ProfileActions({ onShare, onStats }: ProfileActionsProps) {
   const { t } = useTranslation();
 
   return (
@@ -33,14 +27,6 @@ export function ProfileActions({
         className={cn(ACTION_CLASS, "w-13 shrink-0")}
       >
         <ShareFatIcon width={22} height={22} />
-      </button>
-      <button
-        type="button"
-        onClick={onJam}
-        className={cn(ACTION_CLASS, "flex-[155]")}
-      >
-        <MediaPodcastIcon width={20} height={20} className="shrink-0" />
-        <span className="truncate">{t("profile.jam")}</span>
       </button>
       <button
         type="button"

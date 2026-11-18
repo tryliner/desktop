@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuthStore } from "@/features/auth";
 import { useMyBadges } from "@/features/discord";
 import { LinerBadges } from "@/entities/badge";
 import type { ProfileBadge } from "@/shared/contracts";
 import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
-import {
-  api,
-  type PlanFeature,
-  type ProfileIdentityFields,
-} from "@/shared/api";
+import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
 import type { ProfileCard, ProfileModule } from "../model/types";
 import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
@@ -29,8 +25,6 @@ function ownProfile(
 ): ProfileCard {
   const username = user.username ?? "";
   return {
-    // the owner looking at their own profile is online
-    online: true,
     ...(badges.length > 0
       ? { badge: <LinerBadges badges={badges} size={24} /> }
       : {}),
@@ -38,7 +32,6 @@ function ownProfile(
     displayName: user.displayName || username || emailName(user.email),
     username,
     avatarUrl: user.avatarUrl ?? null,
-    bannerUrl: user.bannerUrl ?? null,
     ...(identity ? cardFromIdentity(identity) : {}),
     modules: apiModules ?? [],
   };
@@ -60,24 +53,11 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const badges = useMyBadges();
   const [open, setOpen] = useState(false);
   const [local, setLocal] = useState<Partial<ProfileCard>>({});
-  // what the plan opens now (the api may open Plus profile features to everyone); null: unknown
-  const [features, setFeatures] = useState<PlanFeature[] | null>(null);
-  const locked = (feature: PlanFeature) =>
-    features !== null && !features.includes(feature);
 
   const mine = useMyProfile(user.id, open);
   const controls = useModuleControls(mine);
   const { identity, reload } = mine;
   const loadIdentity = useCallback(() => void reload(), [reload]);
-
-  // whether the banner and the theme are open (Plus)
-  useEffect(() => {
-    if (!open) return;
-    api
-      .getMyPlan()
-      .then((answer) => setFeatures(answer.features))
-      .catch(() => {});
-  }, [open]);
 
   const profile = useMemo(
     () => ({
@@ -121,18 +101,15 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
         isOwner
         onSaveProfile={async (changes, _draft, files) => {
           const saved = await saveMyProfile(changes, files);
-          const { displayName, username, avatarUrl, bannerUrl } = saved;
+          const { displayName, username, avatarUrl } = saved;
           useAuthStore.getState().patchUser({
             ...(displayName !== undefined ? { displayName } : {}),
             ...(username !== undefined ? { username } : {}),
             ...(avatarUrl !== undefined ? { avatarUrl } : {}),
-            ...(bannerUrl !== undefined ? { bannerUrl } : {}),
           });
           setLocal((prev) => ({ ...prev, ...saved }));
           loadIdentity();
         }}
-        bannerLocked={locked("profile_banner")}
-        themeLocked={locked("profile_theme")}
         discord={identity?.discord ?? null}
         onConnectDiscord={connectDiscord}
         onModuleLayoutChange={mine.saveLayout}

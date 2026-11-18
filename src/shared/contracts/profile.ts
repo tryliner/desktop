@@ -18,12 +18,6 @@ export interface ProfileDiscord {
   avatarUrl: string | null;
 }
 
-/** the profile colour theme (Plus): the card fades from `accent` (bottom) to `primary` (top), `#rrggbb` */
-export interface ProfileThemeColors {
-  primary: string;
-  accent: string;
-}
-
 /** the editable identity card, `identity` of `GET /v1/me/profile` */
 export interface ProfileIdentityFields {
   displayName: string | null;
@@ -32,8 +26,6 @@ export interface ProfileIdentityFields {
   /** without the `@` */
   telegramHandle: string | null;
   discord: ProfileDiscord | null;
-  /** as stored, also while others don't see it because Plus ended */
-  theme: ProfileThemeColors | null;
   badges?: ProfileBadge[];
 }
 
@@ -41,15 +33,7 @@ export interface ProfileIdentityFields {
 export type ProfileModuleVisibility = "everyone" | "friends";
 
 export type ProfileModuleType =
-  | "top_tracks"
-  | "top_artists"
-  | "on_repeat"
-  | "recent_tracks"
-  | "pinned_playlists"
-  | "taste_match"
-  | "monthly_recap"
-  | "shelf"
-  | "lyric_quote";
+  "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "shelf";
 
 /**
  * A profile layout: `columns` are the two columns of the profile, `hidden` the two columns of
@@ -70,12 +54,10 @@ export interface ProfileLayoutModule {
 
 /**
  * The owner's activity settings: `listeningHistory` off hides the modules built from the history
- * from everyone else; `nowPlaying` off stops sharing what they play. Also the body of
- * `PUT /v1/me/profile/activity`.
+ * from everyone else. Also the body of `PUT /v1/me/profile/activity`.
  */
 export interface ProfileActivitySettings {
   listeningHistory: boolean;
-  nowPlaying: boolean;
 }
 
 /** `GET /v1/me/profile`: the owner's editor */
@@ -90,9 +72,7 @@ export interface MyProfileResponse {
 /** one module of `GET /v1/profile-modules`, the parts the desktop reads */
 export interface ProfileModuleInfo {
   type: ProfileModuleType;
-  /** `plus`: a Plus module (every tier is open while the plans are redrawn) */
-  tier: "free" | "plus";
-  /** it shows nothing until set up (a lyric line, pinned playlists) and stays hidden until then */
+  /** it shows nothing until set up (pinned playlists) and stays hidden until then */
   needsSetup: boolean;
 }
 
@@ -214,13 +194,10 @@ export interface ProfileViewResponse {
     username: string | null;
     displayName: string | null;
     avatarUrl: string | null;
-    bannerUrl: string | null;
-    plus: boolean;
     bio: string | null;
     nameFont: ProfileNameFontId | null;
     telegramHandle: string | null;
     discord: ProfileDiscord | null;
-    theme: ProfileThemeColors | null;
     badges?: ProfileBadge[];
   };
   isOwner: boolean;
@@ -237,11 +214,9 @@ export interface ProfileIdentityInput {
   bio?: string | null;
   nameFont?: ProfileNameFontId | null;
   telegramHandle?: string | null;
-  /** 403 PLUS_REQUIRED (`profile_theme`) to set without Plus; null clears it on any plan */
-  theme?: ProfileThemeColors | null;
 }
 
-export type ProfileMediaKind = "avatar" | "banner";
+export type ProfileMediaKind = "avatar";
 
 export type ProfileMediaContentType =
   "image/png" | "image/jpeg" | "image/webp" | "image/gif";
@@ -263,27 +238,4 @@ export interface ProfileMediaImage {
   width: number;
   height: number;
   animated: boolean;
-}
-
-/** a Plus feature as the api names it */
-export type PlanFeature =
-  | "animated_avatar"
-  | "profile_banner"
-  | "avatar_frames"
-  | "profile_theme"
-  | "profile_editor"
-  | "plus_profile_modules";
-
-/** `GET /v1/me/plan`, the parts the desktop reads */
-export interface MyPlanResponse {
-  plan: "free" | "plus";
-  plusUntil: string | null;
-  /** what the caller may use now, open profile features included */
-  features: PlanFeature[];
-}
-
-/** `GET /v1/me/profile/quote/tracks/:trackId/lines`: a track and the lines a lyric quote may pick */
-export interface QuoteLinesResponse {
-  track: ApiProfileTrack;
-  lines: string[];
 }

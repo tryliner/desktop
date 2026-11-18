@@ -5,7 +5,6 @@ import {
   layoutBody,
   layoutFromView,
   moduleFromApi,
-  weekdayPlays,
 } from "./profileModules";
 
 const TRACK = {
@@ -56,57 +55,6 @@ describe("moduleFromApi", () => {
       type: "shelf",
       state: "empty",
     });
-  });
-
-  it("reads the recap without an artist and in minutes", () => {
-    const recap = moduleFromApi({
-      id: "monthly_recap",
-      type: "monthly_recap",
-      state: "ready",
-      data: {
-        month: "2026-10",
-        listenedMs: 150_000,
-        track: { track: { ...TRACK, cover: undefined }, plays: 4 },
-        artist: null,
-      },
-    });
-    expect(recap).toEqual({
-      id: "monthly_recap",
-      kind: "monthly-recap",
-      month: "2026-10",
-      minutes: 3,
-      track: { title: "Song", artist: "One, Two", coverUrl: "" },
-      trackPlays: 4,
-    });
-  });
-
-  it("shows both avatars on a taste match", () => {
-    const match = moduleFromApi(
-      {
-        id: "taste_match",
-        type: "taste_match",
-        state: "ready",
-        data: { percent: 70, sharedArtists: [{ id: "a", name: "Joji" }] },
-      },
-      { ownerAvatarUrl: "owner.png", viewerAvatarUrl: null },
-    );
-    expect(match).toMatchObject({
-      percent: 70,
-      sharedArtists: ["Joji"],
-      avatarUrls: ["owner.png"],
-    });
-  });
-});
-
-describe("weekdayPlays", () => {
-  it("puts the last seven utc days on monday-first weekdays", () => {
-    // 2026-11-09 is a monday
-    const days = Array.from({ length: 7 }, (_, index) => ({
-      date: `2026-11-${String(11 + index).padStart(2, "0")}`,
-      plays: index + 1,
-    }));
-    // wednesday 11th .. tuesday 17th
-    expect(weekdayPlays(days)).toEqual([6, 7, 1, 2, 3, 4, 5]);
   });
 });
 
@@ -171,9 +119,7 @@ describe("layout", () => {
 });
 
 describe("isSetUp", () => {
-  it("needs a line for the quote and a playlist for the pins, nothing for the rest", () => {
-    expect(isSetUp("lyric_quote", { trackId: null, line: null })).toBe(false);
-    expect(isSetUp("lyric_quote", { trackId: "t", line: "a line" })).toBe(true);
+  it("needs a playlist for the pins, nothing for the rest", () => {
     expect(isSetUp("pinned_playlists", { playlistIds: [] })).toBe(false);
     expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(true);
     expect(isSetUp("top_tracks", {})).toBe(true);

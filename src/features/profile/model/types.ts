@@ -27,20 +27,10 @@ export type ProfileNameFont =
   | "broken-fax"
   | "comic";
 
-/** discord-style profile colours: the card and its border fade from accent (bottom) to primary (top) */
-export interface ProfileTheme {
-  primary: string;
-  accent: string;
-}
-
 export interface ProfileCard extends ProfilePerson {
-  bannerUrl?: string | null;
-  theme?: ProfileTheme | null;
-  online?: boolean;
   nameFont?: ProfileNameFont;
   bio?: string | null;
   badge?: ReactNode;
-  friends?: ProfileFriends;
   links?: ProfileLinks;
   modules?: ProfileModule[];
   moduleLayout?: string[][];
@@ -76,23 +66,9 @@ export interface ProfileAlbum {
   coverUrl: string;
 }
 
-export interface ProfileSticker {
-  author: ProfilePerson;
-  text: string;
-  emoji?: string;
-}
-
 /** an api module the owner sees without data: nothing to show yet, or not readable this time */
 export type ProfilePlaceholderType =
-  | "top_tracks"
-  | "top_artists"
-  | "on_repeat"
-  | "recent_tracks"
-  | "pinned_playlists"
-  | "taste_match"
-  | "monthly_recap"
-  | "shelf"
-  | "lyric_quote";
+  "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "shelf";
 
 /** a module card; `id` is the api module id (fixtures have none, their key is the kind) */
 export type ProfileModule = { id?: string } & ProfileModuleBody;
@@ -107,34 +83,4 @@ type ProfileModuleBody =
   | { kind: "top-artists"; artists: ProfileArtist[] }
   | { kind: "pinned-playlists"; playlists: ProfilePlaylist[] }
   | { kind: "recent"; tracks: ProfileRecentTrack[] }
-  | {
-      kind: "on-repeat";
-      track: ProfileTrack;
-      playCount: number;
-      /** plays per weekday, monday first */
-      dailyPlays: number[];
-    }
-  | {
-      kind: "taste-match";
-      percent: number;
-      sharedArtists: string[];
-      avatarUrls: string[];
-    }
-  | {
-      kind: "monthly-recap";
-      month: string;
-      minutes: number;
-      track: ProfileTrack;
-      trackPlays: number;
-      /** absent when the month's plays name no artist with an id */
-      artist?: ProfileArtist;
-      artistPlays?: number;
-    }
-  | { kind: "lyric-quote"; track: ProfileTrack; line: string }
-  | { kind: "shelf"; albums: ProfileAlbum[]; total: number }
-  | {
-      kind: "friends-wall";
-      ownerName: string;
-      total: number;
-      stickers: ProfileSticker[];
-    };
+  | { kind: "shelf"; albums: ProfileAlbum[]; total: number };

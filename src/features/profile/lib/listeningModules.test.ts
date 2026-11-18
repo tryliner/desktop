@@ -65,12 +65,6 @@ describe("listening modules from the profile api", () => {
         type: "pinned_playlists",
         state: "empty",
       },
-      {
-        ...PLACE,
-        id: "taste_match",
-        type: "taste_match",
-        state: "unavailable",
-      },
     ];
 
     expect(listeningModules(modules)).toEqual([
@@ -110,33 +104,5 @@ describe("listening modules from the profile api", () => {
         ],
       },
     ]);
-  });
-
-  it("lays the on repeat days out monday first", () => {
-    const days = [
-      "2026-11-07",
-      "2026-11-08",
-      "2026-11-09",
-      "2026-11-10",
-      "2026-11-11",
-      "2026-11-12",
-      "2026-11-13",
-    ].map((date, index) => ({ date, plays: index + 1 }));
-
-    const [onRepeat] = listeningModules([
-      {
-        ...PLACE,
-        id: "on_repeat",
-        type: "on_repeat",
-        state: "ready",
-        data: { track, plays: 28, days },
-      },
-    ]);
-
-    expect(onRepeat).toMatchObject({
-      kind: "on-repeat",
-      playCount: 28,
-      dailyPlays: [3, 4, 5, 6, 7, 1, 2],
-    });
   });
 });

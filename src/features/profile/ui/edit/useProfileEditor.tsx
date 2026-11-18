@@ -16,10 +16,9 @@ import {
   type ProfileImageFiles,
 } from "../../api/saveMyProfile";
 
-/** the largest file each image may be on any plan; the api checks the caller's own plan */
+/** the largest avatar file the server accepts (8 MB) */
 const IMAGE_MAX_BYTES = {
-  avatarUrl: 16 * 1024 * 1024,
-  bannerUrl: 32 * 1024 * 1024,
+  avatarUrl: 8 * 1024 * 1024,
 } as const;
 
 /**
@@ -32,12 +31,7 @@ export type ProfileSaveHandler = (
   files: ProfileImageFiles,
 ) => Promise<void> | void;
 
-interface ProfileEditorOptions {
-  /** the banner needs Plus: picking one only explains why */
-  bannerLocked?: boolean;
-}
-
-type ImageTarget = "avatarUrl" | "bannerUrl";
+type ImageTarget = "avatarUrl";
 
 /**
  * Draft state behind the edit panel. Picked images live as blob urls until the
@@ -46,7 +40,6 @@ type ImageTarget = "avatarUrl" | "bannerUrl";
 export function useProfileEditor(
   profile: ProfileCard,
   onSave: ProfileSaveHandler | undefined,
-  { bannerLocked = false }: ProfileEditorOptions = {},
 ) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -86,17 +79,15 @@ export function useProfileEditor(
   const change = useCallback((patch: Partial<ProfileDraft>) => {
     setDraft((prev) => {
       if (!prev) return prev;
-      for (const key of ["avatarUrl", "bannerUrl"] as const) {
-        const old = prev[key];
-        if (
-          key in patch &&
-          old &&
-          old !== patch[key] &&
-          blobUrls.current.has(old)
-        ) {
-          URL.revokeObjectURL(old);
-          blobUrls.current.delete(old);
-        }
+      const old = prev.avatarUrl;
+      if (
+        "avatarUrl" in patch &&
+        old &&
+        old !== patch.avatarUrl &&
+        blobUrls.current.has(old)
+      ) {
+        URL.revokeObjectURL(old);
+        blobUrls.current.delete(old);
       }
       return { ...prev, ...patch };
     });
@@ -148,13 +139,11 @@ export function useProfileEditor(
     try {
       const changes = draftChanges(initial, draft);
       const files: ProfileImageFiles = {};
-      for (const key of ["avatarUrl", "bannerUrl"] as const) {
-        const url = changes[key];
-        const file = url ? blobUrls.current.get(url) : undefined;
-        if (file) files[key] = file;
-      }
+      const url = changes.avatarUrl;
+      const file = url ? blobUrls.current.get(url) : undefined;
+      if (file) files.avatarUrl = file;
       await onSave?.(changes, draft, files);
-      revokeBlobs([draft.avatarUrl, draft.bannerUrl]);
+      revokeBlobs([draft.avatarUrl]);
       // the saved images now belong to the caller, not to this editor session
       blobUrls.current.clear();
       setEditing(false);
@@ -201,11 +190,6 @@ export function useProfileEditor(
     change,
     save,
     pickAvatar: () => pickImage("avatarUrl"),
-    pickBanner: () => {
-      if (bannerLocked) showToast(t("profile.edit.banner_plus"), "info");
-      else pickImage("bannerUrl");
-    },
-    bannerLocked,
     fileInput,
   } as const;
 }

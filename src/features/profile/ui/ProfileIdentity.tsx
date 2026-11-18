@@ -3,13 +3,7 @@ import { useTranslation } from "@/languages";
 import { UserAvatar } from "@/shared/ui";
 import { userDisplayName } from "@/entities/user";
 import { cn } from "@/shared/lib";
-import type {
-  ProfileCard,
-  ProfileFriends,
-  ProfileNameFont,
-} from "../model/types";
-
-const ROUND = { borderRadius: "50%" };
+import type { ProfileCard, ProfileNameFont } from "../model/types";
 
 export const NAME_FONT_CLASS: Record<ProfileNameFont, string> = {
   medeo: "font-sans font-[600] tracking-[-0.02em]",
@@ -33,16 +27,7 @@ export function ProfileIdentity({
 }: ProfileIdentityProps) {
   const { t } = useTranslation();
   const avatar = (
-    <UserAvatar
-      user={profile}
-      size={72}
-      className={cn(
-        "border-0 bg-bg-panel",
-        profile.online &&
-          !onPickAvatar &&
-          "[mask-image:radial-gradient(circle_at_68px_68px,transparent_12px,#000_12.5px)]",
-      )}
-    />
+    <UserAvatar user={profile} size={72} className="border-0 bg-bg-panel" />
   );
 
   return (
@@ -63,9 +48,6 @@ export function ProfileIdentity({
         ) : (
           avatar
         )}
-        {profile.online && !onPickAvatar ? (
-          <span className="absolute -right-1 -bottom-1 size-4 rounded-full bg-emerald-500" />
-        ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 items-center gap-2">
@@ -97,56 +79,20 @@ export function ProfileIdentity({
 
 interface ProfileAboutProps {
   bio?: string | null;
-  friends?: ProfileFriends;
 }
 
 /**
- * The bio and the friends preview under the name. Without a bio the friends sit on the left, under
- * the avatar, instead of floating alone at the far end; with neither the cell stays empty so the
- * grid keeps its columns.
+ * The bio under the name; when absent the cell stays empty so the grid keeps its columns.
  */
-export function ProfileAbout({ bio, friends }: ProfileAboutProps) {
-  const { t } = useTranslation();
+export function ProfileAbout({ bio }: ProfileAboutProps) {
   const text = bio?.trim();
 
   return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-4",
-        text ? "justify-between" : "justify-start",
-      )}
-    >
+    <div className="flex min-w-0 items-center justify-start gap-4">
       {text ? (
         <p className="m-0 line-clamp-3 max-w-[220px] min-w-0 text-body leading-[1.25] font-[500] break-words text-text-secondary select-text">
           {text}
         </p>
-      ) : null}
-      {friends ? (
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex">
-            {friends.preview.slice(0, 3).map((friend, index) => (
-              <UserAvatar
-                key={friend.username ?? index}
-                user={friend}
-                size={30}
-                className={
-                  index > 0
-                    ? "-ml-2.5 border-2 border-bg-panel bg-bg-panel"
-                    : "border-0 bg-bg-panel"
-                }
-                style={ROUND}
-              />
-            ))}
-          </div>
-          <div className="flex flex-col">
-            <span className="text-body font-[500] tracking-[0.02em] text-text-primary">
-              {t("profile.friends", { count: friends.count })}
-            </span>
-            <span className="text-caption tracking-[0.02em] text-text-secondary">
-              {t("profile.online", { count: friends.online })}
-            </span>
-          </div>
-        </div>
       ) : null}
     </div>
   );

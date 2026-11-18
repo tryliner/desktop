@@ -76,17 +76,12 @@ describe("call", () => {
   });
 
   it("throws an ApiError with the code and details of the answer", async () => {
-    const details = {
-      resource: "playlists",
-      limit: 50,
-      count: 50,
-      plusLimit: 100,
-    };
+    const details = { reason: "private" };
     reply(403, {
       statusCode: 403,
       error: "Forbidden",
-      code: "PLAN_LIMIT_REACHED",
-      message: "Limit reached.",
+      code: "FORBIDDEN",
+      message: "Forbidden.",
       details,
     });
     const error = await call("POST /v1/me/playlists", {
@@ -95,7 +90,7 @@ describe("call", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
       status: 403,
-      code: "PLAN_LIMIT_REACHED",
+      code: "FORBIDDEN",
       details,
     });
   });

@@ -13,7 +13,6 @@ import type { ProfileCard } from "../model/types";
 /** the picked image files behind the draft's blob urls */
 export interface ProfileImageFiles {
   avatarUrl?: File;
-  bannerUrl?: File;
 }
 
 /** a save that failed for a reason the user can act on; `messageKey` is under `profile.edit.errors` */
@@ -33,8 +32,6 @@ export type ProfileSaveErrorKey =
   | "telegram_not_found"
   | "telegram_unavailable"
   | "bio_too_long"
-  | "plus_required"
-  | "upload_limit"
   | "image_too_big"
   | "image_type"
   | "media_unavailable"
@@ -48,8 +45,6 @@ const ERROR_KEYS: Record<string, ProfileSaveErrorKey> = {
   TELEGRAM_HANDLE_NOT_FOUND: "telegram_not_found",
   TELEGRAM_UNAVAILABLE: "telegram_unavailable",
   BIO_TOO_LONG: "bio_too_long",
-  PLUS_REQUIRED: "plus_required",
-  PLAN_LIMIT_REACHED: "upload_limit",
   IMAGE_TOO_LARGE: "image_too_big",
   UNSUPPORTED_IMAGE: "image_type",
   UPLOAD_MISMATCH: "upload_failed",
@@ -92,7 +87,6 @@ export function identityInputOf(
   if (changes.links !== undefined) {
     input.telegramHandle = telegramHandleOf(changes.links.telegram);
   }
-  if (changes.theme !== undefined) input.theme = changes.theme;
   return Object.keys(input).length ? input : null;
 }
 
@@ -110,7 +104,6 @@ export function cardFromIdentity(
     ...(identity.displayName ? { displayName: identity.displayName } : {}),
     bio: identity.bio,
     nameFont: identity.nameFont ?? "medeo",
-    theme: identity.theme,
     links:
       telegram || discord
         ? {
@@ -121,7 +114,7 @@ export function cardFromIdentity(
   };
 }
 
-/** presigned upload into the media bucket, then publish it as the avatar or banner */
+/** presigned upload into the media bucket, then publish it as the avatar */
 async function uploadImage(
   kind: ProfileMediaKind,
   file: File,
@@ -142,14 +135,13 @@ async function uploadImage(
   return image.url;
 }
 
-const MEDIA: { key: "avatarUrl" | "bannerUrl"; kind: ProfileMediaKind }[] = [
+const MEDIA: { key: "avatarUrl"; kind: ProfileMediaKind }[] = [
   { key: "avatarUrl", kind: "avatar" },
-  { key: "bannerUrl", kind: "banner" },
 ];
 
 /**
- * Sends the editor's changes to the api, each part to its endpoint: the identity card with the
- * colour theme (`PATCH /v1/me/profile`), the username (`PUT /v1/me/username`) and the images
+ * Sends the editor's changes to the api, each part to its endpoint: the identity card
+ * (`PATCH /v1/me/profile`), the username (`PUT /v1/me/username`) and the avatar
  * (`/v1/me/media/:kind`). Answers the card fields as the server now has them. A failure throws
  * with the api error kept; parts sent before it stay saved, and saving again resends them as is.
  */

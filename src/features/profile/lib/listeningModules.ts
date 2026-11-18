@@ -4,7 +4,6 @@ import { toSquareArtworkUrl } from "@/shared/youtube/innertube/innertubeThumbnai
 import type { ProfileModule, ProfileTrack } from "../model/types";
 
 const COVER_SIZE = 256;
-const DAYS_IN_WEEK = 7;
 
 type ReadyModule<T extends ApiModule["type"]> = Extract<
   ApiModule,
@@ -22,15 +21,6 @@ function profileTrack(track: Track): ProfileTrack {
     coverUrl: coverUrl(track.cover?.url),
     playable: toClientTrack(track),
   };
-}
-
-function mondayFirstWeek(days: { date: string; plays: number }[]): number[] {
-  const week = Array.from({ length: DAYS_IN_WEEK }, () => 0);
-  for (const day of days) {
-    const weekday = (new Date(`${day.date}T00:00:00Z`).getUTCDay() + 6) % 7;
-    week[weekday] += day.plays;
-  }
-  return week;
 }
 
 function topTracks(module: ReadyModule<"top_tracks">): ProfileModule {
@@ -62,15 +52,6 @@ function recent(module: ReadyModule<"recent_tracks">): ProfileModule {
   };
 }
 
-function onRepeat(module: ReadyModule<"on_repeat">): ProfileModule {
-  return {
-    kind: "on-repeat",
-    track: profileTrack(module.data.track),
-    playCount: module.data.plays,
-    dailyPlays: mondayFirstWeek(module.data.days),
-  };
-}
-
 function listeningModule(module: ApiModule): ProfileModule | null {
   if (module.state !== "ready") return null;
   switch (module.type) {
@@ -80,8 +61,6 @@ function listeningModule(module: ApiModule): ProfileModule | null {
       return topArtists(module);
     case "recent_tracks":
       return recent(module);
-    case "on_repeat":
-      return onRepeat(module);
     default:
       return null;
   }

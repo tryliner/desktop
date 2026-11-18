@@ -86,12 +86,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
       setIdentity(mine.identity);
       setActivity(mine.activity);
       const cards = [...view.columns.flat(), ...(view.hidden ?? []).flat()];
-      // the owner's own view: taste match is always empty there, no viewer avatar needed
-      setModules(
-        cards.map((module) =>
-          moduleFromApi(module, { ownerAvatarUrl: view.user.avatarUrl }),
-        ),
-      );
+      setModules(cards.map((module) => moduleFromApi(module)));
       setLayout(layoutFromView(view));
       setStatus("ready");
     } catch (error) {
@@ -293,8 +288,6 @@ function layoutErrorKey(error: unknown): string {
       return "profile.layout_errors.track_not_found";
     case "PLAYLIST_PRIVATE":
       return "profile.layout_errors.playlist_private";
-    case "PLAN_LIMIT_REACHED":
-      return "profile.layout_errors.limit";
     case "MODULE_NOT_SET_UP":
       return "profile.layout_errors.not_set_up";
     default:

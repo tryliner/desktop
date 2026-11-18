@@ -36,7 +36,6 @@ const IDENTITY = {
   nameFont: null,
   telegramHandle: "vlad",
   discord: { username: "vlad_d", displayName: null, avatarUrl: null },
-  theme: null,
 };
 
 describe("saveMyProfile", () => {
@@ -87,7 +86,6 @@ describe("saveMyProfile", () => {
         displayName: "vlad",
         username: "vlad",
         avatarUrl: "blob:1",
-        bannerUrl: null,
       },
       { avatarUrl: file },
     );
@@ -107,32 +105,19 @@ describe("saveMyProfile", () => {
       body: file,
     });
     expect(api.finishMediaUpload).toHaveBeenCalledWith("avatar", "up-1");
-    expect(api.removeMedia).toHaveBeenCalledWith("banner");
     expect(saved).toMatchObject({
       displayName: "vlad",
       username: "vlad",
       avatarUrl: "https://media/avatar.png",
-      bannerUrl: null,
       links: { telegram: "@vlad", discord: "@vlad_d" },
     });
   });
 
-  it("sends the colour theme with the identity card", async () => {
-    api.saveProfileIdentity.mockResolvedValue({
-      revision: 1,
-      identity: {
-        ...IDENTITY,
-        theme: { primary: "#7b2ff7", accent: "#ff7a59" },
-      },
-    });
-    const saved = await saveMyProfile(
-      { theme: { primary: "#7B2FF7", accent: "#ff7a59" } },
-      {},
-    );
-    expect(api.saveProfileIdentity).toHaveBeenCalledWith({
-      theme: { primary: "#7B2FF7", accent: "#ff7a59" },
-    });
-    expect(saved.theme).toEqual({ primary: "#7b2ff7", accent: "#ff7a59" });
+  it("removes the avatar when cleared in the draft", async () => {
+    api.removeMedia.mockResolvedValue(undefined);
+    const saved = await saveMyProfile({ avatarUrl: null }, {});
+    expect(api.removeMedia).toHaveBeenCalledWith("avatar");
+    expect(saved).toMatchObject({ avatarUrl: null });
   });
 
   it("fails an upload the storage refused", async () => {

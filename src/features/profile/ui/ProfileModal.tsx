@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { PicLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
@@ -9,7 +8,6 @@ import { ProfileModulesStatus } from "./modules/ProfileModulesStatus";
 import type { ProfileLoadStatus } from "../api/useMyProfile";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { ProfileCard } from "../model/types";
-import { PROFILE_VEIL_CLASS, themedCardStyle } from "../lib/profileTheme";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
 import { ProfileActions, ProfileSocials } from "./ProfileActions";
 import { LeaveProfileProvider } from "./modules/ProfileLinks";
@@ -27,21 +25,15 @@ const CARD_GAP = 12;
 
 const CARD_BASE_CLASS =
   "min-h-0 !rounded-[16px] shadow-[0_24px_80px_rgba(0,0,0,0.35)]";
-/** only the profile card wears a border; with a theme it turns into the gradient */
 const PROFILE_CARD_CLASS = cn(
   PANEL_GLASS_CLASS,
   CARD_BASE_CLASS,
   "border-2 border-black/10 dark:border-white/10",
 );
-const THEMED_CARD_CLASS = cn(
-  CARD_BASE_CLASS,
-  PROFILE_VEIL_CLASS,
-  "border-2 border-transparent",
-);
 const EDITOR_CARD_CLASS = cn(PANEL_GLASS_CLASS, CARD_BASE_CLASS);
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const BANNER_BUTTON_CLASS =
+const HEADER_BUTTON_CLASS =
   "absolute top-2 z-10 flex h-7 cursor-pointer items-center justify-center rounded-control border-0 bg-bg-glass text-text-primary backdrop-blur-[4px] transition-colors duration-150 hover:bg-fill-strong active:scale-95";
 
 export interface ProfileModalProps {
@@ -51,10 +43,6 @@ export interface ProfileModalProps {
   isOwner?: boolean;
   /** owner saved the edit panel; throw to keep it open and show an error */
   onSaveProfile?: ProfileSaveHandler;
-  /** the owner has no Plus, so the banner cannot be changed */
-  bannerLocked?: boolean;
-  /** the owner has no Plus, so the colour theme cannot be set */
-  themeLocked?: boolean;
   /** the owner's Discord connection for the editor; undefined while unknown */
   discord?: ProfileDiscord | null;
   /** opens Discord's OAuth page to connect the account */
@@ -69,11 +57,10 @@ export interface ProfileModalProps {
   cardMenu?: (key: string) => DropdownMenuItem[];
   /** opens what fills an empty card, when the owner fills it by hand */
   onConfigureModule?: (key: string) => (() => void) | undefined;
-  /** who sees the history modules and the now playing; null while unknown, absent to hide the switches */
+  /** who sees the history modules; null while unknown, absent to hide the switch */
   activity?: ProfileActivitySettings | null;
   onActivityChange?: (activity: ProfileActivitySettings) => void;
   onShare?: () => void;
-  onJam?: () => void;
   onStats?: () => void;
   onModuleLayoutChange?: (layout: string[][]) => void;
 }
@@ -84,8 +71,6 @@ export default function ProfileModal({
   profile,
   isOwner,
   onSaveProfile,
-  bannerLocked,
-  themeLocked,
   discord,
   onConnectDiscord,
   onRetryModule,
@@ -96,12 +81,11 @@ export default function ProfileModal({
   activity,
   onActivityChange,
   onShare,
-  onJam,
   onStats,
   onModuleLayoutChange,
 }: ProfileModalProps) {
   const { t } = useTranslation();
-  const editor = useProfileEditor(profile, onSaveProfile, { bannerLocked });
+  const editor = useProfileEditor(profile, onSaveProfile);
   const { editing } = editor;
   const shown = editor.preview;
 
@@ -124,45 +108,17 @@ export default function ProfileModal({
       <div className="flex min-h-0 flex-1 items-stretch">
         <div
           className={cn(
-            shown.theme ? THEMED_CARD_CLASS : PROFILE_CARD_CLASS,
+            PROFILE_CARD_CLASS,
             "relative min-w-0 flex-1 overflow-y-auto",
           )}
-          style={shown.theme ? themedCardStyle(shown.theme) : undefined}
         >
-          {shown.bannerUrl ? (
-            <img
-              src={shown.bannerUrl}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute inset-x-0 top-0 h-52 w-full object-cover select-none [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.8),transparent_200px)]"
-            />
-          ) : null}
-
-          {editing ? (
-            <button
-              type="button"
-              onClick={editor.pickBanner}
-              className="group absolute inset-x-0 top-0 z-[5] flex h-[150px] cursor-pointer items-center justify-center border-0 bg-transparent p-0"
-            >
-              <span
-                className={cn(
-                  "flex items-center gap-2 rounded-control bg-bg-elevated px-3 py-1.5 text-body font-[500] text-text-primary shadow-[0_4px_16px_rgba(0,0,0,0.25)] transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100",
-                  shown.bannerUrl ? "opacity-0" : "opacity-80",
-                )}
-              >
-                <PicLine size={16} />
-                {shown.bannerUrl
-                  ? t("profile.edit.change_banner")
-                  : t("profile.edit.add_banner")}
-              </span>
-            </button>
-          ) : (
+          {!editing ? (
             <>
               <button
                 type="button"
                 aria-label={t("common.close")}
                 onClick={onClose}
-                className={cn(BANNER_BUTTON_CLASS, "left-2 w-7")}
+                className={cn(HEADER_BUTTON_CLASS, "left-2 w-7")}
               >
                 <CloseLargeIcon width={16} height={16} />
               </button>
@@ -172,7 +128,7 @@ export default function ProfileModal({
                   type="button"
                   onClick={editor.start}
                   className={cn(
-                    BANNER_BUTTON_CLASS,
+                    HEADER_BUTTON_CLASS,
                     "right-2 gap-2 px-2.5 text-body font-[500]",
                   )}
                 >
@@ -181,20 +137,16 @@ export default function ProfileModal({
                 </button>
               ) : null}
             </>
-          )}
+          ) : null}
 
-          <div className="relative flex flex-col gap-5 px-5 pt-[170px] pb-5">
+          <div className="relative flex flex-col gap-5 px-5 pt-14 pb-5">
             <div className="grid grid-cols-[minmax(0,467fr)_minmax(0,425fr)] items-center gap-x-6 gap-y-2">
               <ProfileIdentity
                 profile={shown}
                 onPickAvatar={editing ? editor.pickAvatar : undefined}
               />
-              <ProfileActions
-                onShare={onShare}
-                onJam={onJam}
-                onStats={onStats}
-              />
-              <ProfileAbout bio={shown.bio} friends={shown.friends} />
+              <ProfileActions onShare={onShare} onStats={onStats} />
+              <ProfileAbout bio={shown.bio} />
               {shown.links ? <ProfileSocials links={shown.links} /> : null}
             </div>
 
@@ -252,11 +204,8 @@ export default function ProfileModal({
                   canSave={editor.canSave}
                   onChange={editor.change}
                   onPickAvatar={editor.pickAvatar}
-                  onPickBanner={editor.pickBanner}
                   onCancel={editor.cancel}
                   onSave={() => void editor.save()}
-                  bannerLocked={editor.bannerLocked}
-                  themeLocked={themeLocked}
                   discord={discord}
                   onConnectDiscord={onConnectDiscord}
                   activity={activity}

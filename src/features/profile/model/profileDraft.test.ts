@@ -12,7 +12,6 @@ const PROFILE: ProfileCard = {
   displayName: "bystrak",
   username: "bystraksk",
   avatarUrl: "avatar.webp",
-  bannerUrl: "banner.webp",
   bio: "hello",
   nameFont: "medeo-pixel",
   links: { telegram: "@bystraksk" },
@@ -28,7 +27,6 @@ describe("profile draft", () => {
     expect(draft).toMatchObject({
       bio: "",
       avatarUrl: null,
-      bannerUrl: null,
       nameFont: "medeo",
       links: { telegram: "", discord: "" },
     });
@@ -62,32 +60,15 @@ describe("profile draft", () => {
     ).toEqual(["display_name_empty", "username_invalid", "bio_long"]);
   });
 
-  it("treats theme colours case-insensitively and reports a cleared theme", () => {
-    const initial = draftFromProfile({
-      ...PROFILE,
-      theme: { primary: "#AABBCC", accent: "#112233" },
-    });
-    const same = {
-      ...initial,
-      theme: { primary: "#aabbcc", accent: "#112233" },
-    };
-    expect(isDraftDirty(initial, same)).toBe(false);
-    expect(draftChanges(initial, { ...initial, theme: null })).toEqual({
-      theme: null,
-    });
-  });
-
   it("reports only the fields that changed", () => {
     const initial = draftFromProfile(PROFILE);
     expect(isDraftDirty(initial, { ...initial })).toBe(false);
     const changes = draftChanges(initial, {
       ...initial,
       bio: "hello ",
-      bannerUrl: null,
       links: { ...initial.links, discord: "@me" },
     });
     expect(changes).toEqual({
-      bannerUrl: null,
       links: { telegram: "@bystraksk", discord: "@me" },
     });
   });

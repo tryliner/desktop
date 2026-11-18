@@ -4,12 +4,10 @@ import {
   EyeCloseLine,
   EyeLine,
   PlaylistLine,
-  QuoteLeftLine,
 } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import type { ProfileModuleType } from "@/shared/api";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
-import LyricPickerDialog from "./LyricPickerDialog";
 import PlaylistPickerDialog from "./PlaylistPickerDialog";
 
 /** what the controls need from the owner's profile (see `useMyProfile`) */
@@ -43,9 +41,12 @@ const COUNTED: ProfileModuleType[] = [
 ];
 
 /** `show`: the module was being shown; the pick shows it too */
-type Picker =
-  | { kind: "lyric"; key: string; show: boolean }
-  | { kind: "playlists"; key: string; selected: string[]; show: boolean };
+type Picker = {
+  kind: "playlists";
+  key: string;
+  selected: string[];
+  show: boolean;
+};
 
 /**
  * The owner's controls of each module card: the "⋯" menu (time range and length of the lists,
@@ -71,7 +72,6 @@ export function useModuleControls(source: ModuleControlsSource | null) {
   const pickerOf = useCallback(
     (key: string, show: boolean): Picker | null => {
       const info = source?.moduleInfo(key);
-      if (info?.type === "lyric_quote") return { kind: "lyric", key, show };
       if (info?.type === "pinned_playlists") {
         const ids = info.settings.playlistIds;
         return {
@@ -138,16 +138,8 @@ export function useModuleControls(source: ModuleControlsSource | null) {
       if (pick) {
         items.push({
           id: "pick",
-          label:
-            info.type === "lyric_quote"
-              ? t("profile.menu.pick_line")
-              : t("profile.menu.pick_playlists"),
-          icon:
-            info.type === "lyric_quote" ? (
-              <QuoteLeftLine size={14} />
-            ) : (
-              <PlaylistLine size={14} />
-            ),
+          label: t("profile.menu.pick_playlists"),
+          icon: <PlaylistLine size={14} />,
           onClick: pick,
         });
       }
@@ -164,18 +156,7 @@ export function useModuleControls(source: ModuleControlsSource | null) {
 
   let dialogs: ReactNode = null;
   const open = picker !== null;
-  if (source && last?.kind === "lyric") {
-    dialogs = (
-      <LyricPickerDialog
-        key={opening}
-        open={open}
-        onClose={closePicker}
-        onPick={({ trackId, line }) =>
-          source.updateSettings(last.key, { trackId, line }, last.show)
-        }
-      />
-    );
-  } else if (source && last?.kind === "playlists") {
+  if (source && last?.kind === "playlists") {
     dialogs = (
       <PlaylistPickerDialog
         key={opening}
