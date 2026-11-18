@@ -36,10 +36,11 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   const homeBackdrop = useHomeBackdrop(dailyMixes);
   const usesMixBackdrop = hasMixes || mixesLoading;
   usePageBackdrop(
-    usesMixBackdrop
-      ? homeBackdrop.backdrop
-      : firstAlbumCover || listeningNow[0]?.coverUrl || undefined,
-    usesMixBackdrop ? { blur: 56, dim: 0.22 } : undefined,
+    dailyMixes[0]?.coverUrl ||
+      firstAlbumCover ||
+      listeningNow[0]?.coverUrl ||
+      undefined,
+    usesMixBackdrop ? { blur: 48, dim: 0.22 } : undefined,
   );
 
   const hasMixesSlot = hasMixes || mixesLoading;

@@ -21,7 +21,7 @@ export function useMyBadges(refreshKey?: unknown): ProfileBadge[] {
     api
       .getProfile(userId)
       .then((view) => {
-        if (alive) setBadges(userId, view.user.badges);
+        if (alive) setBadges(userId, view.user.badges ?? []);
       })
       .catch(() => undefined);
     return () => {

@@ -20,7 +20,11 @@ const PROFILE: ProfileCard = {
 
 describe("profile draft", () => {
   it("round-trips a profile with empty strings for missing fields", () => {
-    const draft = draftFromProfile({ displayName: "a", username: "abc" });
+    const draft = draftFromProfile({
+      displayName: "a",
+      username: "abc",
+      avatarUrl: null,
+    });
     expect(draft).toMatchObject({
       bio: "",
       avatarUrl: null,

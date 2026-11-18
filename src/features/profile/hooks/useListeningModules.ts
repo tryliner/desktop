@@ -23,7 +23,9 @@ export function useListeningModules(
         if (alive)
           setLoaded({
             ref: profileRef,
-            modules: listeningModules(view.modules),
+            modules: listeningModules(
+              view.columns.flat() as Parameters<typeof listeningModules>[0],
+            ),
           });
       })
       .catch(() => undefined);

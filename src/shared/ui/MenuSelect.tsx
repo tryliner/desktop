@@ -8,6 +8,7 @@ export interface MenuSelectProps<T extends string = string> {
   options: readonly SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  side?: "top" | "bottom";
   align?: "start" | "end";
   disabled?: boolean;
   className?: string;
@@ -18,6 +19,7 @@ export default function MenuSelect<T extends string = string>({
   options,
   value,
   onChange,
+  side = "bottom",
   align = "end",
   disabled = false,
   className,
@@ -64,7 +66,9 @@ export default function MenuSelect<T extends string = string>({
       trigger={trigger}
       open={open}
       onOpenChange={setOpen}
+      side={side}
       align={align}
+      matchTriggerWidth
       items={options.map((option) => ({
         id: option.value,
         label: option.label,

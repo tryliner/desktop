@@ -10,13 +10,21 @@ export interface DailyMixCoverProps {
   onLoad?: () => void;
 }
 
+const mixLabelVariation = (xopq: number) =>
+  `'wght' 649, 'XOPQ' ${xopq}, 'YTAS' 739, 'YTDE' -224, 'YTLC' 494, 'YTUC' 667, 'wdth' 151, 'opsz' 144`;
+
 const mixLabelStyle: React.CSSProperties = {
   fontFamily: "var(--font-roboto-flex), sans-serif",
   fontWeight: 649,
-  fontVariationSettings:
-    "'wght' 649, 'XOPQ' 100, 'YTAS' 739, 'YTDE' -224, 'YTLC' 494, 'YTUC' 667, 'wdth' 151, 'opsz' 144",
+  fontVariationSettings: mixLabelVariation(100),
   lineHeight: 0.8,
   letterSpacing: "-0.04em",
+};
+
+// Lower XOPQ compensates for scaleX so the curved stem matches the weight of МИК.
+const stretchedCStyle: React.CSSProperties = {
+  fontVariationSettings: mixLabelVariation(74),
+  transform: "scaleX(1.37)",
 };
 
 const mixNumberStyle: React.CSSProperties = {
@@ -36,7 +44,7 @@ function DailyMixCover({
 }: DailyMixCoverProps) {
   const { color1, logoColor } = useCoverFluidColors(coverUrl);
   const { locale } = useTranslation();
-  const labelLines = locale === "ru" ? ["МИ", "КС"] : ["MIX"];
+  const isRu = locale === "ru";
 
   return (
     <div
@@ -76,9 +84,22 @@ function DailyMixCover({
         className="absolute bottom-[8px] left-[10px] flex flex-col text-white text-[44px] pointer-events-none select-none"
         style={mixLabelStyle}
       >
-        {labelLines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
+        {isRu ? (
+          <>
+            <span>МИ</span>
+            <span>
+              К
+              <span
+                className="inline-block origin-left"
+                style={stretchedCStyle}
+              >
+                С
+              </span>
+            </span>
+          </>
+        ) : (
+          <span>MIX</span>
+        )}
       </div>
 
       <span

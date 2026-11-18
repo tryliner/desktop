@@ -21,7 +21,7 @@ import {
   type ProfileDraft,
   type ProfileDraftError,
 } from "../../model/profileDraft";
-import type { ProfileNameFont } from "../../model/types";
+import type { ProfileNameFont, ProfileTheme } from "../../model/types";
 import { ModuleCard } from "../modules/ModuleCard";
 import { NAME_FONT_CLASS } from "../ProfileIdentity";
 import { Press } from "./Press";
@@ -294,6 +294,34 @@ export default function ProfileEditPanel({
   );
 }
 
+/**
+ * no banner yet: a soft fill (the profile's two colours once a theme is picked), a dot grid and a
+ * picture icon that lights up on hover, fading out towards the avatar like a real banner
+ */
+function BannerPlaceholder({ theme }: { theme: ProfileTheme | null }) {
+  return (
+    <span className="absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)]">
+      <span
+        className="absolute inset-0 bg-fill"
+        style={
+          theme
+            ? {
+                backgroundImage: `linear-gradient(135deg, ${theme.primary}, ${theme.accent})`,
+                opacity: 0.35,
+              }
+            : undefined
+        }
+      />
+      <span className="absolute inset-0 bg-[radial-gradient(var(--border-white-alpha-14)_1px,transparent_1px)] [background-size:12px_12px]" />
+      <span className="absolute inset-x-0 top-0 flex h-[76px] items-center justify-center">
+        <span className="flex size-9 items-center justify-center rounded-full bg-fill text-text-tertiary transition-colors duration-150 group-hover:bg-fill-hover group-hover:text-text-primary group-focus-visible:text-text-primary">
+          <PicLine size={18} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
 interface MediaHeaderProps {
   draft: ProfileDraft;
   bannerLocked: boolean;
@@ -334,7 +362,7 @@ function MediaHeader({
             className="absolute inset-0 h-full w-full object-cover [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.85),transparent)]"
           />
         ) : (
-          <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,var(--border-white-alpha-14)_0_1px,transparent_1px_10px)] [mask-image:linear-gradient(to_bottom,#000,transparent)]" />
+          <BannerPlaceholder theme={draft.theme} />
         )}
       </button>
 

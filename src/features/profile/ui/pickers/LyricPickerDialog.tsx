@@ -1,10 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
-import { LeftLine, QuoteLeftLine, SearchLine } from "@mingcute/react";
+import {
+  LeftLine,
+  Music2Line,
+  QuoteLeftLine,
+  RightLine,
+  SearchLine,
+} from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { api, ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
-import { DialogHeader, TextInput } from "@/shared/ui";
+import { DialogHeader } from "@/shared/ui";
+import {
+  AutoHeight,
+  Cover,
+  FadeSwap,
+  PickerNote,
+  PickerRow,
+  SearchField,
+  SectionLabel,
+  SkeletonRows,
+  StepSwap,
+} from "./pickerParts";
 
 const HISTORY_PAGE = 60;
 const MAX_SUGGESTIONS = 12;
@@ -66,6 +83,8 @@ export default function LyricPickerDialog({
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<Songs>({ state: "loading" });
   const [found, setFound] = useState<Songs | null>(null);
+  /** a search request is on its way (the list shown may be the previous answer) */
+  const [searching, setSearching] = useState(false);
   const [song, setSong] = useState<Song | null>(null);
   const [lines, setLines] = useState<Lines>({ state: "loading" });
   const [filter, setFilter] = useState("");
@@ -94,10 +113,13 @@ export default function LyricPickerDialog({
     const words = query.trim();
     if (!words) {
       setFound(null);
+      setSearching(false);
       return;
     }
     const controller = new AbortController();
-    setFound({ state: "loading" });
+    // the last answer stays (dimmed) while the next one loads, so typing does not blink the list
+    setFound((prev) => (prev?.state === "ready" ? prev : { state: "loading" }));
+    setSearching(true);
     const timer = setTimeout(() => {
       api
         .searchQuoteTracks(words, controller.signal)
@@ -106,6 +128,9 @@ export default function LyricPickerDialog({
         )
         .catch(() => {
           if (!controller.signal.aborted) setFound({ state: "error" });
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearching(false);
         });
     }, SEARCH_DELAY_MS);
     return () => {
@@ -131,13 +156,24 @@ export default function LyricPickerDialog({
     return () => controller.abort();
   }, [song]);
 
-  const shownLines = useMemo(() => {
+  // a chorus repeats: each line once, in the order it first comes, without the blank ones
+  const uniqueLines = useMemo(() => {
     if (lines.state !== "ready") return [];
+    const seen = new Set<string>();
+    return lines.lines.flatMap((raw) => {
+      const line = raw.trim();
+      if (!line || seen.has(line)) return [];
+      seen.add(line);
+      return [line];
+    });
+  }, [lines]);
+
+  const shownLines = useMemo(() => {
     const wanted = bare(filter);
     return wanted
-      ? lines.lines.filter((line) => bare(line).includes(wanted))
-      : lines.lines;
-  }, [filter, lines]);
+      ? uniqueLines.filter((line) => bare(line).includes(wanted))
+      : uniqueLines;
+  }, [filter, uniqueLines]);
 
   const songs = found ?? recent;
 
@@ -147,91 +183,128 @@ export default function LyricPickerDialog({
       onOpenChange={(next) => (!next ? onClose() : undefined)}
       maxWidth={460}
       zIndex={260}
-      className="flex flex-col gap-3 p-4"
+      className="flex flex-col"
     >
-      <DialogHeader
-        title={
-          song ? (
-            <span className="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                aria-label={t("common.back")}
-                onClick={() => setSong(null)}
-                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control border-0 bg-fill text-text-secondary transition-colors duration-150 hover:bg-fill-hover hover:text-text-primary"
-              >
-                <LeftLine size={16} />
-              </button>
-              <span className="truncate">{song.title}</span>
-            </span>
-          ) : (
-            t("profile.picker.lyric_title")
-          )
-        }
-        description={
-          song
-            ? t("profile.picker.lyric_line_hint")
-            : t("profile.picker.lyric_track_hint")
-        }
-      />
-      {song ? (
-        lines.state === "ready" && lines.lines.length > 8 ? (
-          <TextInput
-            size="sm"
-            autoFocus
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder={t("profile.picker.lyric_filter")}
-            icon={<SearchLine size={15} />}
-          />
-        ) : null
-      ) : (
-        <TextInput
-          size="sm"
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("profile.picker.lyric_search")}
-          icon={<SearchLine size={15} />}
+      <AutoHeight className="flex flex-col gap-3">
+        <DialogHeader
+          title={t("profile.picker.lyric_title")}
+          description={
+            song
+              ? t("profile.picker.lyric_line_hint")
+              : t("profile.picker.lyric_track_hint")
+          }
         />
-      )}
-      <div className="flex max-h-[52vh] min-h-[200px] flex-col gap-1 overflow-y-auto">
-        {!song ? (
-          <SongList songs={songs} searching={found !== null} onPick={setSong} />
-        ) : lines.state === "ready" ? (
-          shownLines.length > 0 ? (
-            shownLines.map((line) => (
+
+        <StepSwap
+          stepKey={song ? `lines:${song.id}` : "songs"}
+          direction={song ? 1 : -1}
+          className="flex min-h-0 flex-col gap-3"
+        >
+          {song ? (
+            <div className="flex shrink-0 items-center gap-3 rounded-item bg-fill-subtle p-1.5 pr-2">
+              <Cover url={song.coverUrl} icon={<Music2Line size={18} />} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+                <span className="truncate text-label font-[600] text-text-primary">
+                  {song.title}
+                </span>
+                <span className="truncate text-caption font-[500] text-text-secondary">
+                  {song.artist}
+                </span>
+              </span>
               <button
-                key={line}
                 type="button"
-                onClick={() => {
-                  onPick({ trackId: song.id, line });
-                  onClose();
-                }}
-                className="flex w-full cursor-pointer items-start gap-2.5 rounded-item border-0 bg-transparent px-3 py-2 text-left text-label font-[500] text-text-secondary transition-colors duration-150 hover:bg-fill-hover hover:text-text-primary"
+                onClick={() => setSong(null)}
+                className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-control border-0 bg-fill px-2.5 text-body font-[500] text-text-secondary transition-[background-color,color,transform] duration-150 hover:bg-fill-hover hover:text-text-primary active:scale-[0.96]"
               >
-                <QuoteLeftLine
-                  size={14}
-                  className="mt-0.5 shrink-0 opacity-50"
-                />
-                <span className="min-w-0">{line}</span>
+                <LeftLine size={14} />
+                {t("common.back")}
               </button>
-            ))
+            </div>
+          ) : null}
+
+          {song ? (
+            uniqueLines.length > 8 ? (
+              <SearchField
+                autoFocus
+                value={filter}
+                onChange={setFilter}
+                placeholder={t("profile.picker.lyric_filter")}
+              />
+            ) : null
           ) : (
-            <Note text={t("profile.picker.lyric_no_match")} />
-          )
-        ) : (
-          <Note
-            text={
-              lines.state === "loading"
-                ? t("profile.picker.lyric_loading")
-                : lines.state === "none"
-                  ? t("profile.picker.lyric_none")
-                  : t("profile.picker.lyric_error")
-            }
-            pulse={lines.state === "loading"}
-          />
-        )}
-      </div>
+            <SearchField
+              autoFocus
+              value={query}
+              onChange={setQuery}
+              placeholder={t("profile.picker.lyric_search")}
+            />
+          )}
+
+          {/* one height for every state, so the dialog never jumps */}
+          <div className="-mx-1 flex h-[min(52vh,400px)] flex-col overflow-y-auto px-1">
+            {!song ? (
+              <FadeSwap
+                swapKey={
+                  found ? `found:${found.state}` : `recent:${recent.state}`
+                }
+                className={cn(
+                  "flex flex-1 flex-col gap-1 transition-opacity duration-150",
+                  searching && found?.state === "ready" && "opacity-55",
+                )}
+              >
+                <SongList
+                  songs={songs}
+                  searching={found !== null}
+                  onPick={setSong}
+                />
+              </FadeSwap>
+            ) : (
+              <FadeSwap
+                swapKey={`${lines.state}:${shownLines.length === 0}`}
+                className="flex flex-1 flex-col gap-1"
+              >
+                {lines.state === "loading" ? (
+                  <SkeletonRows count={7} cover={false} />
+                ) : lines.state !== "ready" ? (
+                  <PickerNote
+                    icon={<QuoteLeftLine size={18} />}
+                    text={
+                      lines.state === "none"
+                        ? t("profile.picker.lyric_none")
+                        : t("profile.picker.lyric_error")
+                    }
+                  />
+                ) : shownLines.length === 0 ? (
+                  <PickerNote
+                    icon={<SearchLine size={18} />}
+                    text={t("profile.picker.lyric_no_match")}
+                  />
+                ) : (
+                  shownLines.map((line) => (
+                    <button
+                      key={line}
+                      type="button"
+                      onClick={() => {
+                        onPick({ trackId: song.id, line });
+                        onClose();
+                      }}
+                      className="group flex w-full shrink-0 cursor-pointer items-start gap-2.5 rounded-item border-0 bg-fill-subtle px-3 py-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-fill-hover active:scale-[0.99]"
+                    >
+                      <QuoteLeftLine
+                        size={14}
+                        className="mt-[3px] shrink-0 text-text-tertiary transition-colors duration-150 group-hover:text-text-primary"
+                      />
+                      <span className="min-w-0 text-label leading-[1.4] font-[500] text-text-secondary transition-colors duration-150 group-hover:text-text-primary">
+                        {line}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </FadeSwap>
+            )}
+          </div>
+        </StepSwap>
+      </AutoHeight>
     </Dialog>
   );
 }
@@ -247,15 +320,19 @@ function SongList({
   onPick: (song: Song) => void;
 }) {
   const { t } = useTranslation();
-  if (songs.state === "loading") {
-    return <Note text={t("profile.picker.loading")} pulse />;
-  }
+  if (songs.state === "loading") return <SkeletonRows />;
   if (songs.state === "error") {
-    return <Note text={t("profile.picker.lyric_search_error")} />;
+    return (
+      <PickerNote
+        icon={<SearchLine size={18} />}
+        text={t("profile.picker.lyric_search_error")}
+      />
+    );
   }
   if (songs.songs.length === 0) {
     return (
-      <Note
+      <PickerNote
+        icon={searching ? <Music2Line size={18} /> : <SearchLine size={18} />}
         text={
           searching
             ? t("profile.picker.lyric_no_results")
@@ -267,50 +344,23 @@ function SongList({
   return (
     <>
       {searching ? null : (
-        <span className="px-1.5 pb-1 text-caption font-[500] text-text-tertiary">
-          {t("profile.picker.lyric_recent")}
-        </span>
+        <SectionLabel>{t("profile.picker.lyric_recent")}</SectionLabel>
       )}
       {songs.songs.map((song) => (
-        <button
+        <PickerRow
           key={song.id}
-          type="button"
           onClick={() => onPick(song)}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-item border-0 bg-transparent p-1.5 text-left transition-colors duration-150 hover:bg-fill-hover"
-        >
-          {song.coverUrl ? (
-            <img
-              src={song.coverUrl}
-              alt=""
-              draggable={false}
-              className="size-10 shrink-0 rounded-control object-cover"
+          cover={<Cover url={song.coverUrl} icon={<Music2Line size={18} />} />}
+          title={song.title}
+          subtitle={song.artist}
+          trailing={
+            <RightLine
+              size={16}
+              className="shrink-0 text-text-tertiary opacity-0 transition-opacity duration-150 group-hover:opacity-100"
             />
-          ) : (
-            <span className="size-10 shrink-0 rounded-control bg-fill" />
-          )}
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-label font-[500] text-text-primary">
-              {song.title}
-            </span>
-            <span className="truncate text-caption text-text-secondary">
-              {song.artist}
-            </span>
-          </span>
-        </button>
+          }
+        />
       ))}
     </>
-  );
-}
-
-function Note({ text, pulse }: { text: string; pulse?: boolean }) {
-  return (
-    <p
-      className={cn(
-        "m-auto py-8 text-center text-body text-text-tertiary",
-        pulse && "animate-pulse",
-      )}
-    >
-      {text}
-    </p>
   );
 }

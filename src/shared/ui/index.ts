@@ -23,6 +23,7 @@ export {
   ToastProvider,
   useToast,
   showToast,
+  dismissToast,
   type ToastOptions,
   type ToastVariant,
   type ToastAction,

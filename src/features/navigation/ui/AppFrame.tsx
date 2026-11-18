@@ -739,26 +739,6 @@ export default function AppFrame({ children }: AppFrameProps) {
         if (e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
       }}
     >
-      {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
-
-      <AnimatePresence>
-        {!isFullscreenPlayer && (
-          <motion.div
-            key="app-header-container"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="absolute left-[64px] right-1.5 top-1.5 z-[45]"
-          >
-            <Header
-              searchOpen={searchOpen}
-              onSearchToggle={handleSearchToggle}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div
         className={cn(
           "flex-1 min-h-0 flex flex-row w-full gap-1.5 overflow-hidden relative z-10",
@@ -767,7 +747,7 @@ export default function AppFrame({ children }: AppFrameProps) {
       >
         <aside
           ref={sidebarRef}
-          className="w-[52px] shrink-0 z-[45] relative flex flex-col"
+          className="w-[56px] shrink-0 z-[45] relative flex flex-col"
         >
           <Sidebar
             searchOpen={searchOpen}
@@ -775,21 +755,38 @@ export default function AppFrame({ children }: AppFrameProps) {
           />
         </aside>
 
-        <div className="flex-1 flex flex-col min-w-0 h-full relative gap-1.5 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 h-full relative gap-1 overflow-hidden">
+          <AnimatePresence>
+            {!isFullscreenPlayer && (
+              <motion.div
+                key="app-header-container"
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className="shrink-0 z-[45]"
+              >
+                <Header
+                  searchOpen={searchOpen}
+                  onSearchToggle={handleSearchToggle}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <main
             className={cn(
               // the header only sits on the right now, so pages start at the top:
               // with their own 8px the hero lines up with the sidebar logo (16px)
-              "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden [--page-inset-top:8px]",
-              "rounded-item",
-              shouldShowMiniPlayer && hasPageBackdrop
-                ? "[--page-inset-bottom:64px] [--floating-inset-bottom:70px]"
-                : "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
+              "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
+              "rounded-[14px]",
+              "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
             )}
           >
+            {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
             <div
               ref={mainScrollRef}
-              className={`h-full ${
+              className={`relative z-10 h-full ${
                 searchOpen || isFullscreenPlayer
                   ? "overflow-hidden"
                   : "overflow-y-auto"
@@ -832,7 +829,7 @@ export default function AppFrame({ children }: AppFrameProps) {
               ref={miniPlayerContainerRef}
               // Above the right drawer (z-50) so the player's volume/speed/queue
               // popups, which live in this stacking context, aren't hidden by it.
-              className={`relative z-[55] w-full shrink-0 ${hasPageBackdrop ? "-mt-[70px]" : ""}`}
+              className="relative z-[55] w-full shrink-0"
             >
               <MiniPlayer
                 embedded

@@ -10,6 +10,8 @@ export type ProfileNameFontId =
   | "comic";
 
 /** a Discord account connected to the profile through OAuth */
+import type { ProfileBadge } from "./api.generated";
+
 export interface ProfileDiscord {
   username: string;
   displayName: string | null;
@@ -32,6 +34,7 @@ export interface ProfileIdentityFields {
   discord: ProfileDiscord | null;
   /** as stored, also while others don't see it because Plus ended */
   theme: ProfileThemeColors | null;
+  badges?: ProfileBadge[];
 }
 
 /** who sees a shown profile module; the hidden section is "only me" */
@@ -218,6 +221,7 @@ export interface ProfileViewResponse {
     telegramHandle: string | null;
     discord: ProfileDiscord | null;
     theme: ProfileThemeColors | null;
+    badges?: ProfileBadge[];
   };
   isOwner: boolean;
   columns: ApiProfileModule[][];

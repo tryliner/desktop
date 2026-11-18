@@ -26,7 +26,7 @@ function ListeningNowSection({
     <section className="flex flex-col">
       <SectionHeading title={title} marginTop={headingMarginTop} />
 
-      <div className="mx-1 mt-[12px] grid grid-flow-col grid-cols-3 grid-rows-3 gap-x-[8px] pb-[8px]">
+      <div className="mx-[16px] mt-[12px] grid grid-flow-col grid-cols-3 grid-rows-3 gap-x-[8px] pb-[8px]">
         {tracks.map((track) => (
           <SongCardWithMenu
             key={track.id}

@@ -81,8 +81,6 @@ export type {
   ProfileLayoutBody,
   ProfileModuleVisibility,
   ProfileViewResponse,
-  LeaderboardEntry,
-  LeaderboardResponse,
 } from "@/shared/contracts";
 
 export type {

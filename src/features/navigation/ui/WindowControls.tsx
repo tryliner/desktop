@@ -83,12 +83,7 @@ export default function WindowControls({
   const onDarkGlass = isFullscreen || !bare;
 
   const buttonClass = cn(
-    "flex items-center justify-center rounded-control border-0 bg-transparent p-0 cursor-pointer select-none pointer-events-auto transition-[background-color,color,opacity] duration-150 active:scale-95",
-    isFullscreen
-      ? "w-[26px] h-[26px]"
-      : bare
-        ? "w-[26px] h-[26px]"
-        : "w-[34px] h-[34px]",
+    "flex items-center justify-center rounded-control border-0 bg-transparent p-0 cursor-pointer select-none pointer-events-auto transition-[background-color,color,opacity] duration-150 active:scale-95 w-[26px] h-[26px]",
     onDarkGlass
       ? "text-white opacity-70 hover:opacity-100 hover:bg-white/12"
       : "text-text-primary opacity-55 hover:opacity-100 hover:bg-border-alpha-14",
@@ -154,10 +149,8 @@ export default function WindowControls({
       data-window-controls
       data-no-tooltip="true"
       className={cn(
-        "flex items-center gap-[2px] select-none pointer-events-auto",
-        isFullscreen
-          ? cn(ISLAND_SURFACE, "h-[32px] px-[3px]")
-          : "h-[46px] px-[6px] rounded-item apple-glass-pill",
+        ISLAND_SURFACE,
+        "flex h-[32px] items-center gap-[2px] px-[3px] select-none pointer-events-auto",
       )}
     >
       {buttons}

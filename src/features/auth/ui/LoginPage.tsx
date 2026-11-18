@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { dismissToast, showToast } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
 import TextInput from "@/shared/ui/TextInput";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@mingcute/react";
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import LoginBrandPanel from "./LoginBrandPanel";
-import LoginBackdrop from "./LoginBackdrop";
 import { ProviderSignInButtons } from "./ProviderSignInButtons";
 import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 import {
@@ -47,6 +47,21 @@ export default function LoginPage() {
   const [errorField, setErrorField] = useState<
     "username" | "displayName" | null
   >(null);
+
+  useEffect(() => {
+    if (!error) return;
+    dismissToast("network-timeout-toast");
+    dismissToast("network-error-toast");
+    dismissToast("server-error-500");
+    dismissToast("server-error-502");
+    dismissToast("server-error-503");
+    showToast(error, "error", { id: "auth-error-toast" });
+    const timer = window.setTimeout(() => {
+      setError("");
+      setErrorField(null);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
   const usernameStatus = useUsernameAvailability(
     username,
     mode === "register" && registerStep === 2,
@@ -253,48 +268,39 @@ export default function LoginPage() {
   return (
     <main
       className={cn(
-        "relative flex h-full w-full items-center justify-center overflow-hidden bg-bg-primary",
+        "relative flex h-full w-full overflow-hidden bg-[#050506]",
         isEdgeToEdge
           ? "rounded-none border-0"
-          : "rounded-item border border-border-primary",
+          : "rounded-item border border-white/[0.06]",
       )}
     >
-      <LoginBackdrop edgeToEdge={isEdgeToEdge} />
-
       <WindowControls variant="glass" isFullscreen />
 
-      <section className="relative z-10 mx-4 my-auto grid max-h-[calc(100%-48px)] w-full max-w-[780px] grid-cols-[300px_1fr] gap-[8px] overflow-y-auto rounded-panel border border-border-primary bg-bg-panel p-[8px]">
-        <LoginBrandPanel title={heading} subtitle={subheading} />
+      <section className="relative z-10 grid h-full w-full grid-cols-1 md:grid-cols-[1.05fr_1fr]">
+        <LoginBrandPanel />
 
-        <div className="flex w-full flex-col px-[28px] pb-[22px] pt-[26px]">
-          <div className="flex flex-col pb-6">
+        <div className="flex h-full w-full flex-col justify-between overflow-y-auto px-[28px] py-[28px]">
+          <div className="mx-auto my-auto flex w-full max-w-[360px] flex-col py-4">
+            <div className="mb-[20px]">
+              <h1 className="m-0 text-[24px] font-[650] leading-[1.15] tracking-[-0.03em] text-text-primary">
+                {heading}
+              </h1>
+              <p className="m-0 mt-[6px] text-[13px] leading-[1.45] text-text-tertiary">
+                {subheading}
+              </p>
+            </div>
             <div className="w-full">
-              <div className="flex gap-[8px]">
-                {(
-                  [
-                    { id: "login", label: t("login.btn_sign_in") },
-                    { id: "register", label: t("login.btn_create_account") },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selectMode(item.id)}
-                    className={`h-[38px] flex-1 cursor-pointer rounded-[10px] border-none text-[13.5px] font-[500] transition-colors duration-150 ${
-                      mode === item.id ||
-                      (item.id === "login" && mode === "forgot")
-                        ? "bg-btn-primary-bg text-btn-primary-text"
-                        : "bg-bg-elevated text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              {mode === "login" ||
+              (mode === "register" && registerStep === 1) ? (
+                <ProviderSignInButtons
+                  disabled={submitting}
+                  onSignedIn={() => navigate("/", { replace: true })}
+                />
+              ) : null}
               <form
                 noValidate
                 onSubmit={submit}
-                className="mt-[22px] flex flex-col"
+                className="flex flex-col"
               >
                 <AnimatePresence initial={false}>
                   {mode !== "register" || registerStep === 1 ? (
@@ -354,6 +360,7 @@ export default function LoginPage() {
                               setEmail(event.target.value);
                               if (error) setError("");
                             }}
+                            className="border-0 bg-white/[0.05]"
                             disabled={submitting || resetSentMinutes !== null}
                           />
                         </>
@@ -413,6 +420,7 @@ export default function LoginPage() {
                                 setPassword(event.target.value);
                                 if (error) setError("");
                               }}
+                              className="border-0 bg-white/[0.05]"
                               disabled={submitting}
                               rightSlot={
                                 <button
@@ -470,6 +478,7 @@ export default function LoginPage() {
                                 setConfirmPassword(event.target.value);
                                 if (error) setError("");
                               }}
+                              className="border-0 bg-white/[0.05]"
                               disabled={submitting}
                               rightSlot={
                                 <button
@@ -539,6 +548,7 @@ export default function LoginPage() {
                           );
                           if (error) setError("");
                         }}
+                        className="border-0 bg-white/[0.05]"
                         disabled={submitting}
                       />
                       {(error && errorField === "username") || usernameTaken ? (
@@ -588,33 +598,19 @@ export default function LoginPage() {
                           setDisplayName(event.target.value);
                           if (error) setError("");
                         }}
+                        className="border-0 bg-white/[0.05]"
                         disabled={submitting}
                       />
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                <div className="min-h-[22px] py-[6px]">
+                <div className="h-[14px]">
                   {mode === "forgot" && resetSentMinutes !== null && (
                     <p role="status" className="sr-only">
                       {subheading}
                     </p>
                   )}
-                  <AnimatePresence mode="wait" initial={false}>
-                    {error && errorField !== "username" && (
-                      <motion.p
-                        key={error}
-                        id="auth-form-error"
-                        role="alert"
-                        initial={{ opacity: 0, y: -3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="m-0 text-caption font-[500] leading-[1.4] text-accent-primary"
-                      >
-                        {error}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
                 </div>
 
                 {/* Submit / Action buttons */}
@@ -776,12 +772,29 @@ export default function LoginPage() {
                   )}
                 </AnimatePresence>
               </form>
-              {mode === "login" ||
-              (mode === "register" && registerStep === 1) ? (
-                <ProviderSignInButtons
-                  disabled={submitting}
-                  onSignedIn={() => navigate("/", { replace: true })}
-                />
+              {mode === "login" ? (
+                <p className="mt-[12px] mb-0 text-center text-caption text-text-tertiary">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => selectMode("register")}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-caption font-[500] text-text-secondary transition-colors hover:text-text-primary hover:underline underline-offset-2"
+                  >
+                    {t("login.btn_create_account")}
+                  </button>
+                </p>
+              ) : mode === "register" ? (
+                <p className="mt-[12px] mb-0 text-center text-caption text-text-tertiary">
+                  {t("login.have_account")}{" "}
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => selectMode("login")}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-caption font-[500] text-text-secondary transition-colors hover:text-text-primary hover:underline underline-offset-2"
+                  >
+                    {t("login.have_account_action")}
+                  </button>
+                </p>
               ) : null}
             </div>
           </div>

@@ -21,7 +21,7 @@ export function useDiscordLinkWarmup(): void {
           if (!profile.identity.discord) return;
           return api
             .getProfile(userId)
-            .then((view) => setBadges(userId, view.user.badges));
+            .then((view) => setBadges(userId, view.user.badges ?? []));
         })
         .catch(() => undefined);
     }, WARMUP_DELAY_MS);

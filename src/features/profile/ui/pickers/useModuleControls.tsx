@@ -54,7 +54,19 @@ type Picker =
  */
 export function useModuleControls(source: ModuleControlsSource | null) {
   const { t } = useTranslation();
-  const [picker, setPicker] = useState<Picker | null>(null);
+  const [picker, setPickerState] = useState<Picker | null>(null);
+  // the last picker stays mounted after it closes, so its dialog can animate out; a new opening
+  // remounts it (`opening`), so it starts fresh
+  const [last, setLast] = useState<Picker | null>(null);
+  const [opening, setOpening] = useState(0);
+  const setPicker = useCallback((next: Picker | null) => {
+    setPickerState(next);
+    if (next) {
+      setLast(next);
+      setOpening((n) => n + 1);
+    }
+  }, []);
+  const closePicker = useCallback(() => setPickerState(null), []);
 
   const pickerOf = useCallback(
     (key: string, show: boolean): Picker | null => {
@@ -81,7 +93,7 @@ export function useModuleControls(source: ModuleControlsSource | null) {
       const next = pickerOf(key, false);
       return next ? () => setPicker(next) : undefined;
     },
-    [pickerOf],
+    [pickerOf, setPicker],
   );
 
   // the owner tried to show a module that is not set up: its picker opens
@@ -91,7 +103,7 @@ export function useModuleControls(source: ModuleControlsSource | null) {
     if (!request) return;
     setPicker(pickerOf(request, true));
     clearRequest?.();
-  }, [clearRequest, pickerOf, request]);
+  }, [clearRequest, pickerOf, request, setPicker]);
 
   const cardMenu = useCallback(
     (key: string): DropdownMenuItem[] => {
@@ -151,27 +163,30 @@ export function useModuleControls(source: ModuleControlsSource | null) {
   );
 
   let dialogs: ReactNode = null;
-  if (source && picker?.kind === "lyric") {
+  const open = picker !== null;
+  if (source && last?.kind === "lyric") {
     dialogs = (
       <LyricPickerDialog
-        open
-        onClose={() => setPicker(null)}
+        key={opening}
+        open={open}
+        onClose={closePicker}
         onPick={({ trackId, line }) =>
-          source.updateSettings(picker.key, { trackId, line }, picker.show)
+          source.updateSettings(last.key, { trackId, line }, last.show)
         }
       />
     );
-  } else if (source && picker?.kind === "playlists") {
+  } else if (source && last?.kind === "playlists") {
     dialogs = (
       <PlaylistPickerDialog
-        open
-        selected={picker.selected}
-        onClose={() => setPicker(null)}
+        key={opening}
+        open={open}
+        selected={last.selected}
+        onClose={closePicker}
         onPick={(playlistIds) =>
           source.updateSettings(
-            picker.key,
+            last.key,
             { playlistIds },
-            picker.show && playlistIds.length > 0,
+            last.show && playlistIds.length > 0,
           )
         }
       />

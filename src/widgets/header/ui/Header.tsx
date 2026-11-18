@@ -1,9 +1,5 @@
 import { forwardRef, memo } from "react";
-import { motion } from "framer-motion";
-import WindowControls, {
-  WINDOW_CONTROLS_LAYOUT_ID,
-  WINDOW_CONTROLS_MORPH,
-} from "@/features/navigation/ui/WindowControls";
+import WindowControls from "@/features/navigation/ui/WindowControls";
 import { useWindowState } from "@/features/navigation";
 import { cn } from "@/shared/lib";
 import { HistoryNavIsland } from "./HistoryNavIsland";
@@ -24,24 +20,22 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(function Header(
       ref={ref}
       data-window-drag
       className={cn(
-        "relative z-45 w-full shrink-0 select-none bg-transparent h-[50px] flex items-center justify-end",
+        "relative z-45 w-full shrink-0 select-none bg-transparent h-[28px] flex items-center justify-between",
         className,
       )}
     >
-      <div className="flex items-center gap-[8px] mr-[6px] shrink-0">
-        <HistoryNavIsland />
-        {!usesNativeControls && (
-          <motion.div
-            layoutId={WINDOW_CONTROLS_LAYOUT_ID}
-            transition={WINDOW_CONTROLS_MORPH}
-            data-no-window-drag
-            data-no-tooltip="true"
-            className="h-[38px] flex items-center gap-[2px] px-[4px] rounded-[10px] shrink-0 bg-bg-glass backdrop-blur-[20px]"
-          >
-            <WindowControls bare />
-          </motion.div>
-        )}
-      </div>
+      <HistoryNavIsland className="ml-[8px] gap-[8px]" />
+
+      {!usesNativeControls && (
+        <div
+          data-no-window-drag
+          data-window-controls
+          data-no-tooltip="true"
+          className="flex items-center gap-[10px] mr-[6px] shrink-0 select-none pointer-events-auto"
+        >
+          <WindowControls bare isFullscreen />
+        </div>
+      )}
     </header>
   );
 });

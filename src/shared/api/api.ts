@@ -15,7 +15,14 @@ import type {
   MyPlanResponse,
   MyProfileResponse,
   ProfileActivitySettings,
+  ProfileIdentityInput,
+  ProfileLayoutBody,
+  ProfileMediaContentType,
+  ProfileMediaImage,
+  ProfileMediaKind,
+  ProfileMediaUpload,
   ProfileModuleInfo,
+  ProfileViewResponse,
   QuoteLinesResponse,
 } from "../contracts";
 
@@ -74,10 +81,6 @@ export type {
   PublicUser,
   UserProfile,
   UserPrivacySettings,
-  LeaderboardResponse,
-  LeaderboardEntry,
-  LeaderboardPeriod,
-  LeaderboardType,
   AuthTokens,
   PlaybackContextType,
   PlaybackContext,
@@ -156,4 +159,58 @@ export const api = {
   ...lyricsApi,
   ...historyApi,
   ...profileApi,
+  getMyProfile(): Promise<MyProfileResponse> {
+    return request({
+      method: "GET",
+      path: "/v1/me/profile",
+    }) as Promise<MyProfileResponse>;
+  },
+  getProfile(ref: string): Promise<ProfileViewResponse> {
+    return request({
+      method: "GET",
+      path: `/v1/profiles/${encodeURIComponent(ref)}`,
+    }) as Promise<ProfileViewResponse>;
+  },
+  saveProfileLayout(body: ProfileLayoutBody): Promise<MyProfileResponse> {
+    return request({
+      method: "PUT",
+      path: "/v1/me/profile/layout",
+      body: JSON.stringify(body),
+    }) as Promise<MyProfileResponse>;
+  },
+  saveProfileIdentity(input: ProfileIdentityInput): Promise<MyProfileResponse> {
+    return request({
+      method: "PATCH",
+      path: "/v1/me/profile",
+      body: JSON.stringify(input),
+    }) as Promise<MyProfileResponse>;
+  },
+  createMediaUpload(
+    kind: ProfileMediaKind,
+    contentType: ProfileMediaContentType,
+    size: number,
+  ): Promise<ProfileMediaUpload> {
+    return request({
+      method: "POST",
+      path: `/v1/me/media/${encodeURIComponent(kind)}/uploads`,
+      body: JSON.stringify({ contentType, size }),
+    }) as Promise<ProfileMediaUpload>;
+  },
+  finishMediaUpload(
+    kind: ProfileMediaKind,
+    uploadId: string,
+    image?: ProfileMediaImage,
+  ): Promise<{ url: string }> {
+    return request({
+      method: "POST",
+      path: `/v1/me/media/${encodeURIComponent(kind)}/finish`,
+      body: JSON.stringify(image ? { uploadId, image } : { uploadId }),
+    }) as Promise<{ url: string }>;
+  },
+  removeMedia(kind: ProfileMediaKind): Promise<void> {
+    return request({
+      method: "DELETE",
+      path: `/v1/me/media/${encodeURIComponent(kind)}`,
+    }) as Promise<void>;
+  },
 };

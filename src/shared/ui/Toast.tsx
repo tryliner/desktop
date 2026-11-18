@@ -854,7 +854,11 @@ function NotificationCard({
       </span>
       <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
         <div className="flex min-w-0 items-center gap-[6px]">
-          <span className="block min-w-0 max-w-[220px] shrink-0 truncate text-text-primary text-body font-[600] leading-tight">
+          <span
+            className={`block min-w-0 ${
+              item.description ? "max-w-[220px]" : "max-w-[380px]"
+            } shrink-0 truncate text-text-primary text-body font-[600] leading-tight`}
+          >
             {item.message}
           </span>
           {item.description && (

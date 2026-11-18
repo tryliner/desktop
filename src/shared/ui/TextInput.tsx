@@ -31,21 +31,21 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
     ref,
   ) => {
     const isTransparent = variant === "transparent";
-    const bgClass = className.includes("bg-")
-      ? ""
-      : isTransparent
-        ? "bg-transparent"
-        : "bg-bg-primary";
+    const bgClass = hasError
+      ? "!bg-red-500/[0.12]"
+      : className.includes("bg-")
+        ? ""
+        : isTransparent
+          ? "bg-transparent"
+          : "bg-bg-primary";
 
-    const borderClass = hasError
-      ? "border-accent-primary ring-1 ring-accent-primary"
-      : isTransparent
-        ? "border-black/15 dark:border-white/20 hover:border-black/25 dark:hover:border-white/35 focus-within:border-black/25 dark:focus-within:border-white/30"
-        : "border-border-primary focus-within:border-border-alpha-33";
+    const borderClass = isTransparent
+      ? "border-black/15 dark:border-white/20 hover:border-black/25 dark:hover:border-white/35 focus-within:border-black/25 dark:focus-within:border-white/30"
+      : "border-border-primary focus-within:border-border-alpha-33";
 
     return (
       <div
-        className={`group flex items-center gap-[10px] rounded-control border ${bgClass} ${borderClass} transition-[border-color,box-shadow] duration-150 ${disabled ? "opacity-50 pointer-events-none" : ""} ${sizeClasses[size]} ${className}`.trim()}
+        className={`group flex items-center gap-[10px] rounded-control border ${bgClass} ${borderClass} transition-[background-color,border-color,box-shadow] duration-300 ${disabled ? "opacity-50 pointer-events-none" : ""} ${sizeClasses[size]} ${className}`.trim()}
       >
         {icon && <span className="shrink-0 text-text-secondary">{icon}</span>}
         <input
