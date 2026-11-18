@@ -1675,7 +1675,7 @@
       "lyric_error": "Couldn't load the lyrics",
       "lyric_no_history": "Search for a song above",
       "playlists_title": "Pin playlists",
-      "playlists_hint": "Up to {count}, in the order you pick them",
+      "playlists_hint": "From {min} to {count}, in the order you pick them",
       "playlists_none": "You have no playlists yet",
       "playlist_private": "Private — make it public to pin",
       "pin": "Pin",

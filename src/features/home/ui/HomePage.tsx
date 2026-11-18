@@ -114,7 +114,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
               <PopularTracksSection
                 title={t("home.popularAlbums")}
                 items={popularAlbums}
-                headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-0"}
+                headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
               />
             )}
 
@@ -125,7 +125,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
                 headingMarginTop={
                   hasMixesSlot || popularAlbums.length > 0
                     ? "mt-[22px]"
-                    : "mt-0"
+                    : "mt-[14px]"
                 }
               />
             )}

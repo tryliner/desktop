@@ -61,7 +61,7 @@ export default function LocalTracksPage() {
         data-no-window-drag
         className="relative z-10 box-border flex h-full w-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-(--page-inset-top) pb-(--page-inset-bottom)"
       >
-        <div className="shrink-0 pl-[16px] pr-[12px] pt-[8px]">
+        <div className="shrink-0 px-[24px] pt-[16px]">
           <LocalTracksHero
             tracks={tracks}
             importing={importing}

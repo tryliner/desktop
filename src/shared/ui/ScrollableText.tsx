@@ -27,6 +27,7 @@ export default function ScrollableText({
   const innerRef = useRef<HTMLSpanElement>(null);
   const [delta, setDelta] = useState(0);
   const [selfHovered, setSelfHovered] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
 
   const measure = useCallback(() => {
     if (!outerRef.current || !innerRef.current) return;
@@ -45,26 +46,24 @@ export default function ScrollableText({
 
   const isHovered = isParentHovered || selfHovered;
 
+  useEffect(() => {
+    if (!isHovered) setAtEnd(false);
+  }, [isHovered]);
+
+  // the fade widths are registered custom properties (see globals.css), so
+  // the gradient stops animate; swapping whole gradients would snap
   const maskStyle = useMemo<CSSProperties>(() => {
     if (delta <= 0) return {};
-    if (isHovered) {
-      return {
-        maskImage:
-          "linear-gradient(to right, transparent 0px, black 14px, black calc(100% - 14px), transparent 100%)",
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent 0px, black 14px, black calc(100% - 14px), transparent 100%)",
-        transition: "mask-image 200ms ease, -webkit-mask-image 200ms ease",
-      };
-    }
+    const gradient =
+      "linear-gradient(to right, transparent 0px, black var(--fade-l), black calc(100% - var(--fade-r)), transparent 100%)";
     return {
-      maskImage:
-        "linear-gradient(to right, black 0px, black calc(100% - 14px), transparent 100%)",
-      WebkitMaskImage:
-        "linear-gradient(to right, black 0px, black calc(100% - 14px), transparent 100%)",
-      transition: "mask-image 200ms ease, -webkit-mask-image 200ms ease",
-    };
-  }, [delta, isHovered]);
-
+      maskImage: gradient,
+      WebkitMaskImage: gradient,
+      "--fade-l": isHovered ? "14px" : "0px",
+      "--fade-r": isHovered && atEnd ? "0px" : "14px",
+      transition: "--fade-l 220ms ease, --fade-r 220ms ease",
+    } as CSSProperties;
+  }, [delta, isHovered, atEnd]);
   return (
     <span
       ref={outerRef}
@@ -79,6 +78,10 @@ export default function ScrollableText({
       <span
         ref={innerRef}
         className="inline-block whitespace-nowrap"
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && e.propertyName === "transform")
+            setAtEnd(isHovered && delta > 0);
+        }}
         style={{
           transform:
             isHovered && delta > 0

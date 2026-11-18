@@ -39,7 +39,6 @@ import {
   HERO_GLASS_CLASS,
   ListPanel,
 } from "@/shared/ui";
-import { usePageBackdrop } from "@/shared/lib";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
@@ -70,11 +69,23 @@ function CollectionContent() {
   const location = useLocation();
   const preview = readCollectionPreview(location.state);
   const { data, loading } = useCollection(type, id);
-  usePageBackdrop(preview?.coverUrl || data?.coverUrl);
-  const isSingleArtistAlbum = useMemo(() => {
-    if (type === "playlist" || !data || data.tracks.length === 0) return false;
-    const first = data.tracks[0].artists;
-    return data.tracks.every((track) => track.artists === first);
+  // the album's own artist is the most common credit; tracks with exactly that
+  // credit get the compact row, features keep the two-line row with artists
+  const albumArtists = useMemo(() => {
+    if (type === "playlist" || !data || data.tracks.length === 0) return null;
+    const counts = new Map<string, number>();
+    for (const track of data.tracks) {
+      counts.set(track.artists, (counts.get(track.artists) ?? 0) + 1);
+    }
+    let best: string | null = null;
+    let bestCount = 0;
+    for (const [name, count] of counts) {
+      if (count > bestCount) {
+        best = name;
+        bestCount = count;
+      }
+    }
+    return best;
   }, [type, data]);
   const entityType = type === "playlist" ? "playlist" : "album";
   const decodedId = id ? decodeURIComponent(id) : "";
@@ -312,10 +323,7 @@ function CollectionContent() {
               className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pt-(--page-inset-top) pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
-              <div
-                className="shrink-0 pl-[16px] pr-[12px] pt-[8px]"
-                data-no-window-drag
-              >
+              <div className="shrink-0 px-[24px] pt-[16px]" data-no-window-drag>
                 <EntityHero
                   cover={
                     data.coverUrl ? (
@@ -551,7 +559,10 @@ function CollectionContent() {
                           }
                           durationMs={track.durationMs}
                           explicit={track.explicit}
-                          hideArtists={isSingleArtistAlbum}
+                          hideArtists={
+                            albumArtists !== null &&
+                            track.artists === albumArtists
+                          }
                           onPlay={() =>
                             playerEngine.playTrack(
                               track,

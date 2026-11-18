@@ -16,6 +16,7 @@ import {
 } from "./pickerParts";
 
 /** playlists one pinned module holds, as the api allows */
+const MIN_PINNED = 2;
 const MAX_PINNED = 4;
 /** a search shows once there are more playlists than this */
 const SEARCH_FROM = 8;
@@ -89,13 +90,14 @@ export default function PlaylistPickerDialog({
         <DialogHeader
           title={t("profile.picker.playlists_title")}
           description={t("profile.picker.playlists_hint", {
+            min: MIN_PINNED,
             count: MAX_PINNED,
           })}
           trailing={
             <span
               className={cn(
                 "flex h-7 items-center rounded-control px-2.5 text-body font-[600] tabular-nums transition-colors duration-150",
-                picked.length > 0
+                picked.length >= MIN_PINNED
                   ? "bg-btn-primary-bg text-btn-primary-text"
                   : "bg-fill text-text-tertiary",
               )}
@@ -181,6 +183,7 @@ export default function PlaylistPickerDialog({
           <DialogButton
             type="button"
             variant="primary"
+            disabled={picked.length < MIN_PINNED}
             onClick={() => {
               onPick(picked);
               onClose();

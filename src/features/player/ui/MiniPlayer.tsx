@@ -580,10 +580,21 @@ function MiniPlayer({
                     }}
                   >
                     {player.currentTrack?.explicit && (
-                      <span className="inline-flex h-[14px] w-[14px] shrink-0 -translate-y-px items-center justify-center rounded-[3.5px] bg-fill-strong text-[8px] font-[600] leading-none text-text-secondary">
-                        <span className="translate-y-[0.5px] [text-box:trim-both_cap_alphabetic]">
-                          E
-                        </span>
+                      <span
+                        aria-label="Explicit"
+                        className="inline-flex h-[14px] w-[14px] shrink-0 -translate-y-px items-center justify-center rounded-[3.5px] bg-fill-strong text-text-secondary"
+                      >
+                        <svg
+                          width="8"
+                          height="8"
+                          viewBox="0 0 10 10"
+                          aria-hidden
+                        >
+                          <path
+                            d="M2.2 1H7.8V2.4H3.8V4.3H7.2V5.7H3.8V7.6H7.8V9H2.2Z"
+                            fill="currentColor"
+                          />
+                        </svg>
                       </span>
                     )}
                     {!isLocal && (

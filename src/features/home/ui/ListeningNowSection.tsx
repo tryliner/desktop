@@ -22,11 +22,21 @@ function ListeningNowSection({
   tracks,
   headingMarginTop,
 }: ListeningNowSectionProps) {
+  const colCount = Math.min(3, Math.max(1, Math.ceil(tracks.length / 3)));
+  const gridColsClass =
+    colCount === 1
+      ? "grid-cols-1"
+      : colCount === 2
+        ? "grid-cols-2"
+        : "grid-cols-3";
+
   return (
     <section className="flex flex-col">
       <SectionHeading title={title} marginTop={headingMarginTop} />
 
-      <div className="mx-[16px] mt-[12px] grid grid-flow-col grid-cols-3 grid-rows-3 gap-x-[8px] pb-[8px]">
+      <div
+        className={`mx-[16px] mt-[12px] grid grid-flow-col ${gridColsClass} grid-rows-3 gap-x-[8px] pb-[8px]`}
+      >
         {tracks.map((track) => (
           <SongCardWithMenu
             key={track.id}

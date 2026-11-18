@@ -119,9 +119,10 @@ describe("layout", () => {
 });
 
 describe("isSetUp", () => {
-  it("needs a playlist for the pins, nothing for the rest", () => {
+  it("needs at least 2 playlists for the pins, nothing for the rest", () => {
     expect(isSetUp("pinned_playlists", { playlistIds: [] })).toBe(false);
-    expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(true);
+    expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(false);
+    expect(isSetUp("pinned_playlists", { playlistIds: ["p1", "p2"] })).toBe(true);
     expect(isSetUp("top_tracks", {})).toBe(true);
   });
 });

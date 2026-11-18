@@ -408,13 +408,13 @@ function OnlineLibraryPage() {
         className="h-full w-full overflow-y-auto bg-transparent pb-(--page-inset-bottom)"
       >
         <div className="relative z-20 bg-transparent">
-          <div className="px-[12px] pt-[11px] pb-[10px]">
+          <div className="px-[24px] pt-[11px] pb-[10px]">
             <h1 className="text-[26px] font-bold text-text-primary tracking-tight m-0 leading-tight">
               {t("library.title")}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-[10px] px-[12px] pb-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-[10px] px-[24px] pb-[10px]">
             <LibraryTabs activeTab={activeTab} onChange={setActiveTab} />
             <LibraryControls
               activeTab={activeTab}
@@ -435,7 +435,7 @@ function OnlineLibraryPage() {
           </div>
         </div>
 
-        <div className="px-[12px] pt-[4px] pb-[20px]">
+        <div className="px-[24px] pt-[4px] pb-[20px]">
           {activeTab === "playlists" && playlistsError ? (
             <div className="mb-[10px] text-caption text-accent-secondary">
               {t("playlist.error_loading")}
@@ -524,7 +524,7 @@ function OfflineLibraryPage() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <div className="h-full w-full overflow-y-auto bg-transparent pb-(--page-inset-bottom)">
-        <div className="px-[12px] pt-[11px] pb-[10px]">
+        <div className="px-[24px] pt-[11px] pb-[10px]">
           <h1
             className="text-[26px] font-bold text-text-primary tracking-tight m-0 leading-tight"
             style={{ fontFamily: "var(--font-sf)" }}
@@ -547,7 +547,7 @@ function OfflineLibraryPage() {
               type="button"
               disabled={checking}
               onClick={() => void goOnline()}
-              className="h-[28px] rounded-[9px] border-0 bg-fill-hover px-[12px] text-[12.5px] font-[500] text-text-primary transition-colors hover:bg-black/[0.1] disabled:cursor-default disabled:opacity-60 dark:hover:bg-white/[0.15] cursor-pointer"
+              className="h-[28px] rounded-[9px] border-0 bg-fill-hover px-[24px] text-[12.5px] font-[500] text-text-primary transition-colors hover:bg-black/[0.1] disabled:cursor-default disabled:opacity-60 dark:hover:bg-white/[0.15] cursor-pointer"
             >
               {checking
                 ? t("connectivity.retrying")
@@ -560,7 +560,7 @@ function OfflineLibraryPage() {
           </div>
         </div>
 
-        <div className="px-[12px] pt-[14px] pb-[20px]">
+        <div className="px-[24px] pt-[14px] pb-[20px]">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-[24px] pb-[24px]">
             <OfflineMixCard />
             {savedLikes.length > 0 || savedLoading ? (

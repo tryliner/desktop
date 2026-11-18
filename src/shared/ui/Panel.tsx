@@ -50,7 +50,7 @@ export function ListPanel({
   return (
     <div
       className={cn(
-        "mx-[4px] mt-[20px] shrink-0 grow overflow-hidden rounded-t-[14px] bg-fill-subtle px-[8px] pt-[8px] dark:backdrop-blur-xl",
+        "mx-[24px] mt-[20px] shrink-0 grow overflow-hidden rounded-t-[14px] bg-fill-subtle px-[4px] pt-[4px]",
         className,
       )}
       style={{ ...LIST_PANEL_BLEED, ...style }}

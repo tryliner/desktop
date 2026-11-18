@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import {
@@ -69,8 +70,8 @@ export function ProfileModules({
   useFollowWhileDragging(draggingKey !== null, followPointer);
   const hidden = new Set(hiddenColumns(layout).flat());
   // a new profile shows nothing: the owner drags modules up from the hidden section
-  const nothingShown = visibleColumns(layout).every((column) =>
-    column.every((key) => key === draggingKey),
+  const nothingShown = visibleColumns(layout).every(
+    (column) => column.length === 0,
   );
 
   const renderCard = (key: string) => (
@@ -117,16 +118,23 @@ export function ProfileModules({
             {column.map(renderCard)}
           </div>
         ))}
-        {editable && nothingShown ? (
-          <p
-            className={cn(
-              "col-span-2 m-0 flex min-h-24 items-center justify-center rounded-item border border-dashed border-border-primary px-6 text-center text-body text-text-tertiary transition-colors duration-150",
-              draggingKey && "border-text-tertiary text-text-secondary",
-            )}
-          >
-            {t("profile.shown_empty")}
-          </p>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {editable && nothingShown ? (
+            <motion.p
+              layout
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                "col-span-2 m-0 flex min-h-24 items-center justify-center rounded-item border border-dashed border-border-primary px-6 text-center text-body text-text-tertiary transition-colors duration-150 overflow-hidden",
+                draggingKey && "border-text-tertiary text-text-secondary",
+              )}
+            >
+              {t("profile.shown_empty")}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
       </div>
       {editable ? (
         <HiddenModules

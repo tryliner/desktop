@@ -13,7 +13,6 @@ import { HeartLine, PlayFill } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import { playerEngine, SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
-import { usePageBackdrop } from "@/shared/lib";
 import type { Track } from "@/shared/types";
 import {
   EntityHero,
@@ -154,7 +153,6 @@ export function SavedTracksView({
 }: SavedTracksViewProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
-  usePageBackdrop(cover || undefined, { blur: 56, dim: 0.22 });
 
   const sort = useTrackSort(tracks, pageKey);
   const search = useTrackSearch(sort.sorted, pageKey);
@@ -194,7 +192,7 @@ export function SavedTracksView({
         data-no-window-drag
         className="relative z-10 box-border flex h-full w-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-(--page-inset-top) pb-(--page-inset-bottom)"
       >
-        <div className="shrink-0 pl-[16px] pr-[12px] pt-[8px]">
+        <div className="shrink-0 px-[24px] pt-[16px]">
           <EntityHero
             cover={
               <img

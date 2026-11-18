@@ -78,8 +78,10 @@ export function moduleFromApi(module: ApiProfileModule): ProfileModule {
   }
 }
 
+export const MIN_PINNED_PLAYLISTS = 2;
+
 /**
- * Whether a module with these settings may be shown: pinned playlists need at least one playlist
+ * Whether a module with these settings may be shown: pinned playlists need at least two playlists
  * (the api refuses showing them before, `MODULE_NOT_SET_UP`).
  */
 export function isSetUp(
@@ -88,7 +90,8 @@ export function isSetUp(
 ): boolean {
   if (type === "pinned_playlists") {
     return (
-      Array.isArray(settings.playlistIds) && settings.playlistIds.length > 0
+      Array.isArray(settings.playlistIds) &&
+      settings.playlistIds.length >= MIN_PINNED_PLAYLISTS
     );
   }
   return true;

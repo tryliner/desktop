@@ -53,6 +53,26 @@ describe("toClientTrack", () => {
     expect(t.coverUrl).toBe("");
   });
 
+  it("handles string or non-array artists gracefully without throwing", () => {
+    const t1 = toClientTrack({
+      id: "track1",
+      title: "Song 1",
+      artists: "greyrock, Sqwore" as any,
+      durationMs: 140000,
+    });
+    expect(t1.artists).toBe("greyrock, Sqwore");
+    expect(t1.artistList).toEqual([{ id: "", name: "greyrock, Sqwore" }]);
+
+    const t2 = toClientTrack({
+      id: "track2",
+      title: "Song 2",
+      artists: null as any,
+      durationMs: 120000,
+    });
+    expect(t2.artists).toBe("");
+    expect(t2.artistList).toBeUndefined();
+  });
+
   it("maps album metadata when present", () => {
     const t = toClientTrack({
       id: "track1abcde",

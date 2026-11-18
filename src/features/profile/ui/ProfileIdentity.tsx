@@ -82,9 +82,10 @@ interface ProfileAboutProps {
 }
 
 /**
- * The bio under the name; when absent the cell stays empty so the grid keeps its columns.
+ * The bio under the name; when absent a placeholder is shown so the grid keeps its columns.
  */
 export function ProfileAbout({ bio }: ProfileAboutProps) {
+  const { t } = useTranslation();
   const text = bio?.trim();
 
   return (
@@ -93,7 +94,11 @@ export function ProfileAbout({ bio }: ProfileAboutProps) {
         <p className="m-0 line-clamp-3 max-w-[220px] min-w-0 text-body leading-[1.25] font-[500] break-words text-text-secondary select-text">
           {text}
         </p>
-      ) : null}
+      ) : (
+        <p className="m-0 line-clamp-3 max-w-[220px] min-w-0 text-body leading-[1.25] font-[500] break-words text-text-tertiary select-none">
+          {t("profile.no_bio")}
+        </p>
+      )}
     </div>
   );
 }

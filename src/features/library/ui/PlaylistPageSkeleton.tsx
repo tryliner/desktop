@@ -41,11 +41,11 @@ function PlaylistPageSkeletonComponent({
       className={`relative h-full w-full overflow-hidden bg-transparent select-none pt-(--page-inset-top) ${className}`}
     >
       <div className="relative z-10 flex flex-col gap-[20px] h-full w-full min-h-0 box-border">
-        <div className="shrink-0 pl-[16px] pr-[12px] pt-[8px]">
+        <div className="shrink-0 px-[24px] pt-[16px]">
           <EntityHeroSkeleton cover={cover} title={title} subtitle={subtitle} />
         </div>
 
-        <div className="min-w-0 flex-1 min-h-0 overflow-hidden mx-[4px] mb-[8px] rounded-[14px] bg-border-alpha-14 overflow-hidden">
+        <div className="min-w-0 flex-1 min-h-0 overflow-hidden mx-[24px] mb-[8px] rounded-[14px] bg-border-alpha-14">
           <div className="flex flex-col">
             {Array.from({ length: 10 }).map((_, i) => (
               <div

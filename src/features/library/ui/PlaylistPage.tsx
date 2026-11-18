@@ -25,7 +25,6 @@ import {
   HERO_GLASS_CLASS,
   ListPanel,
 } from "@/shared/ui";
-import { usePageBackdrop } from "@/shared/lib";
 import { useLikesCover } from "../hooks/useLikesCover";
 import { useSavedTracksStore } from "../saved";
 import { isSavedTrack } from "@/shared/media/saved";
@@ -286,13 +285,6 @@ function LibraryPlaylistContent() {
                 : [],
         }
       : undefined;
-  usePageBackdrop(
-    isLikesMode
-      ? likesCover
-      : (viewData?.coverUrls?.[0] ??
-          (viewData?.coverUrl || undefined) ??
-          preview?.coverUrls[0]),
-  );
 
   useEffect(() => {
     if (isEditingTitle && titleRef.current) {
@@ -615,10 +607,7 @@ function LibraryPlaylistContent() {
               className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pt-(--page-inset-top) pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
-              <div
-                className="shrink-0 pl-[16px] pr-[12px] pt-[8px]"
-                data-no-window-drag
-              >
+              <div className="shrink-0 px-[24px] pt-[16px]" data-no-window-drag>
                 <EntityHero
                   cover={
                     <PlaylistHeroCover

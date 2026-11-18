@@ -17,21 +17,49 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
     };
   }
 
-  const artistList = source.artists.map((artist) => ({
-    id: artist.id ?? "",
-    name: artist.name,
-  }));
+  const rawSourceArtists = source.artists as unknown;
+  const rawArtists = Array.isArray(rawSourceArtists)
+    ? rawSourceArtists
+    : typeof rawSourceArtists === "string" && rawSourceArtists.trim()
+      ? [rawSourceArtists]
+      : [];
+
+  const artistList = rawArtists.map((artist) => {
+    if (typeof artist === "string") {
+      return { id: "", name: artist };
+    }
+    const item = artist as
+      | { id?: string | null; name?: string }
+      | null
+      | undefined;
+    return {
+      id: item?.id ?? "",
+      name: item?.name ?? "",
+    };
+  });
+
+  const artistsString =
+    typeof rawSourceArtists === "string"
+      ? rawSourceArtists
+      : artistList
+          .map((artist) => artist.name)
+          .filter(Boolean)
+          .join(", ");
+
+  const rawCoverUrl =
+    (source as Record<string, unknown>).coverUrl;
 
   return {
-    id: source.id,
-    title: source.title,
-    artists: artistList
-      .map((artist) => artist.name)
-      .filter(Boolean)
-      .join(", "),
+    id: source.id ?? "",
+    title: source.title ?? "",
+    artists: artistsString,
     artistList: artistList.length > 0 ? artistList : undefined,
     artistId: artistList.find((artist) => artist.id)?.id,
-    coverUrl: source.cover ? mediaUrl(source.cover.url) : "",
+    coverUrl: source.cover
+      ? mediaUrl(source.cover.url)
+      : typeof rawCoverUrl === "string"
+        ? rawCoverUrl
+        : "",
     durationMs: source.durationMs ?? 0,
     playCount: 0,
     explicit: source.explicit,

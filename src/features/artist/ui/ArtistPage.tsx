@@ -29,7 +29,6 @@ import {
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
 } from "@/shared/ui";
-import { usePageBackdrop } from "@/shared/lib";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
 import { buildShareUrl } from "@/shared/utils/share";
@@ -73,7 +72,6 @@ function ArtistContent() {
   const id = searchParams.get("id");
 
   const { data, loading } = useArtist(id);
-  usePageBackdrop(data?.coverUrl);
   const [showAllTracks, setShowAllTracks] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [imagesLoaded, setImagesLoaded] = useState(() => !loading && !!data);
@@ -255,6 +253,7 @@ function ArtistContent() {
             >
               <div>
                 <ArtistBanner
+                  scrollRef={scrollRef}
                   imageUrl={data.coverUrl}
                   alt={data.title}
                   title={
@@ -349,7 +348,7 @@ function ArtistContent() {
                 />
               </div>
 
-              <div className="relative z-10 pl-[16px] pr-[12px] pt-[28px]">
+              <div className="relative z-10 px-[24px] pt-[28px]">
                 <div className="flex flex-col gap-[40px]">
                   <section id="artist-tracks-section">
                     <div className="flex items-center justify-between mb-[16px]">
