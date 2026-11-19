@@ -34,6 +34,7 @@ import { useModalStore } from "@/features/library";
 import { buildShareUrl } from "@/shared/utils/share";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "./ArtistAboutText";
+import ArtistLink from "./ArtistLink";
 import ArtistBanner from "./ArtistBanner";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
@@ -57,6 +58,12 @@ function VerifiedBadge() {
   );
 }
 
+// play counts as youtube music writes them: 3.7M, 1.6B
+const PLAYS_FORMAT = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 function formatDuration(durationMs?: number): string | undefined {
   if (!durationMs) return undefined;
   const mins = Math.floor(durationMs / 60000);
@@ -67,7 +74,7 @@ function formatDuration(durationMs?: number): string | undefined {
 }
 
 function ArtistContent() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
@@ -217,6 +224,51 @@ function ArtistContent() {
   const iconButtonClass = `${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`;
   const sectionTitleClass = "text-[22px] font-[500] text-text-primary m-0";
 
+  // the second line of a song on its artist's page: who else is on it and how often it was played
+  // ("with rizza, 3.7M plays"); the plain artists when the catalog shows neither
+  const trackSubtitle = (track: Track) => {
+    if (!data) return undefined;
+    const pageArtist = data.title.trim().toLowerCase();
+    const featured = (track.artistList ?? []).filter(
+      (artist) =>
+        artist.name.trim() &&
+        artist.id !== decodedId &&
+        artist.name.trim().toLowerCase() !== pageArtist,
+    );
+    const plays =
+      track.plays !== undefined
+        ? t("artist.plays", { count: PLAYS_FORMAT.format(track.plays) })
+        : undefined;
+    if (featured.length === 0 && !plays) return undefined;
+    return (
+      <>
+        {featured.length > 0 && (
+          <>
+            <span className="shrink-0 whitespace-pre">
+              {t("artist.featuring")}{" "}
+            </span>
+            <ArtistLink
+              name={featured.map((artist) => artist.name).join(", ")}
+              artistList={featured}
+              className="text-text-secondary"
+            />
+            {plays && <span className="shrink-0 whitespace-pre">, </span>}
+          </>
+        )}
+        {plays && (
+          <span
+            className="shrink-0 whitespace-nowrap"
+            title={t("artist.plays", {
+              count: new Intl.NumberFormat(locale).format(track.plays ?? 0),
+            })}
+          >
+            {plays}
+          </span>
+        )}
+      </>
+    );
+  };
+
   const renderTrack = (track: Track) =>
     data && (
       <SongCardWithMenu
@@ -229,7 +281,7 @@ function ArtistContent() {
         coverUrl={track.coverUrl || data.coverUrl}
         duration={formatDuration(track.durationMs)}
         durationMs={track.durationMs}
-        plays={track.plays}
+        subtitle={trackSubtitle(track)}
         explicit={track.explicit}
         onPlay={() =>
           playerEngine.playTrack(track, data.tracks, data.title, data.coverUrl)

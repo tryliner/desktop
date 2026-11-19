@@ -21,8 +21,8 @@ export interface SongCardWithMenuProps {
   duration?: string;
   durationMs?: number;
   releaseDate?: string;
-  /** the provider's play count (artist pages) */
-  plays?: number;
+  /** replaces the artists of the second line (artist pages) */
+  subtitle?: React.ReactNode;
   explicit?: boolean;
   hideArtists?: boolean;
   imageShape?: "square" | "circle";
@@ -57,7 +57,7 @@ function SongCardWithMenu({
   duration,
   durationMs,
   releaseDate,
-  plays,
+  subtitle,
   explicit,
   hideArtists,
   imageShape,
@@ -179,7 +179,7 @@ function SongCardWithMenu({
       onDoubleClick={handleDoubleClick}
       duration={duration}
       releaseDate={releaseDate}
-      plays={plays}
+      subtitle={subtitle}
       explicit={explicit}
       hideArtists={hideArtists}
       imageShape={imageShape}

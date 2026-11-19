@@ -20,6 +20,7 @@
     "monthly_audience": "{count} слушателей за месяц",
     "listeners": "{count} слушателей",
     "plays": "{count} прослушиваний",
+    "featuring": "с",
     "show_all": "Показать все",
     "show_less": "Скрыть",
     "about_artist": "Об исполнителе",
