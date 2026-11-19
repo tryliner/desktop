@@ -1,8 +1,8 @@
 import type { ApiTrack, CatalogPlaylistDetails } from "@/shared/contracts";
 import { findFirst } from "@/shared/utils/json";
-import { getText } from "../innertube/innertubeJson";
-import { videoThumbnailCover } from "../innertube/innertubeThumbnail";
-import { parseDurationMs } from "../innertube/innertubeTrackMapper";
+import { getText } from "@liner/ytmusic";
+import { videoThumbnailCover } from "@liner/ytmusic";
+import { parseDurationMs } from "@liner/ytmusic";
 import { browseTvTiles } from "./tvBrowse";
 import { parsePlaylistAuthor } from "./playlistAuthor";
 import { lineBrowseId, lineText, type TvTile } from "./tvTiles";

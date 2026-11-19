@@ -1,5 +1,5 @@
 import { findFirst, stringValue } from "@/shared/utils/json";
-import { getText } from "../innertube/innertubeJson";
+import { getText } from "@liner/ytmusic";
 
 export interface YoutubePlaylistHeader {
   title: string;

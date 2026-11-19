@@ -73,128 +73,6 @@ export type BundleManifest = {
   releaseNotes?: string;
 };
 
-export type CatalogAlbumDetails = {
-  type: "album";
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  year?: number;
-  cover?: Cover;
-  trackCount?: number;
-  tracks: Track[];
-};
-
-export type CatalogArtistDetails = {
-  type: "artist";
-  id: string;
-  name: string;
-  cover?: Cover;
-  monthlyListeners?: string;
-  followers?: number;
-  bio?: string;
-  geniusImageUrl?: string;
-  geniusAka?: string[];
-  geniusUsername?: string;
-  verified: boolean;
-  tracks: Track[];
-  albums: {
-    id: string;
-    title: string;
-    year?: number;
-    cover?: Cover;
-    explicit?: boolean;
-    trackCount?: number;
-  }[];
-  singles: {
-    id: string;
-    title: string;
-    year?: number;
-    cover?: Cover;
-    explicit?: boolean;
-    trackCount?: number;
-    releaseType: "single" | "ep";
-  }[];
-};
-
-export type CatalogPlaylistDetails = {
-  type: "playlist";
-  id: string;
-  title: string;
-  author?: string;
-  description?: string;
-  year?: number;
-  cover?: Cover;
-  trackCount?: number;
-  tracks: Track[];
-};
-
-export type CatalogSearchItem = {
-  type: "track";
-  /** youtube video id or sc:<soundcloud id> */
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  durationMs: number | null;
-  album?: {
-    id: string;
-    title: string;
-  };
-  cover?: Cover;
-  explicit?: boolean;
-  audioVariant?: "music-video" | "premium-only";
-} | {
-  type: "artist";
-  id: string;
-  name: string;
-  cover?: Cover;
-} | {
-  type: "album";
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  year?: number;
-  cover?: Cover;
-} | {
-  type: "playlist";
-  id: string;
-  title: string;
-  author?: string;
-  cover?: Cover;
-};
-
-export type CatalogSearchResponse = {
-  items: CatalogSearchItem[];
-};
-
-export type CatalogTrackDetails = {
-  /** youtube video id or sc:<soundcloud id> */
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  durationMs: number | null;
-  album?: {
-    id: string;
-    title: string;
-  };
-  cover?: Cover;
-  explicit?: boolean;
-  audioVariant?: "music-video" | "premium-only";
-  /** release year, e.g. 2021 */
-  releaseDate?: string;
-};
-
 export type Challenge = {
   mode: "off" | "optional" | "required";
   algorithm: "argon2id-v1";
@@ -388,10 +266,10 @@ export type LayoutModule = {
   };
 } | {
   id: string;
-  type: "shelf";
+  type: "saved_albums";
   visibility: "everyone" | "friends";
   settings: {
-    limit: number;
+    albumIds: string[];
   };
 };
 
@@ -427,7 +305,7 @@ export type MediaUpload = {
   expiresAt: string;
 };
 
-export type ModuleType = "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "shelf";
+export type ModuleType = "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "saved_albums";
 
 export type MostSaved = {
   items: MostSavedItem[];
@@ -511,7 +389,6 @@ export type PopularAlbum = {
     name: string;
   }[];
   coverUrl: string | null;
-  year?: number;
   playCount: number;
   uniqueListeners: number;
   trackCount: number;
@@ -612,7 +489,7 @@ export type ProfileModule = {
 } | {
   id: string;
   visibility?: "everyone" | "friends";
-  type: "shelf";
+  type: "saved_albums";
   state: "ready";
   data: {
     total: number;
@@ -652,6 +529,11 @@ export type ProfileModuleInfo = {
   } | {
     name: "playlistIds";
     kind: "playlists";
+    max: number;
+    default: string[];
+  } | {
+    name: "albumIds";
+    kind: "albums";
     max: number;
     default: string[];
   })[];
@@ -1164,7 +1046,9 @@ export interface ApiRoutes {
     };
     query: never;
     body: {
-      tracks: unknown[];
+      tracks: {
+        id: string;
+      }[];
     };
     responses: {
       200: AddItemsResult;
@@ -1173,6 +1057,7 @@ export interface ApiRoutes {
       404: ErrorResponse;
       413: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "DELETE /v1/playlists/:playlistId/items/:itemId": {
@@ -1230,15 +1115,14 @@ export interface ApiRoutes {
       trackId: string;
     };
     query: never;
-    body: {
-      track?: Track;
-    } | null;
+    body: never;
     responses: {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "DELETE /v1/me/likes/:trackId": {
@@ -1392,8 +1276,6 @@ export interface ApiRoutes {
       listeningSessionId: string;
       /** youtube video id or sc:<soundcloud id> */
       trackId: string;
-      /** a Track; sanitized, unknown fields dropped */
-      track?: unknown;
       playedDurationMs: number;
       trackDurationMs?: number;
       completionRate: number;
@@ -1409,6 +1291,7 @@ export interface ApiRoutes {
       401: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/charts/tracks": {
@@ -1468,87 +1351,6 @@ export interface ApiRoutes {
       400: ErrorResponse;
       401: ErrorResponse;
       500: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/search": {
-    params: never;
-    query: {
-      q: string;
-      type?: "all" | "track" | "artist" | "album" | "playlist";
-    };
-    body: never;
-    responses: {
-      200: CatalogSearchResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/artists/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogArtistDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/albums/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogAlbumDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/playlists/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogPlaylistDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/tracks/:id": {
-    params: {
-      /** youtube video id or sc:<soundcloud id> */
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogTrackDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "POST /v1/me/presence": {
@@ -1666,10 +1468,10 @@ export interface ApiRoutes {
         };
       } | {
         id?: string;
-        type: "shelf";
+        type: "saved_albums";
         visibility?: "everyone" | "friends";
         settings?: {
-          limit?: number;
+          albumIds?: string[];
         };
       })[][];
       hidden: ({
@@ -1704,10 +1506,10 @@ export interface ApiRoutes {
         };
       } | {
         id?: string;
-        type: "shelf";
+        type: "saved_albums";
         visibility?: "everyone" | "friends";
         settings?: {
-          limit?: number;
+          albumIds?: string[];
         };
       })[][];
     };

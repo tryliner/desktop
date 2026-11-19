@@ -1,5 +1,4 @@
 import type { ApiBody } from "./api.generated";
-import type { WireTrack } from "./track";
 
 export type {
   PlaybackContext,
@@ -19,11 +18,5 @@ export type {
 export type PlaybackContextType =
   "album" | "playlist" | "radio" | "search" | "library" | "explore" | "direct";
 
-/**
- * `POST /v1/me/history` (one play): the server types `track` loosely (it runs
- * it through its sanitizer), the client sends a Track.
- */
-export type RecordPlaybackEventRequest = Omit<
-  ApiBody<"POST /v1/me/history">,
-  "track"
-> & { track?: WireTrack };
+/** `POST /v1/me/history` (one play): the track by id, the api reads its metadata itself. */
+export type RecordPlaybackEventRequest = ApiBody<"POST /v1/me/history">;

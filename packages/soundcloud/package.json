@@ -1,0 +1,13 @@
+{
+  "name": "@liner/soundcloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SoundCloud api-v2 client: search, tracks with play counts, artists, sets, radio, url resolution and stream urls",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ]
+}

@@ -7,7 +7,6 @@ import {
 } from "../store/playerStore";
 import { playerRuntime } from "./playerRuntime";
 import { isRadioContext, shouldRefillRadio } from "./radioMode";
-import { playbackSnapshot } from "./playbackSnapshot";
 import {
   LazyShuffle,
   SHUFFLE_REFILL_AT,
@@ -113,8 +112,8 @@ export function parsePlaybackContext(
 // the api refuses a play longer than a day (400); no real event comes close
 const MAX_EVENT_DURATION_MS = 86_400_000;
 
-// tracks the server answered 404 TRACK_UNKNOWN for: without metadata to send,
-// another event for them would only fail the same way
+// tracks the server answered 404 TRACK_NOT_FOUND for (neither youtube music nor soundcloud
+// knows the id): another event for them would only fail the same way
 const unknownTrackIds = new Set<string>();
 
 function continuesWithSimilar(state: PlayerState): boolean {
@@ -261,19 +260,17 @@ class PlaybackTelemetryTracker {
     const completionRate = Math.min(1.0, Math.max(0.0, rawRate));
     const isSkipped = !this.completed && this.playedDurationMs < 30000;
 
-    const track = this.activeTrack
-      ? playbackSnapshot(this.activeTrack, this.trackDurationMs)
-      : undefined;
+    // the api reads the track by id from youtube music or soundcloud; an id no provider knows
+    // (404 TRACK_NOT_FOUND) is not reported again this session
     if (
       (this.playedDurationMs >= 3000 || this.completed) &&
       !isLocalTrackId(this.activeTrackId) &&
-      (track || !unknownTrackIds.has(this.activeTrackId))
+      !unknownTrackIds.has(this.activeTrackId)
     ) {
       reported = this.sendEvent({
         playbackSessionId: this.playbackSessionId,
         listeningSessionId: this.getOrCreateListeningSession(),
         trackId: this.activeTrackId,
-        ...(track ? { track } : {}),
         playedDurationMs: Math.min(
           MAX_EVENT_DURATION_MS,
           Math.round(this.playedDurationMs),
@@ -307,7 +304,7 @@ class PlaybackTelemetryTracker {
     return api.recordPlaybackEvent(payload).then(
       () => undefined,
       (err) => {
-        if (err instanceof ApiError && err.code === "TRACK_UNKNOWN") {
+        if (err instanceof ApiError && err.code === "TRACK_NOT_FOUND") {
           unknownTrackIds.add(payload.trackId);
         }
         log(

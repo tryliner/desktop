@@ -1,8 +1,8 @@
-import { postInnertube } from "../innertube/innertubeClient";
 import {
   extractInnertubeContinuationToken,
   fetchInnertubeContinuation,
-} from "./youtubeContinuation";
+} from "@liner/ytmusic";
+import { postInnertube } from "../innertube/innertubeClient";
 import {
   parseYoutubePlaylistHeader,
   type YoutubePlaylistHeader,
@@ -28,7 +28,12 @@ async function collectContinuations(
   let pageCount = 0;
   while (token && pageCount < MAX_CONTINUATION_PAGES) {
     pageCount += 1;
-    const body = await fetchInnertubeContinuation(token, signal);
+    const body = await fetchInnertubeContinuation(
+      (_endpoint, request, options) =>
+        postInnertube("browse", request, options),
+      token,
+      signal,
+    );
     if (!body) break;
     const previousCount = tracks.length;
     parseInnertubeTracks(body, seenIds, tracks);

@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const resolveSnapshot = vi.fn();
-
-vi.mock("./clientCatalog", () => ({
-  clientCatalog: { resolveSnapshot: (id: string) => resolveSnapshot(id) },
-}));
 vi.mock("./requestSigner", () => ({
   signApiRequest: async () => ({}),
   syncServerTime: () => undefined,
@@ -89,7 +84,6 @@ describe("api", () => {
   const originalFetch = globalThis.fetch;
   beforeEach(() => {
     fetchMock.mockReset();
-    resolveSnapshot.mockReset();
     refreshAuthSession.mockReset();
     refreshAuthSession.mockResolvedValue(null);
     session.accessToken = "token";
@@ -99,63 +93,50 @@ describe("api", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("likes a track with { track } only, unknown duration as null", async () => {
-    resolveSnapshot.mockResolvedValue(track);
+  it("likes a track by id only: the api reads its metadata itself", async () => {
     reply(204);
     await api.likeTrack(track.id);
     expect(sent()).toMatchObject({
       url: `https://api.test/v1/me/likes/${track.id}`,
       method: "PUT",
-      body: { track: { ...track, durationMs: null } },
     });
+    expect(sent().body).not.toHaveProperty("track");
   });
 
-  it("likes with an empty body when the client catalog does not know the track", async () => {
-    resolveSnapshot.mockResolvedValue(undefined);
+  it("answers the api's error when no provider knows the track", async () => {
     reply(404, {
       statusCode: 404,
       error: "Not Found",
-      code: "TRACK_UNKNOWN",
-      message: "This track is unknown; send its metadata with the request.",
+      code: "TRACK_NOT_FOUND",
+      message: "YouTube Music and SoundCloud have no such track.",
     });
     const error = await api.likeTrack(track.id).catch((err) => err);
-    expect(sent().body).toEqual({});
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 404, code: "TRACK_UNKNOWN" });
+    expect(error).toMatchObject({ status: 404, code: "TRACK_NOT_FOUND" });
   });
 
-  it("adds one track as a list of one and answers the counts", async () => {
-    resolveSnapshot.mockResolvedValue(track);
+  it("adds one track by id as a list of one and answers the counts", async () => {
     reply(200, added({ added: 1, duplicates: 0, rejected: 0 }));
     const result = await api.addPlaylistTrack(playlist.id, track.id);
     expect(sent()).toMatchObject({
       url: `https://api.test/v1/playlists/${playlist.id}/items`,
       method: "POST",
-      body: { tracks: [{ ...track, durationMs: null }] },
+      body: { tracks: [{ id: track.id }] },
     });
     expect(result).toMatchObject({ added: 1, playlist: { revision: 3 } });
   });
 
-  it("adds by id when the client catalog does not know the track", async () => {
-    resolveSnapshot.mockResolvedValue(undefined);
-    reply(200, added({ added: 0, duplicates: 1, rejected: 0 }));
-    const result = await api.addPlaylistTrack(playlist.id, track.id);
-    expect(sent().body).toEqual({ tracks: [{ id: track.id }] });
-    expect(result.duplicates).toBe(1);
-  });
-
-  it("bulk adds through the same route", async () => {
-    reply(200, added({ added: 1, duplicates: 0, rejected: 1 }));
-    await api.addPlaylistTrackSnapshots(playlist.id, [
-      track,
-      { ...track, id: "x", title: "" },
-    ]);
-    expect(sent().url).toBe(
-      `https://api.test/v1/playlists/${playlist.id}/items`,
+  it("bulk adds ids in chunks of 500 and sums the counts", async () => {
+    const ids = Array.from(
+      { length: 501 },
+      (_, i) => `id${String(i).padStart(9, "0")}`,
     );
-    expect((sent().body as { tracks: unknown[] }).tracks).toHaveLength(2);
+    reply(200, added({ added: 500, duplicates: 0, rejected: 0 }));
+    reply(200, added({ added: 0, duplicates: 0, rejected: 1 }));
+    const result = await api.addPlaylistTracks(playlist.id, ids);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ added: 500, rejected: 1 });
   });
-
   it("reads a playlist page without compact and keeps the details shape", async () => {
     const details = {
       playlist,

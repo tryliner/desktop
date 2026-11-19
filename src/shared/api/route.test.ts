@@ -21,9 +21,9 @@ describe("buildRoute", () => {
       }).path,
     ).toBe("/v1/me/likes?limit=100");
     expect(
-      buildRoute("GET /v1/catalog/search", { query: { q: "a b", type: "all" } })
+      buildRoute("GET /v1/charts/tracks", { query: { window: "7d", limit: 5 } })
         .path,
-    ).toBe("/v1/catalog/search?q=a+b&type=all");
+    ).toBe("/v1/charts/tracks?window=7d&limit=5");
     expect(buildRoute("GET /v1/me").path).toBe("/v1/me");
   });
 
@@ -36,7 +36,6 @@ describe("buildRoute", () => {
     expect(
       buildRoute("PUT /v1/me/likes/:trackId", {
         params: { trackId: "dQw4w9WgXcQ" },
-        body: null,
       }),
     ).toEqual({ method: "PUT", path: "/v1/me/likes/dQw4w9WgXcQ" });
   });

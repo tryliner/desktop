@@ -1,19 +1,18 @@
 import type {
-  CatalogAlbumDetails,
-  CatalogArtistDetails,
-  CatalogPlaylistDetails as ApiCatalogPlaylistDetails,
-  CatalogSearchItem,
-} from "./api.generated";
-import type { Cover } from "./cover";
-import type { ApiTrack, Track } from "./track";
+  AlbumDetails as CatalogAlbum,
+  ArtistAlbum as CatalogArtistAlbum,
+  ArtistDetails as CatalogArtist,
+  ArtistRelease as CatalogArtistRelease,
+  CatalogPlaylistDetails as CatalogPlaylist,
+  SearchResult as CatalogSearchResult,
+  SearchType as CatalogSearchType,
+} from "@liner/ytmusic";
+import type { Track } from "./track";
 
-// the catalog is read on the client (innertube, soundcloud) with
-// /v1/catalog/* as the fallback, so these are the api shapes with the client's
-// Cover and Track in place of the api ones, plus what only a client catalog adds
+// the catalog is read on the client only (@liner/ytmusic, @liner/soundcloud; the api has no
+// catalog routes), so these are the packages' shapes; both packages answer the same ones
 
-type WithClientCover<T> = Omit<T, "cover"> & { cover?: Cover };
-
-export type SearchType = "all" | "track" | "artist" | "album" | "playlist";
+export type SearchType = CatalogSearchType;
 
 export const SEARCH_TYPES: readonly SearchType[] = [
   "all",
@@ -23,14 +22,11 @@ export const SEARCH_TYPES: readonly SearchType[] = [
   "playlist",
 ];
 
-export type SearchArtistItem = WithClientCover<
-  Extract<CatalogSearchItem, { type: "artist" }>
->;
-export type SearchAlbumItem = WithClientCover<
-  Extract<CatalogSearchItem, { type: "album" }>
->;
-export type SearchPlaylistItem = WithClientCover<
-  Extract<CatalogSearchItem, { type: "playlist" }>
+export type SearchArtistItem = Extract<CatalogSearchResult, { type: "artist" }>;
+export type SearchAlbumItem = Extract<CatalogSearchResult, { type: "album" }>;
+export type SearchPlaylistItem = Extract<
+  CatalogSearchResult,
+  { type: "playlist" }
 >;
 
 export type SearchResult =
@@ -41,39 +37,11 @@ export type SearchResult =
 
 export type SearchResponse = { items: SearchResult[] };
 
-export type ArtistAlbum = WithClientCover<
-  CatalogArtistDetails["albums"][number]
-> & {
-  // track counts only the soundcloud catalog knows
-  totalTracks?: number;
-  trackCount?: number;
-};
-
-export type ArtistRelease = ArtistAlbum &
-  Pick<CatalogArtistDetails["singles"][number], "releaseType">;
-
-export type ArtistDetails = Omit<
-  WithClientCover<CatalogArtistDetails>,
-  "tracks" | "albums" | "singles"
-> & {
-  /** soundcloud profiles carry a description */
-  bio?: string;
-  /** youtube subscribers or soundcloud followers, read on the client */
-  followers?: number;
-  tracks: ApiTrack[];
-  albums: ArtistAlbum[];
-  singles: ArtistRelease[];
-};
-
-export type AlbumDetails = Omit<
-  WithClientCover<CatalogAlbumDetails>,
-  "tracks"
-> & { tracks: ApiTrack[] };
-
-export type CatalogPlaylistDetails = Omit<
-  WithClientCover<ApiCatalogPlaylistDetails>,
-  "tracks"
-> & { tracks: ApiTrack[] };
+export type ArtistAlbum = CatalogArtistAlbum;
+export type ArtistRelease = CatalogArtistRelease;
+export type ArtistDetails = CatalogArtist;
+export type AlbumDetails = CatalogAlbum;
+export type CatalogPlaylistDetails = CatalogPlaylist;
 
 /** Radio is client only (innertube, soundcloud related tracks). */
 export type RadioTrack = Track;

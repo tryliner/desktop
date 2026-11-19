@@ -154,6 +154,8 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@liner/soundcloud": "workspace:*",
+    "@liner/ytmusic": "workspace:*",
     "@iconify-json/akar-icons": "^1.2.7",
     "@iconify-json/ant-design": "^1.2.9",
     "@iconify-json/basil": "^1.2.4",

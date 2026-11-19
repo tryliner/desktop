@@ -156,6 +156,12 @@ importers:
       '@iconify-json/streamline-pixel':
         specifier: ^1.2.0
         version: 1.2.0
+      '@liner/soundcloud':
+        specifier: workspace:*
+        version: link:packages/soundcloud
+      '@liner/ytmusic':
+        specifier: workspace:*
+        version: link:packages/ytmusic
       '@svgr/core':
         specifier: ^8.1.0
         version: 8.1.0(supports-color@7.2.0)(typescript@5.9.3)
@@ -222,6 +228,10 @@ importers:
       vitest:
         specifier: ^4.1.9
         version: 4.1.11(@types/node@20.19.43)(jsdom@30.1.3(@noble/hashes@1.8.0))(vite@8.3.5(@types/node@20.19.43)(jiti@2.7.0))
+
+  packages/soundcloud: {}
+
+  packages/ytmusic: {}
 
 packages:
 

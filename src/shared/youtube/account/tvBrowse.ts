@@ -1,6 +1,6 @@
 import { postInnertube } from "../innertube/innertubeClient";
 import { TV_ACCOUNT_PROFILE } from "../innertube/playbackProfiles";
-import { extractInnertubeContinuationToken } from "../playlist/youtubeContinuation";
+import { extractInnertubeContinuationToken } from "@liner/ytmusic";
 import { log } from "@/shared/utils/logger";
 import { parseTvTiles, type TvTile, type TvTileKind } from "./tvTiles";
 

@@ -62,15 +62,15 @@ describe("call", () => {
   it("sends params and a json body, a 204 answers undefined", async () => {
     reply(204);
     await expect(
-      call("PUT /v1/me/likes/:trackId", {
-        params: { trackId: "sc:42" },
-        body: {},
+      call("PUT /v1/me/saved/artists/:artistId", {
+        params: { artistId: "sc_user_42" },
+        body: { snapshot: { name: "A" } },
       }),
     ).resolves.toBeUndefined();
-    expect(sent().url).toBe("https://api.test/v1/me/likes/sc%3A42");
+    expect(sent().url).toBe("https://api.test/v1/me/saved/artists/sc_user_42");
     expect(sent().init).toMatchObject({
       method: "PUT",
-      body: "{}",
+      body: '{"snapshot":{"name":"A"}}',
       headers: { "Content-Type": "application/json" },
     });
   });

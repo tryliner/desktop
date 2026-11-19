@@ -1,6 +1,4 @@
 import { call } from "../call";
-import { clientCatalog } from "../clientCatalog";
-import { toApiTrack } from "../apiTrack";
 import { isLocalTrackId } from "@/shared/media/local";
 import type {
   ArtistSnapshotInput,
@@ -37,13 +35,10 @@ export const libraryApi = {
     return call("GET /v1/me/likes", { query: { limit, cursor } });
   },
 
+  // the api reads the track's metadata by id from youtube music or soundcloud itself
   async likeTrack(id: string): Promise<void> {
     if (isLocalTrackId(id)) throw new Error("Local tracks stay on this device");
-    const track = toApiTrack(await clientCatalog.resolveSnapshot(id));
-    await call("PUT /v1/me/likes/:trackId", {
-      params: { trackId: id },
-      body: track ? { track } : null,
-    });
+    await call("PUT /v1/me/likes/:trackId", { params: { trackId: id } });
   },
 
   async unlikeTrack(id: string): Promise<void> {

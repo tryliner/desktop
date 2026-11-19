@@ -1,0 +1,13 @@
+{
+  "name": "@liner/ytmusic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "YouTube Music catalog client over InnerTube: search, artists, albums, playlists, tracks, radio and play counts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ]
+}

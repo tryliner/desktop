@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   rememberSoundCloudClientId,
   resetSoundCloudClientIdCache,
-} from "./soundcloudClientId";
-import { resolveSoundCloudStream } from "./soundcloudStream";
+  resolveSoundCloudStream,
+} from ".";
 
 type Route = (url: URL) => Response | undefined;
 

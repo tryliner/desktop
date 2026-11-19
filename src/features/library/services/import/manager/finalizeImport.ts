@@ -32,9 +32,9 @@ export async function finalizeImportedPlaylist(
   if (unique.length === 0) {
     return { playlistId: playlist.id, saved: 0, overLimit: 0 };
   }
-  const { added, overLimit } = await api.addPlaylistTrackSnapshots(
+  const { added, overLimit } = await api.addPlaylistTracks(
     playlist.id,
-    unique,
+    unique.map((track) => track.id),
   );
   return { playlistId: playlist.id, saved: added, overLimit };
 }

@@ -1,14 +1,11 @@
 import { ApiError } from "../apiError";
 import { call } from "../call";
-import { clientCatalog } from "../clientCatalog";
-import { toApiTrack } from "../apiTrack";
 import { DEFAULT_TIMEOUT_MS } from "../http/fetchWithTimeout";
 import { isLocalTrackId } from "@/shared/media/local";
 import type {
   AddItemsResult,
   ApiBody,
   ApiRoute,
-  Track,
   UserPlaylist,
   UserPlaylistDetails,
 } from "@/shared/contracts";
@@ -18,6 +15,10 @@ export type UserPlaylistRead =
   | ({ notModified: false; etag?: string } & UserPlaylistDetails);
 
 const ADD_ITEMS = "POST /v1/playlists/:playlistId/items" satisfies ApiRoute;
+// ids per append of a bulk add: the api reads each from youtube music or soundcloud
+const ADD_CHUNK = 500;
+const LOOKUP_RETRIES = 2;
+const LOOKUP_RETRY_MS = 1_500;
 
 function addItems(
   playlistId: string,
@@ -29,6 +30,22 @@ function addItems(
     { params: { playlistId }, body: { tracks } },
     { timeoutMs },
   );
+}
+
+async function addWithRetry(
+  playlistId: string,
+  tracks: { id: string }[],
+): Promise<AddItemsResult> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await addItems(playlistId, tracks, 60_000);
+    } catch (error) {
+      const unavailable =
+        error instanceof ApiError && error.code === "TRACK_LOOKUP_UNAVAILABLE";
+      if (!unavailable || attempt >= LOOKUP_RETRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, LOOKUP_RETRY_MS));
+    }
+  }
 }
 
 export const playlistsApi = {
@@ -96,27 +113,43 @@ export const playlistsApi = {
     });
   },
 
+  // the api reads the track's metadata by id from youtube music or soundcloud itself
   async addPlaylistTrack(
     playlistId: string,
     trackId: string,
   ): Promise<AddItemsResult> {
     if (isLocalTrackId(trackId))
       throw new Error("Local tracks stay on this device");
-    const track = toApiTrack(await clientCatalog.resolveSnapshot(trackId));
-    return addItems(playlistId, [track ?? { id: trackId }]);
+    return addItems(playlistId, [{ id: trackId }]);
   },
 
-  addPlaylistTrackSnapshots(
+  /**
+   * Appends many tracks by id in order (the playlist import), 500 per request; a request the api
+   * answers 503 (a provider could not say) is sent again up to twice. The counts are summed.
+   */
+  async addPlaylistTracks(
     playlistId: string,
-    tracks: Track[],
+    trackIds: string[],
   ): Promise<AddItemsResult> {
-    return addItems(
-      playlistId,
-      tracks.map((track) => toApiTrack(track) ?? track),
-      60_000,
-    );
+    let total: AddItemsResult | undefined;
+    for (let start = 0; start < trackIds.length; start += ADD_CHUNK) {
+      const chunk = trackIds
+        .slice(start, start + ADD_CHUNK)
+        .map((id) => ({ id }));
+      const result = await addWithRetry(playlistId, chunk);
+      total = total
+        ? {
+            added: total.added + result.added,
+            duplicates: total.duplicates + result.duplicates,
+            rejected: total.rejected + result.rejected,
+            overLimit: total.overLimit + result.overLimit,
+            playlist: result.playlist,
+          }
+        : result;
+    }
+    if (!total) throw new Error("No tracks to add");
+    return total;
   },
-
   async removePlaylistItem(playlistId: string, itemId: string): Promise<void> {
     try {
       await call("DELETE /v1/playlists/:playlistId/items/:itemId", {
