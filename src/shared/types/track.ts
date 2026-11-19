@@ -15,6 +15,8 @@ export interface Track {
   coverUrl: string;
   durationMs: number;
   playCount: number;
+  /** how often it was played on youtube music or soundcloud, where the catalog shows it */
+  plays?: number;
   explicit?: boolean;
   audioVariant?: TrackAudioVariant;
   releaseDate?: string;

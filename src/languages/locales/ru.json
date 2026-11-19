@@ -19,6 +19,7 @@
     "added_to_queue": "Треки добавлены в очередь",
     "monthly_audience": "{count} слушателей за месяц",
     "listeners": "{count} слушателей",
+    "plays": "{count} прослушиваний",
     "show_all": "Показать все",
     "show_less": "Скрыть",
     "about_artist": "Об исполнителе",

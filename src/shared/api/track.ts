@@ -29,9 +29,7 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
       return { id: "", name: artist };
     }
     const item = artist as
-      | { id?: string | null; name?: string }
-      | null
-      | undefined;
+      { id?: string | null; name?: string } | null | undefined;
     return {
       id: item?.id ?? "",
       name: item?.name ?? "",
@@ -46,8 +44,7 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
           .filter(Boolean)
           .join(", ");
 
-  const rawCoverUrl =
-    (source as Record<string, unknown>).coverUrl;
+  const rawCoverUrl = (source as Record<string, unknown>).coverUrl;
 
   return {
     id: source.id ?? "",
@@ -62,6 +59,7 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
         : "",
     durationMs: source.durationMs ?? 0,
     playCount: 0,
+    ...(source.plays !== undefined ? { plays: source.plays } : {}),
     explicit: source.explicit,
     ...(source.audioVariant ? { audioVariant: source.audioVariant } : {}),
     album: source.album,

@@ -21,6 +21,8 @@ export interface SongCardWithMenuProps {
   duration?: string;
   durationMs?: number;
   releaseDate?: string;
+  /** the provider's play count (artist pages) */
+  plays?: number;
   explicit?: boolean;
   hideArtists?: boolean;
   imageShape?: "square" | "circle";
@@ -55,6 +57,7 @@ function SongCardWithMenu({
   duration,
   durationMs,
   releaseDate,
+  plays,
   explicit,
   hideArtists,
   imageShape,
@@ -176,6 +179,7 @@ function SongCardWithMenu({
       onDoubleClick={handleDoubleClick}
       duration={duration}
       releaseDate={releaseDate}
+      plays={plays}
       explicit={explicit}
       hideArtists={hideArtists}
       imageShape={imageShape}

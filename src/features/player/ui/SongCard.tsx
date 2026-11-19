@@ -23,6 +23,8 @@ export interface SongCardProps {
   onDoubleClick?: () => void;
   duration?: string;
   releaseDate?: string;
+  /** the provider's play count (artist pages): shown compact, exact in the tooltip */
+  plays?: number;
   explicit?: boolean;
   imageShape?: "square" | "circle";
   trackNumber?: number;
@@ -55,6 +57,7 @@ function SongCard({
   onDoubleClick,
   duration,
   releaseDate,
+  plays,
   explicit = false,
   imageShape = "square",
   trackNumber,
@@ -72,7 +75,7 @@ function SongCard({
   hideArtists = false,
   trailingAction,
 }: SongCardProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -249,6 +252,22 @@ function SongCard({
       </div>
 
       <div className="flex items-center shrink-0 ml-[16px] gap-[16px]">
+        {plays !== undefined && (
+          <span
+            className="text-label text-text-tertiary tabular-nums"
+            style={{
+              fontWeight: 400,
+            }}
+            title={t("artist.plays", {
+              count: new Intl.NumberFormat(locale).format(plays),
+            })}
+          >
+            {new Intl.NumberFormat(locale, {
+              notation: "compact",
+              maximumFractionDigits: 1,
+            }).format(plays)}
+          </span>
+        )}
         {releaseDate && (
           <span
             className="text-label text-text-tertiary"

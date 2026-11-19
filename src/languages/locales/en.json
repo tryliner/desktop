@@ -19,6 +19,7 @@
     "added_to_queue": "Added artist tracks to queue",
     "monthly_audience": "{count} monthly audience",
     "listeners": "{count} listeners",
+    "plays": "{count} plays",
     "show_all": "Show all",
     "show_less": "Show less",
     "about_artist": "About",

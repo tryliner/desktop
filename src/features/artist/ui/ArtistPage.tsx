@@ -229,6 +229,7 @@ function ArtistContent() {
         coverUrl={track.coverUrl || data.coverUrl}
         duration={formatDuration(track.durationMs)}
         durationMs={track.durationMs}
+        plays={track.plays}
         explicit={track.explicit}
         onPlay={() =>
           playerEngine.playTrack(track, data.tracks, data.title, data.coverUrl)
