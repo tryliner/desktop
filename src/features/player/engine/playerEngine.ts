@@ -40,6 +40,7 @@ import {
   isProvisionalLyricsCandidate,
   compareLyricsCandidates,
   isBetterLyricsCandidate,
+  lyricsTtlMs,
   type CachedLyricsItem,
 } from "@/features/lyrics";
 import { preloadCoverArt } from "@/features/covers";
@@ -57,7 +58,6 @@ import { OFFLINE_UNAVAILABLE_MESSAGE } from "@/features/connectivity/store/offli
 import { noteYoutubeTrouble } from "@/features/connectivity/engine/offlineController";
 
 const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
@@ -1528,7 +1528,7 @@ class PlayerEngine {
         const existing = await linerDb.getLyrics(trackId);
         if (existing) {
           const lastChecked = existing.lastCheckedAt || 0;
-          if (Date.now() - lastChecked < SEVEN_DAYS_MS) {
+          if (Date.now() - lastChecked < lyricsTtlMs(existing.syncLevel)) {
             return;
           }
         }
@@ -1727,7 +1727,8 @@ class PlayerEngine {
         "lyrics",
         `cache hit for "${track.title}" (age: ${Math.round((Date.now() - lastChecked) / 1000)}s)`,
       );
-      const isStale = Date.now() - lastChecked >= SEVEN_DAYS_MS;
+      const isStale =
+        Date.now() - lastChecked >= lyricsTtlMs(cached.candidate.syncLevel);
       const needsRefresh =
         isStale || isProvisionalLyricsCandidate(cached.candidate);
       if (!needsRefresh || (cached as any).userLocked) {

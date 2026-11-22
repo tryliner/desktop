@@ -18,6 +18,7 @@ export {
   compareLyricsCandidates,
   isBetterLyricsCandidate,
   isWordLevelSync,
+  lyricsTtlMs,
   type CachedLyricsItem,
 } from "./store/lyricsCache";
 export {
