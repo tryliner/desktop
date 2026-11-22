@@ -1542,12 +1542,20 @@ class PlayerEngine {
         }[] = [];
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
+        let etag: string | undefined;
         for await (const event of api.streamLyrics(
           trackId,
           controller.signal,
           hint,
+          existing?.etag,
         )) {
-          if (event.type === "provider" && event.status === "found") {
+          if (event.type === "validator") {
+            etag = event.etag;
+          } else if (event.type === "unchanged") {
+            clearTimeout(timeout);
+            void linerDb.updateLyricsChecked(trackId);
+            return;
+          } else if (event.type === "provider" && event.status === "found") {
             const candidate = event.candidate;
             if (shouldCacheLyricsCandidate(candidate)) {
               lyricsCache.setProvider(trackId, candidate);
@@ -1582,6 +1590,7 @@ class PlayerEngine {
             rawLyrics: bestCandidate.lyrics.content,
             rawFormat: bestCandidate.lyrics.format,
             candidate: bestCandidate,
+            ...(etag ? { etag } : {}),
             lastCheckedAt: Date.now(),
             updatedAt: Date.now(),
           });
@@ -1784,14 +1793,25 @@ class PlayerEngine {
     log("cyan", "lyrics", `fetching for "${track.title}"`);
 
     try {
+      // a text we already show is asked about with its ETag: 304 keeps it, anything else replaces it
+      const heldEtag = cached
+        ? (await linerDb.getLyrics(trackId))?.etag
+        : undefined;
+      let etag: string | undefined;
       for await (const event of api.streamLyrics(
         trackId,
         controller.signal,
         lyricsHint(track),
+        heldEtag,
       )) {
         if (token !== this.lyricsLoadToken || controller.signal.aborted) break;
 
-        if (event.type === "provider" && event.status === "found") {
+        if (event.type === "validator") {
+          etag = event.etag;
+        } else if (event.type === "unchanged") {
+          log("cyan", "lyrics", "unchanged on the server, keeping the cache");
+          break;
+        } else if (event.type === "provider" && event.status === "found") {
           const candidate = event.candidate;
           const currentStore = useLyricsStore.getState();
           const option = {
@@ -1847,6 +1867,7 @@ class PlayerEngine {
                 rawLyrics: candidate.lyrics.content,
                 rawFormat: candidate.lyrics.format,
                 candidate,
+                ...(etag ? { etag } : {}),
                 lastCheckedAt: Date.now(),
                 updatedAt: Date.now(),
               });
@@ -1886,6 +1907,7 @@ class PlayerEngine {
               rawLyrics: bestCandidate.lyrics.content,
               rawFormat: bestCandidate.lyrics.format,
               candidate: bestCandidate,
+              ...(etag ? { etag } : {}),
               lastCheckedAt: Date.now(),
               updatedAt: Date.now(),
             });

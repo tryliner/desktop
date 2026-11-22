@@ -31,11 +31,12 @@ export function isWordLevelSync(syncLevel: LyricsSyncLevel): boolean {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// a text with timings by line or none can still be upgraded to words: the server looks for that about
-// once a day, so it is asked again after a day. A text timed by words or syllables is already the best
-// there is and only changes when someone replaces it by hand, so it is trusted for a month.
-const WORD_LEVEL_TTL_MS = 30 * DAY_MS;
-const UPGRADABLE_TTL_MS = DAY_MS;
+// asking again is cheap: the server answers 304 while the text is the one we hold (ETag). A text with
+// timings by line or none can still be upgraded to words, so it is asked again every few hours; a text
+// timed by words or syllables is already the best there is and only changes when someone replaces it
+// by hand, so it is asked again after a week.
+const WORD_LEVEL_TTL_MS = 7 * DAY_MS;
+const UPGRADABLE_TTL_MS = 6 * 60 * 60 * 1000;
 
 /** How long a stored text of this sync level is used before the server is asked again. */
 export function lyricsTtlMs(syncLevel: LyricsSyncLevel): number {

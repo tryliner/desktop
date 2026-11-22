@@ -25,6 +25,7 @@ function hintQuery(hint: LyricsHint) {
 async function connect(
   path: string,
   signal: AbortSignal | undefined,
+  heldEtag: string | undefined,
 ): Promise<Response> {
   const signedHeaders = await signApiRequest("GET", path);
   const accessToken = await getValidAccessToken();
@@ -39,6 +40,7 @@ async function connect(
       headers: {
         Accept: "application/json, text/event-stream",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(heldEtag ? { "If-None-Match": heldEtag } : {}),
         ...signedHeaders,
       },
     });
@@ -80,6 +82,7 @@ export const lyricsApi = {
     id: string,
     signal?: AbortSignal,
     hint?: LyricsHint,
+    heldEtag?: string,
   ): AsyncGenerator<LyricsStreamEvent> {
     const query =
       hint?.title.trim() && hint.artist.trim() ? hintQuery(hint) : {};
@@ -87,14 +90,20 @@ export const lyricsApi = {
       params: { id },
       query,
     });
-    const res = await connect(path, signal);
+    const res = await connect(path, signal, heldEtag);
     const date = res.headers?.get?.("date");
     if (date) syncServerTime(date);
 
+    if (res.status === 304) {
+      yield { type: "unchanged" };
+      return;
+    }
     if (!res.ok || !res.body) {
       const requestId = res.headers?.get?.("x-request-id") ?? undefined;
       throw new ApiError(res.status, res.statusText, undefined, requestId);
     }
+    const etag = res.headers.get("etag");
+    if (etag) yield { type: "validator", etag };
     if (res.headers.get("content-type")?.includes("application/json")) {
       yield instrumentalAnswer(await res.json());
       return;
