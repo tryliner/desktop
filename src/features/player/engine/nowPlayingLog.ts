@@ -9,11 +9,18 @@ const SOURCE_COLORS: Record<PlaybackSource, LogColor> = {
   local: "gray",
 };
 
-interface StreamOrigin {
+export interface StreamOrigin {
   source: PlaybackSource;
   standIn: boolean;
   codec: string;
   bitrate: number;
+  mimeType: string;
+  clientName?: string;
+  tvAuth: boolean;
+  itag?: number;
+  resolvedVideoId?: string;
+  contentLength?: number;
+  requestedAtMs: number;
 }
 
 const origins = new Map<string, StreamOrigin>();
@@ -24,7 +31,18 @@ export function rememberStreamOrigin(trackId: string, stream: PlaybackStream) {
     standIn: Boolean(stream.standIn),
     codec: stream.codec,
     bitrate: stream.bitrate,
+    mimeType: stream.mimeType,
+    clientName: stream.clientName,
+    tvAuth: Boolean(stream.tvAuth),
+    itag: stream.itag,
+    resolvedVideoId: stream.resolvedVideoId,
+    contentLength: stream.contentLength,
+    requestedAtMs: Date.now(),
   });
+}
+
+export function getStreamOrigin(trackId: string): StreamOrigin | null {
+  return origins.get(trackId) ?? null;
 }
 
 interface NowPlayingTrack {

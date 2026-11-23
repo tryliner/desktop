@@ -9,10 +9,6 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
-
-  get traceInfo(): string | undefined {
-    return this.requestId ? `[reqId: ${this.requestId}]` : undefined;
-  }
 }
 
 type Translate = (

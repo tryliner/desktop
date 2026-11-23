@@ -1,45 +1,48 @@
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useTranslation } from "@/languages";
+import { LuLock } from "react-icons/lu";
 import { cn } from "@/shared/lib";
+import { useTranslation } from "@/languages";
 import Dialog from "@/shared/ui/Dialog";
-import { PANEL_GLASS_CLASS } from "@/shared/ui/Panel";
-import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
+import type { ProfileDiscord } from "@/shared/api";
+import { MODULE_SURFACE } from "./modules/ModuleCard";
 import { ProfileModulesStatus } from "./modules/ProfileModulesStatus";
 import type { ProfileLoadStatus } from "../api/useMyProfile";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
-import type { ProfileCard } from "../model/types";
+import type {
+  ProfileCard,
+  ProfileFriends,
+  ProfileFriendship,
+} from "../model/types";
+import type { FriendsTab } from "@/features/friends";
+import { FriendMark } from "./FriendMark";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
-import { ProfileActions, ProfileSocials } from "./ProfileActions";
+import { ProfileActions } from "./ProfileActions";
 import { LeaveProfileProvider } from "./modules/ProfileLinks";
 import { ProfileModules } from "./modules/ProfileModules";
+import { useGlideHeight } from "./modules/useGlideHeight";
 import ProfileEditPanel, { EDIT_PANEL_WIDTH } from "./edit/ProfileEditPanel";
 import {
   useProfileEditor,
   type ProfileSaveHandler,
 } from "./edit/useProfileEditor";
-import CloseLargeIcon from "~icons/carbon/close-large";
-import PenSharpFillIcon from "~icons/keyline-icons/pen-sharp-fill";
 
 const MODAL_WIDTH = 820;
 const CARD_GAP = 12;
 
 const CARD_BASE_CLASS =
   "min-h-0 !rounded-[16px] shadow-[0_24px_80px_rgba(0,0,0,0.35)]";
-const PROFILE_CARD_CLASS = cn(
-  PANEL_GLASS_CLASS,
-  CARD_BASE_CLASS,
-  "border-2 border-black/10 dark:border-white/10",
-);
-const EDITOR_CARD_CLASS = cn(PANEL_GLASS_CLASS, CARD_BASE_CLASS);
+const CARD_SURFACE_CLASS = "rounded-panel bg-[#eeeef1] dark:bg-[#161618]";
+const PROFILE_CARD_CLASS = cn(CARD_SURFACE_CLASS, CARD_BASE_CLASS);
+const EDITOR_CARD_CLASS = cn(CARD_SURFACE_CLASS, CARD_BASE_CLASS);
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-const HEADER_BUTTON_CLASS =
-  "absolute top-2 z-10 flex h-7 cursor-pointer items-center justify-center rounded-control border-0 bg-bg-glass text-text-primary backdrop-blur-[4px] transition-colors duration-150 hover:bg-fill-strong active:scale-95";
 
 export interface ProfileModalProps {
   open: boolean;
   onClose: () => void;
   profile: ProfileCard;
+  /** initial profile fetch in progress (e.g. opening another user's profile) */
+  loading?: boolean;
   isOwner?: boolean;
   /** owner saved the edit panel; throw to keep it open and show an error */
   onSaveProfile?: ProfileSaveHandler;
@@ -57,18 +60,145 @@ export interface ProfileModalProps {
   cardMenu?: (key: string) => DropdownMenuItem[];
   /** opens what fills an empty card, when the owner fills it by hand */
   onConfigureModule?: (key: string) => (() => void) | undefined;
-  /** who sees the history modules; null while unknown, absent to hide the switch */
-  activity?: ProfileActivitySettings | null;
-  onActivityChange?: (activity: ProfileActivitySettings) => void;
   onShare?: () => void;
-  onStats?: () => void;
+  friends?: ProfileFriends;
+  friendship?: ProfileFriendship;
+  incomingRequests?: number;
+  onOpenFriends?: (tab: FriendsTab) => void;
   onModuleLayoutChange?: (layout: string[][]) => void;
+}
+
+interface ProfileModulesStageProps {
+  modulesStatus?: ProfileLoadStatus;
+  onRetryProfile?: () => void;
+  modules?: ProfileCard["modules"];
+  layout?: ProfileCard["moduleLayout"];
+  isOwner?: boolean;
+  editing: boolean;
+  onClose: () => void;
+  onModuleLayoutChange?: (layout: string[][]) => void;
+  onRetryModule?: (moduleId: string) => Promise<void> | void;
+  cardMenu?: (key: string) => DropdownMenuItem[];
+  onConfigureModule?: (key: string) => (() => void) | undefined;
+}
+
+function ProfileModulesStage({
+  modulesStatus,
+  onRetryProfile,
+  modules,
+  layout,
+  isOwner,
+  editing,
+  onClose,
+  onModuleLayoutChange,
+  onRetryModule,
+  cardMenu,
+  onConfigureModule,
+}: ProfileModulesStageProps) {
+  const stageRef = useGlideHeight<HTMLDivElement>();
+
+  return (
+    <div ref={stageRef} className="relative">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {modulesStatus && modulesStatus !== "ready" ? (
+          <motion.div
+            key={`status-${modulesStatus}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: EASE }}
+          >
+            <ProfileModulesStatus
+              status={modulesStatus}
+              onRetry={modulesStatus === "loading" ? undefined : onRetryProfile}
+            />
+          </motion.div>
+        ) : modules?.length ? (
+          <motion.div
+            key="modules-ready"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: EASE }}
+          >
+            <LeaveProfileProvider onLeave={onClose}>
+              <ProfileModules
+                modules={modules}
+                layout={layout}
+                editable={isOwner && !editing}
+                onLayoutChange={onModuleLayoutChange}
+                onRetryModule={isOwner ? onRetryModule : undefined}
+                cardMenu={isOwner ? cardMenu : undefined}
+                onConfigure={isOwner ? onConfigureModule : undefined}
+              />
+            </LeaveProfileProvider>
+          </motion.div>
+        ) : !isOwner ? (
+          <motion.div
+            key="profile-private"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: EASE }}
+          >
+            <PrivateProfileNotice />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function PrivateProfileNotice() {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center gap-2 rounded-item px-6 py-10 text-center",
+        MODULE_SURFACE,
+      )}
+    >
+      <div className="flex size-11 items-center justify-center rounded-full bg-fill text-text-secondary">
+        <LuLock size={18} />
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-title font-[600] text-text-primary">
+          {t("profile.private_title")}
+        </span>
+        <span className="text-body text-text-tertiary">
+          {t("profile.private_description")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ProfileHeaderSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6"
+    >
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="size-[72px] shrink-0 animate-pulse rounded-item bg-fill-hover" />
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="h-[28px] w-[180px] max-w-full animate-pulse rounded-control bg-fill-hover" />
+          <div className="h-[15px] w-[110px] animate-pulse rounded-control bg-fill" />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="h-[34px] w-[96px] animate-pulse rounded-full bg-fill-hover" />
+        <div className="size-[34px] animate-pulse rounded-full bg-fill" />
+      </div>
+    </div>
+  );
 }
 
 export default function ProfileModal({
   open,
   onClose,
   profile,
+  loading = false,
   isOwner,
   onSaveProfile,
   discord,
@@ -78,16 +208,34 @@ export default function ProfileModal({
   onConfigureModule,
   modulesStatus,
   onRetryProfile,
-  activity,
-  onActivityChange,
   onShare,
-  onStats,
+  friends,
+  friendship,
+  incomingRequests,
+  onOpenFriends,
   onModuleLayoutChange,
 }: ProfileModalProps) {
-  const { t } = useTranslation();
   const editor = useProfileEditor(profile, onSaveProfile);
   const { editing } = editor;
   const shown = editor.preview;
+  const identity =
+    !isOwner && friendship?.status === "friends"
+      ? {
+          ...shown,
+          badge: (
+            <span className="flex items-center gap-1.5">
+              {shown.badge}
+              <FriendMark since={friendship.since} />
+            </span>
+          ),
+        }
+      : shown;
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   return (
     <Dialog
@@ -101,7 +249,7 @@ export default function ProfileModal({
       maxWidth={
         editing ? MODAL_WIDTH + EDIT_PANEL_WIDTH + CARD_GAP : MODAL_WIDTH
       }
-      backdropClassName="bg-black/30 backdrop-blur-[11px]"
+      backdropClassName="bg-black/40 !backdrop-blur-none"
       // the dialog is only a frame here: the profile and the editor are two cards inside it
       className="!overflow-visible !rounded-none !bg-transparent p-0 !shadow-none !backdrop-blur-none !backdrop-saturate-100 transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
@@ -109,67 +257,93 @@ export default function ProfileModal({
         <div
           className={cn(
             PROFILE_CARD_CLASS,
-            "relative min-w-0 flex-1 overflow-y-auto",
+            // a fixed width: the frame widens around it when the editor opens, so the profile's
+            // text never reflows mid-transition
+            // the card only clips (rounded); the square scroller inside it does the scrolling,
+            // because backdrop-blur near the edge of a rounded scroller flickers
+            "@container relative flex shrink-0 flex-col overflow-hidden",
           )}
+          style={{
+            // the dialog leaves 16px each side and the editor takes its panel and gap; a pixel
+            // width (not min()/calc) so it transitions in step with the dialog frame
+            width: Math.min(
+              MODAL_WIDTH,
+              viewportWidth - 32 - (editing ? EDIT_PANEL_WIDTH + CARD_GAP : 0),
+            ),
+            transition: "width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
         >
-          {!editing ? (
-            <>
-              <button
-                type="button"
-                aria-label={t("common.close")}
-                onClick={onClose}
-                className={cn(HEADER_BUTTON_CLASS, "left-2 w-7")}
-              >
-                <CloseLargeIcon width={16} height={16} />
-              </button>
+          <div className="relative min-h-0 flex-1 overflow-y-auto">
+            <div className="relative flex flex-col gap-5 p-5">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {loading ? (
+                  <motion.div
+                    key="profile-header-loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.16, ease: EASE }}
+                  >
+                    <ProfileHeaderSkeleton />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="profile-header-ready"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.24, ease: EASE }}
+                    className={cn(
+                      "grid grid-cols-[minmax(0,1fr)_auto] gap-x-6",
+                      shown.bio?.trim() ? "items-start" : "items-center",
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-col gap-3">
+                      <ProfileIdentity
+                        profile={identity}
+                        onPickAvatar={editing ? editor.pickAvatar : undefined}
+                      />
+                      <AnimatePresence initial={false}>
+                        {shown.bio?.trim() ? (
+                          <motion.div
+                            key="profile-bio"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.22, ease: EASE }}
+                          >
+                            <ProfileAbout bio={shown.bio} person={identity} />
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+                    <ProfileActions
+                      links={shown.links}
+                      friends={friends}
+                      onShare={onShare}
+                      friendship={isOwner ? undefined : friendship}
+                      onEdit={isOwner && !editing ? editor.start : undefined}
+                      incomingRequests={isOwner ? incomingRequests : undefined}
+                      onOpenFriends={onOpenFriends}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              {isOwner ? (
-                <button
-                  type="button"
-                  onClick={editor.start}
-                  className={cn(
-                    HEADER_BUTTON_CLASS,
-                    "right-2 gap-2 px-2.5 text-body font-[500]",
-                  )}
-                >
-                  <PenSharpFillIcon width={12} height={12} />
-                  {t("profile.edit_profile")}
-                </button>
-              ) : null}
-            </>
-          ) : null}
-
-          <div className="relative flex flex-col gap-5 px-5 pt-14 pb-5">
-            <div className="grid grid-cols-[minmax(0,467fr)_minmax(0,425fr)] items-center gap-x-6 gap-y-2">
-              <ProfileIdentity
-                profile={shown}
-                onPickAvatar={editing ? editor.pickAvatar : undefined}
+              <ProfileModulesStage
+                modulesStatus={loading ? "loading" : modulesStatus}
+                onRetryProfile={onRetryProfile}
+                modules={shown.modules}
+                layout={shown.moduleLayout}
+                isOwner={isOwner}
+                editing={editing}
+                onClose={onClose}
+                onModuleLayoutChange={onModuleLayoutChange}
+                onRetryModule={onRetryModule}
+                cardMenu={cardMenu}
+                onConfigureModule={onConfigureModule}
               />
-              <ProfileActions onShare={onShare} onStats={onStats} />
-              <ProfileAbout bio={shown.bio} />
-              {shown.links ? <ProfileSocials links={shown.links} /> : null}
             </div>
-
-            {modulesStatus && modulesStatus !== "ready" ? (
-              <ProfileModulesStatus
-                status={modulesStatus}
-                onRetry={
-                  modulesStatus === "loading" ? undefined : onRetryProfile
-                }
-              />
-            ) : shown.modules?.length ? (
-              <LeaveProfileProvider onLeave={onClose}>
-                <ProfileModules
-                  modules={shown.modules}
-                  layout={shown.moduleLayout}
-                  editable={isOwner && !editing}
-                  onLayoutChange={onModuleLayoutChange}
-                  onRetryModule={isOwner ? onRetryModule : undefined}
-                  cardMenu={isOwner ? cardMenu : undefined}
-                  onConfigure={isOwner ? onConfigureModule : undefined}
-                />
-              </LeaveProfileProvider>
-            ) : null}
           </div>
         </div>
 
@@ -186,9 +360,9 @@ export default function ProfileModal({
               style={{ paddingLeft: CARD_GAP }}
             >
               <motion.div
-                initial={{ opacity: 0, x: 24, filter: "blur(4px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, x: 24, filter: "blur(4px)" }}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
                 transition={{ duration: 0.3, ease: EASE }}
                 className={cn(
                   EDITOR_CARD_CLASS,
@@ -208,8 +382,6 @@ export default function ProfileModal({
                   onSave={() => void editor.save()}
                   discord={discord}
                   onConnectDiscord={onConnectDiscord}
-                  activity={activity}
-                  onActivityChange={onActivityChange}
                 />
               </motion.div>
             </motion.aside>

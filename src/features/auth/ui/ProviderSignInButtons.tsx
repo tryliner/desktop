@@ -79,6 +79,20 @@ export function ProviderSignInButtons({
     dismissToast("server-error-503");
     showToast(tRef.current(`login.providers.errors.${error}`), "error", {
       id: ERROR_TOAST_ID,
+      ...(error === "beta_discord_only"
+        ? {
+            action: {
+              label: "tryliner.fun",
+              onClick: () => {
+                window.open(
+                  "https://tryliner.fun/account",
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+              },
+            },
+          }
+        : {}),
     });
     const provider = lastProviderRef.current;
     if (!provider) return;

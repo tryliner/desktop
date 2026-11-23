@@ -78,13 +78,16 @@ export default function PlaylistPickerDialog({
           : prev,
     );
 
+  const isValidCount = picked.length === 2 || picked.length === 4;
+
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => (!next ? onClose() : undefined)}
       maxWidth={420}
       zIndex={260}
-      className="flex flex-col"
+      backdropClassName="bg-black/40 !backdrop-blur-none"
+      className="flex flex-col !bg-[#f5f5f7] dark:!bg-[#161618] !backdrop-blur-none !backdrop-saturate-100"
     >
       <AutoHeight className="flex flex-col gap-3">
         <DialogHeader
@@ -97,7 +100,7 @@ export default function PlaylistPickerDialog({
             <span
               className={cn(
                 "flex h-7 items-center rounded-control px-2.5 text-body font-[600] tabular-nums transition-colors duration-150",
-                picked.length >= MIN_PINNED
+                isValidCount
                   ? "bg-btn-primary-bg text-btn-primary-text"
                   : "bg-fill text-text-tertiary",
               )}
@@ -183,7 +186,7 @@ export default function PlaylistPickerDialog({
           <DialogButton
             type="button"
             variant="primary"
-            disabled={picked.length < MIN_PINNED}
+            disabled={!isValidCount}
             onClick={() => {
               onPick(picked);
               onClose();

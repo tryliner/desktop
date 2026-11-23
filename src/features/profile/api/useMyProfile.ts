@@ -3,15 +3,15 @@ import { useTranslation } from "@/languages";
 import {
   api,
   ApiError,
-  type ProfileActivitySettings,
   type ProfileIdentityFields,
   type ProfileLayout,
   type ProfileLayoutModule,
 } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
-import type { ProfileModule } from "../model/types";
+import type { ProfileFriends, ProfileModule } from "../model/types";
 import {
+  isModuleEmpty,
   isSetUp,
   layoutBody,
   layoutFromView,
@@ -34,17 +34,18 @@ interface Editor {
  * a revision conflict (another device saved first) reloads everything. A module that needs setup
  * (a lyric line, pinned playlists) cannot leave the hidden section before: moving it out puts it
  * back and asks for its setup (`setupRequest`), and the setup then shows it in the same save. Also
- * the activity settings and retrying a card that could not be read. A card's menu changes its
+ * retrying a card that could not be read. A card's menu changes its
  * settings or hides and shows it; those go with the next layout save.
  */
 export function useMyProfile(userId: string | null, active: boolean) {
   const { t } = useTranslation();
   const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
+  const [friends, setFriends] = useState<ProfileFriends | undefined>();
+  const [incomingRequests, setIncomingRequests] = useState(0);
   const [modules, setModules] = useState<ProfileModule[] | null>(null);
+  const modulesRef = useRef(modules);
+  modulesRef.current = modules;
   const [layout, setLayout] = useState<ModuleLayout | undefined>();
-  const [activity, setActivity] = useState<ProfileActivitySettings | null>(
-    null,
-  );
   // a module the owner tried to show before it was set up: its picker opens, then it shows
   const [setupRequest, setSetupRequest] = useState<string | null>(null);
   const editor = useRef<Editor | null>(null);
@@ -63,6 +64,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
 
   // where loading the profile stands: the server may not have the profile api at all
   const [status, setStatus] = useState<ProfileLoadStatus>("loading");
+  const inFlight = useRef<Promise<void> | null>(null);
 
   const keepEditor = useCallback((next: Editor) => {
     editor.current = next;
@@ -75,32 +77,72 @@ export function useMyProfile(userId: string | null, active: boolean) {
     );
   }, []);
 
-  const reload = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [view, mine] = await Promise.all([
-        api.getProfile(userId),
-        api.getMyProfile(),
-      ]);
-      keepEditor({ revision: mine.revision, stored: mine.layout });
-      setIdentity(mine.identity);
-      setActivity(mine.activity);
-      const cards = [...view.columns.flat(), ...(view.hidden ?? []).flat()];
-      setModules(cards.map((module) => moduleFromApi(module)));
-      setLayout(layoutFromView(view));
-      setStatus("ready");
-    } catch (error) {
-      // a server without the profile api answers 404 for its routes; anything else may pass
-      setStatus(
-        error instanceof ApiError && error.status === 404
-          ? "unavailable"
-          : "failed",
-      );
-    }
-  }, [keepEditor, userId]);
+  const reload = useCallback(
+    async (fresh = false): Promise<void> => {
+      if (!userId) return;
+      if (inFlight.current) {
+        if (!fresh) return inFlight.current;
+        await inFlight.current.catch(() => undefined);
+        return reload(fresh);
+      }
+      const task = (async () => {
+        try {
+          const [view, mine] = await Promise.all([
+            api.getProfile(userId),
+            api.getMyProfile(),
+          ]);
+          keepEditor({ revision: mine.revision, stored: mine.layout });
+          setIdentity(mine.identity);
+          setIncomingRequests(mine.incomingFriendRequests ?? 0);
+          setFriends(
+            view.friends
+              ? {
+                  count: view.friends.count,
+                  online: 0,
+                  preview: view.friends.preview,
+                }
+              : undefined,
+          );
+          const cards = [
+            ...(view.columns ?? []).flat(),
+            ...(view.hidden ?? []).flat(),
+          ];
+          setModules(
+            cards
+              .filter(Boolean)
+              .map((module) => moduleFromApi(module))
+              .filter((m): m is ProfileModule => Boolean(m)),
+          );
+          setLayout(layoutFromView(view));
+          setStatus("ready");
+        } catch (error) {
+          // a server without the profile api answers 404 for its routes; anything else may pass
+          setStatus(
+            error instanceof ApiError && error.status === 404
+              ? "unavailable"
+              : "failed",
+          );
+        } finally {
+          inFlight.current = null;
+        }
+      })();
+      inFlight.current = task;
+      return task;
+    },
+    [keepEditor, userId],
+  );
 
   useEffect(() => {
     if (active) void reload();
+  }, [active, reload]);
+
+  // the library changed while the profile is open: unsaving an album the saved releases module
+  // showed empties and hides that module on the server (and moves the revision), so read it again
+  useEffect(() => {
+    if (!active) return;
+    const refresh = () => void reload();
+    window.addEventListener("library:changed", refresh);
+    return () => window.removeEventListener("library:changed", refresh);
   }, [active, reload]);
 
   /** loads the profile again after it failed, showing the loading state meanwhile */
@@ -125,7 +167,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
           );
           keepEditor({ revision: saved.revision, stored: saved.layout });
           // a module's data changed with its settings: read the cards again
-          if (settings.size > 0) await reload();
+          if (settings.size > 0) await reload(true);
         } catch (error) {
           queued.current = null;
           showToast(t(layoutErrorKey(error)), "error");
@@ -143,19 +185,46 @@ export function useMyProfile(userId: string | null, active: boolean) {
    */
   const saveLayout = useCallback(
     (next: ModuleLayout) => {
+      const previousShown = new Set(
+        layoutRef.current?.slice(0, MODULE_COLUMNS).flat() ?? [],
+      );
       const shown = next.slice(0, MODULE_COLUMNS).flat();
-      const unset = shown.find((key) => {
+      const newlyShown = shown.filter((key) => !previousShown.has(key));
+      const isConfigurableType = (type: string) =>
+        type === "pinned_playlists" ||
+        type === "saved" ||
+        type === "saved_albums" ||
+        type === "shelf";
+      const unset = newlyShown.find((key) => {
         const module = storedRef.current.get(key);
         const pending = pendingSettings.current.get(key);
-        return (
-          module !== undefined &&
-          !isSetUp(module.type, { ...module.settings, ...pending })
+        const card = modulesRef.current?.find(
+          (m) => m.id === key || (!m.id && m.kind === key),
         );
+        if (module && isConfigurableType(module.type)) {
+          if (pending) {
+            return !isSetUp(module.type, { ...module.settings, ...pending });
+          }
+          return isModuleEmpty(card) || !isSetUp(module.type, module.settings);
+        }
+        return isModuleEmpty(card);
       });
       if (unset) {
         // a fresh copy, so the columns that follow the prop put the card back
         setLayout((current) => current?.map((column) => [...column]));
-        setSetupRequest(unset);
+        const module = storedRef.current.get(unset);
+        const pending = pendingSettings.current.get(unset);
+        const card = modulesRef.current?.find(
+          (m) => m.id === unset || (!m.id && m.kind === unset),
+        );
+        if (
+          module &&
+          isConfigurableType(module.type) &&
+          (isModuleEmpty(card) ||
+            !isSetUp(module.type, { ...module.settings, ...pending }))
+        ) {
+          setSetupRequest(unset);
+        }
         return;
       }
       setLayout(next);
@@ -172,31 +241,17 @@ export function useMyProfile(userId: string | null, active: boolean) {
       try {
         const card = await api.getProfileModule(userId, moduleId);
         setModules((prev) =>
-          (prev ?? []).map((module) =>
-            module.id === moduleId ? moduleFromApi(card) : module,
-          ),
+          (prev ?? [])
+            .map((module) =>
+              module?.id === moduleId ? moduleFromApi(card) : module,
+            )
+            .filter((m): m is ProfileModule => Boolean(m)),
         );
       } catch {
         showToast(t("profile.module_unavailable"), "error");
       }
     },
     [t, userId],
-  );
-
-  /** saves the activity settings, showing them at once and putting them back if the save fails */
-  const saveActivity = useCallback(
-    async (next: ProfileActivitySettings) => {
-      const previous = activity;
-      setActivity(next);
-      try {
-        const saved = await api.saveProfileActivity(next);
-        setActivity(saved.activity);
-      } catch {
-        setActivity(previous);
-        showToast(t("profile.edit.errors.activity_failed"), "error");
-      }
-    },
-    [activity, t],
   );
 
   /** a card's stored module and whether it is in the hidden section; undefined for one not saved yet */
@@ -207,7 +262,15 @@ export function useMyProfile(userId: string | null, active: boolean) {
       const hidden = (layout ?? [])
         .slice(MODULE_COLUMNS)
         .some((column) => column.includes(key));
-      return { type: module.type, settings: module.settings, hidden };
+      const card = modulesRef.current?.find(
+        (m) => m.id === key || (!m.id && m.kind === key),
+      );
+      return {
+        type: module.type,
+        settings: module.settings,
+        hidden,
+        empty: isModuleEmpty(card),
+      };
     },
     [layout, stored],
   );
@@ -236,6 +299,22 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const toggleHidden = useCallback(
     (key: string) => {
       const current = layoutRef.current;
+      const card = modulesRef.current?.find(
+        (m) => m.id === key || (!m.id && m.kind === key),
+      );
+      const isHidden = (current ?? [])
+        .slice(MODULE_COLUMNS)
+        .some((column) => column.includes(key));
+      const storedModule = storedRef.current.get(key);
+      const configurable =
+        storedModule &&
+        (storedModule.type === "pinned_playlists" ||
+          storedModule.type === "saved" ||
+          storedModule.type === "saved_albums" ||
+          (storedModule.type as string) === "shelf");
+      if (isHidden && isModuleEmpty(card) && !configurable) {
+        return;
+      }
       const next = current && toggled(current, key);
       if (next) saveLayout(next);
     },
@@ -248,14 +327,14 @@ export function useMyProfile(userId: string | null, active: boolean) {
   return {
     status,
     identity,
+    friends,
+    incomingRequests,
     modules,
     layout,
-    activity,
     setupRequest,
     clearSetupRequest,
     saveLayout,
     retryModule,
-    saveActivity,
     moduleInfo,
     updateSettings,
     toggleHidden,

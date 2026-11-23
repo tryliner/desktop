@@ -1,6 +1,6 @@
 {
   "name": "@liner/client",
-  "version": "0.2.12",
+  "version": "0.2.20",
   "type": "module",
   "private": true,
   "description": "Liner Music Player",
@@ -28,10 +28,9 @@
     "test:watch": "vitest",
     "electron:build": "tsc -b && vite build && electron-builder",
     "electron:build:linux": "tsc -b && vite build && electron-builder --linux",
-    "electron:build:win": "pnpm native:build && tsc -b && vite build && electron-builder --win",
-    "electron:build:staging": "pnpm native:build && tsc -b && vite build --mode staging && electron-builder --win --publish never -c.appId=com.hkamori.liner.staging -c.productName=\"Liner Staging\" -c.nsis.shortcutName=\"Liner Staging\"",
-    "electron:build:mac": "tsc -b && vite build && electron-builder --mac",
-    "native:build": "node scripts/build-native-addon.cjs"
+    "electron:build:win": "tsc -b && vite build && electron-builder --win",
+    "electron:build:staging": "tsc -b && vite build --mode staging && electron-builder --win --publish never -c.appId=com.hkamori.liner.staging -c.productName=\"Liner Staging\" -c.nsis.shortcutName=\"Liner Staging\"",
+    "electron:build:mac": "tsc -b && vite build && electron-builder --mac"
   },
   "build": {
     "appId": "com.hkamori.liner",
@@ -58,8 +57,7 @@
     ],
     "files": [
       "dist/**/*",
-      "dist-electron/**/*",
-      "native/snap-preview/build/Release/snap_preview.node"
+      "dist-electron/**/*"
     ],
     "linux": {
       "executableName": "liner",
@@ -110,10 +108,7 @@
           ]
         }
       ]
-    },
-    "asarUnpack": [
-      "native/**/*.node"
-    ]
+    }
   },
   "dependencies": {
     "@braccato/core": "^1.16.13",

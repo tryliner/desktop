@@ -7,10 +7,6 @@ import {
   toVideoId,
 } from "@/shared/youtube";
 import {
-  isOfflineMode,
-  OFFLINE_UNAVAILABLE_MESSAGE,
-} from "@/features/connectivity/store/offlineModeStore";
-import {
   resolveSoundCloudStream,
   toSoundCloudTrackId,
 } from "@/shared/media/soundcloud";
@@ -69,6 +65,7 @@ async function resolveYoutubeAudio(
   ) {
     try {
       const stream = await resolveTvAudio(videoId, progressive, signal);
+      stream.resolvedVideoId = videoId;
       log("cyan", "playback", `resolved youtube tv audio for ${videoId}`);
       return stream;
     } catch (error) {
@@ -78,9 +75,11 @@ async function resolveYoutubeAudio(
     }
   }
   try {
-    return fromInnertubeStream(
+    const stream = fromInnertubeStream(
       await resolveDirectAudioStream(videoId, { signal }),
     );
+    stream.resolvedVideoId = videoId;
+    return stream;
   } catch (error) {
     if (accountFailure && error instanceof Error)
       error.message = `${error.message} Signed-in TV: ${accountFailure}`;
@@ -149,7 +148,9 @@ async function resolveYoutubeTrack(
   const liner = await resolveLinerStream(videoId, signal);
   if (liner) {
     log("cyan", "playback", `resolved liner audio (r2) for "${track.title}"`);
-    return fromLinerStream(liner, track);
+    const stream = fromLinerStream(liner, track);
+    stream.resolvedVideoId = videoId;
+    return stream;
   }
   return resolveYoutubeAudio(videoId, progressive, signal);
 }
@@ -188,7 +189,6 @@ async function resolveStream(
       codec: "local",
       bitrate: 0,
     };
-  if (isOfflineMode()) throw new Error(OFFLINE_UNAVAILABLE_MESSAGE);
   const resolve = (bounded: AbortSignal | undefined) => {
     if (toSoundCloudTrackId(track.id))
       return resolveSoundCloud(track, progressive, bounded);

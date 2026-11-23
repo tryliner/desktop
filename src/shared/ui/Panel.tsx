@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes } from "react";
+import type { HTMLAttributes } from "react";
 import { cn } from "@/shared/lib";
 
 /** Top-level glass container: dialogs, popovers, floating sheets. */
@@ -32,28 +32,18 @@ export default function Panel({
   );
 }
 
-const LIST_PANEL_BLEED: CSSProperties = {
-  marginBottom: "calc(var(--page-inset-bottom) * -1)",
-  paddingBottom: "calc(var(--page-inset-bottom) + 16px)",
-};
-
 /**
  * Track list panel under an entity hero (playlist, album, saved, local,
- * cached). Runs under the floating mini player to the page bottom; the blur
- * is only there over the dark cover backdrop.
+ * cached). As tall as its rows, a rounded block with the page's 24px under it;
+ * a long list scrolls with the page and still ends above the mini player.
  */
-export function ListPanel({
-  className,
-  style,
-  ...rest
-}: HTMLAttributes<HTMLDivElement>) {
+export function ListPanel({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "mx-[24px] mt-[20px] shrink-0 grow overflow-hidden rounded-t-[14px] bg-fill-subtle px-[4px] pt-[4px]",
+        "mx-[24px] mt-[20px] mb-[24px] shrink-0 overflow-hidden rounded-[14px] bg-fill-subtle p-[4px]",
         className,
       )}
-      style={{ ...LIST_PANEL_BLEED, ...style }}
       {...rest}
     />
   );

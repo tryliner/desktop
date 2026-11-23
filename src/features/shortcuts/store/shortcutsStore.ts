@@ -67,6 +67,7 @@ interface ShortcutsStoreState extends ShortcutsSettings {
   resetShortcut: (scope: ShortcutScope, action: string) => void;
   resetSection: (scope: ShortcutScope) => void;
   resetAll: () => void;
+  restoreAll: (settings: ShortcutsSettings) => void;
 }
 
 function pickKnownShortcuts<T extends object>(
@@ -261,6 +262,18 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
         notifyElectronGlobalShortcuts(DEFAULT_SHORTCUTS.global);
         useOverlaySettingsStore.setState({
           shortcut: DEFAULT_SHORTCUTS.global.toggleOverlay,
+        });
+      },
+
+      restoreAll: (settings) => {
+        set({
+          global: { ...settings.global },
+          mainApp: { ...settings.mainApp },
+          miniplayer: { ...settings.miniplayer },
+        });
+        notifyElectronGlobalShortcuts(settings.global);
+        useOverlaySettingsStore.setState({
+          shortcut: settings.global.toggleOverlay,
         });
       },
     }),

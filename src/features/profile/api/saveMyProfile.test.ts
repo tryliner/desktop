@@ -27,7 +27,6 @@ import {
   profileSaveErrorKey,
   ProfileSaveError,
   saveMyProfile,
-  telegramHandleOf,
 } from "./saveMyProfile";
 
 const IDENTITY = {
@@ -50,15 +49,7 @@ describe("saveMyProfile", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("maps the draft to the identity body", () => {
-    expect(telegramHandleOf(" @@vlad ")).toBe("vlad");
-    expect(telegramHandleOf("  ")).toBeNull();
-    expect(
-      identityInputOf({
-        bio: "",
-        nameFont: "medeo",
-        links: { telegram: "@vlad", discord: "ignored" },
-      }),
-    ).toEqual({ bio: null, nameFont: null, telegramHandle: "vlad" });
+    expect(identityInputOf({ bio: "" })).toEqual({ bio: null });
     expect(identityInputOf({ avatarUrl: null })).toBeNull();
   });
 
@@ -109,7 +100,7 @@ describe("saveMyProfile", () => {
       displayName: "vlad",
       username: "vlad",
       avatarUrl: "https://media/avatar.png",
-      links: { telegram: "@vlad", discord: "@vlad_d" },
+      links: { discord: "@vlad_d" },
     });
   });
 
@@ -139,9 +130,6 @@ describe("saveMyProfile", () => {
     expect(profileSaveErrorKey(new ApiError(409, "x", "USERNAME_TAKEN"))).toBe(
       "username_taken",
     );
-    expect(
-      profileSaveErrorKey(new ApiError(404, "x", "TELEGRAM_HANDLE_NOT_FOUND")),
-    ).toBe("telegram_not_found");
     expect(profileSaveErrorKey(new ProfileSaveError("image_type"))).toBe(
       "image_type",
     );

@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useEffect,
   useState,
@@ -8,7 +9,6 @@ import {
   useMemo,
 } from "react";
 import {
-  PlayFill,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
@@ -16,7 +16,10 @@ import {
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import AlbumCard from "@/features/collection/ui/AlbumCard";
+import AlbumCard, {
+  type AlbumCardProps,
+} from "@/features/collection/ui/AlbumCard";
+import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
 import ReleaseCard from "@/features/collection/ui/ReleaseCard";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
@@ -39,6 +42,21 @@ import ArtistBanner from "./ArtistBanner";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
 import { useArtist } from "../hooks/useArtist";
+
+function ArtistAlbumCard({
+  artist,
+  ...album
+}: AlbumCardProps & { artist: string }) {
+  const menuItems = useSongMenuItems({
+    id: album.id,
+    title: album.title,
+    artists: artist,
+    coverUrl: album.coverUrl,
+    searchType: "album",
+    totalTracks: album.trackCount,
+  });
+  return <AlbumCard {...album} menuItems={menuItems} />;
+}
 
 function VerifiedBadge() {
   return (
@@ -340,7 +358,7 @@ function ArtistContent() {
                         disabled={data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} px-[22px]`}
                       >
-                        <PlayFill size={16} />
+                        <PlayIcon size={16} />
                         <span>{t("artist.play")}</span>
                       </Button>
                       <Button
@@ -459,8 +477,9 @@ function ArtistContent() {
                         className="flex w-full gap-[16px] overflow-x-auto pb-[24px]"
                       >
                         {data.albums.map((album) => (
-                          <AlbumCard
+                          <ArtistAlbumCard
                             key={album.id}
+                            artist={data.title}
                             id={album.id}
                             title={album.title}
                             coverUrl={album.coverUrl}

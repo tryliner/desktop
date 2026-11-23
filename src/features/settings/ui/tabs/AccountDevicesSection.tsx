@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AndroidLine,
   AppleLine,
@@ -9,10 +10,21 @@ import {
   WindowsLine,
 } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { api, type AccountSession } from "@/shared/api";
-import { ConfirmPill } from "@/shared/ui";
+import { api, resolveApiErrorMessage, type AccountSession } from "@/shared/api";
+import { ConfirmPill, useToast } from "@/shared/ui";
 import { SettingSection } from "../controls";
-import { ExpandingAction, PlainPill, Tile, TileRow } from "./AccountTiles";
+import { useAuthStore } from "@/features/auth";
+import {
+  useAccountCacheStore,
+  useCachedAccount,
+} from "../../store/accountCacheStore";
+import {
+  ExpandingAction,
+  PlainPill,
+  ROLL_EASE,
+  Tile,
+  TileRow,
+} from "./AccountTiles";
 import {
   deviceShortName,
   deviceTitle,
@@ -25,6 +37,40 @@ type DevicesState =
   | { kind: "failed" }
   | { kind: "ready"; items: AccountSession[] };
 
+function useDevicesState() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const cached = useCachedAccount(userId, "sessions");
+  const setSessions = useAccountCacheStore((state) => state.setSessions);
+  const [status, setStatus] = useState<"loading" | "failed" | "fresh">(
+    "loading",
+  );
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const answer = await api.fetchAccountSessions();
+      setSessions(userId, answer.items);
+      setStatus("fresh");
+    } catch {
+      setStatus("failed");
+    }
+  }, [userId, setSessions]);
+
+  const state: DevicesState =
+    status === "failed" && !cached
+      ? { kind: "failed" }
+      : cached
+        ? { kind: "ready", items: cached }
+        : { kind: "loading" };
+
+  return {
+    state,
+    load,
+    setLoading: () => setStatus("loading"),
+    setFailed: () => setStatus("failed"),
+  };
+}
+
 function DeviceIcon({ device }: { device: AccountSession["device"] }) {
   if (device.os === "windows") return <WindowsLine size={18} />;
   if (device.os === "macos") return <AppleLine size={18} />;
@@ -36,17 +82,9 @@ function DeviceIcon({ device }: { device: AccountSession["device"] }) {
 
 export function AccountDevicesSection({ reloadKey }: { reloadKey: number }) {
   const { t, locale } = useTranslation();
-  const [state, setState] = useState<DevicesState>({ kind: "loading" });
+  const { toast } = useToast();
+  const { state, load, setLoading, setFailed } = useDevicesState();
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const answer = await api.fetchAccountSessions();
-      setState({ kind: "ready", items: answer.items });
-    } catch {
-      setState({ kind: "failed" });
-    }
-  }, []);
 
   useEffect(() => {
     void load();
@@ -56,11 +94,15 @@ export function AccountDevicesSection({ reloadKey }: { reloadKey: number }) {
     setBusy(true);
     try {
       await action();
-    } catch {
-      setState({ kind: "failed" });
+      await load();
+    } catch (err) {
+      console.error("[AccountDevicesSection] session action failed:", err);
+      toast.error(
+        resolveApiErrorMessage(err, t, "settings.account.devices.failed"),
+      );
+      setFailed();
     } finally {
       setBusy(false);
-      await load();
     }
   };
 
@@ -105,63 +147,73 @@ export function AccountDevicesSection({ reloadKey }: { reloadKey: number }) {
             <PlainPill
               label={t("settings.account.devices.retry")}
               onClick={() => {
-                setState({ kind: "loading" });
+                setLoading();
                 void load();
               }}
             />
           }
         />
       ) : (
-        state.items.map((item) => {
-          const since = formatDay(item.signedInAt, locale);
-          return (
-            <TileRow
-              key={item.id}
-              tile={
-                <Tile>
-                  <DeviceIcon device={item.device} />
-                </Tile>
-              }
-              title={
-                <span className="truncate">
-                  {deviceTitle(
-                    item.device,
-                    t("settings.account.devices.unknown"),
-                  )}
-                </span>
-              }
-              description={
-                item.current
-                  ? t("settings.account.devices.this_device_since", {
-                      date: since,
-                    })
-                  : t("settings.account.devices.signed_in", { date: since })
-              }
-              control={
-                item.current ? (
-                  <span className="text-body text-text-tertiary">
-                    {t("settings.account.devices.now")}
-                  </span>
-                ) : (
-                  <ConfirmPill
-                    label={formatAgo(item.lastActiveAt, locale)}
-                    actionLabel={t("settings.account.devices.end")}
-                    confirmLabel={t("settings.account.devices.end_named", {
-                      device: deviceShortName(
+        <AnimatePresence initial={false}>
+          {state.items.map((item) => {
+            const since = formatDay(item.signedInAt, locale);
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ height: 0, opacity: 0, y: 12 }}
+                animate={{ height: "auto", opacity: 1, y: 0 }}
+                exit={{ height: 0, opacity: 0, y: -12 }}
+                transition={{ duration: 0.28, ease: ROLL_EASE }}
+                className="overflow-hidden"
+              >
+                <TileRow
+                  tile={
+                    <Tile>
+                      <DeviceIcon device={item.device} />
+                    </Tile>
+                  }
+                  title={
+                    <span className="truncate">
+                      {deviceTitle(
                         item.device,
                         t("settings.account.devices.unknown"),
-                      ),
-                    })}
-                    onConfirm={() =>
-                      void run(() => api.endAccountSession(item.id))
-                    }
-                    disabled={busy}
-                  />
-                )
-              }
-            />
-          );
-        })
+                      )}
+                    </span>
+                  }
+                  description={
+                    item.current
+                      ? t("settings.account.devices.this_device_since", {
+                          date: since,
+                        })
+                      : t("settings.account.devices.signed_in", { date: since })
+                  }
+                  control={
+                    item.current ? (
+                      <span className="text-body text-text-tertiary">
+                        {t("settings.account.devices.now")}
+                      </span>
+                    ) : (
+                      <ConfirmPill
+                        label={formatAgo(item.lastActiveAt, locale)}
+                        actionLabel={t("settings.account.devices.end")}
+                        confirmLabel={t("settings.account.devices.end_named", {
+                          device: deviceShortName(
+                            item.device,
+                            t("settings.account.devices.unknown"),
+                          ),
+                        })}
+                        onConfirm={() =>
+                          void run(() => api.endAccountSession(item.id))
+                        }
+                        disabled={busy}
+                      />
+                    )
+                  }
+                />
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       )}
     </SettingSection>
   );

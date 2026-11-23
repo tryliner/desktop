@@ -61,8 +61,13 @@
   --accent-tertiary: #ff7d7d;
   --accent-warning: #d97706;
 
-  --btn-primary-bg: #18181b;
-  --btn-primary-text: #ffffff;
+  /* the logo's pistachio, deeper on light so fills stand out from the white surfaces;
+     brand-text is the deep shade for the logo, icons and text */
+  --accent-brand: #c4e8a8;
+  --accent-brand-text: #86b864;
+
+  --btn-primary-bg: var(--accent-brand);
+  --btn-primary-text: #10140d;
 
   /* design tokens, see docs/DESIGN.md */
   --fill-subtle: rgba(0, 0, 0, 0.03);
@@ -105,8 +110,12 @@
   --accent-tertiary: #ff7d7d;
   --accent-warning: #d97706;
 
-  --btn-primary-bg: #18181b;
-  --btn-primary-text: #ffffff;
+  /* the logo's pistachio, deeper on light (see :root) */
+  --accent-brand: #c4e8a8;
+  --accent-brand-text: #86b864;
+
+  --btn-primary-bg: var(--accent-brand);
+  --btn-primary-text: #10140d;
 
   /* design tokens, see docs/DESIGN.md */
   --fill-subtle: rgba(0, 0, 0, 0.03);
@@ -149,8 +158,11 @@
     --accent-tertiary: #ff9b9b;
     --accent-warning: #ffde9e;
 
-    --btn-primary-bg: #d9d9dd;
-    --btn-primary-text: #000000;
+    --accent-brand: #dcf4ca;
+    --accent-brand-text: #dcf4ca;
+
+    --btn-primary-bg: var(--accent-brand);
+    --btn-primary-text: #10140d;
 
     --fill-subtle: rgba(255, 255, 255, 0.04);
     --fill: rgba(255, 255, 255, 0.07);
@@ -190,8 +202,11 @@
   --accent-tertiary: #ff9b9b;
   --accent-warning: #ffde9e;
 
-  --btn-primary-bg: #d9d9dd;
-  --btn-primary-text: #000000;
+  --accent-brand: #dcf4ca;
+  --accent-brand-text: #dcf4ca;
+
+  --btn-primary-bg: var(--accent-brand);
+  --btn-primary-text: #10140d;
 
   --fill-subtle: rgba(255, 255, 255, 0.04);
   --fill: rgba(255, 255, 255, 0.07);
@@ -226,6 +241,8 @@
   --color-accent-secondary: var(--accent-secondary);
   --color-accent-tertiary: var(--accent-tertiary);
   --color-accent-warning: var(--accent-warning);
+  --color-accent-brand: var(--accent-brand);
+  --color-accent-brand-text: var(--accent-brand-text);
 
   --color-btn-primary-bg: var(--btn-primary-bg);
   --color-btn-primary-text: var(--btn-primary-text);

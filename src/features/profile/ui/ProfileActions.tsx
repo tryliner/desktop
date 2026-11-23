@@ -1,82 +1,349 @@
-import type { ReactNode } from "react";
-import ShareFatIcon from "~icons/ph/share-fat";
-import StatisticUpIcon from "~icons/akar-icons/statistic-up";
-import TelegramIcon from "~icons/bxl/telegram";
+import { useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { Edit2Fill, ShareForwardFill } from "@mingcute/react";
 import DiscordFillIcon from "~icons/akar-icons/discord-fill";
+import UserPlusIcon from "~icons/ph/user-plus-bold";
+import UserCheckIcon from "~icons/ph/user-check-bold";
+import UserMinusIcon from "~icons/ph/user-minus-bold";
+import ClockIcon from "~icons/ph/clock-bold";
+import CheckIcon from "~icons/ph/check-bold";
+import XIcon from "~icons/ph/x-bold";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import type { ProfileLinks } from "../model/types";
+import { formatFriendsSince } from "../lib/formatProfileStats";
+import { ScrollableText, UserAvatar } from "@/shared/ui";
+import DropdownMenu from "@/shared/ui/DropdownMenu";
+import type { FriendsTab } from "@/features/friends";
+import type {
+  ProfileFriends,
+  ProfileFriendship,
+  ProfileLinks,
+} from "../model/types";
 
-const ACTION_CLASS =
-  "flex h-full min-w-0 cursor-pointer items-center justify-center gap-2 rounded-item border-0 bg-fill-subtle px-2.5 backdrop-blur-md text-label font-[500] text-text-secondary transition-colors duration-150 hover:bg-fill hover:text-text-primary active:scale-[0.98]";
+const PILL_CLASS =
+  "inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-full border-0 px-3 text-label font-[600] transition-[background-color,transform] duration-150 ease-out";
+
+const ACTION_PILL_CLASS = cn(
+  PILL_CLASS,
+  "cursor-pointer bg-fill text-text-primary hover:bg-fill-strong active:scale-[0.97] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-fill disabled:active:scale-100",
+);
+
+const PRIMARY_PILL_CLASS = cn(
+  PILL_CLASS,
+  "cursor-pointer bg-text-primary text-bg-primary hover:brightness-90 active:scale-[0.97]",
+);
+
+const PILL_ROW_CLASS = "flex max-w-full min-w-0 flex-nowrap justify-end gap-2";
+
+const FRIEND_PREVIEW = 4;
+
+function FriendsLine({
+  friends,
+  incoming,
+  onOpen,
+}: {
+  friends?: ProfileFriends;
+  incoming: number;
+  onOpen?: () => void;
+}) {
+  const { t } = useTranslation();
+  const preview = (friends?.preview ?? []).slice(0, FRIEND_PREVIEW);
+  const content = (
+    <>
+      {friends && friends.count > 0 ? (
+        <span className="truncate leading-[22px] transition-colors duration-150 group-hover:text-text-primary">
+          {t("profile.friends", { count: friends.count })}
+        </span>
+      ) : null}
+      {preview.length > 0 ? (
+        <span className="flex shrink-0 items-center">
+          {preview.map((person, index) => (
+            <UserAvatar
+              key={person.username ?? index}
+              user={person}
+              size={22}
+              className={cn(
+                "rounded-full !bg-[#e6e6e8] dark:!bg-[#262629] ring-2 ring-[#eeeef1] dark:ring-[#161618]",
+                index > 0 && "-ml-[7px]",
+              )}
+            />
+          ))}
+        </span>
+      ) : null}
+      {incoming > 0 ? (
+        <motion.span
+          initial={{ scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-flex h-[26px] shrink-0 items-center gap-[7px] rounded-full bg-[#FF3B30]/12 pr-2.5 pl-2 text-body font-[700] text-[#FF3B30] dark:bg-[#FF453A]/15 dark:text-[#FF453A]"
+        >
+          <span className="size-[7px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A]" />
+          {t("friends.requests_count", { count: incoming })}
+        </motion.span>
+      ) : null}
+    </>
+  );
+  const className =
+    "group flex h-[26px] min-w-0 items-center gap-2 text-label text-text-secondary";
+  if (!onOpen) return <div className={className}>{content}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        className,
+        "cursor-pointer border-0 bg-transparent p-0",
+      )}
+    >
+      {content}
+    </button>
+  );
+}
 
 interface ProfileActionsProps {
+  links?: ProfileLinks;
+  friends?: ProfileFriends;
   onShare?: () => void;
-  onStats?: () => void;
+  friendship?: ProfileFriendship;
+  onEdit?: () => void;
+  incomingRequests?: number;
+  onOpenFriends?: (tab: FriendsTab) => void;
 }
 
-export function ProfileActions({ onShare, onStats }: ProfileActionsProps) {
+export function ProfileActions({
+  links,
+  friends,
+  onShare,
+  friendship,
+  onEdit,
+  incomingRequests = 0,
+  onOpenFriends,
+}: ProfileActionsProps) {
   const { t } = useTranslation();
+  const hasFriends = Boolean(friends && friends.count > 0);
+  const showLine = hasFriends;
+  const hasDiscord = Boolean(links?.discord);
+  const shareCompact = hasFriends && (hasDiscord || Boolean(friendship));
+  const slotCompact = hasFriends && hasDiscord;
+
+  const requestsPill =
+    !hasFriends && incomingRequests > 0 ? (
+      <motion.button
+        type="button"
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        onClick={onOpenFriends ? () => onOpenFriends("requests") : undefined}
+        className={cn(
+          PILL_CLASS,
+          "gap-[7px] bg-[#FF3B30]/12 pr-3 pl-2.5 text-[#FF3B30] hover:bg-[#FF3B30]/18 active:scale-[0.97] dark:bg-[#FF453A]/15 dark:text-[#FF453A] dark:hover:bg-[#FF453A]/22",
+          onOpenFriends ? "cursor-pointer" : "cursor-default",
+        )}
+      >
+        <span className="size-[7px] shrink-0 rounded-full bg-[#FF3B30] dark:bg-[#FF453A]" />
+        <span className="truncate">
+          {t("friends.requests_count", { count: incomingRequests })}
+        </span>
+      </motion.button>
+    ) : null;
+
+  const discord = links?.discord ? (
+    <SocialPill
+      icon={<DiscordFillIcon width={15} height={15} />}
+      label={links.discord}
+    />
+  ) : null;
+  const share = (
+    <button
+      type="button"
+      disabled={!onShare}
+      onClick={onShare}
+      aria-label={t("profile.share")}
+      title={t("profile.share")}
+      className={cn(
+        ACTION_PILL_CLASS,
+        shareCompact
+          ? "w-8 justify-center px-0"
+          : "@max-[700px]:w-8 @max-[700px]:justify-center @max-[700px]:px-0",
+      )}
+    >
+      <ShareForwardFill size={15} className="shrink-0" />
+      {shareCompact ? null : (
+        <span className="truncate @max-[700px]:hidden">
+          {t("profile.share")}
+        </span>
+      )}
+    </button>
+  );
+  const main = onEdit ? (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={t("profile.edit_profile")}
+      title={hasFriends ? t("profile.edit_profile") : undefined}
+      className={cn(ACTION_PILL_CLASS, hasFriends && "w-8 justify-center px-0")}
+    >
+      <Edit2Fill size={15} className="shrink-0" />
+      {hasFriends ? null : (
+        <span className="truncate">{t("profile.edit_profile")}</span>
+      )}
+    </button>
+  ) : friendship ? (
+    <FriendshipSlot friendship={friendship} compact={slotCompact} />
+  ) : null;
 
   return (
-    <div className="flex h-11 min-w-0 gap-2.5">
-      <button
-        type="button"
-        aria-label={t("profile.share")}
-        onClick={onShare}
-        className={cn(ACTION_CLASS, "w-13 shrink-0")}
-      >
-        <ShareFatIcon width={22} height={22} />
-      </button>
-      <button
-        type="button"
-        onClick={onStats}
-        className={cn(ACTION_CLASS, "flex-[184]")}
-      >
-        <StatisticUpIcon width={20} height={20} className="shrink-0" />
-        <span className="truncate">{t("profile.statistics")}</span>
-      </button>
+    <div
+      className={cn(
+        "flex max-w-[444px] min-w-0 flex-col items-end",
+        showLine ? "gap-2.5" : "gap-2",
+      )}
+    >
+      {showLine ? (
+        <FriendsLine
+          friends={friends}
+          incoming={incomingRequests}
+          onOpen={
+            onOpenFriends
+              ? () =>
+                  onOpenFriends(incomingRequests > 0 ? "requests" : "friends")
+              : undefined
+          }
+        />
+      ) : null}
+      <div className={PILL_ROW_CLASS}>
+        {discord}
+        {share}
+        {hasFriends ? main : null}
+      </div>
+      {!hasFriends && (requestsPill || main) ? (
+        <div className={PILL_ROW_CLASS}>
+          {requestsPill}
+          {main}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-interface SocialLinkProps {
-  icon: ReactNode;
-  label: string;
-}
+function FriendshipSlot({
+  friendship,
+  compact,
+}: {
+  friendship: ProfileFriendship;
+  compact: boolean;
+}) {
+  const { t, locale } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const iconOnly = compact && "w-8 justify-center px-0";
+  const label = (text: string) =>
+    compact ? null : <span className="truncate">{text}</span>;
 
-function SocialLink({ icon, label }: SocialLinkProps) {
+  if (friendship.status === "none") {
+    return (
+      <button
+        type="button"
+        onClick={friendship.onAdd}
+        aria-label={t("profile.add_friend")}
+        title={compact ? t("profile.add_friend") : undefined}
+        className={cn(PRIMARY_PILL_CLASS, iconOnly)}
+      >
+        <UserPlusIcon width={15} height={15} className="shrink-0" />
+        {label(t("profile.add_friend"))}
+      </button>
+    );
+  }
+
+  if (friendship.status === "sent") {
+    return (
+      <button
+        type="button"
+        onClick={friendship.onCancel}
+        aria-label={t("profile.request_sent")}
+        title={t("profile.request_cancel")}
+        className={cn(ACTION_PILL_CLASS, "text-text-secondary", iconOnly)}
+      >
+        <ClockIcon width={15} height={15} className="shrink-0" />
+        {label(t("profile.request_sent"))}
+      </button>
+    );
+  }
+
+  if (friendship.status === "received") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={friendship.onAccept}
+          aria-label={t("profile.request_accept")}
+          title={compact ? t("profile.request_accept") : undefined}
+          className={cn(PRIMARY_PILL_CLASS, iconOnly)}
+        >
+          <CheckIcon width={15} height={15} className="shrink-0" />
+          {label(t("profile.request_accept"))}
+        </button>
+        <button
+          type="button"
+          onClick={friendship.onDecline}
+          aria-label={t("profile.request_decline")}
+          title={t("profile.request_decline")}
+          className={cn(ACTION_PILL_CLASS, "w-8 justify-center px-0")}
+        >
+          <XIcon width={13} height={13} className="shrink-0" />
+        </button>
+      </>
+    );
+  }
+
+  const since = formatFriendsSince(friendship.since, locale);
   return (
-    <div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-item bg-fill-subtle p-1.5 pr-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-fill text-text-secondary">
-        {icon}
-      </span>
-      <span className="truncate text-label font-[600] text-text-secondary select-text">
-        {label}
-      </span>
-    </div>
+    <DropdownMenu
+      open={menuOpen}
+      onOpenChange={setMenuOpen}
+      align="end"
+      items={[
+        {
+          id: "remove",
+          label: t("profile.friend_remove"),
+          icon: <UserMinusIcon width={15} height={15} />,
+          onClick: friendship.onRemove,
+        },
+      ]}
+      trigger={
+        <button
+          type="button"
+          aria-label={t("profile.friend_status")}
+          title={
+            menuOpen
+              ? undefined
+              : since
+                ? t("profile.friend_since", { date: since })
+                : t("profile.friend_status")
+          }
+          className={cn(ACTION_PILL_CLASS, iconOnly)}
+        >
+          <UserCheckIcon
+            width={15}
+            height={15}
+            className="shrink-0 text-emerald-400"
+          />
+          {label(t("profile.friend_status"))}
+        </button>
+      }
+    />
   );
 }
 
-interface ProfileSocialsProps {
-  links: ProfileLinks;
-}
-
-export function ProfileSocials({ links }: ProfileSocialsProps) {
+function SocialPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
-    <div className="flex min-w-0 gap-2.5">
-      {links.telegram ? (
-        <SocialLink
-          icon={<TelegramIcon width={20} height={20} />}
-          label={links.telegram}
-        />
-      ) : null}
-      {links.discord ? (
-        <SocialLink
-          icon={<DiscordFillIcon width={20} height={20} />}
-          label={links.discord}
-        />
-      ) : null}
-    </div>
+    <span
+      className={cn(
+        PILL_CLASS,
+        "min-w-24 max-w-[200px] shrink bg-fill text-text-primary",
+      )}
+    >
+      <span className="flex shrink-0">{icon}</span>
+      <ScrollableText text={label} className="select-text" />
+    </span>
   );
 }

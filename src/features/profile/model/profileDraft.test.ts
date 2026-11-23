@@ -13,8 +13,6 @@ const PROFILE: ProfileCard = {
   username: "bystraksk",
   avatarUrl: "avatar.webp",
   bio: "hello",
-  nameFont: "medeo-pixel",
-  links: { telegram: "@bystraksk" },
 };
 
 describe("profile draft", () => {
@@ -24,27 +22,20 @@ describe("profile draft", () => {
       username: "abc",
       avatarUrl: null,
     });
-    expect(draft).toMatchObject({
-      bio: "",
-      avatarUrl: null,
-      nameFont: "medeo",
-      links: { telegram: "", discord: "" },
-    });
+    expect(draft).toMatchObject({ bio: "", avatarUrl: null });
   });
 
-  it("previews trimmed values and drops empty links", () => {
+  it("previews trimmed values", () => {
     const draft = draftFromProfile(PROFILE);
     const preview = applyDraft(PROFILE, {
       ...draft,
       displayName: "  New  ",
       username: "New_Name",
       bio: "   ",
-      links: { telegram: " ", discord: "" },
     });
     expect(preview.displayName).toBe("New");
     expect(preview.username).toBe("new_name");
     expect(preview.bio).toBeNull();
-    expect(preview.links).toBeUndefined();
   });
 
   it("flags invalid input", () => {
@@ -63,13 +54,10 @@ describe("profile draft", () => {
   it("reports only the fields that changed", () => {
     const initial = draftFromProfile(PROFILE);
     expect(isDraftDirty(initial, { ...initial })).toBe(false);
-    const changes = draftChanges(initial, {
-      ...initial,
-      bio: "hello ",
-      links: { ...initial.links, discord: "@me" },
-    });
-    expect(changes).toEqual({
-      links: { telegram: "@bystraksk", discord: "@me" },
-    });
+    // a trailing space alone is not a change; a new bio and a cleared avatar are
+    expect(draftChanges(initial, { ...initial, bio: "hello " })).toEqual({});
+    expect(
+      draftChanges(initial, { ...initial, bio: "hi", avatarUrl: null }),
+    ).toEqual({ bio: "hi", avatarUrl: null });
   });
 });

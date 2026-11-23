@@ -8,6 +8,8 @@ import { applyPlaylistVisibility, notifyLibraryChanged } from "./usePlaylists";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 
+import { buildShareUrl } from "@/shared/utils/share";
+
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("@/shared/api", () => {
@@ -36,7 +38,7 @@ vi.mock("@/languages", () => ({
 }));
 
 const ID = "7a1f0e7e-3b7c-4c55-9a43-1f1c4ab8e0de";
-const LINK = `https://link.tryliner.fun/playlist?id=${ID}`;
+const LINK = buildShareUrl("playlist", ID);
 
 const flush = () =>
   act(async () => {
@@ -125,10 +127,6 @@ describe("usePlaylistVisibility", () => {
     expect(showToast).toHaveBeenCalledWith(
       "playlist.visibility_failed",
       "error",
-      {
-        requestId: "r1",
-        errorCode: "PLAYLIST_NOT_FOUND",
-      },
     );
   });
 });

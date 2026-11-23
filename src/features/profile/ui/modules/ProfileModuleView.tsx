@@ -2,7 +2,7 @@ import type { ProfileModule } from "../../model/types";
 import { PlaceholderModule } from "./PlaceholderModule";
 import { PinnedPlaylistsModule } from "./PinnedPlaylistsModule";
 import { RecentModule } from "./RecentModule";
-import { ShelfModule } from "./ShelfModule";
+import { SavedAlbumsModule } from "./SavedAlbumsModule";
 import { TopArtistsModule } from "./TopArtistsModule";
 import { TopTracksModule } from "./TopTracksModule";
 
@@ -34,15 +34,16 @@ export function ProfileModuleView({
         <TopTracksModule
           tracks={module.tracks}
           listenedMs={module.listenedMs}
+          range={module.range}
         />
       );
     case "top-artists":
-      return <TopArtistsModule artists={module.artists} />;
+      return <TopArtistsModule artists={module.artists} range={module.range} />;
     case "pinned-playlists":
       return <PinnedPlaylistsModule playlists={module.playlists} />;
     case "recent":
       return <RecentModule tracks={module.tracks} />;
-    case "shelf":
-      return <ShelfModule albums={module.albums} total={module.total} />;
+    case "saved-albums":
+      return <SavedAlbumsModule albums={module.albums} />;
   }
 }

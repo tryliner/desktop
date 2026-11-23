@@ -3,7 +3,12 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { debouncedStorage } from "@/shared/utils/storage";
 
 export type SearchHistoryItemType =
-  "track" | "artist" | "album" | "playlist" | "query";
+  | "track"
+  | "artist"
+  | "album"
+  | "playlist"
+  | "profile"
+  | "query";
 
 export interface SearchHistoryItem {
   id: string;

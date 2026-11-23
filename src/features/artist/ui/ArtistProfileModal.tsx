@@ -210,6 +210,9 @@ export default function ArtistProfileModal({
       open={open}
       onOpenChange={(next) => (!next ? onClose() : undefined)}
       maxWidth={440}
+      animateHeight
+      backdropClassName="bg-black/40 !backdrop-blur-none"
+      className="!bg-[#f5f5f7] dark:!bg-[#161618] !backdrop-blur-none !backdrop-saturate-100"
     >
       <div className="flex flex-col gap-[14px] px-[20px] pb-[20px]">
         <div className="flex items-center gap-[10px]">

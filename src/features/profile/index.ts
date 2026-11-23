@@ -4,16 +4,15 @@ export {
   default as ProfileModal,
   type ProfileModalProps,
 } from "./ui/ProfileModal";
-export { NAME_FONT_CLASS } from "./ui/ProfileIdentity";
 export { useDevProfileArt } from "./hooks/useDevProfileArt";
 export type {
   ProfileCard,
   ProfileLinks,
   ProfileModule,
-  ProfileNameFont,
   ProfilePerson,
 } from "./model/types";
 
-export const ProfileModalTestButton = lazy(
-  () => import("./ui/ProfileModalTestButton"),
-);
+export { default as ProfileModalTestButton } from "./ui/ProfileModalTestButton";
+
+/** someone else's profile opened from a share link, read only */
+export const SharedProfileModal = lazy(() => import("./ui/SharedProfileModal"));

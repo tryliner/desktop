@@ -42,9 +42,10 @@ export function showcaseTestModules(_ownerName: string): ProfileModule[] {
       ],
     },
     {
-      kind: "shelf",
+      kind: "saved-albums",
       total: 24,
       albums: SHELF_ALBUMS.map(([title, artist], index) => ({
+        id: `album-${index + 1}`,
         title,
         artist,
         coverUrl: SHELF_COVERS[index % SHELF_COVERS.length],

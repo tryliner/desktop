@@ -111,6 +111,17 @@ async function loadCollection(
   return formatted;
 }
 
+export function fetchCollection(
+  type: string,
+  id: string,
+): Promise<CollectionPageData> {
+  return queryCache
+    .fetchWithSwr(`collection:${type}:${id}`, () => loadCollection(type, id), {
+      staleTimeMs: COLLECTION_STALE_MS,
+    })
+    .then(({ data }) => data);
+}
+
 export function prefetchCollection(type: string, id: string): void {
   const cacheKey = `collection:${type}:${id}`;
   if (queryCache.get(cacheKey)) return;

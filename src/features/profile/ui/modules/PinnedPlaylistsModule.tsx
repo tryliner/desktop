@@ -1,24 +1,31 @@
 import { useTranslation } from "@/languages";
+import { cn } from "@/shared/lib";
 import { formatPlaylistMeta } from "../../lib/formatProfileStats";
 import type { ProfilePlaylist } from "../../model/types";
+import { FadeImage } from "./FadeImage";
 import { ModuleCard } from "./ModuleCard";
+import { useOpenPlaylist } from "./ProfileLinks";
 import PinSolidIcon from "~icons/basil/pin-solid";
 
 function PlaylistTile({ playlist }: { playlist: ProfilePlaylist }) {
   const { t } = useTranslation();
+  const open = useOpenPlaylist(playlist);
 
   return (
     <button
       type="button"
-      className="relative isolate aspect-square min-w-0 cursor-pointer overflow-hidden rounded-control border-0 [clip-path:inset(0_round_var(--radius-control))] p-0 text-left text-white transition-transform duration-150 active:scale-[0.98]"
+      onClick={open ?? undefined}
+      disabled={!open}
+      className={cn(
+        "relative isolate aspect-square min-w-0 overflow-hidden rounded-control border-0 [clip-path:inset(0_round_var(--radius-control))] p-0 text-left text-white transition-transform duration-150",
+        open ? "cursor-pointer active:scale-[0.98]" : "cursor-default",
+      )}
     >
-      <img
+      <FadeImage
         src={playlist.coverUrl}
-        alt=""
-        draggable={false}
-        className="absolute inset-0 size-full object-cover select-none"
+        className="absolute inset-0 size-full"
       />
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/60 to-transparent px-2.5 pt-7 pb-2.5 backdrop-blur-[18px] [mask-image:linear-gradient(to_bottom,transparent,#000_40%)]">
+      <div className="absolute -inset-x-1 -bottom-1.5 flex flex-col gap-0.5 bg-gradient-to-t from-black/60 to-transparent px-3.5 pt-7 pb-4 backdrop-blur-[18px] [mask-image:linear-gradient(to_bottom,transparent,#000_40%)]">
         <span className="truncate text-lg font-[500]">{playlist.title}</span>
         <span className="truncate text-body font-[500] text-white/70">
           {formatPlaylistMeta(playlist.trackCount, playlist.durationMs, t)}
@@ -38,8 +45,11 @@ export function PinnedPlaylistsModule({
 }) {
   return (
     <ModuleCard className="grid grid-cols-2 gap-3 p-2">
-      {playlists.slice(0, 2).map((playlist) => (
-        <PlaylistTile key={playlist.title} playlist={playlist} />
+      {playlists.slice(0, 4).map((playlist, index) => (
+        <PlaylistTile
+          key={playlist.id ?? `${playlist.title}-${index}`}
+          playlist={playlist}
+        />
       ))}
     </ModuleCard>
   );

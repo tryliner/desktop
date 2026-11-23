@@ -73,6 +73,128 @@ export type BundleManifest = {
   releaseNotes?: string;
 };
 
+export type CatalogAlbumDetails = {
+  type: "album";
+  id: string;
+  title: string;
+  artists: {
+    id: string | null;
+    name: string;
+  }[];
+  year?: number;
+  cover?: Cover;
+  trackCount?: number;
+  tracks: Track[];
+};
+
+export type CatalogArtistDetails = {
+  type: "artist";
+  id: string;
+  name: string;
+  cover?: Cover;
+  monthlyListeners?: string;
+  followers?: number;
+  bio?: string;
+  geniusImageUrl?: string;
+  geniusAka?: string[];
+  geniusUsername?: string;
+  verified: boolean;
+  tracks: Track[];
+  albums: {
+    id: string;
+    title: string;
+    year?: number;
+    cover?: Cover;
+    explicit?: boolean;
+    trackCount?: number;
+  }[];
+  singles: {
+    id: string;
+    title: string;
+    year?: number;
+    cover?: Cover;
+    explicit?: boolean;
+    trackCount?: number;
+    releaseType: "single" | "ep";
+  }[];
+};
+
+export type CatalogPlaylistDetails = {
+  type: "playlist";
+  id: string;
+  title: string;
+  author?: string;
+  description?: string;
+  year?: number;
+  cover?: Cover;
+  trackCount?: number;
+  tracks: Track[];
+};
+
+export type CatalogSearchItem = {
+  type: "track";
+  /** youtube video id or sc:<soundcloud id> */
+  id: string;
+  title: string;
+  artists: {
+    id: string | null;
+    name: string;
+  }[];
+  durationMs: number | null;
+  album?: {
+    id: string;
+    title: string;
+  };
+  cover?: Cover;
+  explicit?: boolean;
+  audioVariant?: "music-video" | "premium-only";
+} | {
+  type: "artist";
+  id: string;
+  name: string;
+  cover?: Cover;
+} | {
+  type: "album";
+  id: string;
+  title: string;
+  artists: {
+    id: string | null;
+    name: string;
+  }[];
+  year?: number;
+  cover?: Cover;
+} | {
+  type: "playlist";
+  id: string;
+  title: string;
+  author?: string;
+  cover?: Cover;
+};
+
+export type CatalogSearchResponse = {
+  items: CatalogSearchItem[];
+};
+
+export type CatalogTrackDetails = {
+  /** youtube video id or sc:<soundcloud id> */
+  id: string;
+  title: string;
+  artists: {
+    id: string | null;
+    name: string;
+  }[];
+  durationMs: number | null;
+  album?: {
+    id: string;
+    title: string;
+  };
+  cover?: Cover;
+  explicit?: boolean;
+  audioVariant?: "music-video" | "premium-only";
+  /** release year, e.g. 2021 */
+  releaseDate?: string;
+};
+
 export type Challenge = {
   mode: "off" | "optional" | "required";
   algorithm: "argon2id-v1";
@@ -183,12 +305,68 @@ export type ErrorResponse = {
   retryAfterSeconds?: number;
 };
 
+export type Friend = {
+  user: FriendUser;
+  /** ISO 8601 time */
+  since: string;
+};
+
+export type FriendRequest = {
+  user: FriendUser;
+  /** ISO 8601 time */
+  createdAt: string;
+};
+
+export type FriendRequestDirection = "incoming" | "outgoing";
+
+export type FriendRequestResult = {
+  status: "sent";
+} | Friendship;
+
+export type FriendRequestsPage = {
+  items: FriendRequest[];
+  nextCursor: string | null;
+  total: number;
+};
+
+export type Friendship = {
+  status: "friends";
+  /** ISO 8601 time */
+  since: string;
+};
+
+export type FriendsPage = {
+  items: Friend[];
+  nextCursor: string | null;
+  total: number;
+};
+
+export type FriendUser = {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+};
+
 export type HealthResponse = {
   status: "ok";
   service: "data-service";
   instance: string;
   /** ISO 8601 time */
   timestamp: string;
+};
+
+export type HiddenItem = {
+  id: string;
+  kind: HiddenKind;
+  track: Track;
+  createdAt: string;
+};
+
+export type HiddenKind = "track" | "artist";
+
+export type HiddenList = {
+  items: HiddenItem[];
 };
 
 export type HistoryEntry = {
@@ -329,6 +507,7 @@ export type MyProfile = {
   layout: ProfileLayout;
   activity: ActivitySettings;
   identity: ProfileIdentity;
+  incomingFriendRequests: number;
 };
 
 export type NameFont = "medeo" | "medeo-pixel" | "pixelify" | "playfair" | "barcode" | "broken-fax" | "comic";
@@ -389,6 +568,7 @@ export type PopularAlbum = {
     name: string;
   }[];
   coverUrl: string | null;
+  year?: number;
   playCount: number;
   uniqueListeners: number;
   trackCount: number;
@@ -424,6 +604,32 @@ export type ProfileBadge = {
   name: string;
   color: string | null;
   iconUrl: string | null;
+};
+
+export type ProfileFriend = {
+  user: FriendUser;
+  /** ISO 8601 time */
+  since: string;
+  friendship: "none" | "sent" | "received" | "friends" | "self" | null;
+};
+
+export type ProfileFriends = {
+  count: number;
+  preview: FriendUser[];
+};
+
+export type ProfileFriendship = {
+  status: "none";
+} | {
+  status: "sent";
+} | {
+  status: "received";
+} | Friendship;
+
+export type ProfileFriendsPage = {
+  items: ProfileFriend[];
+  nextCursor: string | null;
+  total: number;
 };
 
 export type ProfileIdentity = {
@@ -554,6 +760,8 @@ export type ProfileUser = {
 export type ProfileView = {
   user: ProfileUser;
   isOwner: boolean;
+  friends: ProfileFriends;
+  friendship: ProfileFriendship | null;
   columns: ProfileModule[][];
   hidden?: ProfileModule[][];
 };
@@ -568,6 +776,18 @@ export type R2Plan = {
   mimeType: string;
   codec: string | null;
   size: number;
+};
+
+export type RadioFallbackReport = {
+  stationId: string;
+  provider: "youtube" | "soundcloud";
+  reason: string;
+  trackIds: string[];
+};
+
+export type RadioStation = {
+  stationId: string;
+  items: Track[];
 };
 
 export type RecoveryRequestAccepted = {
@@ -643,7 +863,7 @@ export type SessionDevice = {
 
 export type SignInAttempt = {
   status: "pending" | "signed_in" | "failed" | "link_required" | "email_required";
-  reason: "cancelled" | "expired" | "failed" | null;
+  reason: "cancelled" | "expired" | "failed" | "beta_required" | null;
   tokens: AuthTokens | null;
   emailHint: string | null;
   link: {
@@ -686,6 +906,27 @@ export type UsernameAvailability = {
   username: string;
   valid: boolean;
   available: boolean;
+};
+
+export type WaveBatch = {
+  batchId: string;
+  items: Track[];
+};
+
+export type WaveDiscovery = "familiar" | "balanced" | "fresh";
+
+export type WaveStyle = {
+  id: string;
+  label: string | null;
+  artist: {
+    id: string | null;
+    name: string;
+  };
+  share: number;
+};
+
+export type WaveStyles = {
+  items: WaveStyle[];
 };
 
 /**
@@ -1046,9 +1287,7 @@ export interface ApiRoutes {
     };
     query: never;
     body: {
-      tracks: {
-        id: string;
-      }[];
+      tracks: unknown[];
     };
     responses: {
       200: AddItemsResult;
@@ -1057,7 +1296,6 @@ export interface ApiRoutes {
       404: ErrorResponse;
       413: ErrorResponse;
       500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "DELETE /v1/playlists/:playlistId/items/:itemId": {
@@ -1115,14 +1353,16 @@ export interface ApiRoutes {
       trackId: string;
     };
     query: never;
-    body: never;
+    body: {
+      track?: Track;
+      waveBatchId?: string;
+    } | null;
     responses: {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "DELETE /v1/me/likes/:trackId": {
@@ -1253,6 +1493,93 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/me/friends": {
+    params: never;
+    query: {
+      cursor?: string;
+      /** default 30 */
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: FriendsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/friend-requests": {
+    params: never;
+    query: {
+      cursor?: string;
+      /** default 30 */
+      limit?: number;
+      direction: FriendRequestDirection;
+    };
+    body: never;
+    responses: {
+      200: FriendRequestsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/friend-requests": {
+    params: never;
+    query: never;
+    body: {
+      userId: string;
+    };
+    responses: {
+      200: FriendRequestResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/friend-requests/:userId": {
+    params: {
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/me/friends/:userId": {
+    params: {
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: Friendship;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/friends/:userId": {
+    params: {
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /v1/me/history": {
     params: never;
     query: {
@@ -1276,6 +1603,8 @@ export interface ApiRoutes {
       listeningSessionId: string;
       /** youtube video id or sc:<soundcloud id> */
       trackId: string;
+      /** a Track; sanitized, unknown fields dropped */
+      track?: unknown;
       playedDurationMs: number;
       trackDurationMs?: number;
       completionRate: number;
@@ -1291,7 +1620,6 @@ export interface ApiRoutes {
       401: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "GET /v1/charts/tracks": {
@@ -1353,6 +1681,87 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/catalog/search": {
+    params: never;
+    query: {
+      q: string;
+      type?: "all" | "track" | "artist" | "album" | "playlist";
+    };
+    body: never;
+    responses: {
+      200: CatalogSearchResponse;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/catalog/artists/:id": {
+    params: {
+      id: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: CatalogArtistDetails;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/catalog/albums/:id": {
+    params: {
+      id: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: CatalogAlbumDetails;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/catalog/playlists/:id": {
+    params: {
+      id: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: CatalogPlaylistDetails;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/catalog/tracks/:id": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      id: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: CatalogTrackDetails;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
   "POST /v1/me/presence": {
     params: never;
     query: never;
@@ -1384,6 +1793,23 @@ export interface ApiRoutes {
     body: never;
     responses: {
       200: ProfileView;
+      400: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/profiles/:ref/friends": {
+    params: {
+      ref: string;
+    };
+    query: {
+      cursor?: string;
+      /** default 30 */
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: ProfileFriendsPage;
       400: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
@@ -1809,6 +2235,105 @@ export interface ApiRoutes {
     body: never;
     responses: {
       200: DailyMixes;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/radio/:trackId": {
+    params: {
+      trackId: string;
+    };
+    query: {
+      k?: number;
+      exclude?: string;
+    };
+    body: never;
+    responses: {
+      200: RadioStation;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/radio/:trackId/fallbacks": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: RadioFallbackReport;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/wave": {
+    params: never;
+    query: {
+      k?: number;
+      exclude?: string;
+      style?: string;
+      discovery?: WaveDiscovery;
+    };
+    body: never;
+    responses: {
+      200: WaveBatch;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/wave/styles": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: WaveStyles;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/hidden": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: HiddenList;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/hidden": {
+    params: never;
+    query: never;
+    body: {
+      kind: HiddenKind;
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+      waveBatchId?: string;
+      track?: Track;
+    };
+    responses: {
+      200: HiddenItem;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/hidden/:hiddenId": {
+    params: {
+      hiddenId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
       401: ErrorResponse;
       500: ErrorResponse;
     };

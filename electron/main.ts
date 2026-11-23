@@ -80,11 +80,6 @@ import {
   restorableBounds,
   type WindowSnapshot,
 } from "./window-state.js";
-import {
-  isWindows11,
-  loadSnapPreviewAddon,
-  NativeSnapPreview,
-} from "./snap-native.js";
 import { DiscordRpcManager } from "./discord.js";
 import { PoTokenService } from "./youtube/potoken.js";
 import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
@@ -177,11 +172,8 @@ const execFile = ((...args: Parameters<typeof nodeExecFile>) => {
   return child;
 }) as typeof nodeExecFile;
 
-// single owner of "the app is going away": releases the overlay, shortcuts,
 // translucent "drop to maximize" preview shown while dragging to the top edge
 let snapPreview: BaseWindow | null = null;
-// compositor-driven preview (native add-on); preferred over snapPreview when built
-let nativeSnap: NativeSnapPreview | null = null;
 
 function syncResizable() {
   if (process.platform !== "win32" || !mainWindow || mainWindow.isDestroyed())
@@ -190,26 +182,16 @@ function syncResizable() {
   if (mainWindow.isResizable() === locked) mainWindow.setResizable(!locked);
 }
 
-// maximize / restore: on windows 11 with the native add-on, a vsync-paced morph of a
-// live thumbnail (see NativeSnapPreview.morph); otherwise instant
 function maximizeWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const resize = () => {
-    mainWindow?.maximize();
-    syncResizable();
-  };
-  if (nativeSnap) nativeSnap.morph(resize);
-  else resize();
+  mainWindow.maximize();
+  syncResizable();
 }
 
 function unmaximizeWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const resize = () => {
-    mainWindow?.unmaximize();
-    syncResizable();
-  };
-  if (nativeSnap) nativeSnap.morph(resize);
-  else resize();
+  mainWindow.unmaximize();
+  syncResizable();
 }
 
 // single owner of "the app is going away": releases the overlay, shortcuts,
@@ -226,8 +208,6 @@ const shutdown = createShutdown({
     () => {
       if (snapPreview && !snapPreview.isDestroyed()) snapPreview.destroy();
       snapPreview = null;
-      nativeSnap?.destroy();
-      nativeSnap = null;
     },
     () => {
       poTokenService?.destroy();
@@ -527,8 +507,6 @@ function createWindow() {
     // a hidden drag-snap preview would otherwise keep window-all-closed from firing
     if (snapPreview && !snapPreview.isDestroyed()) snapPreview.destroy();
     snapPreview = null;
-    nativeSnap?.destroy();
-    nativeSnap = null;
     poTokenService?.destroy();
     mainWindow = null;
     if (process.platform === "darwin") {
@@ -642,28 +620,6 @@ if (!gotTheLock) {
         path.join(RENDERER_DIST, "index.html"),
     );
     overlayManager.setMainWindow(mainWindow);
-    // F in the overlay: the window grows back out of the pill (windows 11 + add-on)
-    overlayManager.setFocusMainHandler((restore) => {
-      const overlay = overlayManager;
-      if (nativeSnap && overlay) {
-        overlay.holdForTransition(); // it is closed (hidden) once the transform lands
-        void nativeSnap.fromOverlay(overlay.getWindow(), restore, () =>
-          overlay.closeOverlay(),
-        );
-      } else restore();
-    });
-    overlayManager.setRestoreInterceptor(() => {
-      const overlay = overlayManager;
-      if (!nativeSnap || !overlay || !nativeSnap.takeRestoredCloaked())
-        return false;
-      void nativeSnap.fromOverlay(
-        overlay.getWindow(),
-        () => {},
-        () => overlay.closeOverlay(),
-        true,
-      );
-      return true;
-    });
     overlayManager.registerShortcut();
     overlayManager.registerMediaShortcuts();
 
@@ -685,19 +641,6 @@ if (!gotTheLock) {
     handleTrusted("window:minimize", () => {
       // cannot minimize a native fullscreen window or under hyprland tiling wm
       if (!mainWindow || mainWindow.isFullScreen() || isHyprland) return;
-      // windows 11 + add-on: the window flies into the overlay pill it is about to become
-      if (
-        nativeSnap &&
-        overlayManager?.willShowOnMinimize() &&
-        overlayManager.isReadyForTransition()
-      ) {
-        const overlay = overlayManager;
-        void nativeSnap.toOverlay(
-          (beforeShow) => overlay.openForTransition(beforeShow),
-          () => mainWindow?.minimize(),
-        );
-        return;
-      }
       mainWindow.minimize();
     });
 
@@ -1236,10 +1179,13 @@ if (!gotTheLock) {
     // native window created (and primed) in the background after startup, and per
     // drag move only a couple of cheap checks run.
     // a windows 11 exclusive (elsewhere dragging to the top just moves the window)
-    const snapEnabled = isWindows11();
+    const winBuild =
+      process.platform === "win32"
+        ? Number(os.release().split(".")[2] ?? 0)
+        : 0;
+    const snapEnabled = winBuild >= 22000;
     // acrylic needs windows 11 22h2 (build 22621)+; older builds get a flat tint
-    const acrylicSupported =
-      snapEnabled && Number(os.release().split(".")[2] ?? 0) >= 22621;
+    const acrylicSupported = snapEnabled && winBuild >= 22621;
     const SNAP_RELEASE_PX = 24; // armed snap holds until the cursor is this far below the edge
     const SNAP_INSET = 8; // gap between the preview and the work area edges
 
@@ -1315,31 +1261,6 @@ if (!gotTheLock) {
           setTimeout(warmUp, 1000);
           return;
         }
-        // preferred: the compositor-driven native preview (smooth, no per-frame work)
-        const addon = loadSnapPreviewAddon(
-          process.env.APP_ROOT ?? path.join(__dirname, ".."),
-        );
-        if (addon) {
-          nativeSnap = NativeSnapPreview.create(addon, () => mainWindow, {
-            insetDip: SNAP_INSET,
-            tuckInsetDip: 20,
-            radiusDip: 8,
-            growMs: 220,
-            collapseMs: 240,
-            tint: 0x29808080,
-            tintNoBlur: 0x9a767676,
-          });
-          if (nativeSnap) {
-            nativeSnap.prime(screen.getPrimaryDisplay());
-            overlayManager?.enablePrewarm(); // the first hand-off to the overlay starts at once
-            return;
-          }
-        }
-        if (!addon)
-          console.warn(
-            "[snap-preview] native add-on not available (using the plain preview)",
-          );
-        // fallback: a plain acrylic window, shown / hidden without animation
         try {
           createSnapPreview();
         } catch {
@@ -1377,10 +1298,6 @@ if (!gotTheLock) {
     const armSnap = (display: Display) => {
       snapArmed = true;
       snapDisplay = display;
-      if (nativeSnap) {
-        nativeSnap.arm(display);
-        return;
-      }
       const preview = snapPreview;
       // not ready yet: still armed for drop-to-maximize, just no preview this time
       if (!snapReady || !preview || preview.isDestroyed()) return;
@@ -1401,10 +1318,6 @@ if (!gotTheLock) {
     const disarmSnap = () => {
       snapArmed = false;
       snapDisplay = null;
-      if (nativeSnap) {
-        nativeSnap.collapse();
-        return;
-      }
       hidePreview();
     };
 
@@ -1417,7 +1330,6 @@ if (!gotTheLock) {
         mainWindow.isMaximized()
       ) {
         if (snapArmed || previewVisible) disarmSnap();
-        else nativeSnap?.follow();
         return;
       }
       snapArmed = false;
@@ -1439,15 +1351,6 @@ if (!gotTheLock) {
       };
       if (parked.x !== from.x || parked.y !== from.y)
         mainWindow.setBounds(parked);
-      // the window morphs into the screen over the blur (native add-on), or fills it at
-      // once with the plain fallback preview
-      if (nativeSnap) {
-        nativeSnap.morph(() => {
-          mainWindow?.maximize();
-          syncResizable();
-        });
-        return;
-      }
       mainWindow.maximize();
       syncResizable();
       if (previewVisible) previewHideTimer = setTimeout(hidePreview, 120);
@@ -1466,8 +1369,6 @@ if (!gotTheLock) {
         if (!snapArmed || snapDisplay?.id !== display.id) armSnap(display);
       } else if (snapArmed) {
         disarmSnap();
-      } else {
-        nativeSnap?.follow(); // collapsing: keep the box on the window
       }
     };
 
@@ -1485,20 +1386,13 @@ if (!gotTheLock) {
           : null;
       const targetUnderCursor = (size: { width: number; height: number }) =>
         restoreUnderCursor(maximized, size, screen.getCursorScreenPoint());
-      const resize = () => {
-        if (!mainWindow) return;
-        mainWindow.unmaximize();
-        mainWindow.setBounds(
-          targetUnderCursor(restoredSize ?? mainWindow.getBounds()),
-        );
-        syncResizable();
-        // the drag continues from where the window landed
-        if (dragging) beginDrag();
-      };
-      // windows 11 + add-on: the window shrinks down into place under the cursor and
-      // keeps following it (see followMorph in drag-move)
-      if (nativeSnap) nativeSnap.morphDragOut(resize);
-      else resize();
+      mainWindow.unmaximize();
+      mainWindow.setBounds(
+        targetUnderCursor(restoredSize ?? mainWindow.getBounds()),
+      );
+      syncResizable();
+      // the drag continues from where the window landed
+      if (dragging) beginDrag();
     };
 
     onTrusted("window:drag-start", () => {
@@ -1535,7 +1429,6 @@ if (!gotTheLock) {
       ) {
         mainWindow.setBounds(next);
       }
-      nativeSnap?.followMorph(); // restoring from maximize: keep the morph on the window
       if (snapEnabled) trackSnap(cursor);
     });
 

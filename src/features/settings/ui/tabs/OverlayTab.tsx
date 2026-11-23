@@ -2,7 +2,9 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Refresh1Line } from "@mingcute/react";
 import { useTranslation } from "@/languages";
+import { usePlayerStore } from "@/features/player/store/playerStore";
 import {
+  PixelMascot,
   useOverlaySettingsStore,
   type OverlayPosition,
   getEnglishKeyFromEvent,
@@ -73,6 +75,7 @@ export function OverlayTab({ searchQuery }: { searchQuery?: string }) {
     (s) => s.setAutoShowOnMinimize,
   );
 
+  const mascotUnlocked = useOverlaySettingsStore((s) => s.mascotUnlocked);
   const alwaysOnTop = useOverlaySettingsStore((s) => s.alwaysOnTop);
   const setAlwaysOnTop = useOverlaySettingsStore((s) => s.setAlwaysOnTop);
 
@@ -189,193 +192,234 @@ export function OverlayTab({ searchQuery }: { searchQuery?: string }) {
   }, [isRecording, setShortcut]);
 
   return (
-    <SettingSection>
-      <SettingRow
-        title={t("settings.overlay.enabled.title") || "Enable overlay"}
-        description={
-          t("settings.overlay.enabled.description") ||
-          "Show a floating miniature player above other windows."
-        }
-        explained
-        titleKey="settings.overlay.enabled.title"
-        descKey="settings.overlay.enabled.description"
-        searchQuery={searchQuery}
-        control={<ToggleSwitch checked={enabled} onChange={setEnabled} />}
-      />
-
-      <div
-        className={
-          enabled
-            ? "flex flex-col transition-all duration-200"
-            : "flex flex-col opacity-40 grayscale pointer-events-none select-none transition-all duration-200"
-        }
-      >
+    <div className="flex flex-col gap-[28px]">
+      <SettingSection>
         <SettingRow
-          title={t("settings.overlay.position.title") || "Position"}
+          title={t("settings.overlay.enabled.title") || "Enable overlay"}
           description={
-            t("settings.overlay.position.description") ||
-            "Choose where the overlay appears on your desktop."
+            t("settings.overlay.enabled.description") ||
+            "Show a floating miniature player above other windows."
           }
-          titleKey="settings.overlay.position.title"
-          descKey="settings.overlay.position.description"
+          explained
+          titleKey="settings.overlay.enabled.title"
+          descKey="settings.overlay.enabled.description"
           searchQuery={searchQuery}
-          control={
-            <SegmentedControl<OverlayPosition>
-              options={positionOptions}
-              value={position}
-              onChange={setPosition}
-              disabled={!enabled}
-              ariaLabel="Overlay Position"
-            />
-          }
+          control={<ToggleSwitch checked={enabled} onChange={setEnabled} />}
         />
 
-        <SettingRow
-          title={t("settings.overlay.shortcut.title") || "Global shortcut"}
-          description={
-            t("settings.overlay.shortcut.description") ||
-            "Toggle the desktop overlay from any application across the system."
+        <div
+          className={
+            enabled
+              ? "flex flex-col transition-all duration-200"
+              : "flex flex-col opacity-40 grayscale pointer-events-none select-none transition-all duration-200"
           }
-          titleKey="settings.overlay.shortcut.title"
-          descKey="settings.overlay.shortcut.description"
-          searchQuery={searchQuery}
-          control={
-            <div className="flex items-center gap-1.5">
-              <AnimatePresence>
-                {shortcut !== DEFAULT_SHORTCUT && enabled && (
-                  <Tooltip
-                    content={
-                      t("settings.overlay.shortcut.reset") ||
-                      "Reset to Alt+Shift+O"
-                    }
-                    side="top"
-                    sideOffset={6}
-                  >
-                    <motion.button
-                      type="button"
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.1, ease: "easeOut" }}
-                      aria-label={
-                        t("settings.overlay.shortcut.reset") || "Reset shortcut"
-                      }
-                      onClick={() => {
-                        setHeldModifiers([]);
-                        setIsRecording(false);
-                        setShortcut(DEFAULT_SHORTCUT);
-                        useShortcutsStore
-                          .getState()
-                          .setGlobalShortcut("toggleOverlay", DEFAULT_SHORTCUT);
-                      }}
-                      className="h-[28px] w-[28px] rounded-control border-0 outline-none flex items-center justify-center bg-border-alpha-14 hover:bg-border-alpha-20 text-text-secondary hover:text-text-primary transition-colors cursor-pointer select-none active:scale-[0.95]"
-                    >
-                      <Refresh1Line size={15} />
-                    </motion.button>
-                  </Tooltip>
-                )}
-              </AnimatePresence>
-
-              <button
-                ref={recordButtonRef}
-                type="button"
+        >
+          <SettingRow
+            title={t("settings.overlay.position.title") || "Position"}
+            description={
+              t("settings.overlay.position.description") ||
+              "Choose where the overlay appears on your desktop."
+            }
+            titleKey="settings.overlay.position.title"
+            descKey="settings.overlay.position.description"
+            searchQuery={searchQuery}
+            control={
+              <SegmentedControl<OverlayPosition>
+                options={positionOptions}
+                value={position}
+                onChange={setPosition}
                 disabled={!enabled}
-                onClick={() => {
-                  if (enabled) {
-                    setHeldModifiers([]);
-                    setIsRecording((prev) => !prev);
-                  }
-                }}
-                className={`h-[28px] px-3 rounded-control text-caption font-medium transition-colors flex items-center justify-center border-0 outline-none select-none ${
-                  !enabled
-                    ? "bg-border-alpha-10 text-text-tertiary cursor-not-allowed opacity-50"
-                    : isRecording
-                      ? heldModifiers.length > 0
-                        ? "bg-border-alpha-20 text-text-primary cursor-pointer"
-                        : "bg-border-alpha-20 text-text-secondary cursor-pointer"
-                      : "bg-border-alpha-14 hover:bg-border-alpha-20 text-text-primary cursor-pointer active:scale-[0.99]"
-                }`}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {isRecording ? (
-                    <motion.span
-                      key={
-                        heldModifiers.length > 0
-                          ? heldModifiers.join("+")
-                          : "waiting"
+                ariaLabel="Overlay Position"
+              />
+            }
+          />
+
+          <SettingRow
+            title={t("settings.overlay.shortcut.title") || "Global shortcut"}
+            description={
+              t("settings.overlay.shortcut.description") ||
+              "Toggle the desktop overlay from any application across the system."
+            }
+            titleKey="settings.overlay.shortcut.title"
+            descKey="settings.overlay.shortcut.description"
+            searchQuery={searchQuery}
+            control={
+              <div className="flex items-center gap-1.5">
+                <AnimatePresence>
+                  {shortcut !== DEFAULT_SHORTCUT && enabled && (
+                    <Tooltip
+                      content={
+                        t("settings.overlay.shortcut.reset") ||
+                        "Reset to Alt+Shift+O"
                       }
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.08, ease: "easeOut" }}
-                      className={
-                        heldModifiers.length > 0
-                          ? "leading-none"
-                          : "tracking-widest leading-none"
-                      }
+                      side="top"
+                      sideOffset={6}
                     >
-                      {heldModifiers.length > 0
-                        ? `${heldModifiers.join(" + ")} + ...`
-                        : "···"}
-                    </motion.span>
-                  ) : (
-                    <motion.span
-                      key="display"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.1, ease: "easeOut" }}
-                      className="leading-none"
-                    >
-                      {formatAcceleratorForDisplay(shortcut)}
-                    </motion.span>
+                      <motion.button
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.1, ease: "easeOut" }}
+                        aria-label={
+                          t("settings.overlay.shortcut.reset") ||
+                          "Reset shortcut"
+                        }
+                        onClick={() => {
+                          setHeldModifiers([]);
+                          setIsRecording(false);
+                          setShortcut(DEFAULT_SHORTCUT);
+                          useShortcutsStore
+                            .getState()
+                            .setGlobalShortcut(
+                              "toggleOverlay",
+                              DEFAULT_SHORTCUT,
+                            );
+                        }}
+                        className="h-[28px] w-[28px] rounded-control border-0 outline-none flex items-center justify-center bg-border-alpha-14 hover:bg-border-alpha-20 text-text-secondary hover:text-text-primary transition-colors cursor-pointer select-none active:scale-[0.95]"
+                      >
+                        <Refresh1Line size={15} />
+                      </motion.button>
+                    </Tooltip>
                   )}
                 </AnimatePresence>
-              </button>
-            </div>
-          }
-        />
 
-        <SettingRow
-          title={
-            t("settings.overlay.auto_show_on_minimize.title") ||
-            "Auto-show on minimize"
-          }
-          description={
-            t("settings.overlay.auto_show_on_minimize.description") ||
-            "Automatically show the overlay when Liner is minimized."
-          }
-          titleKey="settings.overlay.auto_show_on_minimize.title"
-          descKey="settings.overlay.auto_show_on_minimize.description"
-          searchQuery={searchQuery}
-          control={
-            <ToggleSwitch
-              checked={autoShowOnMinimize}
-              onChange={setAutoShowOnMinimize}
-              disabled={!enabled}
-            />
-          }
-        />
+                <button
+                  ref={recordButtonRef}
+                  type="button"
+                  disabled={!enabled}
+                  onClick={() => {
+                    if (enabled) {
+                      setHeldModifiers([]);
+                      setIsRecording((prev) => !prev);
+                    }
+                  }}
+                  className={`h-[28px] px-3 rounded-control text-caption font-medium transition-colors flex items-center justify-center border-0 outline-none select-none ${
+                    !enabled
+                      ? "bg-border-alpha-10 text-text-tertiary cursor-not-allowed opacity-50"
+                      : isRecording
+                        ? heldModifiers.length > 0
+                          ? "bg-border-alpha-20 text-text-primary cursor-pointer"
+                          : "bg-border-alpha-20 text-text-secondary cursor-pointer"
+                        : "bg-border-alpha-14 hover:bg-border-alpha-20 text-text-primary cursor-pointer active:scale-[0.99]"
+                  }`}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isRecording ? (
+                      <motion.span
+                        key={
+                          heldModifiers.length > 0
+                            ? heldModifiers.join("+")
+                            : "waiting"
+                        }
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.08, ease: "easeOut" }}
+                        className={
+                          heldModifiers.length > 0
+                            ? "leading-none"
+                            : "tracking-widest leading-none"
+                        }
+                      >
+                        {heldModifiers.length > 0
+                          ? `${heldModifiers.join(" + ")} + ...`
+                          : "···"}
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="display"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.1, ease: "easeOut" }}
+                        className="leading-none"
+                      >
+                        {formatAcceleratorForDisplay(shortcut)}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </button>
+              </div>
+            }
+          />
 
+          <SettingRow
+            title={
+              t("settings.overlay.auto_show_on_minimize.title") ||
+              "Auto-show on minimize"
+            }
+            description={
+              t("settings.overlay.auto_show_on_minimize.description") ||
+              "Automatically show the overlay when Liner is minimized."
+            }
+            titleKey="settings.overlay.auto_show_on_minimize.title"
+            descKey="settings.overlay.auto_show_on_minimize.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={autoShowOnMinimize}
+                onChange={setAutoShowOnMinimize}
+                disabled={!enabled}
+              />
+            }
+          />
+
+          <SettingRow
+            title={t("settings.overlay.always_on_top.title") || "Always on top"}
+            description={
+              t("settings.overlay.always_on_top.description") ||
+              "Keep the overlay floating above other windows."
+            }
+            titleKey="settings.overlay.always_on_top.title"
+            descKey="settings.overlay.always_on_top.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={alwaysOnTop}
+                onChange={setAlwaysOnTop}
+                disabled={!enabled}
+              />
+            }
+          />
+        </div>
+      </SettingSection>
+
+      {mascotUnlocked && !searchQuery?.trim() && <MascotSection />}
+    </div>
+  );
+}
+
+// the mascot's size on the settings card, in screen pixels per sprite pixel
+const SETTINGS_MASCOT_PIXEL = 3;
+
+/**
+ * The easter egg's own card, found by clicking the overlay tab five times: the switch for the
+ * pixel mascot, with the mascot itself standing on top of the card. It dances while music plays
+ * and it is on, and hops and turns round when switched.
+ */
+function MascotSection() {
+  const { t } = useTranslation();
+  const mascot = useOverlaySettingsStore((s) => s.mascot);
+  const setMascot = useOverlaySettingsStore((s) => s.setMascot);
+  const playing = usePlayerStore((s) => s.status === "playing");
+
+  return (
+    <div className="relative" style={{ paddingTop: 8 * SETTINGS_MASCOT_PIXEL }}>
+      <PixelMascot
+        hopKey={String(mascot)}
+        dancing={mascot && playing}
+        pixel={SETTINGS_MASCOT_PIXEL}
+        className="absolute top-0 left-[18px]"
+      />
+      <SettingSection>
         <SettingRow
-          title={t("settings.overlay.always_on_top.title") || "Always on top"}
-          description={
-            t("settings.overlay.always_on_top.description") ||
-            "Keep the overlay floating above other windows."
-          }
-          titleKey="settings.overlay.always_on_top.title"
-          descKey="settings.overlay.always_on_top.description"
-          searchQuery={searchQuery}
-          control={
-            <ToggleSwitch
-              checked={alwaysOnTop}
-              onChange={setAlwaysOnTop}
-              disabled={!enabled}
-            />
-          }
+          title={t("settings.overlay.mascot.title")}
+          description={t("settings.overlay.mascot.description")}
+          control={<ToggleSwitch checked={mascot} onChange={setMascot} />}
         />
-      </div>
-    </SettingSection>
+      </SettingSection>
+    </div>
   );
 }
 

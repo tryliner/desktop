@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlayFill, Refresh2Line } from "@mingcute/react";
+import PlayIcon from "@/shared/ui/PlayIcon";
+import { Refresh2Line } from "@mingcute/react";
 import { LuShuffle, LuTrash2 } from "react-icons/lu";
 import { playerEngine } from "@/features/player";
 import { useTranslation } from "@/languages";
+import { usePageBackdrop } from "@/shared/lib";
+import { useCachedCover } from "../../hooks/useLikesCover";
 import {
   EntityHero,
   HERO_BUTTON_CLASS,
@@ -38,6 +41,8 @@ export default function CachedTracksPage() {
   const loaded = useCachedTracksStore((state) => state.loaded);
   const load = useCachedTracksStore((state) => state.load);
   const [clearing, setClearing] = useState(false);
+  const cachedSongsCover = useCachedCover();
+  usePageBackdrop(cachedSongsCover);
 
   useEffect(() => {
     void load();
@@ -120,7 +125,7 @@ export default function CachedTracksPage() {
                   disabled={empty}
                   className={`${HERO_BUTTON_CLASS} px-[22px]`}
                 >
-                  <PlayFill size={16} />
+                  <PlayIcon size={16} />
                   <span>{t("common.play_all")}</span>
                 </Button>
                 <Button

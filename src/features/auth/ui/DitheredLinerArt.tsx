@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 
 const BAYER_4X4 = [
   [0, 8, 2, 10],
@@ -15,6 +16,10 @@ const PIXEL_SIZE = 3;
  */
 export function DitheredLinerArt() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { resolvedTheme } = useTheme();
+  // light pages get dark dots on the light canvas, dark ones light dots on black
+  const dotColor =
+    resolvedTheme === "light" ? "rgba(0, 0, 0, 0.16)" : "rgba(255, 255, 255, 0.22)";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -79,7 +84,7 @@ export function DitheredLinerArt() {
       const img = octx.getImageData(0, 0, cols, rows).data;
 
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fillStyle = dotColor;
 
       for (let y = 0; y < rows; y++) {
         const bayerRow = BAYER_4X4[y & 3]!;
@@ -102,7 +107,7 @@ export function DitheredLinerArt() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, []);
+  }, [dotColor]);
 
   return (
     <canvas

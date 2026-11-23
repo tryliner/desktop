@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { AddLine, PlayFill } from "@mingcute/react";
+import PlayIcon from "@/shared/ui/PlayIcon";
+import { AddLine } from "@mingcute/react";
 import { LuShuffle, LuTrash2 } from "react-icons/lu";
 import { useTranslation } from "@/languages";
 import {
@@ -64,7 +65,7 @@ export default function LocalTracksHero({
             disabled={empty}
             className={`${HERO_BUTTON_CLASS} px-[22px]`}
           >
-            <PlayFill size={16} />
+            <PlayIcon size={16} />
             <span>{t("common.play_all")}</span>
           </Button>
           <Button

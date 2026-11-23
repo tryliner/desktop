@@ -192,7 +192,14 @@
     "songs_other": "{count} brani",
     "songs_plural": "{count} brani",
     "env_warning": "L'app deve essere eseguita in Electron: deeplink, controlli offline e condivisione richiedono il bridge desktop.",
-    "env_skip": "Salta"
+    "env_skip": "Salta",
+    "dont_recommend_song": "Non consigliare",
+    "recommend_song_again": "Consiglia di nuovo",
+    "hidden_song": "Non consiglieremo più questo brano",
+    "hidden_hint": "Radio, La mia onda e i tuoi mix lo salteranno d'ora in poi",
+    "recommended_again": "Di nuovo nei tuoi consigli",
+    "hide_failed": "Impossibile aggiornare i tuoi consigli",
+    "users": "Utenti"
   },
   "home": {
     "speedDial": "Accesso rapido",
@@ -210,7 +217,27 @@
     "popularArtists": "Artisti di tendenza",
     "popularPlaylists": "Playlist popolari",
     "dailyMixes": "Mix giornalieri",
-    "dailyMixesSubtitle": "Playlist sempre nuove create attorno ai tuoi artisti e generi preferiti"
+    "dailyMixesSubtitle": "Playlist sempre nuove create attorno ai tuoi artisti e generi preferiti",
+    "myWave": "La mia onda",
+    "myWaveSubtitle": "Sintonizzata sul tuo umore",
+    "myWaveUnavailable": "La mia onda ha bisogno di qualche ascolto in più",
+    "myWaveTune": "Regola La mia onda",
+    "myWaveTuneHint": "Scegli cosa suona. Continua ad adattarsi mentre ascolti.",
+    "myWaveStyles": "I tuoi stili",
+    "myWaveEverything": "Tutto",
+    "myWaveEverythingHint": "Segue il tuo umore",
+    "myWaveStyleShare": "{percent}% dei tuoi ascolti",
+    "myWaveStyleCaption": "{artist} · {percent}%",
+    "myWaveStylesEmpty": "I tuoi stili appariranno dopo qualche ascolto in più",
+    "myWaveStylesFailed": "Impossibile caricare i tuoi stili",
+    "myWaveDiscovery": "Scoperta",
+    "myWaveFamiliar": "Familiare",
+    "myWaveBalanced": "Bilanciato",
+    "myWaveFresh": "Nuovo",
+    "myWaveFamiliarHint": "Soprattutto brani che ami già",
+    "myWaveBalancedHint": "Il tuo solito mix di preferiti e novità",
+    "myWaveFreshHint": "Soprattutto brani che non hai ancora ascoltato",
+    "myWavePlay": "Riproduci"
   },
   "library": {
     "title": "Libreria",
@@ -353,7 +380,10 @@
       "account_not_found": "Account non trovato o sessione scaduta. Prova a registrarti.",
       "failed_start_auth": "Impossibile avviare l'autenticazione Telegram",
       "registration_failed": "Registrazione non riuscita: {status}",
-      "verification_canceled": "Verifica annullata."
+      "verification_canceled": "Verifica annullata.",
+      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
+      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
+      "beta_registration_closed": "La registrazione non è disponibile durante la beta."
     },
     "toasts": {
       "login_successful": "Accesso riuscito",
@@ -398,6 +428,7 @@
     "offset_hint": "Un valore negativo anticipa il testo, uno positivo lo ritarda",
     "track_unavailable": "\"{title}\" non è disponibile, lo salto...",
     "track_unavailable_title": "Brano non disponibile",
+    "not_out_yet": "Non ancora uscito",
     "playback_stopped_too_many_errors": "Riproduzione interrotta: non è stato possibile caricare troppi brani.",
     "youtube_refused_title": "YouTube rifiuta questa connessione",
     "youtube_refused_description": "L'audio di YouTube è bloccato su questa rete. Disattiva VPN o proxy, oppure prova un'altra connessione.",
@@ -417,28 +448,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Riverbero",
     "reverb_hint": "Spazio atmosferico e profondità ambientale",
-    "reverb_amount": "Riverbero",
-    "beta_visuals": {
-      "label": "Attenzione",
-      "ambient_title": "Ambient è in beta",
-      "ambient_body": "Questo brano ha uno sfondo animato tutto suo. È ancora in beta e può appesantire i dispositivi meno potenti: se il player scatta, scegli una modalità più leggera.",
-      "settings_title": "Qualità visiva",
-      "settings_body": "Scegli quanto si anima il player a schermo intero. Le modalità leggere risparmiano batteria e sono più fluide sui dispositivi meno potenti.",
-      "modes": {
-        "full": {
-          "name": "Tutti gli effetti",
-          "hint": "Tutto attivo, bordi del testo sfocati inclusi"
-        },
-        "balanced": {
-          "name": "Bilanciato",
-          "hint": "Sfondi animati, senza sfocatura del testo"
-        },
-        "lite": {
-          "name": "Leggero",
-          "hint": "Copertina fissa, testo semplice"
-        }
-      }
-    }
+    "reverb_amount": "Riverbero"
   },
   "playlist": {
     "make_public": "Rendi pubblica",
@@ -706,6 +716,10 @@
       "dark": "Scuro",
       "system": "Sistema"
     },
+    "accent": {
+      "title": "Colore d’accento",
+      "description": "Pulsanti, cursori ed evidenziazioni."
+    },
     "branding": {
       "title": "Branding",
       "description": "Scegli il colore d'accento del logo.",
@@ -827,6 +841,18 @@
     },
     "connection": {
       "open_folder": "Apri la posizione di salvataggio"
+    },
+    "hidden": {
+      "title": "Nascosti dai consigli",
+      "description": "Brani che hai chiesto di non consigliare",
+      "manage": "Gestisci",
+      "dialog_description": "Radio, La mia onda e i tuoi mix li saltano. Puoi comunque cercarli e ascoltarli.",
+      "empty": "Niente di nascosto. Fai clic destro su un brano e scegli Non consigliare.",
+      "song": "Brano",
+      "artist": "Artista",
+      "restore": "Ripristina",
+      "count_one": "{count} brano nascosto",
+      "count_other": "{count} brani nascosti"
     }
   },
   "toast": {
@@ -952,7 +978,31 @@
     "check_trace": "Traccia del percorso",
     "check_platform": "Piattaforma",
     "check_main": "Controlli desktop",
-    "support": "Contatta il supporto"
+    "support": "Contatta il supporto",
+    "issue_isp_blocked_all_title": "Connection blocked by your provider",
+    "issue_isp_blocked_all_desc": "Your internet is working, but your network is blocking access to Liner servers (Cloudflare) and YouTube. Enable a VPN or proxy to use Liner, or open a ticket in Discord if you need help.",
+    "issue_youtube_blocked_title": "YouTube is blocked on your network",
+    "issue_youtube_blocked_desc": "Liner servers are reachable, so your library and cached tracks work, but tracks streamed from YouTube cannot play because your provider blocks YouTube. Enable a VPN or proxy to restore playback.",
+    "issue_api_degraded_title": "Temporary service disruptions",
+    "issue_api_degraded_desc": "We are currently experiencing issues on our side. Some parts of the app (such as likes or library sync) may be temporarily unavailable. Follow our Telegram or Discord for updates.",
+    "issue_api_outage_title": "Liner servers are temporarily unavailable",
+    "issue_api_outage_desc": "We are experiencing an outage on our side and are working to restore service. Please follow our Telegram channel or Discord server for news.",
+    "issue_offline_desc": "Check your internet connection. Tracks already cached or saved on this device can still be played from your Library.",
+    "outage_local_playback_hint": "Library and likes are temporarily unavailable, but search and playback still work locally.",
+    "degraded_toast_title": "Service disruptions",
+    "degraded_toast_desc": "Some features may be temporarily unavailable on our side.",
+    "degraded_toast_action": "Details",
+    "open_discord_ticket": "Open ticket in Discord",
+    "news_telegram": "Telegram channel",
+    "news_discord": "Discord server",
+    "dismiss": "Close",
+    "badge_degraded": "Partial service disruption — click for details",
+    "badge_outage": "Liner servers unavailable — click for details",
+    "badge_isp_blocked": "Connection blocked by provider — click for details",
+    "badge_youtube_blocked": "YouTube blocked on your network — click for details",
+    "badge_offline": "No internet connection — click for details",
+    "playback_blocked_toast_title": "Can't stream right now",
+    "playback_blocked_toast_desc": "Only cached or saved tracks can play while the connection is blocked."
   },
   "updater": {
     "modal_title": "Nuovo aggiornamento disponibile",

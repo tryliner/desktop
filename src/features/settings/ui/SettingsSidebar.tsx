@@ -78,7 +78,7 @@ export function SettingsSidebar<T extends string>({
           </p>
         ) : (
           groups.map((group) => (
-            <div key={group.labelKey} className="flex flex-col gap-[1px]">
+            <div key={group.labelKey} className="flex shrink-0 flex-col gap-[1px]">
               <GroupLabel>{t(`settings.groups.${group.labelKey}`)}</GroupLabel>
               {group.ids.map((id) => (
                 <NavItem
@@ -94,7 +94,7 @@ export function SettingsSidebar<T extends string>({
           ))
         )}
 
-        <div className="flex flex-col gap-[1px]">
+        <div className="flex shrink-0 flex-col gap-[1px]">
           <GroupLabel>{t("settings.groups.help")}</GroupLabel>
           <NavItem
             icon={Book2}

@@ -17,6 +17,7 @@ export interface ResolvedAudioStream {
   itag: number;
   expiresAt: string | null;
   contentLength?: number;
+  clientName?: string;
 }
 
 const PREFERRED_ITAGS = [251, 140, 250, 249, 139];

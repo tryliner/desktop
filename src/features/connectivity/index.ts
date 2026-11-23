@@ -10,15 +10,17 @@ export {
   stripQuery,
 } from "./lib/failureKind";
 export { default as ConnectionIssueModal } from "./ui/ConnectionIssueModal";
+export { default as SidebarStatusBadge } from "./ui/SidebarStatusBadge";
 export {
-  useOfflineModeStore,
-  isOfflineMode,
+  useConnectionStatusStore,
   connectionToastsMuted,
-  OFFLINE_UNAVAILABLE_MESSAGE,
-} from "./store/offlineModeStore";
-export type { OfflineSource } from "./store/offlineModeStore";
+} from "./store/connectionStatusStore";
+export {
+  initConnectivity,
+  noteYoutubeTrouble,
+  retryConnection,
+} from "./engine/connectionController";
 export type {
   ConnectionIssue,
-  ConnectionVerdict,
-  YoutubeReach,
+  IssueGroup,
 } from "./lib/classify";

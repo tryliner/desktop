@@ -1,4 +1,8 @@
 import { clientCatalog } from "../clientCatalog";
+import { ApiError } from "../apiError";
+import { request } from "../http/request";
+import { rememberRadioOrigin } from "../radioOrigin";
+import { log } from "@/shared/utils/logger";
 import type {
   AlbumDetails,
   ArtistDetails,
@@ -8,6 +12,15 @@ import type {
   SearchType,
   TrackDetails,
 } from "@/shared/contracts";
+
+export type RadioSource = "liner" | "youtube" | "soundcloud";
+export type RadioResult = RadioResponse & { source: RadioSource };
+
+function radioFailure(error: unknown): string {
+  if (error instanceof ApiError)
+    return `${error.status} ${error.code ?? error.message}`;
+  return error instanceof Error ? error.message : String(error);
+}
 
 // the catalog is read on the client only; the api has no catalog routes
 export const catalogApi = {
@@ -22,11 +35,74 @@ export const catalogApi = {
   getRadio(
     id: string,
     options?: { history?: string[]; k?: number },
-  ): Promise<RadioResponse> {
+  ): Promise<RadioResult> {
     const history = new Set(options?.history ?? []);
-    return clientCatalog.getRadio(id, options?.k).then((response) => ({
+    const keep = (response: RadioResponse): RadioResponse => ({
       items: response.items.filter((item) => !history.has(item.id)),
-    }));
+    });
+    const startedAt = performance.now();
+    const fromFallback = (reason: string): Promise<RadioResult> =>
+      clientCatalog
+        .getRadio(id, options?.k)
+        .then(keep)
+        .then((response) => {
+          const stationId = crypto.randomUUID();
+          const trackIds = response.items.map((item) => item.id);
+          const provider: RadioSource = id.startsWith("sc:")
+            ? "soundcloud"
+            : "youtube";
+          rememberRadioOrigin(trackIds, `${provider}:${stationId}`);
+          log(
+            "yellow",
+            "radio source",
+            `${provider} fallback for ${id}: ${response.items.length} tracks (liner radio: ${reason})`,
+          );
+          request({
+            method: "POST",
+            path: `/v1/me/radio/${encodeURIComponent(id)}/fallbacks`,
+            body: JSON.stringify({
+              stationId,
+              provider,
+              reason: reason.slice(0, 200) || "unknown",
+              trackIds: trackIds.slice(0, 50),
+            }),
+            timeoutMs: 8000,
+          }).catch((error: unknown) =>
+            log(
+              "yellow",
+              "radio source",
+              `could not record the fallback: ${radioFailure(error)}`,
+            ),
+          );
+          return { ...response, source: provider };
+        });
+
+    const query = new URLSearchParams({ k: String(options?.k ?? 19) });
+    if (history.size > 0) query.set("exclude", [...history].join(","));
+    return (
+      request({
+        method: "GET",
+        path: `/v1/me/radio/${encodeURIComponent(id)}?${query.toString()}`,
+        timeoutMs: 8000,
+      }) as Promise<RadioResponse & { stationId?: string }>
+    )
+      .then((response) => {
+        if (response.items.length === 0) return fromFallback("empty answer");
+        const kept = keep(response);
+        if (response.stationId) {
+          rememberRadioOrigin(
+            kept.items.map((item) => item.id),
+            `liner:${response.stationId}`,
+          );
+        }
+        log(
+          "green",
+          "radio source",
+          `liner radio for ${id}: ${kept.items.length} tracks in ${Math.round(performance.now() - startedAt)} ms`,
+        );
+        return { ...kept, source: "liner" as const };
+      })
+      .catch((error: unknown) => fromFallback(radioFailure(error)));
   },
 
   getAlbum(id: string): Promise<AlbumDetails> {

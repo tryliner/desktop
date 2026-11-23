@@ -51,9 +51,10 @@ export function TileRow({
           {title}
         </span>
         {description ? (
-          <span className="truncate text-caption leading-[17px] text-text-tertiary">
-            {description}
-          </span>
+          <RollText
+            value={description}
+            className="truncate text-caption leading-[17px] text-text-tertiary"
+          />
         ) : null}
       </div>
       {control ? <div className="shrink-0">{control}</div> : null}
@@ -61,7 +62,49 @@ export function TileRow({
   );
 }
 
-const ROLL_EASE = [0.22, 1, 0.36, 1] as const;
+export const ROLL_EASE = [0.22, 1, 0.36, 1] as const;
+
+function rollKey(value: ReactNode): string | null {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+  return null;
+}
+
+export function RollText({
+  value,
+  className,
+}: {
+  value: ReactNode;
+  className?: string;
+}) {
+  const key = rollKey(value);
+  if (key === null) return <span className={className}>{value}</span>;
+  return (
+    <span className={cn("relative grid overflow-hidden", className)}>
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={key}
+          className="col-start-1 row-start-1 min-w-0 truncate"
+          initial={{ y: "100%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{
+            y: "-100%",
+            opacity: 0,
+            transition: {
+              duration: 0.28,
+              ease: ROLL_EASE,
+              opacity: { duration: 0.12 },
+            },
+          }}
+          transition={{ duration: 0.28, ease: ROLL_EASE }}
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 export function PlainPill({
   label,
@@ -152,16 +195,20 @@ export function ExpandingAction({
 }) {
   const [hovered, setHovered] = useState(false);
   const [armed, setArmed] = useState(false);
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [labelWidth, setLabelWidth] = useState(0);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const confirmRef = useRef<HTMLSpanElement>(null);
+  const [widths, setWidths] = useState({ label: 0, confirm: 0 });
   const shown = armed ? confirmLabel : label;
   const open = hovered || armed;
 
   useLayoutEffect(() => {
-    if (measureRef.current) {
-      setLabelWidth(Math.ceil(measureRef.current.offsetWidth));
-    }
-  }, [shown]);
+    setWidths({
+      label: labelRef.current ? Math.ceil(labelRef.current.offsetWidth) : 0,
+      confirm: confirmRef.current
+        ? Math.ceil(confirmRef.current.offsetWidth)
+        : 0,
+    });
+  }, [label, confirmLabel]);
 
   useEffect(() => {
     if (!armed) return;
@@ -169,8 +216,14 @@ export function ExpandingAction({
     return () => clearTimeout(timer);
   }, [armed]);
 
+  // Never shrink when transitioning from hover -> armed, otherwise the left edge
+  // retreats from under the cursor and fires pointerleave, immediately disarming.
+  const textWidth = armed
+    ? Math.max(widths.label, widths.confirm)
+    : widths.label;
+
   const width = open
-    ? PADDING_LEFT + labelWidth + ICON_SIZE + PADDING_RIGHT
+    ? PADDING_LEFT + textWidth + ICON_SIZE + PADDING_RIGHT
     : ICON_SIZE + PADDING_RIGHT;
 
   return (
@@ -178,8 +231,8 @@ export function ExpandingAction({
       type="button"
       aria-label={shown}
       disabled={disabled}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => {
         setHovered(false);
         setArmed(false);
       }}
@@ -189,6 +242,7 @@ export function ExpandingAction({
         setArmed(false);
       }}
       onClick={() => {
+        setHovered(true);
         if (!armed) {
           setArmed(true);
           return;
@@ -200,7 +254,7 @@ export function ExpandingAction({
       animate={{ width }}
       transition={{ duration: 0.4, ease: SMOOTH_EASE }}
       className={cn(
-        "relative flex h-[28px] shrink-0 cursor-pointer items-center justify-end overflow-hidden rounded-full border-0 text-caption font-[500] transition-colors duration-300 disabled:cursor-default disabled:opacity-50",
+        "relative flex h-[28px] shrink-0 cursor-pointer items-center justify-end overflow-hidden rounded-full border-0 text-caption font-[500] select-none transition-colors duration-300 disabled:cursor-default disabled:opacity-50",
         armed
           ? "bg-[#ff3b30] text-white dark:bg-[#ff453a]"
           : open
@@ -213,17 +267,24 @@ export function ExpandingAction({
       }}
     >
       <span
-        ref={measureRef}
+        ref={labelRef}
         aria-hidden
         className="pointer-events-none invisible absolute whitespace-nowrap"
       >
-        {shown}
+        {label}
+      </span>
+      <span
+        ref={confirmRef}
+        aria-hidden
+        className="pointer-events-none invisible absolute whitespace-nowrap"
+      >
+        {confirmLabel}
       </span>
       <AnimatePresence initial={false} mode="popLayout">
         {open ? (
           <motion.span
             key={shown}
-            className="whitespace-nowrap"
+            className="pointer-events-none flex-1 whitespace-nowrap text-center"
             initial={{ x: 8, opacity: 0, filter: "blur(3px)" }}
             animate={{ x: 0, opacity: 1, filter: "blur(0px)" }}
             exit={{ x: 8, opacity: 0, filter: "blur(3px)" }}
@@ -234,7 +295,7 @@ export function ExpandingAction({
         ) : null}
       </AnimatePresence>
       <span
-        className="flex shrink-0 items-center justify-center"
+        className="pointer-events-none flex shrink-0 items-center justify-center"
         style={{ width: ICON_SIZE, height: ICON_SIZE }}
       >
         {icon}

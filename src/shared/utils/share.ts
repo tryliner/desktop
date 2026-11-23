@@ -23,9 +23,11 @@ export const SHARE_BASE_URL = resolveShareBaseUrl(
   getApiBaseUrl(),
 );
 
-export type ShareEntityType = "artist" | "album" | "playlist" | "track";
+export type ShareEntityType =
+  "artist" | "album" | "playlist" | "track" | "profile";
 
-// builds a public share link, the redirector bounces it to the liner:// deeplink
+// builds a public share link, the redirector bounces it to the liner:// deeplink;
+// a profile's id is its username
 export function buildShareUrl(type: ShareEntityType, id: string): string {
   return `${SHARE_BASE_URL}/${type}?id=${encodeURIComponent(id)}`;
 }

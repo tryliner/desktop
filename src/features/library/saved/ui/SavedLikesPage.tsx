@@ -9,10 +9,12 @@ import {
   type RefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { HeartLine, PlayFill } from "@mingcute/react";
+import PlayIcon from "@/shared/ui/PlayIcon";
+import { HeartLine } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import { playerEngine, SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
+import { usePageBackdrop } from "@/shared/lib";
 import type { Track } from "@/shared/types";
 import {
   EntityHero,
@@ -153,6 +155,7 @@ export function SavedTracksView({
 }: SavedTracksViewProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
+  usePageBackdrop(cover || undefined, { blur: 56, dim: 0.22 });
 
   const sort = useTrackSort(tracks, pageKey);
   const search = useTrackSearch(sort.sorted, pageKey);
@@ -215,7 +218,7 @@ export function SavedTracksView({
                   disabled={empty}
                   className={`${HERO_BUTTON_CLASS} px-[22px]`}
                 >
-                  <PlayFill size={16} />
+                  <PlayIcon size={16} />
                   <span>{t("common.play_all")}</span>
                 </Button>
                 <Button

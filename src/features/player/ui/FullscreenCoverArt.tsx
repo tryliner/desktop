@@ -17,7 +17,6 @@ export function FullscreenCoverArt({ sizes }: FullscreenCoverArtProps) {
     <motion.div
       layout
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      data-ambient-hole
       style={{ borderRadius: 12 }}
       className={cn(
         "relative aspect-square w-full shrink-0 overflow-hidden bg-black/20",

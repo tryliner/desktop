@@ -33,6 +33,11 @@ export interface Track {
   explicit?: boolean;
   audioVariant?: TrackAudioVariant;
   /**
+   * An album row youtube music lists but cannot play (greyed out, no play endpoint, no menu): a
+   * track of an upcoming album that is not out yet. Left out for every playable track.
+   */
+  unavailable?: true;
+  /**
    * How often it was played as youtube music shows it next to the row ("1.6B plays" on artist
    * pages, albums and song results; "884M views" for videos), as a number. Rounded by youtube;
    * left out where the row shows none (queues, radio, playlists).

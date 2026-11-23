@@ -5,10 +5,9 @@ type Translate = (
 
 export function formatListenedTime(ms: number, t: Translate): string {
   const minutes = Math.floor(ms / 60000);
-  return t("profile.listened_time", {
-    hours: Math.floor(minutes / 60),
-    minutes: minutes % 60,
-  });
+  const hours = Math.floor(minutes / 60);
+  if (hours === 0) return t("profile.listened_minutes", { minutes });
+  return t("profile.listened_time", { hours, minutes: minutes % 60 });
 }
 
 export function formatPlaylistMeta(
@@ -49,4 +48,18 @@ export function weekdayLabels(locale: string): string[] {
   return Array.from({ length: 7 }, (_, day) =>
     format.format(new Date(2024, 0, 1 + day)),
   );
+}
+
+export function formatFriendsSince(
+  since: string | undefined,
+  locale: string,
+): string | null {
+  if (!since) return null;
+  const date = new Date(since);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
 }

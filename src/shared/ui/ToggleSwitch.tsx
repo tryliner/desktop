@@ -25,15 +25,16 @@ export function ToggleSwitch({
         "group relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border-0 p-0 select-none outline-none",
         "transition-colors duration-200 ease-out",
         "focus-visible:ring-2 focus-visible:ring-text-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary",
+        // light: the deeper pistachio under a white knob; dark: the pale one under a dark knob
         checked
-          ? "bg-black/[0.35] dark:bg-white/[0.35]"
+          ? "bg-accent-brand-text dark:bg-accent-brand"
           : "bg-black/[0.1] dark:bg-white/[0.1]",
         disabled
           ? "cursor-not-allowed opacity-40"
           : cn(
               "cursor-pointer",
               checked
-                ? "hover:bg-black/[0.42] dark:hover:bg-white/[0.42]"
+                ? "hover:opacity-90"
                 : "hover:bg-black/[0.14] dark:hover:bg-white/[0.14]",
             ),
       )}
@@ -46,7 +47,8 @@ export function ToggleSwitch({
           !disabled && "group-active:w-[22px]",
           checked
             ? cn(
-                "left-[18px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)]",
+                // dark theme: a dark knob, white would vanish on the pale pistachio track
+                "left-[18px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] dark:bg-btn-primary-text",
                 !disabled && "group-active:left-[14px]",
               )
             : "left-[2px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-white/50 dark:shadow-none",

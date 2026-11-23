@@ -49,9 +49,7 @@ function ListeningNowSection({
             duration={formatDuration(track.durationMs)}
             durationMs={track.durationMs}
             explicit={track.explicit}
-            onPlay={() =>
-              void playerEngine.playTrack(track, tracks, title, track.coverUrl)
-            }
+            onPlay={() => void playerEngine.startRadioStation(track)}
           />
         ))}
       </div>

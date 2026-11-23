@@ -3,10 +3,10 @@ export const HOVER_DELAY_MS = 120;
 export const LIFT_SCALE = 1.02;
 const SETTLE_MS = 220;
 const SETTLE_EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const HEIGHT_MIN_MS = 320;
-const HEIGHT_MAX_MS = 560;
-const HEIGHT_MS_PER_PX = 2;
-const HEIGHT_EASING = "cubic-bezier(0.37, 0, 0.63, 1)";
+const HEIGHT_MIN_MS = 280;
+const HEIGHT_MAX_MS = 460;
+const HEIGHT_MS_PER_PX = 1.6;
+const HEIGHT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const HEIGHT_HANDOFF_X = 0.3;
 const HEIGHT_MAX_SLOPE = 3;
 
@@ -61,6 +61,38 @@ export function glideMoved(
     const dy = from.top - to.top;
     if (dx || dy) void glideFrom(el, `translate(${dx}px, ${dy}px)`);
   }
+}
+
+const ALIGN_MS = 460;
+const ALIGN_STAGGER_MS = 50;
+const ALIGN_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+export function glideAligned(
+  cards: Map<string, HTMLElement>,
+  previous: Map<string, Box>,
+): void {
+  const moved: { el: HTMLElement; dx: number; dy: number; top: number }[] = [];
+  for (const [key, el] of cards) {
+    const from = previous.get(key);
+    if (!from) continue;
+    const to = boxOf(el);
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    if (dx || dy) moved.push({ el, dx, dy, top: to.top });
+  }
+  moved
+    .sort((a, b) => a.top - b.top)
+    .forEach(({ el, dx, dy }, index) => {
+      el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        {
+          duration: settleDuration(ALIGN_MS),
+          delay: settleDuration(index * ALIGN_STAGGER_MS),
+          easing: ALIGN_EASING,
+          fill: "backwards",
+        },
+      );
+    });
 }
 
 export const GLIDE_HEIGHT_ID = "glide-height";

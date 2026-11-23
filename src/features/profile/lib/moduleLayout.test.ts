@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MODULE_COLUMNS,
+  balanceColumns,
   defaultLayout,
   hiddenColumns,
   insertBefore,
@@ -13,6 +14,35 @@ import {
 } from "./moduleLayout";
 
 const KEYS = ["tracks", "artists", "pinned", "recent", "repeat"];
+
+describe("balanceColumns", () => {
+  it("deals a lone column across both sides in order", () => {
+    expect(balanceColumns([["a", "b", "c", "d"], [], [], []])).toEqual([
+      ["a", "c"],
+      ["b", "d"],
+      [],
+      [],
+    ]);
+  });
+
+  it("does the same when only the right side is filled", () => {
+    expect(balanceColumns([[], ["a", "b", "c"], ["h"], []])).toEqual([
+      ["a", "c"],
+      ["b"],
+      ["h"],
+      [],
+    ]);
+  });
+
+  it("leaves two filled sides, one card and an empty profile alone", () => {
+    const both = [["a", "b", "c"], ["d"], [], []];
+    expect(balanceColumns(both)).toBe(both);
+    const one = [["a"], [], [], []];
+    expect(balanceColumns(one)).toBe(one);
+    const none = [[], [], ["h"], []];
+    expect(balanceColumns(none)).toBe(none);
+  });
+});
 
 describe("profile module layout", () => {
   it("deals modules left and right in order", () => {

@@ -7,7 +7,6 @@ import {
   stripQuery,
 } from "@/features/connectivity";
 import { ApiError } from "../apiError";
-import { notifyServerError } from "./notify";
 
 export interface RequestTrace {
   method: string;
@@ -55,7 +54,6 @@ export async function errorFromResponse(
   );
   const message = fields.get("message");
   const code = fields.get("code");
-  if (res.status >= 500) notifyServerError(res.status, requestId);
   const error = new ApiError(
     res.status,
     typeof message === "string" ? message : res.statusText,

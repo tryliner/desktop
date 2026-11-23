@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useTranslation, LOCALE_OPTIONS } from "@/languages";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { revealThemeChange } from "@/shared/lib";
-import { SettingBlock, SettingRow, SettingSection } from "../controls";
-import { ThemeCard } from "./ThemeCard";
+import { SegmentedControl, SettingRow, SettingSection } from "../controls";
+import { AccentPicker } from "./AccentPicker";
+import { useAccentStore } from "../../store/accentStore";
 import { useSidebarPrefsStore } from "@/features/library";
 
 function SidebarSection({ searchQuery }: { searchQuery?: string }) {
@@ -46,15 +47,36 @@ function SidebarSection({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
+type ThemeMode = "system" | "light" | "dark";
+
 export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const { t, locale, setLocale } = useTranslation();
-  const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
   const electron = typeof window !== "undefined" ? window.linerElectron : null;
   const [rememberWindowBounds, setRememberWindowBounds] = useState(false);
+  const accent = useAccentStore((state) => state.accent);
+  const setAccent = useAccentStore((state) => state.setAccent);
+
+  const themeOptions = [
+    { value: "system", label: t("settings.theme.system") },
+    { value: "light", label: t("settings.theme.light") },
+    { value: "dark", label: t("settings.theme.dark") },
+  ] as const satisfies readonly { value: ThemeMode; label: string }[];
+
+  const pointer = useRef({
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  });
+
+  const changeTheme = (next: ThemeMode) =>
+    revealThemeChange(() => setTheme(next), pointer.current);
 
   useEffect(() => {
-    setMounted(true);
+    const track = (event: PointerEvent) => {
+      pointer.current = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener("pointerdown", track, true);
+    return () => window.removeEventListener("pointerdown", track, true);
   }, []);
 
   useEffect(() => {
@@ -88,54 +110,46 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
           descKey="settings.language.description"
           searchQuery={searchQuery}
           control={
-            mounted ? (
-              <MenuSelect
-                options={LOCALE_OPTIONS}
-                value={locale}
-                onChange={setLocale}
-                className="min-w-[130px]"
-                aria-label={t("settings.language.label")}
-              />
-            ) : (
-              <span />
-            )
+            <MenuSelect
+              options={LOCALE_OPTIONS}
+              value={locale}
+              onChange={setLocale}
+              className="min-w-[130px]"
+              aria-label={t("settings.language.label")}
+            />
           }
         />
 
-        <SettingBlock
+        <SettingRow
           title={t("settings.theme.title")}
           description={t("settings.theme.description")}
           titleKey="settings.theme.title"
           descKey="settings.theme.description"
           searchQuery={searchQuery}
-        >
-          {mounted ? (
-            <div className="grid grid-cols-3 gap-[10px]">
-              {(
-                [
-                  { value: "system", label: t("settings.theme.system") },
-                  { value: "light", label: t("settings.theme.light") },
-                  { value: "dark", label: t("settings.theme.dark") },
-                ] as const
-              ).map((item) => {
-                return (
-                  <ThemeCard
-                    key={item.value}
-                    mode={item.value}
-                    label={item.label}
-                    active={theme === item.value}
-                    onSelect={(event) =>
-                      revealThemeChange(() => setTheme(item.value), {
-                        x: event.clientX,
-                        y: event.clientY,
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : null}
-        </SettingBlock>
+          control={
+            <SegmentedControl<ThemeMode>
+              options={themeOptions}
+              value={(theme as ThemeMode | undefined) ?? "system"}
+              onChange={changeTheme}
+              ariaLabel={t("settings.theme.title")}
+            />
+          }
+        />
+
+        <SettingRow
+          title={t("settings.accent.title")}
+          description={t("settings.accent.description")}
+          titleKey="settings.accent.title"
+          descKey="settings.accent.description"
+          searchQuery={searchQuery}
+          control={
+            <AccentPicker
+              value={accent}
+              onChange={setAccent}
+              label={t("settings.accent.title")}
+            />
+          }
+        />
 
         {electron?.setRememberWindowBounds ? (
           <SettingRow

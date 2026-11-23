@@ -61,6 +61,7 @@ export interface SessionState {
   audioQuality: AudioQuality;
   miniPlayerStyle: MiniPlayerStyle;
   accentVariant: AccentVariant;
+  audioOutputDeviceId: string;
   pauseOnDeviceChange: boolean;
   autoplaySimilar: boolean;
   trackDoubleClickBehavior: TrackDoubleClickBehavior;
@@ -118,6 +119,7 @@ export interface PlayerStore extends PlayerState {
   setAudioQuality: (quality: AudioQuality) => void;
   setMiniPlayerStyle: (style: MiniPlayerStyle) => void;
   setAccentVariant: (variant: AccentVariant) => void;
+  setAudioOutputDeviceId: (deviceId: string) => void;
   setPauseOnDeviceChange: (value: boolean) => void;
   setAutoplaySimilar: (value: boolean) => void;
   setTrackDoubleClickBehavior: (value: TrackDoubleClickBehavior) => void;
@@ -190,6 +192,7 @@ export const usePlayerStore = create<PlayerStore>()(
       audioQuality: "high",
       miniPlayerStyle: "default",
       accentVariant: "default",
+      audioOutputDeviceId: "default",
       pauseOnDeviceChange: true,
       autoplaySimilar: true,
       trackDoubleClickBehavior: "play",
@@ -234,6 +237,8 @@ export const usePlayerStore = create<PlayerStore>()(
         set({ miniPlayerStyle }),
       setAccentVariant: (accentVariant: AccentVariant) =>
         set({ accentVariant }),
+      setAudioOutputDeviceId: (audioOutputDeviceId: string) =>
+        set({ audioOutputDeviceId: audioOutputDeviceId || "default" }),
       setPauseOnDeviceChange: (pauseOnDeviceChange: boolean) =>
         set({ pauseOnDeviceChange }),
       setAutoplaySimilar: (autoplaySimilar: boolean) =>
@@ -392,6 +397,7 @@ export const usePlayerStore = create<PlayerStore>()(
         audioQuality: state.audioQuality,
         miniPlayerStyle: state.miniPlayerStyle,
         accentVariant: state.accentVariant,
+        audioOutputDeviceId: state.audioOutputDeviceId,
         pauseOnDeviceChange: state.pauseOnDeviceChange,
         autoplaySimilar: state.autoplaySimilar,
         trackDoubleClickBehavior: state.trackDoubleClickBehavior,

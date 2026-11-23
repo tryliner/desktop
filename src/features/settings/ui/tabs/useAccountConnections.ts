@@ -5,6 +5,11 @@ import {
   type AccountConnection,
   type ConnectionProvider,
 } from "@/shared/api";
+import { useAuthStore } from "@/features/auth";
+import {
+  useAccountCacheStore,
+  useCachedAccount,
+} from "../../store/accountCacheStore";
 
 const POLL_MS = 2_000;
 const WAIT_LIMIT_MS = 10 * 60_000;
@@ -13,7 +18,12 @@ export type ConnectionError =
   "not_configured" | "last_method" | "timeout" | "failed";
 
 export function useAccountConnections() {
-  const [items, setItems] = useState<AccountConnection[] | null>(null);
+  const userId = useAuthStore((state) => state.user?.id);
+  const items: AccountConnection[] | null = useCachedAccount(
+    userId,
+    "connections",
+  );
+  const setConnections = useAccountCacheStore((state) => state.setConnections);
   const [waitingFor, setWaitingFor] = useState<ConnectionProvider | null>(null);
   const [busy, setBusy] = useState<ConnectionProvider | null>(null);
   const [error, setError] = useState<{
@@ -23,14 +33,15 @@ export function useAccountConnections() {
   const waitStarted = useRef(0);
 
   const reload = useCallback(async () => {
+    if (!userId) return null;
     try {
       const answer = await api.fetchConnections();
-      setItems(answer.items);
+      setConnections(userId, answer.items);
       return answer.items;
     } catch {
       return null;
     }
-  }, []);
+  }, [userId, setConnections]);
 
   useEffect(() => {
     void reload();

@@ -29,8 +29,6 @@ export class ProfileSaveError extends Error {
 export type ProfileSaveErrorKey =
   | "username_taken"
   | "username_invalid"
-  | "telegram_not_found"
-  | "telegram_unavailable"
   | "bio_too_long"
   | "image_too_big"
   | "image_type"
@@ -41,9 +39,6 @@ export type ProfileSaveErrorKey =
 const ERROR_KEYS: Record<string, ProfileSaveErrorKey> = {
   USERNAME_TAKEN: "username_taken",
   INVALID_USERNAME: "username_invalid",
-  INVALID_TELEGRAM_HANDLE: "telegram_not_found",
-  TELEGRAM_HANDLE_NOT_FOUND: "telegram_not_found",
-  TELEGRAM_UNAVAILABLE: "telegram_unavailable",
   BIO_TOO_LONG: "bio_too_long",
   IMAGE_TOO_LARGE: "image_too_big",
   UNSUPPORTED_IMAGE: "image_type",
@@ -68,12 +63,6 @@ export function profileSaveErrorKey(error: unknown): ProfileSaveErrorKey {
   return "save_failed";
 }
 
-/** the telegram field as the api stores it: no `@`, empty clears it */
-export function telegramHandleOf(value: string): string | null {
-  const handle = value.trim().replace(/^@+/, "");
-  return handle || null;
-}
-
 /** what `PATCH /v1/me/profile` should get for these draft changes; null when nothing changed there */
 export function identityInputOf(
   changes: Partial<ProfileDraft>,
@@ -82,11 +71,6 @@ export function identityInputOf(
   if (changes.displayName !== undefined)
     input.displayName = changes.displayName;
   if (changes.bio !== undefined) input.bio = changes.bio || null;
-  if (changes.nameFont !== undefined)
-    input.nameFont = changes.nameFont === "medeo" ? null : changes.nameFont;
-  if (changes.links !== undefined) {
-    input.telegramHandle = telegramHandleOf(changes.links.telegram);
-  }
   return Object.keys(input).length ? input : null;
 }
 
@@ -94,23 +78,13 @@ export function identityInputOf(
 export function cardFromIdentity(
   identity: ProfileIdentityFields,
 ): Partial<ProfileCard> {
-  const telegram = identity.telegramHandle
-    ? `@${identity.telegramHandle}`
-    : undefined;
   const discord = identity.discord
     ? `@${identity.discord.username}`
     : undefined;
   return {
     ...(identity.displayName ? { displayName: identity.displayName } : {}),
     bio: identity.bio,
-    nameFont: identity.nameFont ?? "medeo",
-    links:
-      telegram || discord
-        ? {
-            ...(telegram ? { telegram } : {}),
-            ...(discord ? { discord } : {}),
-          }
-        : undefined,
+    links: discord ? { discord } : undefined,
   };
 }
 

@@ -1,0 +1,143 @@
+name: Beta Build (Artifacts Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_api:
+        description: "API environment to bake into the build"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+      build_windows:
+        description: "Build Windows installer (.exe)"
+        required: false
+        default: true
+        type: boolean
+      build_linux:
+        description: "Build Linux packages (.AppImage, .deb)"
+        required: false
+        default: true
+        type: boolean
+      build_macos:
+        description: "Build macOS packages (.dmg, .zip)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build Linux
+    if: ${{ inputs.build_linux }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Linux packages (AppImage & deb)
+        run: pnpm run electron:build:linux -- --publish never
+        env:
+          VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: beta-linux-${{ inputs.target_api }}
+          path: |
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows
+    if: ${{ inputs.build_windows }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Windows installer (NSIS)
+        run: pnpm run electron:build:win -- --publish never
+        env:
+          VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: beta-windows-${{ inputs.target_api }}
+          path: |
+            release/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS
+    if: ${{ inputs.build_macos }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build macOS packages (DMG & ZIP)
+        run: pnpm run electron:build:mac -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: beta-macos-${{ inputs.target_api }}
+          path: |
+            release/*.dmg
+            release/*.zip
+          if-no-files-found: error

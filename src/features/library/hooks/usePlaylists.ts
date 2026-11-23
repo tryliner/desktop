@@ -7,6 +7,7 @@ import {
   type ApiUserPlaylistDetails,
   type ApiUserPlaylistItem,
 } from "@/shared/api";
+import type { UserPlaylist } from "@/shared/contracts";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
 
@@ -123,6 +124,23 @@ function retryLater() {
 const listeners = new Set<() => void>();
 let view = { data: cache, error: undefined as unknown, isLoading: true };
 
+function toSummary(playlist: UserPlaylist): LibraryPlaylistSummary {
+  const coverUrls = playlist.coverUrls
+    .map((url) => mediaUrl(url))
+    .filter(Boolean);
+  return { ...playlist, coverUrl: coverUrls[0] ?? "", coverUrls };
+}
+
+export function rememberCreatedPlaylist(playlist: UserPlaylist) {
+  if (cache.playlists.some((p) => p.id === playlist.id)) return;
+  cache = {
+    playlists: [toSummary(playlist), ...cache.playlists],
+    total: cache.total + 1,
+  };
+  saveList();
+  emit(view.error);
+}
+
 export function notifyLibraryChanged() {
   window.dispatchEvent(new Event("library:changed"));
 }
@@ -191,12 +209,7 @@ function load(force = false): Promise<void> {
   let failure: unknown;
   request = (async () => {
     const response = await api.listPlaylists();
-    const playlists = response.items.map((playlist) => {
-      const coverUrls = playlist.coverUrls
-        .map((url) => mediaUrl(url))
-        .filter(Boolean);
-      return { ...playlist, coverUrl: coverUrls[0] ?? "", coverUrls };
-    });
+    const playlists = response.items.map(toSummary);
 
     cache = { playlists, total: playlists.length };
     loaded = true;

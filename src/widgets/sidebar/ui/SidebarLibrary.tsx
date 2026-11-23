@@ -4,19 +4,21 @@ import { EyeCloseLine, PinFill, PinLine, PlaylistFill } from "@mingcute/react";
 import {
   CoverCollage,
   pinnedFirst,
+  useExternalItems,
   usePlaylistsList,
   useSidebarPrefsStore,
 } from "@/features/library";
 import { useCachedTracksStore } from "@/features/library/cached";
-import { useLikesCover } from "@/features/library/hooks/useLikesCover";
-import { useSavedTracks } from "@/features/library/saved/hooks/useSavedTracks";
-import cachedSongsCover from "@/assets/cached-songs-cover.svg";
-import localFilesCover from "@/assets/local-files-cover.svg";
-import { useOfflineModeStore } from "@/features/connectivity";
+import {
+  useCachedCover,
+  useLikesCover,
+  useLocalFilesCover,
+} from "@/features/library/hooks/useLikesCover";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
+import { cn } from "@/shared/lib";
 
 interface SidebarLibraryItem {
   key: string;
@@ -25,6 +27,34 @@ interface SidebarLibraryItem {
   cover: ReactNode;
   menu?: DropdownMenuItem[];
   pinned?: boolean;
+  addedAt?: string;
+}
+
+const JUST_ADDED_MS = 15_000;
+
+function isJustAdded(addedAt: string | undefined): boolean {
+  if (!addedAt) return false;
+  const at = Date.parse(addedAt);
+  return !Number.isNaN(at) && Date.now() - at < JUST_ADDED_MS;
+}
+
+function useEnteringKeys(items: SidebarLibraryItem[]): Set<string> {
+  const settled = useRef<Set<string> | null>(null);
+  if (settled.current === null)
+    settled.current = new Set(items.map((item) => item.key));
+  const known = settled.current;
+  const entering = new Set(
+    items
+      .filter((item) => !known.has(item.key) && isJustAdded(item.addedAt))
+      .map((item) => item.key),
+  );
+  useEffect(() => {
+    const present = new Set(items.map((item) => item.key));
+    for (const key of known) if (!present.has(key)) known.delete(key);
+    for (const item of items)
+      if (!isJustAdded(item.addedAt)) known.add(item.key);
+  });
+  return entering;
 }
 
 function SvgCover({ src }: { src: string }) {
@@ -101,6 +131,7 @@ const PINNED_CUTOUT = {
 function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
   const { pathname, search } = useLocation();
   const fade = useScrollFade();
+  const entering = useEnteringKeys(items);
   const current = pathname + search;
   const [menu, setMenu] = useState<{
     key: string;
@@ -125,11 +156,17 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
               sideOffset={12}
               disabled={menu !== null}
             >
-              <div className="relative h-[40px] w-[40px] shrink-0">
+              <div
+                className={cn(
+                  "relative h-[40px] w-[40px] shrink-0",
+                  entering.has(item.key) && "sidebar-item-enter",
+                )}
+              >
                 <Link
                   to={item.href}
                   aria-label={item.title}
                   aria-current={item.href === current ? "page" : undefined}
+                  draggable={false}
                   onContextMenu={(event) => {
                     if (!item.menu?.length) return;
                     event.preventDefault();
@@ -164,6 +201,12 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
       />
     </>
   );
+}
+
+function byRecent(items: SidebarLibraryItem[]): SidebarLibraryItem[] {
+  const time = (item: SidebarLibraryItem) =>
+    item.addedAt ? Date.parse(item.addedAt) || 0 : 0;
+  return [...items].sort((a, b) => time(b) - time(a));
 }
 
 function useSidebarMenus() {
@@ -203,17 +246,59 @@ function useSidebarMenus() {
 function OnlineSidebarLibrary() {
   const { t } = useTranslation();
   const likesCover = useLikesCover();
+  const cachedSongsCover = useCachedCover();
+  const localFilesCover = useLocalFilesCover();
   const cachedInLibrary = useCachedTracksStore((state) => state.visibleOnline);
   const showCached = useSidebarPrefsStore((state) => state.showCached);
   const showLocal = useSidebarPrefsStore((state) => state.showLocal);
   const pinnedOnly = useSidebarPrefsStore((state) => state.pinnedOnly);
   const menus = useSidebarMenus();
   const { data } = usePlaylistsList();
+  const { data: savedPlaylists } = useExternalItems("playlist");
+  const ownIds = new Set((data?.playlists ?? []).map((playlist) => playlist.id));
+  const playlistItems: SidebarLibraryItem[] = [
+    ...(data?.playlists ?? []).map((playlist) => ({
+      key: `playlist:${playlist.id}`,
+      menu: menus.playlist(playlist.id),
+      pinned: menus.pinnedIds.includes(playlist.id),
+      title: playlist.title,
+      href: `/library/playlist?id=${encodeURIComponent(playlist.id)}`,
+      addedAt: playlist.updatedAt || playlist.createdAt,
+      cover: (
+        <PlaylistCover
+          urls={
+            playlist.coverUrls.length > 0
+              ? playlist.coverUrls
+              : playlist.coverUrl
+                ? [playlist.coverUrl]
+                : []
+          }
+          title={playlist.title}
+        />
+      ),
+    })),
+    ...savedPlaylists
+      .filter((playlist) => !ownIds.has(playlist.id))
+      .map((playlist) => ({
+        key: `playlist:${playlist.id}`,
+        menu: menus.playlist(playlist.id),
+        pinned: menus.pinnedIds.includes(playlist.id),
+        title: playlist.title,
+        href: playlist.href,
+        addedAt: playlist.addedAt,
+        cover: (
+          <PlaylistCover
+            urls={playlist.imageUrl ? [playlist.imageUrl] : []}
+            title={playlist.title}
+          />
+        ),
+      })),
+  ];
   const playlists = pinnedFirst(
-    data?.playlists ?? [],
+    byRecent(playlistItems),
     menus.pinnedIds,
-    (playlist) => playlist.id,
-  ).filter((playlist) => !pinnedOnly || menus.pinnedIds.includes(playlist.id));
+    (item) => item.key.slice("playlist:".length),
+  ).filter((item) => !pinnedOnly || item.pinned);
 
   const items: SidebarLibraryItem[] = [
     {
@@ -244,71 +329,7 @@ function OnlineSidebarLibrary() {
           },
         ]
       : []),
-    ...playlists.map((playlist) => ({
-      key: `playlist:${playlist.id}`,
-      menu: menus.playlist(playlist.id),
-      pinned: menus.pinnedIds.includes(playlist.id),
-      title: playlist.title,
-      href: `/library/playlist?id=${encodeURIComponent(playlist.id)}`,
-      cover: (
-        <PlaylistCover
-          urls={
-            playlist.coverUrls.length > 0
-              ? playlist.coverUrls
-              : playlist.coverUrl
-                ? [playlist.coverUrl]
-                : []
-          }
-          title={playlist.title}
-        />
-      ),
-    })),
-  ];
-
-  return <SidebarLibraryList items={items} />;
-}
-
-function OfflineSidebarLibrary() {
-  const { t } = useTranslation();
-  const likesCover = useLikesCover();
-  const { tracks: savedLikes, isLoading: savedLoading } = useSavedTracks();
-  const showCached = useSidebarPrefsStore((state) => state.showCached);
-  const showLocal = useSidebarPrefsStore((state) => state.showLocal);
-  const menus = useSidebarMenus();
-
-  const items: SidebarLibraryItem[] = [
-    ...(savedLikes.length > 0 || savedLoading
-      ? [
-          {
-            key: "likes",
-            title: t("library.liked_songs"),
-            href: "/library/saved",
-            cover: <SvgCover src={likesCover} />,
-          },
-        ]
-      : []),
-    ...(showCached
-      ? [
-          {
-            key: "cached",
-            title: t("library.cached.title"),
-            href: "/library/cached",
-            cover: <SvgCover src={cachedSongsCover} />,
-            menu: menus.cached,
-          },
-        ]
-      : []),
-    ...(showLocal
-      ? [
-          {
-            key: "local",
-            title: t("library.local.title"),
-            href: "/library/local",
-            cover: <SvgCover src={localFilesCover} />,
-            menu: menus.local,
-          },
-        ]
-      : []),
+    ...playlists,
   ];
 
   return <SidebarLibraryList items={items} />;
@@ -316,6 +337,5 @@ function OfflineSidebarLibrary() {
 
 /** Library shortcuts under the nav group, same set and order as the library page. */
 export function SidebarLibrary() {
-  const offline = useOfflineModeStore((state) => state.offline);
-  return offline ? <OfflineSidebarLibrary /> : <OnlineSidebarLibrary />;
+  return <OnlineSidebarLibrary />;
 }

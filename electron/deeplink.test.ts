@@ -22,6 +22,18 @@ describe("parseDeeplink", () => {
     });
   });
 
+  it("accepts a profile by username and nothing else", () => {
+    expect(parseDeeplink("liner://profile?id=vlad_01")).toEqual({
+      type: "profile",
+      id: "vlad_01",
+    });
+    expect(parseDeeplink("liner://profile?id=Vlad")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=ab")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=a%20b")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=../etc")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=vlad&id=nik")).toBeNull();
+  });
+
   it("accepts soundcloud track ids", () => {
     expect(parseDeeplink("liner://track?id=sc%3A123456")).toEqual({
       type: "track",

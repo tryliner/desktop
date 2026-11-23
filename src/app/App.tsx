@@ -8,9 +8,10 @@ import {
   WindowAnimationContainer,
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
-import { useAppIconSync } from "@/features/player";
+import { useEffect } from "react";
+import { useAppIconSync, useHiddenStore } from "@/features/player";
 import { I18nProvider } from "@/languages";
-import { AuthLock } from "@/features/auth";
+import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
 import { usePresenceSync } from "@/shared/presence";
 import { useTouchBarSync } from "@/features/touchbar";
@@ -26,6 +27,19 @@ import "./globals.css";
 
 function AppIconSync() {
   useAppIconSync();
+  return null;
+}
+
+function HiddenSync() {
+  const userId = useAuthStore((state) =>
+    state.status === "authenticated" ? (state.user?.id ?? null) : null,
+  );
+  useEffect(() => {
+    void useHiddenStore
+      .getState()
+      .sync(userId)
+      .catch(() => undefined);
+  }, [userId]);
   return null;
 }
 
@@ -70,6 +84,7 @@ export default function App() {
         <GlobalTooltip />
         <ThemeSync />
         <AppIconSync />
+        <HiddenSync />
         <PresenceSync />
         <TouchBarSync />
         <OverlaySync />

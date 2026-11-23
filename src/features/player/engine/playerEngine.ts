@@ -6,7 +6,15 @@ import {
   type PlayerState,
 } from "../store/playerStore";
 import { playerRuntime } from "./playerRuntime";
-import { isRadioContext, shouldRefillRadio } from "./radioMode";
+import {
+  isDailyMixContext,
+  RADIO_QUEUE_SIZE,
+  WAVE_CONTEXT_PREFIX,
+  isRadioContext,
+  isWaveContext,
+  shouldRefillRadio,
+  similarBatchSize,
+} from "./radioMode";
 import {
   LazyShuffle,
   SHUFFLE_REFILL_AT,
@@ -28,8 +36,12 @@ import {
   type LyricsSyncLevel,
   type PlaybackContext,
   type RecordPlaybackEventRequest,
+  type WaveOptions,
 } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
+import type { RadioSource } from "@/shared/api/endpoints/catalog";
+import { radioPlayContext } from "@/shared/api/radioOrigin";
+import { isHiddenTrack } from "../store/hiddenStore";
 import { log } from "@/shared/utils/logger";
 import {
   parseRawLyrics,
@@ -52,10 +64,11 @@ import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
 import { readSavedLyrics } from "@/shared/media/saved";
-import { loadAmbientScript } from "@/shared/media/ambient";
 import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
-import { OFFLINE_UNAVAILABLE_MESSAGE } from "@/features/connectivity/store/offlineModeStore";
-import { noteYoutubeTrouble } from "@/features/connectivity/engine/offlineController";
+import {
+  noteYoutubeTrouble,
+  useConnectionStatusStore,
+} from "@/features/connectivity";
 
 const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
@@ -117,7 +130,11 @@ const MAX_EVENT_DURATION_MS = 86_400_000;
 const unknownTrackIds = new Set<string>();
 
 function continuesWithSimilar(state: PlayerState): boolean {
-  return state.autoplaySimilar && state.repeat === "off";
+  return (
+    state.autoplaySimilar &&
+    state.repeat === "off" &&
+    !isDailyMixContext(state.playbackContext)
+  );
 }
 
 type LyricsHint = { title: string; artist: string; durationMs?: number };
@@ -139,6 +156,12 @@ function lyricsHint(track: Track): LyricsHint {
     artist: lyricsArtistName(artist),
     durationMs: track.durationMs,
   };
+}
+
+function radioSourceLabel(source: RadioSource): string {
+  return source === "liner"
+    ? "LINER radio"
+    : `${source.toUpperCase()} radio (fallback)`;
 }
 
 class PlaybackTelemetryTracker {
@@ -189,7 +212,10 @@ class PlaybackTelemetryTracker {
     this.completed = false;
     this.loopCount = 0;
     this.hasSeekBackward = false;
-    this.context = parsePlaybackContext(contextStr);
+    this.context = radioPlayContext(
+      parsePlaybackContext(contextStr),
+      track.id,
+    );
     this.getOrCreateListeningSession();
   }
 
@@ -317,8 +343,44 @@ class PlaybackTelemetryTracker {
   }
 }
 
+/**
+ * The queue without the tracks the catalog marks `unavailable` (an upcoming album's tracks that
+ * are not out yet: every youtube client refuses them, and failing through them one by one would
+ * count as errors and stop playback). A picked track that is not out starts the next one that is
+ * (wrapping round); null when none is. `index` is the start's place in the new queue, or the
+ * caller's own index when nothing was taken out.
+ */
+export function withoutUnavailable(
+  queue: Track[],
+  track: Track,
+  queueIndex?: number,
+): { queue: Track[]; track: Track; index: number | undefined } | null {
+  if (!track.unavailable && !queue.some((item) => item.unavailable))
+    return { queue, track, index: queueIndex };
+  const at =
+    queueIndex !== undefined && queue[queueIndex]?.id === track.id
+      ? queueIndex
+      : queue.findIndex((item) => item.id === track.id);
+  const ordered = at >= 0 ? [...queue.slice(at), ...queue.slice(0, at)] : queue;
+  const start = track.unavailable
+    ? ordered.find((item) => !item.unavailable)
+    : at >= 0
+      ? queue[at]!
+      : track;
+  if (!start) return null;
+  const playable = queue.filter((item) => !item.unavailable);
+  if (playable.length === 0) return { queue: [start], track: start, index: 0 };
+  const index = playable.indexOf(start);
+  return {
+    queue: playable,
+    track: start,
+    index: index >= 0 ? index : Math.max(0, playable.findIndex((item) => item.id === start.id)),
+  };
+}
+
 class PlayerEngine {
   private sessionId = 0;
+  private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
   private lyricsLoadToken = 0;
   private lyricsAbort: AbortController | null = null;
   private currentLyricsTrackId: string | null = null;
@@ -330,7 +392,6 @@ class PlayerEngine {
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
   private consecutiveAutoSkips = 0;
-  private consecutiveOfflineSkips = 0;
   private lastPreloadKey: string | null = null;
   private inFlightLyricsPrefetches = new Map<string, Promise<void>>();
 
@@ -389,7 +450,6 @@ class PlayerEngine {
           if (state.status === "playing") {
             this.telemetry.onPlaying();
             this.consecutiveAutoSkips = 0;
-            this.consecutiveOfflineSkips = 0;
           } else if (state.status === "paused" || state.status === "idle") {
             this.telemetry.onPausedOrStopped();
           }
@@ -480,7 +540,15 @@ class PlayerEngine {
     preserveQueue?: boolean,
   ): Promise<void> {
     const store = usePlayerStore.getState();
-    const nextQueue = this.normalizeQueue(queue ?? [track], track);
+    // tracks of an upcoming album that are not out yet never enter the queue
+    const picked = withoutUnavailable(queue ?? [track], track, queueIndex);
+    if (!picked) {
+      log("yellow", "playback", `"${track.title}" is not out yet, nothing to play`);
+      return;
+    }
+    track = picked.track;
+    queueIndex = picked.index;
+    const nextQueue = this.normalizeQueue(picked.queue, track);
     const nextIndex =
       queueIndex !== undefined
         ? queueIndex
@@ -574,6 +642,14 @@ class PlayerEngine {
     startIndex?: number,
   ): Promise<void> {
     if (!tracks || tracks.length === 0) return;
+    // an upcoming album's tracks that are not out yet stay out of the shuffle
+    if (tracks.some((track) => track.unavailable)) {
+      const seed = startIndex !== undefined ? tracks[startIndex] : undefined;
+      tracks = tracks.filter((track) => !track.unavailable);
+      if (tracks.length === 0) return;
+      const at = seed ? tracks.indexOf(seed) : -1;
+      startIndex = at >= 0 ? at : undefined;
+    }
     const store = usePlayerStore.getState();
     const seedIndex =
       startIndex !== undefined && startIndex >= 0 && startIndex < tracks.length
@@ -626,6 +702,48 @@ class PlayerEngine {
     this.maybeExtendQueue(mySession, seedTrack.id, 0, finalQueue.length);
   }
 
+  public async startWave(
+    options: Pick<WaveOptions, "style" | "discovery"> = {},
+  ): Promise<{ ok: true } | { ok: false; code?: string }> {
+    const store = usePlayerStore.getState();
+    this.sessionId += 1;
+    const mySession = this.sessionId;
+    let items: ApiRadioTrack[];
+    try {
+      items = (await api.getWave({ ...options, k: 20 })).items;
+    } catch (error) {
+      log(
+        "yellow",
+        "radio",
+        `my wave failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return {
+        ok: false,
+        code: error instanceof ApiError ? error.code : undefined,
+      };
+    }
+    if (mySession !== this.sessionId) return { ok: false };
+    const queue = items.map(toClientTrack);
+    const first = queue[0];
+    if (!first) return { ok: false };
+
+    this.waveOptions = options;
+    store.setPlaybackContext(`${WAVE_CONTEXT_PREFIX}${crypto.randomUUID()}`);
+    if (store.repeat === "all") store.setRepeat("off");
+    if (store.shuffle) store.setShuffle(false);
+    store.setPlaybackContextCover(first.coverUrl ?? null);
+    store.setQueue(queue);
+    this.originalUpcomingQueue = [];
+    this.playlistSource = null;
+    store.setCurrentTrack(first, 0);
+    store.setPosition(0);
+    store.setDuration(first.durationMs ?? 0);
+    store.setStatus("loading", null);
+    if (playerRuntime) void playerRuntime.loadAndPlay(first);
+    log("green", "radio", `started my wave with ${queue.length} tracks`);
+    return { ok: true };
+  }
+
   public async startRadioStation(track: Track): Promise<void> {
     if (isLocalTrackId(track.id)) return;
     const store = usePlayerStore.getState();
@@ -635,6 +753,7 @@ class PlayerEngine {
     store.setPlaybackContext(`radio:${track.id}`);
     // a station never loops back to its first track
     if (store.repeat === "all") store.setRepeat("off");
+    if (store.shuffle) store.setShuffle(false);
     store.setPlaybackContextCover(track.coverUrl ?? null);
     store.setQueue([track]);
     this.originalUpcomingQueue = [];
@@ -650,7 +769,8 @@ class PlayerEngine {
     }
 
     try {
-      const response = await api.getRadio(track.id, { k: 20 });
+      const batch = RADIO_QUEUE_SIZE - 1;
+      const response = await api.getRadio(track.id, { k: batch });
       if (mySession !== this.sessionId) return;
       const additions = response.items
         .map(toClientTrack)
@@ -660,12 +780,6 @@ class PlayerEngine {
         const latestStore = usePlayerStore.getState();
         const updatedQueue = [track, ...additions];
         latestStore.setQueue(updatedQueue);
-        if (latestStore.shuffle) {
-          const upcoming = additions;
-          this.originalUpcomingQueue = [...upcoming];
-          const shuffledUpcoming = shuffleArray(upcoming);
-          latestStore.setQueue([track, ...shuffledUpcoming]);
-        }
         const sample = additions
           .slice(0, 3)
           .map((t) => `"${t.title}" by ${t.artists || "Unknown"}`)
@@ -673,7 +787,7 @@ class PlayerEngine {
         log(
           "green",
           "radio",
-          `started station for "${track.title}" with ${additions.length} tracks from Radio Wave engine: [${sample}]`,
+          `started station for "${track.title}" with ${additions.length} tracks from ${radioSourceLabel(response.source)}: [${sample}]`,
         );
       }
     } catch (error) {
@@ -681,6 +795,32 @@ class PlayerEngine {
         "yellow",
         "radio",
         `radio fetch failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  public dropHidden(): void {
+    const store = usePlayerStore.getState();
+    if (!isRadioContext(store.playbackContext)) return;
+    const queue = store.queue.filter(
+      (track, index) => index <= store.currentIndex || !isHiddenTrack(track),
+    );
+    if (queue.length !== store.queue.length) {
+      store.setQueue(queue);
+      this.preloadNextTrack(usePlayerStore.getState());
+    }
+    const current = store.currentTrack;
+    if (current && isHiddenTrack(current)) {
+      void this.skipNext();
+      return;
+    }
+    const after = usePlayerStore.getState();
+    if (after.currentTrack) {
+      this.maybeExtendQueue(
+        this.sessionId,
+        after.currentTrack.id,
+        after.currentIndex,
+        after.queue.length,
       );
     }
   }
@@ -995,6 +1135,8 @@ class PlayerEngine {
   }
 
   public addToQueue(track: Track): void {
+    // a track not out yet would only fail when its turn comes
+    if (track.unavailable) return;
     this.drawRestOfShuffle();
     const store = usePlayerStore.getState();
     const newQueue = [...store.queue, track];
@@ -1009,6 +1151,7 @@ class PlayerEngine {
   }
 
   public playNext(track: Track): void {
+    if (track.unavailable) return;
     const store = usePlayerStore.getState();
     const currentQueue = store.queue;
     const currentIndex = store.currentIndex;
@@ -1057,7 +1200,6 @@ class PlayerEngine {
     this.playlistSource = null;
     this.lastPreloadKey = null;
     this.consecutiveAutoSkips = 0;
-    this.consecutiveOfflineSkips = 0;
     playerRuntime?.stop();
     usePlayerStore.getState().resetPlayback();
     useLyricsStore.getState().reset();
@@ -1267,30 +1409,39 @@ class PlayerEngine {
 
     const track = store.currentTrack;
     const translate = createTranslatorSync(getStoredLocale());
-    if (info.message.startsWith(OFFLINE_UNAVAILABLE_MESSAGE)) {
-      this.consecutiveOfflineSkips += 1;
-      if (this.consecutiveOfflineSkips > store.queue.length) {
-        showToast(translate("offline.nothing_playable"), "info", {
-          id: "offline-skip",
-        });
-        this.consecutiveOfflineSkips = 0;
-        this.stopPlayback();
-        store.setStatus("idle");
-        store.setPosition(0);
-        store.setDuration(0);
-        store.setCurrentTrack(null, -1);
-        return;
-      }
-      showToast(translate("offline.skipped_title"), "info", {
-        id: "offline-skip",
-        description: translate("offline.skipped_desc"),
-      });
-      void this.skipNext(false);
-      return;
-    }
     // youtube refusing every stream is about the connection (vpn, proxy, flagged ip), not this track
     const refused = info.message.startsWith(STREAMS_REFUSED_MESSAGE);
     noteYoutubeTrouble(refused ? "refused" : "failed");
+
+    const activeIssue = useConnectionStatusStore.getState().activeIssue;
+    const streamingBlocked =
+      activeIssue === "isp_blocked_all" ||
+      activeIssue === "youtube_blocked" ||
+      activeIssue === "youtube_refused" ||
+      activeIssue === "offline";
+
+    if (streamingBlocked) {
+      log(
+        "yellow",
+        "playback",
+        `"${track.title}" failed while ${activeIssue} — stopping instead of auto-skipping`,
+      );
+      showToast(translate("connectivity.playback_blocked_toast_title"), "info", {
+        id: "playback-blocked",
+        description: translate("connectivity.playback_blocked_toast_desc"),
+        action: {
+          label: translate("connectivity.degraded_toast_action"),
+          onClick: () => useConnectionStatusStore.getState().openModal(),
+        },
+      });
+      this.consecutiveAutoSkips = 0;
+      this.stopPlayback();
+      store.setStatus("idle");
+      store.setPosition(0);
+      store.setDuration(0);
+      store.setCurrentTrack(null, -1);
+      return;
+    }
     const refusedToast = {
       description: translate("player.youtube_refused_description"),
     };
@@ -1416,13 +1567,27 @@ class PlayerEngine {
       .map((track) => track.id)
       .filter((id) => !isLocalTrackId(id));
 
+    const batch = similarBatchSize(currentState.queue.length);
     let items: ApiRadioTrack[];
+    let source: RadioSource;
     try {
-      const response = await api.getRadio(seedTrackId, {
-        history: historyIds.slice(-20),
-        k: 20,
-      });
-      items = response.items;
+      if (isWaveContext(currentState.playbackContext)) {
+        items = (
+          await api.getWave({
+            ...this.waveOptions,
+            exclude: historyIds.slice(-300),
+            k: batch,
+          })
+        ).items;
+        source = "liner";
+      } else {
+        const response = await api.getRadio(seedTrackId, {
+          history: historyIds.slice(-20),
+          k: batch,
+        });
+        items = response.items;
+        source = response.source;
+      }
     } catch (error) {
       log(
         "yellow",
@@ -1456,7 +1621,7 @@ class PlayerEngine {
     log(
       "green",
       "radio",
-      `appending ${additions.length} tracks from radio (history=${historyIds.length}): [${sample}]`,
+      `appending ${additions.length} tracks from ${radioSourceLabel(source)} (history=${historyIds.length}): [${sample}]`,
     );
     state.setQueue([...state.queue, ...additions]);
     this.preloadNextTrack(state);
@@ -1503,7 +1668,6 @@ class PlayerEngine {
     if (!lyricsCache.has(nextTrack.id)) {
       void this.prefetchLyrics(nextTrack.id, lyricsHint(nextTrack));
     }
-    void loadAmbientScript(nextTrack.id);
 
     void linerDb.putTrack(nextTrack);
 

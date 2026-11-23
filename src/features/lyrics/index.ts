@@ -26,7 +26,11 @@ export {
   type LyricsWord,
   type SyncedLine,
 } from "./hooks/useLyricsAnimator";
-export { LyricsProviderIsland } from "./ui/LyricsProviderIsland";
+export {
+  LyricsProviderIsland,
+  useOffsetControlVisible,
+} from "./ui/LyricsProviderIsland";
+export { LyricsFooter } from "./ui/LyricsFooter";
 export {
   LyricsCanvasRenderer,
   type LyricsClock,

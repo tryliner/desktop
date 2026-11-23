@@ -37,10 +37,7 @@ export function usePlaylistVisibility() {
         applyPlaylistVisibility(id, !isPublic);
         // network and server errors already have their toast from the http layer
         if (err instanceof ApiError && err.status < 500) {
-          showToast(t("playlist.visibility_failed"), "error", {
-            requestId: err.requestId,
-            errorCode: err.code,
-          });
+          showToast(t("playlist.visibility_failed"), "error");
         }
         return false;
       }

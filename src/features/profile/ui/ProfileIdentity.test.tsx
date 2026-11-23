@@ -16,6 +16,8 @@ vi.mock("@/languages", () => ({
   }),
 }));
 
+const PERSON = { displayName: "Vlad", username: "vlad", avatarUrl: null };
+
 describe("ProfileAbout", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -33,44 +35,35 @@ describe("ProfileAbout", () => {
     container.remove();
   });
 
-  it("renders placeholder when bio is undefined", () => {
+  it("renders nothing when bio is undefined", () => {
     act(() => {
-      root.render(<ProfileAbout />);
+      root.render(<ProfileAbout person={PERSON} />);
     });
 
-    const p = container.querySelector("p");
-    expect(p).not.toBeNull();
-    expect(p?.textContent).toBe("No bio yet");
-    expect(p?.className).toContain("text-text-tertiary");
-    expect(p?.className).toContain("select-none");
+    expect(container.firstChild).toBeNull();
   });
 
-  it("renders placeholder when bio is null", () => {
+  it("renders nothing when bio is null", () => {
     act(() => {
-      root.render(<ProfileAbout bio={null} />);
+      root.render(<ProfileAbout person={PERSON} bio={null} />);
     });
 
-    const p = container.querySelector("p");
-    expect(p).not.toBeNull();
-    expect(p?.textContent).toBe("No bio yet");
-    expect(p?.className).toContain("text-text-tertiary");
-    expect(p?.className).toContain("select-none");
+    expect(container.firstChild).toBeNull();
   });
 
-  it("renders placeholder when bio is empty or only whitespace", () => {
+  it("renders nothing when bio is empty or only whitespace", () => {
     act(() => {
-      root.render(<ProfileAbout bio="   " />);
+      root.render(<ProfileAbout person={PERSON} bio="   " />);
     });
 
-    const p = container.querySelector("p");
-    expect(p).not.toBeNull();
-    expect(p?.textContent).toBe("No bio yet");
-    expect(p?.className).toContain("text-text-tertiary");
+    expect(container.firstChild).toBeNull();
   });
 
   it("renders bio text when bio is provided", () => {
     act(() => {
-      root.render(<ProfileAbout bio="Lover of electronic music" />);
+      root.render(
+        <ProfileAbout person={PERSON} bio="Lover of electronic music" />,
+      );
     });
 
     const p = container.querySelector("p");

@@ -82,10 +82,10 @@ export function AccountDeleteDialog({
           >
             <TextInput
               type={hasPassword ? "password" : "text"}
-              size="sm"
               autoFocus
               autoComplete={hasPassword ? "current-password" : "off"}
-              placeholder={hasPassword ? undefined : handle}
+              hasError={Boolean(error)}
+              className="border-transparent"
               value={value}
               onChange={(event) => {
                 setValue(event.target.value);
@@ -94,13 +94,15 @@ export function AccountDeleteDialog({
             />
           </AccountField>
         </div>
-        <p
-          role="alert"
-          className="m-0 min-h-[18px] pt-[10px] text-caption leading-[18px] text-[#ff3b30] dark:text-[#ff453a]"
-        >
-          {error}
-        </p>
-        <DialogActions className="mt-[10px] !flex-nowrap">
+        {error ? (
+          <p
+            role="alert"
+            className="m-0 pt-[8px] text-caption leading-[18px] text-[#ff3b30] dark:text-[#ff453a]"
+          >
+            {error}
+          </p>
+        ) : null}
+        <DialogActions className="mt-[16px] !flex-nowrap">
           <DialogButton
             type="button"
             className="!min-w-0 !flex-auto !px-[10px]"

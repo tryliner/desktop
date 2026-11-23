@@ -16,6 +16,8 @@ import {
   Shuffle,
 } from "@solar-icons/react";
 import { HeartFill, HeartLine } from "@mingcute/react";
+import { LuActivity } from "react-icons/lu";
+import StatsForNerdsModal from "./StatsForNerdsModal";
 
 import { PlayerMorphIcon, ICON_PLAY, ICON_PAUSE } from "./morphPlayerIcons";
 
@@ -31,17 +33,13 @@ import { EqualizerPicker } from "./EqualizerPicker";
 import { isEqActive } from "../engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
-import { CoverImage } from "@/features/covers";
 import { useHasPageBackdrop } from "@/features/settings/store/customizationStore";
 import { ArtistAvatar, ArtistLink } from "@/features/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
-import { ScrollableText } from "@/shared/ui";
+import { ExplicitBadge, ScrollableText } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
-
-const TRACK_SWAP_EASE = [0.22, 1, 0.36, 1] as const;
-const COVER_FADE = { duration: 0.25, ease: TRACK_SWAP_EASE };
-const TEXT_SWAP = { duration: 0.2, ease: TRACK_SWAP_EASE };
+import { CrossfadeCover, TEXT_SWAP } from "./CrossfadeCover";
 
 export interface MiniPlayerProps {
   onQueueOpenChange?: (open: boolean) => void;
@@ -50,72 +48,12 @@ export interface MiniPlayerProps {
   embedded?: boolean;
 }
 
-/**
- * The track cover, crossfading on a track change: the incoming cover fades in
- * over the outgoing one once it has loaded, and only then is the old one
- * dropped, so the tile never shows empty in between.
- */
-function CrossfadeCover({ url }: { url: string }) {
-  const [layers, setLayers] = useState<string[]>(() => (url ? [url] : []));
-  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
-
-  if (!url && layers.length > 0) setLayers([]);
-  else if (url && layers[layers.length - 1] !== url) {
-    setLayers([...layers.filter((layer) => layer !== url), url]);
-  }
-
-  const markLoaded = (layer: string) => {
-    setLoaded((current) =>
-      current.has(layer) ? current : new Set(current).add(layer),
-    );
-  };
-
-  const dropBelow = (layer: string) => {
-    setLayers((current) => {
-      const index = current.indexOf(layer);
-      return index > 0 ? current.slice(index) : current;
-    });
-    setLoaded((current) => {
-      const next = new Set(
-        [...current].filter((item) => layers.includes(item)),
-      );
-      return next.size === current.size ? current : next;
-    });
-  };
-
-  const nothingShown = !layers.some((layer) => loaded.has(layer));
-
-  return (
-    <>
-      {!url && <div className="absolute inset-0 bg-bg-elevated" />}
-      {nothingShown && url && (
-        <div className="absolute inset-0 animate-pulse bg-bg-elevated" />
-      )}
-      {layers.map((layer) => (
-        <motion.div
-          key={layer}
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: loaded.has(layer) ? 1 : 0 }}
-          transition={COVER_FADE}
-          onAnimationComplete={() => {
-            if (loaded.has(layer)) dropBelow(layer);
-          }}
-        >
-          <CoverImage
-            src={layer}
-            alt="Track artwork"
-            fill
-            priority
-            draggable={false}
-            onLoad={() => markLoaded(layer)}
-            className="object-cover"
-          />
-        </motion.div>
-      ))}
-    </>
-  );
-}
+// the eq and speed icons grow a little while their popup is open. A css transition, not a
+// framer motion.div: framer kept an inline transform on the icon, which put it on its own
+// compositing layer inside the glass bar, and chromium drew the bar's backdrop blur around that
+// layer as a hard-edged box when the button was hovered.
+const ICON_POP_CLASS =
+  "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
 const VOLUME_WHEEL_STEP = 0.04;
 const VOLUME_KEY_STEP = 0.05;
@@ -280,8 +218,8 @@ function HorizontalVolumeControl({
           className="relative h-[4px] w-full overflow-hidden rounded-full origin-center"
         >
           <div
-            className={`absolute inset-0 rounded-full ${
-              isLight ? "bg-text-primary" : "bg-white"
+            className={`absolute inset-0 rounded-full transition-colors duration-200 ${
+              isLight ? "bg-accent-brand-text" : "bg-accent-brand"
             }`}
             style={{
               transform: `translateX(${percent - 100}%)`,
@@ -353,12 +291,20 @@ function MiniPlayer({
     coverUrl: currentTrack?.coverUrl ?? "",
     durationMs: currentTrack?.durationMs,
   });
+  const [statsOpen, setStatsOpen] = useState(false);
   const trackMenuItems = useMemo(
-    () =>
-      songMenuItems.filter(
+    () => [
+      ...songMenuItems.filter(
         (item) => item.id !== "like-track" && item.id !== "unlike-track",
       ),
-    [songMenuItems],
+      {
+        id: "stats-for-nerds",
+        label: t("player.stats_for_nerds"),
+        icon: <LuActivity size={15} />,
+        onClick: () => setStatsOpen(true),
+      },
+    ],
+    [songMenuItems, t],
   );
   const [trackMenuPosition, setTrackMenuPosition] = useState<{
     x: number;
@@ -580,22 +526,7 @@ function MiniPlayer({
                     }}
                   >
                     {player.currentTrack?.explicit && (
-                      <span
-                        aria-label="Explicit"
-                        className="inline-flex h-[14px] w-[14px] shrink-0 -translate-y-px items-center justify-center rounded-[3.5px] bg-fill-strong text-text-secondary"
-                      >
-                        <svg
-                          width="8"
-                          height="8"
-                          viewBox="0 0 10 10"
-                          aria-hidden
-                        >
-                          <path
-                            d="M2.2 1H7.8V2.4H3.8V4.3H7.2V5.7H3.8V7.6H7.8V9H2.2Z"
-                            fill="currentColor"
-                          />
-                        </svg>
-                      </span>
+                      <ExplicitBadge size="md" className="-translate-y-px" />
                     )}
                     {!isLocal && (
                       <ArtistAvatar
@@ -622,7 +553,7 @@ function MiniPlayer({
                 aria-label={isLiked ? "Unlike" : "Like"}
                 className={`${iconButtonClass} shrink-0 transition-colors duration-150 pointer-events-auto prevent-seek ${
                   isLiked
-                    ? "text-accent-primary"
+                    ? "text-accent-brand-text"
                     : "text-text-secondary hover:text-text-primary"
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -752,7 +683,9 @@ function MiniPlayer({
                 size="xs"
                 showTime
                 className="!h-[14px]"
-                fillClassName={isLight ? "bg-text-primary" : "bg-white"}
+                fillClassName={
+                  isLight ? "bg-accent-brand-text" : "bg-accent-brand"
+                }
                 trackBg={
                   isLight ? "rgba(0, 0, 0, 0.1)" : "rgba(255, 255, 255, 0.18)"
                 }
@@ -786,15 +719,11 @@ function MiniPlayer({
                 }}
                 style={{ cursor: "pointer" }}
               >
-                <motion.div
-                  animate={{
-                    scale: eqOpen ? 1.08 : 1,
-                  }}
-                  transition={{ type: "spring", stiffness: 350, damping: 22 }}
-                  className="flex items-center justify-center"
+                <span
+                  className={`${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
                 >
                   <Tuning2 size={18} weight={eqActive ? "Bold" : "Outline"} />
-                </motion.div>
+                </span>
               </button>
               <button
                 ref={speedToggleRef}
@@ -818,12 +747,8 @@ function MiniPlayer({
                 }}
                 style={{ cursor: "pointer" }}
               >
-                <motion.div
-                  animate={{
-                    scale: speedOpen ? 1.08 : 1,
-                  }}
-                  transition={{ type: "spring", stiffness: 350, damping: 22 }}
-                  className="flex items-center justify-center"
+                <span
+                  className={`${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
                 >
                   <PlaybackSpeed
                     size={18}
@@ -834,7 +759,7 @@ function MiniPlayer({
                         : "Outline"
                     }
                   />
-                </motion.div>
+                </span>
               </button>
               <button
                 type="button"
@@ -878,6 +803,10 @@ function MiniPlayer({
           </div>
         </div>
       </div>
+      <StatsForNerdsModal
+        open={statsOpen}
+        onClose={() => setStatsOpen(false)}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { ApiError } from "../apiError";
 import { call } from "../call";
+import { request } from "../http/request";
 import { DEFAULT_TIMEOUT_MS } from "../http/fetchWithTimeout";
 import { isLocalTrackId } from "@/shared/media/local";
 import type {
@@ -13,6 +14,15 @@ import type {
 export type UserPlaylistRead =
   | { notModified: true }
   | ({ notModified: false; etag?: string } & UserPlaylistDetails);
+
+export interface PublicPlaylistSearchItem {
+  playlist: UserPlaylist;
+  owner: {
+    username: string | null;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+}
 
 const ADD_ITEMS = "POST /v1/playlists/:playlistId/items" satisfies ApiRoute;
 // ids per append of a bulk add: the api reads each from youtube music or soundcloud
@@ -49,6 +59,18 @@ async function addWithRetry(
 }
 
 export const playlistsApi = {
+  searchPublicPlaylists(
+    q: string,
+    limit = 20,
+  ): Promise<{ items: PublicPlaylistSearchItem[] }> {
+    const params = new URLSearchParams({ q, limit: String(limit) });
+    return request({
+      method: "GET",
+      path: `/v1/playlists?${params.toString()}`,
+      allowRefresh: false,
+    }) as Promise<{ items: PublicPlaylistSearchItem[] }>;
+  },
+
   listPlaylists(): Promise<{ items: UserPlaylist[] }> {
     return call("GET /v1/me/playlists");
   },

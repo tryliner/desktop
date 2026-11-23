@@ -19,7 +19,9 @@ export const MODULE_TITLE_KEY: Record<ProfilePlaceholderType, string> = {
   top_artists: "profile.top_artists",
   recent_tracks: "profile.recent",
   pinned_playlists: "profile.pinned_title",
-  shelf: "profile.shelf_title",
+  saved: "profile.saved_albums_title",
+  saved_albums: "profile.saved_albums_title",
+  shelf: "profile.saved_albums_title",
 };
 
 type IconComponent = ComponentType<{ size?: number; className?: string }>;
@@ -33,7 +35,9 @@ const EMPTY: Record<
   top_artists: { icon: MicLine, key: "top_artists" },
   recent_tracks: { icon: TimeLine, key: "recent_tracks" },
   pinned_playlists: { icon: PlaylistLine, key: "pinned_playlists" },
-  shelf: { icon: Album2Line, key: "shelf" },
+  saved: { icon: Album2Line, key: "saved_albums" },
+  saved_albums: { icon: Album2Line, key: "saved_albums" },
+  shelf: { icon: Album2Line, key: "saved_albums" },
 };
 
 interface PlaceholderModuleProps {
@@ -62,7 +66,10 @@ export function PlaceholderModule({
   const { t } = useTranslation();
   const [retrying, setRetrying] = useState(false);
   const unavailable = state === "unavailable";
-  const { icon: Icon, key } = EMPTY[type];
+  const empty = EMPTY[type] as
+    (typeof EMPTY)[ProfilePlaceholderType] | undefined;
+  if (!empty) return null;
+  const { icon: Icon, key } = empty;
 
   let action: ReactNode = null;
   if (unavailable && onRetry) {

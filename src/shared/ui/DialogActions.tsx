@@ -103,7 +103,9 @@ export function DialogButton({
           className="inline-block h-[14px] w-[14px] shrink-0 rounded-full border-[2px] border-current border-t-transparent opacity-70 animate-spin"
         />
       )}
-      <span className="truncate">{children}</span>
+      <span className="inline-flex min-w-0 items-center justify-center gap-[6px] truncate py-[2px] leading-[16px] [&>svg]:block [&>svg]:shrink-0 [&>span]:leading-[16px]">
+        {children}
+      </span>
     </Button>
   );
 }

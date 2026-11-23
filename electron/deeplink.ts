@@ -17,10 +17,12 @@ const DEEP_LINK_IDS: Record<string, RegExp> = {
   // the track ids liner stores (the link server's TrackId): an 11 char youtube
   // video id or sc:<soundcloud track id>
   track: /^(?:[A-Za-z0-9_-]{11}|sc:[1-9][0-9]{0,19})$/,
+  // a profile by username, the api's rule (lowercase letters, digits, underscore)
+  profile: /^[a-z0-9_]{3,30}$/,
 };
 
 export interface DeeplinkTarget {
-  type: "artist" | "album" | "playlist" | "track";
+  type: "artist" | "album" | "playlist" | "track" | "profile";
   id: string;
 }
 

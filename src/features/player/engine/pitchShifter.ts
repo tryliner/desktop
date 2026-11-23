@@ -494,6 +494,22 @@ export class PitchShifterController {
   private audio: HTMLAudioElement | null = null;
   private isConnected = false;
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
+  private preferredSinkId = "";
+
+  public getContext(): AudioContext | null {
+    return this.context;
+  }
+
+  public setPreferredSinkId(deviceId: string): void {
+    const sinkId = !deviceId || deviceId === "default" ? "" : deviceId;
+    this.preferredSinkId = sinkId;
+    const ctx = this.context as
+      | (AudioContext & { setSinkId?: (id: string) => Promise<void> })
+      | null;
+    if (ctx && typeof ctx.setSinkId === "function") {
+      void ctx.setSinkId(sinkId).catch(() => undefined);
+    }
+  }
 
   public attach(audio: HTMLAudioElement): void {
     if (typeof window === "undefined") return;
@@ -510,6 +526,14 @@ export class PitchShifterController {
       }
       const ctx = win.__liner_audio_context as AudioContext;
       this.context = ctx;
+      if (this.preferredSinkId) {
+        const sinkCtx = ctx as AudioContext & {
+          setSinkId?: (id: string) => Promise<void>;
+        };
+        if (typeof sinkCtx.setSinkId === "function") {
+          void sinkCtx.setSinkId(this.preferredSinkId).catch(() => undefined);
+        }
+      }
 
       const audioObj = audio as any;
       let sourceNode = audioObj.__liner_source_node as

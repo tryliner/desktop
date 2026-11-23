@@ -65,7 +65,7 @@ export const lyricsApi = {
         { query: hintQuery(hint) },
         { signal },
       );
-      return answer as LyricsSearchResult;
+      return answer as unknown as LyricsSearchResult;
     } catch (err) {
       if (
         err instanceof ApiError &&

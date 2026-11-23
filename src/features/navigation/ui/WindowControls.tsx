@@ -86,7 +86,7 @@ export default function WindowControls({
     "flex items-center justify-center rounded-control border-0 bg-transparent p-0 cursor-pointer select-none pointer-events-auto transition-[background-color,color,opacity] duration-150 active:scale-95 w-[26px] h-[26px]",
     onDarkGlass
       ? "text-white opacity-70 hover:opacity-100 hover:bg-white/12"
-      : "text-text-primary opacity-55 hover:opacity-100 hover:bg-border-alpha-14",
+      : "text-text-primary opacity-70 hover:opacity-100 hover:bg-fill-hover",
   );
 
   const buttons = (

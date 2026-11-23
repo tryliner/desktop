@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioVariantOf } from "../src/mappers/audioVariant";
+import { audioVariantOf, isUnplayableRow } from "../src/mappers/audioVariant";
 
 const row = (renderer: Record<string, unknown>) => ({
   musicResponsiveListItemRenderer: {
@@ -8,16 +8,41 @@ const row = (renderer: Record<string, unknown>) => ({
   },
 });
 
+const GREYED = {
+  musicItemRendererDisplayPolicy: "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT",
+};
+const playButton = {
+  overlay: {
+    musicItemThumbnailOverlayRenderer: {
+      content: {
+        musicPlayButtonRenderer: {
+          playNavigationEndpoint: { watchEndpoint: { videoId: "abcdefghijk" } },
+        },
+      },
+    },
+  },
+};
+const menu = { menu: { menuRenderer: { items: [] } } };
+// a track of an upcoming album as youtube music lists it before the release (2026-11)
+const notOutYet = row({
+  ...GREYED,
+  overlay: {
+    musicItemThumbnailOverlayRenderer: {
+      content: { musicPlayButtonRenderer: { playIcon: { iconType: "PLAY_ARROW" } } },
+    },
+  },
+});
+
 describe("audioVariantOf", () => {
-  it("marks greyed out album rows as premium only", () => {
-    expect(
-      audioVariantOf(
-        row({
-          musicItemRendererDisplayPolicy:
-            "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT",
-        }),
-      ),
-    ).toBe("premium-only");
+  it("marks greyed out album rows that still play as premium only", () => {
+    expect(audioVariantOf(row({ ...GREYED, ...playButton, ...menu }))).toBe(
+      "premium-only",
+    );
+    expect(audioVariantOf(row({ ...GREYED, ...menu }))).toBe("premium-only");
+  });
+
+  it("leaves a row that is not out yet to isUnplayableRow", () => {
+    expect(audioVariantOf(notOutYet)).toBeUndefined();
   });
 
   it("marks official music videos", () => {
@@ -36,5 +61,18 @@ describe("audioVariantOf", () => {
 
   it("leaves songs alone", () => {
     expect(audioVariantOf(row({}))).toBeUndefined();
+  });
+});
+
+describe("isUnplayableRow", () => {
+  it("is a greyed out row without a play endpoint or a menu", () => {
+    expect(isUnplayableRow(notOutYet)).toBe(true);
+  });
+
+  it("is not a playable or a premium-only row", () => {
+    expect(isUnplayableRow(row({}))).toBe(false);
+    expect(isUnplayableRow(row({ ...playButton, ...menu }))).toBe(false);
+    expect(isUnplayableRow(row({ ...GREYED, ...menu }))).toBe(false);
+    expect(isUnplayableRow(row({ ...GREYED, ...playButton }))).toBe(false);
   });
 });

@@ -19,6 +19,8 @@ export interface Track {
   plays?: number;
   explicit?: boolean;
   audioVariant?: TrackAudioVariant;
+  /** listed on its album but not playable yet (an upcoming album): shown greyed out, skipped */
+  unavailable?: boolean;
   releaseDate?: string;
   addedAt?: string;
   album?: {

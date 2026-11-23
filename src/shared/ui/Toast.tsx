@@ -29,8 +29,6 @@ export interface ToastOptions {
   id?: string | number;
   duration?: number;
   description?: string;
-  requestId?: string;
-  errorCode?: string;
   action?: ToastAction;
   button?: ToastAction;
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
@@ -44,8 +42,6 @@ interface Toast {
   variant: ToastVariant;
   duration: number;
   description?: string;
-  requestId?: string;
-  errorCode?: string;
   action?: ToastAction;
   button?: ToastAction;
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
@@ -142,28 +138,6 @@ const DURATION = 3000;
 const MAX_BATCH_SIZE = 6;
 const SWIPE_DISMISS_OFFSET_Y = -12;
 const SWIPE_DISMISS_VELOCITY_Y = -120;
-
-function CopyIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-      <rect
-        x="9"
-        y="9"
-        width="13"
-        height="13"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path
-        d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function CheckIcon() {
   return (
@@ -511,8 +485,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           variant,
           duration,
           description: options?.description,
-          requestId: options?.requestId,
-          errorCode: options?.errorCode,
           action: options?.action ?? options?.button,
           button: options?.button ?? options?.action,
           icon: options?.icon,
@@ -525,9 +497,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             prev.message === item.message &&
             prev.description === item.description &&
             prev.variant === item.variant &&
-            prev.duration === item.duration &&
-            prev.errorCode === item.errorCode &&
-            prev.requestId === item.requestId
+            prev.duration === item.duration
           ) {
             return current;
           }
@@ -738,7 +708,6 @@ function NotificationCard({
   onDismiss: () => void;
 }) {
   const { t } = useSafeTranslation();
-  const [copiedId, setCopiedId] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -767,14 +736,6 @@ function NotificationCard({
     item.onDismiss?.();
     onDismiss();
   }, [item, onDismiss]);
-
-  const handleCopyRequestId = (reqId: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(reqId).catch(() => {});
-      setCopiedId(true);
-      setTimeout(() => setCopiedId(false), 2200);
-    }
-  };
 
   const shiftY = item.inSettings ? -19 : 0;
   const yOffset = (index === 0 ? 0 : index === 1 ? 8 : 15) + shiftY;
@@ -878,26 +839,6 @@ function NotificationCard({
             </>
           )}
         </div>
-        {item.requestId && (
-          <div className="mt-[4px] flex items-center gap-[6px]">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCopyRequestId(item.requestId!);
-              }}
-              className="inline-flex items-center gap-[4px] px-[6px] py-[2px] rounded text-[11px] font-mono bg-border-alpha-14 hover:bg-border-alpha-33 text-text-secondary hover:text-text-primary transition-colors cursor-pointer border-0"
-              title={t("settings.notifications.copy_request_id")}
-            >
-              <CopyIcon />
-              <span>
-                {copiedId
-                  ? t("settings.notifications.copied")
-                  : `ID: ${item.requestId.length > 14 ? item.requestId.slice(0, 12) + "..." : item.requestId}`}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
       {resolvedAction && (
         <button

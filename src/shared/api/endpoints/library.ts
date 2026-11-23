@@ -1,11 +1,13 @@
 import { call } from "../call";
 import { isLocalTrackId } from "@/shared/media/local";
+import { waveBatchOf } from "../radioOrigin";
 import type {
   ArtistSnapshotInput,
   CollectionSnapshotInput,
   LikedTracksPage,
   SavedArtists,
   SavedCollections,
+  Track as ContractTrack,
 } from "@/shared/contracts";
 
 type CollectionKind = "albums" | "artists" | "playlists";
@@ -35,10 +37,20 @@ export const libraryApi = {
     return call("GET /v1/me/likes", { query: { limit, cursor } });
   },
 
-  // the api reads the track's metadata by id from youtube music or soundcloud itself
-  async likeTrack(id: string): Promise<void> {
+  async likeTrack(id: string, track?: ContractTrack): Promise<void> {
     if (isLocalTrackId(id)) throw new Error("Local tracks stay on this device");
-    await call("PUT /v1/me/likes/:trackId", { params: { trackId: id } });
+    const waveBatchId = waveBatchOf(id);
+    const body =
+      track || waveBatchId
+        ? {
+            ...(track ? { track } : {}),
+            ...(waveBatchId ? { waveBatchId } : {}),
+          }
+        : undefined;
+    await call("PUT /v1/me/likes/:trackId", {
+      params: { trackId: id },
+      ...(body ? { body } : {}),
+    });
   },
 
   async unlikeTrack(id: string): Promise<void> {

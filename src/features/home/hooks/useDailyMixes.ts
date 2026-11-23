@@ -87,19 +87,24 @@ function toDailyMixes(
   });
 }
 
+export function primeMixCollection(mix: DailyMix): void {
+  const collectionData: CollectionPageData = {
+    type: "playlist",
+    title: mix.title,
+    author:
+      mix.clusterArtists.length > 0
+        ? mix.clusterArtists.join(", ")
+        : "Daily Mix",
+    coverUrl: mix.coverUrl || "",
+    tracks: mix.tracks,
+    isDailyMix: true,
+  };
+  queryCache.set(`collection:playlist:${mix.id}`, collectionData, 10 * 60_000);
+}
+
 function primeMixCollections(mixes: DailyMix[]): void {
   for (const mix of mixes) {
-    const collectionData: CollectionPageData = {
-      type: "playlist",
-      title: mix.title,
-      author:
-        mix.clusterArtists.length > 0
-          ? mix.clusterArtists.join(", ")
-          : "Daily Mix",
-      coverUrl: mix.coverUrl || "",
-      tracks: mix.tracks,
-    };
-    queryCache.set(`collection:playlist:${mix.id}`, collectionData);
+    primeMixCollection(mix);
   }
 }
 

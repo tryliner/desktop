@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useOverlaySettingsStore } from "@/features/overlay";
 import { motion } from "framer-motion";
 import {
   CloseLine,
@@ -292,6 +293,9 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   { tabId: "About", titleKey: "settings.notifications.test_button" },
 ];
 
+const MASCOT_CLICKS = 5;
+const MASCOT_CLICK_GAP_MS = 600;
+
 export default function SettingsModal() {
   const { t } = useTranslation();
   const open = useModalStore((state) => state.settingsOpen);
@@ -306,6 +310,24 @@ export default function SettingsModal() {
   const handleClose = () => {
     setSearchQuery("");
     close();
+  };
+
+  // the easter egg: five quick clicks on the overlay tab reveal the pixel mascot's switch
+  const overlayClicks = useRef({ count: 0, at: 0 });
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    const clicks = overlayClicks.current;
+    if (id !== "Overlay") {
+      clicks.count = 0;
+      return;
+    }
+    const now = Date.now();
+    clicks.count = now - clicks.at < MASCOT_CLICK_GAP_MS ? clicks.count + 1 : 1;
+    clicks.at = now;
+    if (clicks.count >= MASCOT_CLICKS) {
+      clicks.count = 0;
+      useOverlaySettingsStore.getState().unlockMascot();
+    }
   };
 
   const tabLabels: Record<TabId, string> = {
@@ -428,12 +450,12 @@ export default function SettingsModal() {
       open={open}
       onOpenChange={(next) => (!next ? handleClose() : undefined)}
       maxWidth={940}
-      className="p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden"
+      className="p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden !bg-bg-canvas !backdrop-blur-none !backdrop-saturate-100"
     >
       <SettingsSidebar
         groups={filteredGroups}
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={selectTab}
         labels={tabLabels}
         icons={TAB_ICONS}
         searchQuery={searchQuery}
@@ -441,7 +463,8 @@ export default function SettingsModal() {
         onClose={handleClose}
       />
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* the sidebar sits on the black canvas, the page in its own card beside it */}
+      <div className="relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated">
         <DialogHeader
           className="shrink-0 px-[20px] pt-[20px] pb-[16px]"
           title={tabLabels[activeTab]}

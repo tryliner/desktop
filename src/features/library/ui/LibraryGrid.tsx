@@ -1,6 +1,7 @@
 import { useMemo, useState, useCallback } from "react";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import AlbumCard from "@/features/collection/ui/AlbumCard";
+import { openRelease } from "@/features/collection/lib/openRelease";
 import { collectionPreviewState } from "@/features/collection/lib/collectionPreview";
 import { prefetchCollection } from "@/features/collection/hooks/useCollection";
 import PlaylistCard from "./PlaylistCard";
@@ -258,7 +259,14 @@ function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
     <div
       onContextMenu={handleContextMenu}
       onPointerDown={link.prefetch}
-      onClick={() => navigate(item.href, link.state)}
+      onClick={() => {
+        const open = () => navigate(item.href, link.state);
+        if (item.kind !== "album" || !item.href.startsWith("/collection?")) {
+          open();
+          return;
+        }
+        void openRelease(item.id, open, { trackCount: item.trackCount });
+      }}
       className="w-full flex items-center justify-between rounded-control p-[8px] outline-none transition-colors duration-150 ease-out cursor-pointer hover:bg-border-alpha-14 select-none"
     >
       <div className="flex items-center gap-[16px] min-w-0">

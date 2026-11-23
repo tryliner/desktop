@@ -13,22 +13,19 @@ export interface ProfileFriends {
   preview: ProfilePerson[];
 }
 
+export type ProfileRange = "week" | "month" | "all";
+
+export type ProfileFriendship =
+  | { status: "none"; onAdd: () => void }
+  | { status: "sent"; onCancel: () => void }
+  | { status: "received"; onAccept: () => void; onDecline: () => void }
+  | { status: "friends"; since?: string; onRemove: () => void };
+
 export interface ProfileLinks {
-  telegram?: string;
   discord?: string;
 }
 
-export type ProfileNameFont =
-  | "medeo"
-  | "medeo-pixel"
-  | "pixelify"
-  | "playfair"
-  | "barcode"
-  | "broken-fax"
-  | "comic";
-
 export interface ProfileCard extends ProfilePerson {
-  nameFont?: ProfileNameFont;
   bio?: string | null;
   badge?: ReactNode;
   links?: ProfileLinks;
@@ -54,6 +51,7 @@ export interface ProfileArtist {
 }
 
 export interface ProfilePlaylist {
+  id?: string;
   title: string;
   coverUrl: string;
   trackCount: number;
@@ -61,6 +59,7 @@ export interface ProfilePlaylist {
 }
 
 export interface ProfileAlbum {
+  id?: string;
   title: string;
   artist: string;
   coverUrl: string;
@@ -68,7 +67,13 @@ export interface ProfileAlbum {
 
 /** an api module the owner sees without data: nothing to show yet, or not readable this time */
 export type ProfilePlaceholderType =
-  "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "shelf";
+  | "top_tracks"
+  | "top_artists"
+  | "recent_tracks"
+  | "pinned_playlists"
+  | "saved"
+  | "saved_albums"
+  | "shelf";
 
 /** a module card; `id` is the api module id (fixtures have none, their key is the kind) */
 export type ProfileModule = { id?: string } & ProfileModuleBody;
@@ -79,8 +84,13 @@ type ProfileModuleBody =
       type: ProfilePlaceholderType;
       state: "empty" | "unavailable";
     }
-  | { kind: "top-tracks"; tracks: ProfileTrack[]; listenedMs: number }
-  | { kind: "top-artists"; artists: ProfileArtist[] }
+  | {
+      kind: "top-tracks";
+      tracks: ProfileTrack[];
+      listenedMs: number;
+      range?: ProfileRange;
+    }
+  | { kind: "top-artists"; artists: ProfileArtist[]; range?: ProfileRange }
   | { kind: "pinned-playlists"; playlists: ProfilePlaylist[] }
   | { kind: "recent"; tracks: ProfileRecentTrack[] }
-  | { kind: "shelf"; albums: ProfileAlbum[]; total: number };
+  | { kind: "saved-albums"; albums: ProfileAlbum[]; total: number };

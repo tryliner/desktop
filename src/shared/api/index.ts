@@ -5,6 +5,16 @@ export {
   ApiError,
   resolveApiErrorMessage,
 } from "./api";
+export type {
+  PublicPlaylistSearchItem,
+  PublicProfileSearchItem,
+  HiddenItem,
+  HiddenKind,
+  WaveBatch,
+  WaveDiscovery,
+  WaveOptions,
+  WaveStyle,
+} from "./api";
 export { DEFAULT_PRIMARY_API, getApiBaseUrl } from "./baseUrl";
 export { initEdgeKey } from "./edgeKey";
 export {
@@ -67,7 +77,6 @@ export type {
   ApiProfileTrack,
   ApiProfileCover,
   ProfileLayout,
-  ProfileActivitySettings,
   ProfileModuleInfo,
   ProfileModuleType,
   ProfileLayoutModule,
@@ -102,7 +111,7 @@ export {
   type AuthTokens,
 } from "./auth-session";
 
-export { toClientTrack } from "./track";
+export { toClientTrack, toContractTrack } from "./track";
 
 export {
   registerLocalImportHandler,

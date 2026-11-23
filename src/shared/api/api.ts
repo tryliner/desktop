@@ -1,6 +1,8 @@
 import { accountApi } from "./endpoints/account";
 import { authApi } from "./endpoints/auth";
 import { catalogApi } from "./endpoints/catalog";
+import { friendsApi } from "./endpoints/friends";
+import { hiddenApi } from "./endpoints/hidden";
 import { historyApi } from "./endpoints/history";
 import { request } from "./http/request";
 import type { EdgeKeyAnswer } from "./edgeKey";
@@ -9,10 +11,10 @@ import { libraryApi } from "./endpoints/library";
 import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
+import { waveApi } from "./endpoints/wave";
 import type {
   ApiProfileModule,
   MyProfileResponse,
-  ProfileActivitySettings,
   ProfileIdentityInput,
   ProfileLayoutBody,
   ProfileMediaContentType,
@@ -26,7 +28,18 @@ import type {
 export { ApiError, resolveApiErrorMessage } from "./apiError";
 export { mediaUrl, toMaxQualityAvatarUrl } from "./media";
 export { call, type CallOptions } from "./call";
-export type { UserPlaylistRead } from "./endpoints/playlists";
+export type {
+  PublicPlaylistSearchItem,
+  UserPlaylistRead,
+} from "./endpoints/playlists";
+export type { HiddenItem, HiddenKind } from "./endpoints/hidden";
+export type {
+  WaveBatch,
+  WaveDiscovery,
+  WaveOptions,
+  WaveStyle,
+} from "./endpoints/wave";
+export type { PublicProfileSearchItem } from "./endpoints/profile";
 export type {
   AccountConnection,
   AccountSession,
@@ -105,15 +118,6 @@ export const api = {
       path: "/v1/profile-modules",
     }) as Promise<{ items: ProfileModuleInfo[] }>;
   },
-  saveProfileActivity(
-    settings: ProfileActivitySettings,
-  ): Promise<MyProfileResponse> {
-    return request({
-      method: "PUT",
-      path: "/v1/me/profile/activity",
-      body: JSON.stringify(settings),
-    }) as Promise<MyProfileResponse>;
-  },
   ...authApi,
   ...accountApi,
   ...catalogApi,
@@ -122,6 +126,9 @@ export const api = {
   ...importsApi,
   ...lyricsApi,
   ...historyApi,
+  ...friendsApi,
+  ...hiddenApi,
+  ...waveApi,
   ...profileApi,
   getMyProfile(): Promise<MyProfileResponse> {
     return request({
@@ -166,8 +173,8 @@ export const api = {
     image?: ProfileMediaImage,
   ): Promise<{ url: string }> {
     return request({
-      method: "POST",
-      path: `/v1/me/media/${encodeURIComponent(kind)}/finish`,
+      method: "PUT",
+      path: `/v1/me/media/${encodeURIComponent(kind)}`,
       body: JSON.stringify(image ? { uploadId, image } : { uploadId }),
     }) as Promise<{ url: string }>;
   },

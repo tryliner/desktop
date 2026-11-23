@@ -62,6 +62,35 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
     ...(source.plays !== undefined ? { plays: source.plays } : {}),
     explicit: source.explicit,
     ...(source.audioVariant ? { audioVariant: source.audioVariant } : {}),
+    ...(source.unavailable ? { unavailable: true } : {}),
     album: source.album,
+  };
+}
+
+export function toContractTrack(track: Track): ContractTrack | undefined {
+  const title = track.title?.trim();
+  if (!track.id || !title) return undefined;
+  const artists =
+    track.artistList && track.artistList.length > 0
+      ? track.artistList
+          .filter((a) => a.name.trim())
+          .map((a) => ({ id: a.id || null, name: a.name.trim() }))
+      : track.artists
+          .split(",")
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((name) => ({ id: null, name }));
+  return {
+    id: track.id,
+    title,
+    artists: artists.length > 0 ? artists : [{ id: null, name: "Unknown" }],
+    durationMs: track.durationMs > 0 ? Math.round(track.durationMs) : null,
+    ...(track.album?.id && track.album?.title
+      ? { album: { id: track.album.id, title: track.album.title } }
+      : {}),
+    ...(track.coverUrl
+      ? { cover: { url: track.coverUrl, width: null, height: null } }
+      : {}),
+    ...(track.explicit !== undefined ? { explicit: track.explicit } : {}),
   };
 }

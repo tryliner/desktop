@@ -1,4 +1,4 @@
-import type { ApiTrack, CatalogPlaylistDetails } from "@/shared/contracts";
+import type { CatalogPlaylistDetails } from "@/shared/contracts";
 import { findFirst } from "@/shared/utils/json";
 import { getText } from "@liner/ytmusic";
 import { videoThumbnailCover } from "@liner/ytmusic";
@@ -10,7 +10,7 @@ import { lineBrowseId, lineText, type TvTile } from "./tvTiles";
 const MAX_PAGES = 500;
 const TOPIC_SUFFIX = / - Topic$/;
 
-function toTrack(tile: TvTile): ApiTrack {
+function toTrack(tile: TvTile): CatalogPlaylistDetails["tracks"][number] {
   const artistName = lineText(tile, 0)?.replace(TOPIC_SUFFIX, "");
   const durationMs = tile.overlayText
     ? parseDurationMs(tile.overlayText)

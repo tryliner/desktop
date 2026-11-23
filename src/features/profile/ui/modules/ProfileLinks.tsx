@@ -5,13 +5,24 @@ import {
   type ReactNode,
 } from "react";
 import ArtistLink from "@/features/artist/ui/ArtistLink";
+import { prefetchCollection } from "@/features/collection/hooks/useCollection";
+import { openRelease } from "@/features/collection/lib/openRelease";
+import {
+  collectionPath,
+  collectionPreviewState,
+} from "@/features/collection/lib/collectionPreview";
 import { playerEngine } from "@/features/player";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { cn } from "@/shared/lib";
-import type { ProfileArtist, ProfileTrack } from "../../model/types";
+import type {
+  ProfileAlbum,
+  ProfileArtist,
+  ProfilePlaylist,
+  ProfileTrack,
+} from "../../model/types";
 
 export const PRESSABLE_ROW =
-  "cursor-pointer transition-colors duration-150 hover:bg-fill-strong";
+  "cursor-pointer transition-colors duration-150 hover:bg-fill";
 
 const LeaveProfileContext = createContext<(() => void) | undefined>(undefined);
 
@@ -71,6 +82,43 @@ export function useOpenArtistProps(
     onLeave?.();
     navigate(`/artist?id=${encodeURIComponent(artistId)}`);
   });
+}
+
+export function useOpenAlbumProps(
+  album: ProfileAlbum,
+): (PressableProps & { onPointerDown?: () => void }) | null {
+  const navigate = useStableNavigate();
+  const onLeave = useContext(LeaveProfileContext);
+  const albumId = album.id;
+  if (!albumId) return null;
+  return {
+    ...pressable(() => {
+      void openRelease(albumId, () => {
+        onLeave?.();
+        navigate(collectionPath("album", albumId), {
+          state: collectionPreviewState({
+            coverUrl: album.coverUrl,
+            title: album.title,
+            subtitle: album.artist,
+          }),
+        });
+      });
+    }),
+    onPointerDown: () => prefetchCollection("album", albumId),
+  };
+}
+
+export function useOpenPlaylist(
+  playlist: ProfilePlaylist,
+): (() => void) | null {
+  const navigate = useStableNavigate();
+  const onLeave = useContext(LeaveProfileContext);
+  const playlistId = playlist.id;
+  if (!playlistId) return null;
+  return () => {
+    onLeave?.();
+    navigate(`/library/playlist?id=${encodeURIComponent(playlistId)}`);
+  };
 }
 
 export function TrackArtistsLink({

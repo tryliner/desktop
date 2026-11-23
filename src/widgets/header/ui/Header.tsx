@@ -33,7 +33,8 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(function Header(
           data-no-tooltip="true"
           className="flex items-center gap-[10px] mr-[6px] shrink-0 select-none pointer-events-auto"
         >
-          <WindowControls bare isFullscreen />
+          {/* on the canvas: theme colors, like the history arrows (white vanished on light) */}
+          <WindowControls bare />
         </div>
       )}
     </header>

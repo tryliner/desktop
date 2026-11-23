@@ -6,6 +6,7 @@ import { useTranslation } from "@/languages";
 import { ArtistLink } from "@/features/artist";
 import HighlightedText from "@/shared/ui/HighlightedText";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
+import SourceBadge from "@/shared/ui/SourceBadge";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { isCoverReady } from "@/features/covers/lib/coverArt";
 import type { TrackArtist } from "@/shared/types";
@@ -43,9 +44,11 @@ export interface SongCardProps {
   highlight?: string;
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;
+  showSource?: boolean;
 }
 
 function SongCard({
+  id,
   title,
   artists,
   artistId,
@@ -74,6 +77,7 @@ function SongCard({
   highlight,
   hideArtists = false,
   trailingAction,
+  showSource = false,
 }: SongCardProps) {
   const { t } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
@@ -215,6 +219,7 @@ function SongCard({
                 title
               )}
             </h3>
+            {showSource && <SourceBadge trackId={id} />}
             {repostedBy && (
               <div
                 className="flex items-center gap-[4px] text-text-tertiary text-body"

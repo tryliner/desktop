@@ -14,7 +14,7 @@ import {
 } from "./text";
 import { coverFromThumbnail } from "./thumbnail";
 import { mapInnertubeTrack } from "./track";
-import { audioVariantOf } from "./audioVariant";
+import { audioVariantOf, isUnplayableRow } from "./audioVariant";
 
 export function mapInnertubeBrowseTracks(
   body: unknown,
@@ -31,7 +31,12 @@ export function mapInnertubeBrowseTracks(
       const audioVariant = markAudioVariants
         ? audioVariantOf(record)
         : undefined;
-      tracks.push(audioVariant ? { ...track, audioVariant } : track);
+      const unavailable = markAudioVariants && isUnplayableRow(record);
+      tracks.push({
+        ...track,
+        ...(audioVariant ? { audioVariant } : {}),
+        ...(unavailable ? { unavailable: true as const } : {}),
+      });
     }
     return true;
   });

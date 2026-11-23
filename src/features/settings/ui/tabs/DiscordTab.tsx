@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/languages";
 import {
+  DiscordAccountCard,
   useDiscordSettingsStore,
   type DiscordStatusDisplayType,
 } from "@/features/discord";
 import { ToggleSwitch, MenuSelect } from "@/shared/ui";
 import { SettingRow, SettingSection } from "../controls";
-import { DiscordAppRow } from "./DiscordAppRow";
 
 export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
   const { t } = useTranslation();
@@ -51,10 +51,8 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
 
   return (
     <div className="flex flex-col gap-[28px]">
-      <div className="flex flex-col gap-[8px]">
-        <SettingSection>
-          <DiscordAppRow searchQuery={searchQuery} />
-        </SettingSection>
+      <div className="flex flex-col gap-[8px] empty:hidden">
+        <DiscordAccountCard searchQuery={searchQuery} />
         {!searchQuery?.trim() ? (
           <p className="m-0 px-[2px] text-caption leading-[17px] text-text-tertiary">
             {t("settings.discord.link.note_account")}

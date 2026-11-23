@@ -1,5 +1,4 @@
 import { ApiError } from "../apiError";
-import { notifyNetworkError, notifyTimeout } from "./notify";
 
 export const DEFAULT_TIMEOUT_MS = 15000;
 
@@ -35,7 +34,6 @@ export async function fetchWithTimeout(
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (didTimeout) {
-      notifyTimeout();
       throw new ApiError(
         0,
         "Request timed out. Please check your network connection.",
@@ -43,7 +41,6 @@ export async function fetchWithTimeout(
       );
     }
     if (userSignal?.aborted) throw err;
-    notifyNetworkError();
     throw new ApiError(
       0,
       "Network error. Unable to reach server.",

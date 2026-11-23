@@ -79,7 +79,7 @@ export const SearchHistoryList = memo(function SearchHistoryList({
             );
           }
 
-          const isArtist = item.type === "artist";
+          const isCircle = item.type === "artist" || item.type === "profile";
           const data = item.itemData ?? item;
 
           return (
@@ -92,10 +92,10 @@ export const SearchHistoryList = memo(function SearchHistoryList({
               artists={item.subtitle || ""}
               coverUrl={item.coverUrl || ""}
               explicit={item.explicit}
-              imageShape={isArtist ? "circle" : "square"}
+              imageShape={isCircle ? "circle" : "square"}
               duration={item.duration}
               durationMs={item.durationMs}
-              searchType={item.type}
+              searchType={item.type === "profile" ? undefined : item.type}
               totalTracks={data?.totalTracks ?? data?.total_tracks}
               onPlay={
                 item.type === "track"

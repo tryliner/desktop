@@ -145,5 +145,12 @@ export function useModuleDrag(
     [],
   );
 
-  return { containerRef, cardRef, onPointerDown, draggingKey, followPointer };
+  return {
+    containerRef,
+    cardRef,
+    cards: cards.current,
+    onPointerDown,
+    draggingKey,
+    followPointer,
+  };
 }

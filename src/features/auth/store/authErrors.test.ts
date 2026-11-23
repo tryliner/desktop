@@ -25,6 +25,17 @@ describe("getAuthErrorCode", () => {
         new ApiError(401, "Unauthorized", "INVALID_CREDENTIALS"),
       ),
     ).toBe("invalid_credentials");
+    expect(
+      getAuthErrorCode(new ApiError(403, "Forbidden", "BETA_DISCORD_ONLY")),
+    ).toBe("beta_discord_only");
+    expect(
+      getAuthErrorCode(new ApiError(403, "Forbidden", "BETA_REQUIRED")),
+    ).toBe("beta_required");
+    expect(
+      getAuthErrorCode(
+        new ApiError(403, "Forbidden", "BETA_REGISTRATION_CLOSED"),
+      ),
+    ).toBe("beta_registration_closed");
     expect(getAuthErrorCode(new ApiError(401, ""))).toBe("unknown_error");
   });
 

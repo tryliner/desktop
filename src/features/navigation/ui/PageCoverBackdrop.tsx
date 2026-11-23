@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 export interface PageCoverBackdropProps {
   coverSrc: string | null;
@@ -131,6 +132,9 @@ function PageCoverBackdropComponent({
     () => new Set(),
   );
   const cleanupTimerRef = useRef<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
   const coverSrcRef = useRef(coverSrc);
   coverSrcRef.current = coverSrc;
   const layersRef = useRef(layers);
@@ -173,6 +177,90 @@ function PageCoverBackdropComponent({
       if (cleanupTimerRef.current) window.clearTimeout(cleanupTimerRef.current);
     };
   }, []);
+
+  // When scrolling down the page, keep the backdrop at the top of the content
+  // instead of letting it follow the viewport scroll down.
+  useEffect(() => {
+    const content = contentRef.current;
+    const container = containerRef.current;
+    if (!content || !container) return;
+
+    const main = container.parentElement;
+    if (!main) return;
+
+    let frame = 0;
+
+    const findActiveScroller = (): HTMLElement | null => {
+      const scrollers = main.querySelectorAll<HTMLElement>(".overflow-y-auto");
+      for (const scroller of scrollers) {
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.scrollTop > 0) return scroller;
+      }
+      for (const scroller of scrollers) {
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.scrollHeight > scroller.clientHeight) return scroller;
+      }
+      return null;
+    };
+
+    const updateTransform = (target?: HTMLElement | null) => {
+      frame = 0;
+      if (!contentRef.current) return;
+      let scrollTop = 0;
+      if (target && target instanceof HTMLElement) {
+        scrollTop = Math.max(0, target.scrollTop);
+      } else {
+        const scroller = findActiveScroller();
+        if (scroller) {
+          scrollTop = Math.max(0, scroller.scrollTop);
+        }
+      }
+      contentRef.current.style.transform =
+        scrollTop > 0 ? `translate3d(0, -${scrollTop}px, 0)` : "";
+    };
+
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!main.contains(target)) return;
+      if (target.closest("aside") || target.closest("[role='dialog']")) return;
+      if (target.scrollHeight <= target.clientHeight) return;
+
+      if (!frame) {
+        frame = requestAnimationFrame(() => updateTransform(target));
+      }
+    };
+
+    main.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    updateTransform();
+
+    return () => {
+      main.removeEventListener("scroll", onScroll, { capture: true });
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const main = containerRef.current?.parentElement;
+    if (!main) return;
+    const frame = requestAnimationFrame(() => {
+      const scrollers = main.querySelectorAll<HTMLElement>(".overflow-y-auto");
+      let active: HTMLElement | null = null;
+      for (const scroller of scrollers) {
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.scrollTop > 0) {
+          active = scroller;
+          break;
+        }
+      }
+      const scrollTop = Math.max(0, active?.scrollTop ?? 0);
+      if (contentRef.current) {
+        contentRef.current.style.transform =
+          scrollTop > 0 ? `translate3d(0, -${scrollTop}px, 0)` : "";
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.pathname, location.search]);
 
   const handleLoad = (layer: Layer, img: HTMLImageElement) => {
     setLoadedIds((prev) => {
@@ -223,11 +311,13 @@ function PageCoverBackdropComponent({
 
   return (
     <div
+      ref={containerRef}
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[14px] select-none"
       aria-hidden="true"
     >
       <div
-        className="absolute inset-x-0 top-0 h-[50%] overflow-hidden"
+        ref={contentRef}
+        className="absolute inset-x-0 top-0 h-[50%] overflow-hidden will-change-transform"
         style={{ maskImage: COVER_FADE, WebkitMaskImage: COVER_FADE }}
       >
         {/* Base layer: softly smeared slice-shifted texture */}

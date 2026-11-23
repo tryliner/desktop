@@ -48,6 +48,8 @@ export default function LoginPage() {
     "username" | "displayName" | null
   >(null);
 
+  const betaDiscordOnlyMessage = t("login.errors.beta_discord_only");
+
   useEffect(() => {
     if (!error) return;
     dismissToast("network-timeout-toast");
@@ -55,13 +57,30 @@ export default function LoginPage() {
     dismissToast("server-error-500");
     dismissToast("server-error-502");
     dismissToast("server-error-503");
-    showToast(error, "error", { id: "auth-error-toast" });
+    const isBetaDiscordOnly = error === betaDiscordOnlyMessage;
+    showToast(error, "error", {
+      id: "auth-error-toast",
+      ...(isBetaDiscordOnly
+        ? {
+            action: {
+              label: "tryliner.fun",
+              onClick: () => {
+                window.open(
+                  "https://tryliner.fun/account",
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+              },
+            },
+          }
+        : {}),
+    });
     const timer = window.setTimeout(() => {
       setError("");
       setErrorField(null);
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [error]);
+  }, [error, betaDiscordOnlyMessage]);
   const usernameStatus = useUsernameAvailability(
     username,
     mode === "register" && registerStep === 2,
@@ -102,6 +121,11 @@ export default function LoginPage() {
       return t("login.errors.human_check_cancelled");
     if (code === "human_check_failed")
       return t("login.errors.human_check_failed");
+    if (code === "beta_discord_only")
+      return t("login.errors.beta_discord_only");
+    if (code === "beta_required") return t("login.errors.beta_required");
+    if (code === "beta_registration_closed")
+      return t("login.errors.beta_registration_closed");
     if (code === "rate_limited") return t("common.error_too_many");
     return authErrorMessage(nextError);
   };
@@ -268,10 +292,10 @@ export default function LoginPage() {
   return (
     <main
       className={cn(
-        "relative flex h-full w-full overflow-hidden bg-[#050506]",
+        "relative flex h-full w-full overflow-hidden bg-bg-canvas dark:bg-[#050506]",
         isEdgeToEdge
           ? "rounded-none border-0"
-          : "rounded-item border border-white/[0.06]",
+          : "rounded-item border border-black/[0.06] dark:border-white/[0.06]",
       )}
     >
       <WindowControls variant="glass" isFullscreen />
@@ -356,7 +380,7 @@ export default function LoginPage() {
                               setEmail(event.target.value);
                               if (error) setError("");
                             }}
-                            className="border-0 bg-white/[0.05]"
+                            className="border-0 bg-fill dark:bg-white/[0.05]"
                             disabled={submitting || resetSentMinutes !== null}
                           />
                         </>
@@ -416,7 +440,7 @@ export default function LoginPage() {
                                 setPassword(event.target.value);
                                 if (error) setError("");
                               }}
-                              className="border-0 bg-white/[0.05]"
+                              className="border-0 bg-fill dark:bg-white/[0.05]"
                               disabled={submitting}
                               rightSlot={
                                 <button
@@ -474,7 +498,7 @@ export default function LoginPage() {
                                 setConfirmPassword(event.target.value);
                                 if (error) setError("");
                               }}
-                              className="border-0 bg-white/[0.05]"
+                              className="border-0 bg-fill dark:bg-white/[0.05]"
                               disabled={submitting}
                               rightSlot={
                                 <button
@@ -544,7 +568,7 @@ export default function LoginPage() {
                           );
                           if (error) setError("");
                         }}
-                        className="border-0 bg-white/[0.05]"
+                        className="border-0 bg-fill dark:bg-white/[0.05]"
                         disabled={submitting}
                       />
                       {(error && errorField === "username") || usernameTaken ? (
@@ -594,7 +618,7 @@ export default function LoginPage() {
                           setDisplayName(event.target.value);
                           if (error) setError("");
                         }}
-                        className="border-0 bg-white/[0.05]"
+                        className="border-0 bg-fill dark:bg-white/[0.05]"
                         disabled={submitting}
                       />
                     </motion.div>

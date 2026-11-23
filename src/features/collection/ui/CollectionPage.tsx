@@ -1,4 +1,5 @@
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useCallback,
   useEffect,
@@ -10,11 +11,9 @@ import {
 import CollectionPageSkeleton from "./CollectionPageSkeleton";
 import {
   AddLine,
-  PlayFill,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
-  PlaylistFill,
   CheckLine,
   More1Fill,
 } from "@mingcute/react";
@@ -23,14 +22,14 @@ import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
-import { DailyMixCover } from "@/features/home";
 import { playerEngine } from "@/features/player";
+import { ArtistAvatar } from "@/features/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useToast,
-  EntityHero,
+  CoverBanner,
+  BANNER_TITLE_CLASS,
   DropdownMenu,
-  HERO_TITLE_CLASS,
   HERO_SUBTITLE_CLASS,
   HeroSubtitle,
   HeroMeta,
@@ -320,43 +319,38 @@ function CollectionContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
-              className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pt-(--page-inset-top) pb-(--page-inset-bottom)"
+              className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
-              <div className="shrink-0 px-[24px] pt-[16px]" data-no-window-drag>
-                <EntityHero
-                  cover={
+              <div className="shrink-0" data-no-window-drag>
+                <CoverBanner
+                  colorSource={data.coverUrl}
+                  artwork={
                     data.coverUrl ? (
-                      isDailyMix ? (
-                        <DailyMixCover
-                          coverUrl={data.coverUrl}
-                          mixNumber={data.title.match(/\d+/)?.[0] ?? "1"}
-                          imageLoaded={imagesLoaded}
-                        />
-                      ) : (
-                        <CoverImage
-                          src={data.coverUrl}
-                          alt={data.title}
-                          fill
-                          sizes="180px"
-                          className="object-cover"
-                          draggable={false}
-                        />
-                      )
-                    ) : (
-                      <PlaylistFill
-                        size={48}
-                        className="text-border-alpha-33"
+                      <CoverImage
+                        src={data.coverUrl}
+                        alt={data.title}
+                        fill
+                        sizes="280px"
+                        className="object-cover object-center"
+                        draggable={false}
                       />
-                    )
+                    ) : undefined
                   }
-
-                  title={<h1 className={HERO_TITLE_CLASS}>{data.title}</h1>}
+                  title={<h1 className={BANNER_TITLE_CLASS}>{data.title}</h1>}
                   subtitle={
                     data.artists && data.artists.length > 0 ? (
                       <p
-                        className={`${HERO_SUBTITLE_CLASS} flex items-center flex-wrap gap-x-[4px]`}
+                        className={`${HERO_SUBTITLE_CLASS} flex items-center gap-x-[4px] overflow-hidden whitespace-nowrap`}
                       >
+                        <ArtistAvatar
+                          artistList={data.artists.map((artist) => ({
+                            id: artist.id ?? undefined,
+                            name: artist.name,
+                          }))}
+                          size={20}
+                          className="mr-[4px]"
+                        />
                         {data.artists.map((artist, i) => (
                           <span
                             key={artist.id || i}
@@ -416,7 +410,7 @@ function CollectionContent() {
                         disabled={!data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} px-[22px]`}
                       >
-                        <PlayFill size={16} />
+                        <PlayIcon size={16} />
                         <span>{t("common.play_all")}</span>
                       </Button>
                       <Button
@@ -461,7 +455,7 @@ function CollectionContent() {
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.5 }}
                               transition={{ duration: 0.08 }}
-                              className="flex items-center justify-center text-emerald-400 shrink-0"
+                              className="flex items-center justify-center text-accent-brand-text shrink-0"
                             >
                               <CheckLine size={16} />
                             </motion.span>

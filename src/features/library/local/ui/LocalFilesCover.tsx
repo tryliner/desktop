@@ -1,4 +1,4 @@
-import localFilesCover from "@/assets/local-files-cover.svg";
+import { useLocalFilesCover } from "../../hooks/useLikesCover";
 import { cn } from "@/shared/lib";
 
 interface LocalFilesCoverProps {
@@ -6,9 +6,10 @@ interface LocalFilesCoverProps {
 }
 
 export default function LocalFilesCover({ className }: LocalFilesCoverProps) {
+  const cover = useLocalFilesCover();
   return (
     <img
-      src={localFilesCover}
+      src={cover}
       alt=""
       draggable={false}
       className={cn("h-full w-full select-none object-cover", className)}

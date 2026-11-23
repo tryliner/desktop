@@ -117,6 +117,7 @@ export default function AddToPlaylistModal() {
       open={open}
       onOpenChange={(next) => (!next ? close() : undefined)}
       maxWidth={400}
+      animateHeight
     >
       {/* outer gutters live here (12px); rows bleed only 8px on hover so
           cover art sits at the same 20px inset as the header text */}

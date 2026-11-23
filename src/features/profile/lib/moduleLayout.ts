@@ -43,6 +43,23 @@ export function reconcileLayout(
   return next;
 }
 
+export function balanceColumns(
+  layout: ModuleLayout,
+  columns = MODULE_COLUMNS,
+): ModuleLayout {
+  const shown = layout.slice(0, columns);
+  const filled = shown.filter((column) => column.length > 0);
+  if (filled.length !== 1) return layout;
+  const keys = filled[0];
+  if (keys.length < 2) return layout;
+  return [
+    ...Array.from({ length: columns }, (_, column) =>
+      keys.filter((_, index) => index % columns === column),
+    ),
+    ...layout.slice(columns),
+  ];
+}
+
 export function visibleColumns(layout: ModuleLayout): ModuleLayout {
   return layout.slice(0, MODULE_COLUMNS);
 }

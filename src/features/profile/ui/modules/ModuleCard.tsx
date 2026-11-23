@@ -1,6 +1,8 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/shared/lib";
-import type { ProfileTrack } from "../../model/types";
+import { useTranslation } from "@/languages";
+import type { ProfileRange, ProfileTrack } from "../../model/types";
+import { FadeImage } from "./FadeImage";
 import { TrackArtistsLink } from "./ProfileLinks";
 
 interface ModuleCardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -10,7 +12,9 @@ interface ModuleCardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   glow?: ReactNode;
 }
 
-/** A profile showcase block: quiet fill, optional heading and cover glow. */
+export const MODULE_SURFACE =
+  "bg-white not-dark:[--text-tertiary:rgb(0_0_0/0.58)] dark:bg-fill-subtle";
+
 export function ModuleCard({
   title,
   action,
@@ -22,7 +26,8 @@ export function ModuleCard({
   return (
     <section
       className={cn(
-        "relative isolate flex min-w-0 flex-col gap-3 overflow-hidden rounded-item bg-fill-subtle p-3",
+        "relative isolate flex min-w-0 flex-col gap-3 overflow-hidden rounded-item p-3",
+        MODULE_SURFACE,
         className,
       )}
       {...rest}
@@ -43,6 +48,26 @@ export function ModuleCard({
   );
 }
 
+export function RangedTitle({
+  title,
+  range,
+}: {
+  title: string;
+  range?: ProfileRange;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {title}
+      {range ? (
+        <span className="ml-2 text-label font-[500] tracking-normal text-text-tertiary">
+          {t(`profile.range_${range}`)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 interface ModuleGlowProps {
   src?: string;
   color?: string;
@@ -54,12 +79,19 @@ export function ModuleGlow({ src, color, className }: ModuleGlowProps) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute -inset-x-8 -bottom-16 -z-10 h-36 blur-3xl",
+        "pointer-events-none absolute -inset-x-10 -bottom-6 -z-10 hidden h-[72%] blur-[50px] saturate-[1.6] [mask-image:linear-gradient(to_top,black_30%,transparent_100%)] dark:block",
         className,
       )}
       style={color ? { backgroundColor: color } : undefined}
     >
-      {src ? <img src={src} alt="" className="size-full object-cover" /> : null}
+      {src ? (
+        <FadeImage
+          src={src}
+          className="size-full bg-transparent"
+          imgClassName="scale-110"
+          skeletonClassName="hidden"
+        />
+      ) : null}
     </div>
   );
 }
@@ -73,14 +105,7 @@ export function TrackCover({
 }) {
   const shape = cn("size-8 shrink-0 rounded-control", className);
   if (!src) return <div aria-hidden className={cn(shape, "bg-fill-strong")} />;
-  return (
-    <img
-      src={src}
-      alt=""
-      draggable={false}
-      className={cn(shape, "object-cover select-none")}
-    />
-  );
+  return <FadeImage src={src} className={shape} />;
 }
 
 interface TrackTextProps {

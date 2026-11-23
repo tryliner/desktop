@@ -10,7 +10,8 @@ export interface DailyMixesSectionProps {
   accentCoverUrl?: string;
 }
 
-const BRAND_ACCENT = "#DCF4CA";
+// the brand pistachio, its deep shade on the light theme
+const BRAND_ACCENT = "var(--accent-brand-text)";
 
 const headingStyle: React.CSSProperties = {
   fontFamily: "var(--font-roboto-flex), sans-serif",

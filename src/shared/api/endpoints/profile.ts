@@ -1,7 +1,16 @@
 import { call } from "../call";
+import { request } from "../http/request";
 import type { ApiBody, ApiResponse, ApiRoute } from "@/shared/contracts";
 
 type Answer<R extends ApiRoute> = ApiResponse<R>;
+
+export interface PublicProfileSearchItem {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+}
 
 export type ProfileViewAnswer = Answer<"GET /v1/profiles/:ref">;
 export type MyProfileAnswer = Answer<"GET /v1/me/profile">;
@@ -12,6 +21,17 @@ export type MediaUploadBody = ApiBody<"POST /v1/me/media/:kind/uploads">;
 type MediaKind = "avatar";
 
 export const profileApi = {
+  searchProfiles(
+    q: string,
+    limit = 20,
+  ): Promise<{ items: PublicProfileSearchItem[] }> {
+    const params = new URLSearchParams({ q, limit: String(limit) });
+    return request({
+      method: "GET",
+      path: `/v1/profiles?${params.toString()}`,
+      allowRefresh: false,
+    }) as Promise<{ items: PublicProfileSearchItem[] }>;
+  },
   getProfile(ref: string): Promise<ProfileViewAnswer> {
     return call("GET /v1/profiles/:ref", { params: { ref } });
   },

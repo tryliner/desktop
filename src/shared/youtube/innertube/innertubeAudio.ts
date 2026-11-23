@@ -60,7 +60,7 @@ async function resolveViaWebRemix(
         options.signal,
       );
       webRemixFailures = 0;
-      return stream;
+      return { ...stream, clientName: stream.clientName ?? "WEB_REMIX" };
     } catch (error) {
       if (options.signal?.aborted) throw error;
       resetWebRemixSession();
@@ -125,7 +125,7 @@ export async function resolveDirectAudioStream(
     try {
       const stream = await resolveWithProfile(videoId, profile, options);
       lastWorkingProfile = profile;
-      return stream;
+      return { ...stream, clientName: stream.clientName ?? profile.clientName };
     } catch (error) {
       if (options.signal?.aborted) throw error;
       if (isStreamRefused(error)) profilesRefused += 1;

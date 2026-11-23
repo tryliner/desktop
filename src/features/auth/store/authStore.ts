@@ -113,6 +113,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   login: async (email, password) => {
     const result = await api.login(email, password);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
@@ -120,6 +123,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   register: async (email, password, username, displayName) => {
     const result = await api.register(email, password, username, displayName);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
@@ -143,6 +149,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   acceptTokens: (tokens) => {
     setAuthSession(tokens);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
     set({ status: "authenticated", user: tokens.user });
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
@@ -211,6 +220,10 @@ export function getAuthErrorCode(error: unknown): string {
   if (error.code === "USERNAME_TAKEN") return "username_taken";
   if (error.code === "INVALID_USERNAME") return "invalid_username";
   if (error.code === "INVALID_INPUT") return "invalid_input";
+  if (error.code === "BETA_DISCORD_ONLY") return "beta_discord_only";
+  if (error.code === "BETA_REQUIRED") return "beta_required";
+  if (error.code === "BETA_REGISTRATION_CLOSED")
+    return "beta_registration_closed";
   if (error.code?.startsWith("TURNSTILE_")) return "human_check_failed";
   return "unknown_error";
 }
@@ -225,6 +238,12 @@ export function authErrorMessage(error: unknown): string {
     return "This username is already taken. Please choose another.";
   if (error.code === "INVALID_USERNAME")
     return "Username must be 3-30 lowercase characters (a-z, 0-9, _).";
+  if (error.code === "BETA_DISCORD_ONLY")
+    return "This beta release is only available via Discord. Link Discord at tryliner.fun/account first.";
+  if (error.code === "BETA_REQUIRED")
+    return "Beta role in the Liner Discord server is required to sign in.";
+  if (error.code === "BETA_REGISTRATION_CLOSED")
+    return "Registration is not available during the beta.";
   // unknown api errors stay generic, never surface raw bodies
   return "Something went wrong. Please try again.";
 }

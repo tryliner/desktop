@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
+  Album2Line,
   CheckLine,
   EyeCloseLine,
   EyeLine,
@@ -8,6 +9,8 @@ import {
 import { useTranslation } from "@/languages";
 import type { ProfileModuleType } from "@/shared/api";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
+import { MIN_SAVED_ALBUMS } from "../../api/profileModules";
+import AlbumPickerDialog from "./AlbumPickerDialog";
 import PlaylistPickerDialog from "./PlaylistPickerDialog";
 
 /** what the controls need from the owner's profile (see `useMyProfile`) */
@@ -17,6 +20,7 @@ export interface ModuleControlsSource {
         type: ProfileModuleType;
         settings: Record<string, unknown>;
         hidden: boolean;
+        empty?: boolean;
       }
     | undefined;
   /** `show`: also move it out of the hidden section in the same save */
@@ -32,25 +36,26 @@ export interface ModuleControlsSource {
 }
 
 const RANGES = ["week", "month", "all"] as const;
-const COUNTS = [5, 10] as const;
 const RANGED: ProfileModuleType[] = ["top_tracks", "top_artists"];
-const COUNTED: ProfileModuleType[] = [
-  "top_tracks",
-  "top_artists",
-  "recent_tracks",
-];
 
 /** `show`: the module was being shown; the pick shows it too */
-type Picker = {
-  kind: "playlists";
-  key: string;
-  selected: string[];
-  show: boolean;
-};
+type Picker =
+  | {
+      kind: "playlists";
+      key: string;
+      selected: string[];
+      show: boolean;
+    }
+  | {
+      kind: "albums";
+      key: string;
+      selected: string[];
+      show: boolean;
+    };
 
 /**
- * The owner's controls of each module card: the "⋯" menu (time range and length of the lists,
- * the lyric and playlist pickers, hide or show) and the pickers' dialogs, which the caller renders
+ * The owner's controls of each module card: the right-click menu (time range of the top lists,
+ * the playlist and album pickers, hide or show) and the pickers' dialogs, which the caller renders
  * once. A module shown before it was set up opens its picker here, and the pick shows it.
  */
 export function useModuleControls(source: ModuleControlsSource | null) {
@@ -76,6 +81,22 @@ export function useModuleControls(source: ModuleControlsSource | null) {
         const ids = info.settings.playlistIds;
         return {
           kind: "playlists",
+          key,
+          show,
+          selected: Array.isArray(ids)
+            ? ids.filter((id): id is string => typeof id === "string")
+            : [],
+        };
+      }
+      if (
+        info &&
+        (info.type === "saved" ||
+          info.type === "saved_albums" ||
+          (info.type as string) === "shelf")
+      ) {
+        const ids = info.settings.albumIds;
+        return {
+          kind: "albums",
           key,
           show,
           selected: Array.isArray(ids)
@@ -123,32 +144,34 @@ export function useModuleControls(source: ModuleControlsSource | null) {
           });
         }
       }
-      if (COUNTED.includes(info.type)) {
-        for (const limit of COUNTS) {
-          items.push({
-            id: `limit-${limit}`,
-            label: t("profile.menu.show_count", { count: limit }),
-            icon: check(info.settings.limit === limit),
-            active: info.settings.limit === limit,
-            onClick: () => source.updateSettings(key, { limit }),
-          });
-        }
-      }
       const pick = openPicker(key);
       if (pick) {
+        const isPlaylists = info.type === "pinned_playlists";
         items.push({
-          id: "pick",
-          label: t("profile.menu.pick_playlists"),
-          icon: <PlaylistLine size={14} />,
+          id: isPlaylists ? "pick-playlists" : "pick-albums",
+          label: isPlaylists
+            ? t("profile.menu.pick_playlists")
+            : t("profile.menu.pick_albums"),
+          icon: isPlaylists ? (
+            <PlaylistLine size={14} />
+          ) : (
+            <Album2Line size={14} />
+          ),
           onClick: pick,
         });
       }
-      items.push({
-        id: "hide",
-        label: info.hidden ? t("profile.menu.show") : t("profile.menu.hide"),
-        icon: info.hidden ? <EyeLine size={14} /> : <EyeCloseLine size={14} />,
-        onClick: () => source.toggleHidden(key),
-      });
+      if (!info.hidden || !info.empty) {
+        items.push({
+          id: "hide",
+          label: info.hidden ? t("profile.menu.show") : t("profile.menu.hide"),
+          icon: info.hidden ? (
+            <EyeLine size={14} />
+          ) : (
+            <EyeCloseLine size={14} />
+          ),
+          onClick: () => source.toggleHidden(key),
+        });
+      }
       return items;
     },
     [openPicker, source, t],
@@ -167,7 +190,23 @@ export function useModuleControls(source: ModuleControlsSource | null) {
           source.updateSettings(
             last.key,
             { playlistIds },
-            last.show && playlistIds.length > 0,
+            last.show && (playlistIds.length === 2 || playlistIds.length === 4),
+          )
+        }
+      />
+    );
+  } else if (source && last?.kind === "albums") {
+    dialogs = (
+      <AlbumPickerDialog
+        key={opening}
+        open={open}
+        selected={last.selected}
+        onClose={closePicker}
+        onPick={(albumIds) =>
+          source.updateSettings(
+            last.key,
+            { albumIds },
+            last.show && albumIds.length >= MIN_SAVED_ALBUMS,
           )
         }
       />

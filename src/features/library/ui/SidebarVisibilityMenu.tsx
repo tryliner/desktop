@@ -19,13 +19,16 @@ export function SidebarVisibilityMenu({
 
   return (
     <div
+      className="relative"
       onContextMenu={(event) => {
         event.preventDefault();
         setPosition({ x: event.clientX, y: event.clientY });
       }}
     >
       {children}
-      <DropdownMenu
+      {/* out of the flow: the inline anchor would otherwise add a text line under the card */}
+      <div className="absolute left-0 top-0 h-0 w-0">
+        <DropdownMenu
         trigger={<span />}
         items={[
           {
@@ -36,9 +39,10 @@ export function SidebarVisibilityMenu({
           },
         ]}
         open={position !== null}
-        onOpenChange={(open) => (open ? undefined : setPosition(null))}
-        position={position}
-      />
+          onOpenChange={(open) => (open ? undefined : setPosition(null))}
+          position={position}
+        />
+      </div>
     </div>
   );
 }

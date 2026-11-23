@@ -6,7 +6,12 @@ import {
   soundcloudCatalog,
 } from "@/shared/media/soundcloud";
 import { withSoundCloudTracks } from "./catalogSearch";
+import {
+  isSameRecording,
+  recordingProfile,
+} from "@/shared/media/matching/sameRecording";
 import type {
+  SearchResult,
   AlbumDetails,
   ArtistDetails,
   CatalogPlaylistDetails,
@@ -16,10 +21,25 @@ import type {
   TrackDetails,
 } from "@/shared/contracts";
 
+type TrackResult = Extract<SearchResult, { type: "track" }>;
+
+export function withoutRepeatedRecordings(
+  items: SearchResult[],
+): SearchResult[] {
+  const kept: TrackResult[] = [];
+  return items.filter((item) => {
+    if (item.type !== "track") return true;
+    const profile = recordingProfile(item);
+    if (kept.some((track) => isSameRecording(profile, track))) return false;
+    kept.push(item);
+    return true;
+  });
+}
+
 // the catalog lives only on the client: youtube music (@liner/ytmusic) and soundcloud
 // (@liner/soundcloud) from the user's own connection; the api reads nothing but liked, added
 // and played tracks by id. Soundcloud ids (`sc:`, `sc_user_`, `sc_playlist_`) go to soundcloud,
-// everything else to youtube music.
+// everything else goes to youtube music.
 export const clientCatalog = {
   async search(query: string, type: SearchType): Promise<SearchResponse> {
     if (isSoundCloudUrl(query))
@@ -27,7 +47,9 @@ export const clientCatalog = {
     return withSoundCloudTracks(
       query,
       type,
-      innertubeCatalog.search(query, type).then((items) => ({ items })),
+      innertubeCatalog
+        .search(query, type)
+        .then((items) => ({ items: withoutRepeatedRecordings(items) })),
     );
   },
 

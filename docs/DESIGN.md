@@ -27,7 +27,8 @@ Use the theme tokens from `src/app/globals.css`. They switch with the theme.
 | Text                               | `text-text-primary`, `text-text-secondary`, `text-text-tertiary`      |
 | Raised surfaces (toasts, popovers) | `bg-bg-elevated`, `bg-bg-panel`                                       |
 | Hairlines and quiet fills          | `border-alpha-14`, `border-alpha-33` (as `bg-`, `text-` or `border-`) |
-| Accent                             | `accent-primary` (liked heart, active state)                          |
+| Brand accent (logo pistachio)      | `bg-accent-brand` fills, `text-accent-brand-text` (liked heart)       |
+| Errors and danger                  | `accent-primary`, `accent-secondary` (red)                            |
 
 Quiet fills for things sitting inside a surface (inputs, rows, segmented controls,
 secondary buttons, panels). One class covers both themes:

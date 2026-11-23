@@ -19,6 +19,8 @@ export type TrackAudioVariant = "music-video" | "premium-only";
 export type Track = Omit<ApiTrackShape, "cover"> & {
   cover?: Cover;
   audioVariant?: TrackAudioVariant;
+  /** an album row the catalog lists but cannot play: a track of an upcoming album not out yet */
+  unavailable?: boolean;
   /** how often it was played on youtube music or soundcloud, where the catalog shows it */
   plays?: number;
 };

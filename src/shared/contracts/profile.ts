@@ -33,7 +33,13 @@ export interface ProfileIdentityFields {
 export type ProfileModuleVisibility = "everyone" | "friends";
 
 export type ProfileModuleType =
-  "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "shelf";
+  | "top_tracks"
+  | "top_artists"
+  | "recent_tracks"
+  | "pinned_playlists"
+  | "saved"
+  | "saved_albums"
+  | "shelf";
 
 /**
  * A profile layout: `columns` are the two columns of the profile, `hidden` the two columns of
@@ -52,21 +58,13 @@ export interface ProfileLayoutModule {
   settings: Record<string, unknown>;
 }
 
-/**
- * The owner's activity settings: `listeningHistory` off hides the modules built from the history
- * from everyone else. Also the body of `PUT /v1/me/profile/activity`.
- */
-export interface ProfileActivitySettings {
-  listeningHistory: boolean;
-}
-
 /** `GET /v1/me/profile`: the owner's editor */
 export interface MyProfileResponse {
   /** grows on every layout save; the next save names it */
   revision: number;
   layout: ProfileLayout<ProfileLayoutModule>;
-  activity: ProfileActivitySettings;
   identity: ProfileIdentityFields;
+  incomingFriendRequests: number;
 }
 
 /** one module of `GET /v1/profile-modules`, the parts the desktop reads */
@@ -155,6 +153,20 @@ export interface ProfileModuleDataByType {
       cover: ApiProfileCover | null;
     } | null;
   };
+  saved: {
+    total: number;
+    items: {
+      id: string;
+      album: { title: string; author?: string; cover?: ApiProfileCover };
+    }[];
+  };
+  saved_albums: {
+    total: number;
+    items: {
+      id: string;
+      album: { title: string; author?: string; cover?: ApiProfileCover };
+    }[];
+  };
   shelf: {
     total: number;
     items: {
@@ -184,6 +196,19 @@ export type ApiProfileModule = {
   | { type: ProfileModuleType; state: "empty" | "unavailable" }
 );
 
+export interface ApiFriendUser {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+export type ApiProfileFriendship =
+  | { status: "none" }
+  | { status: "sent" }
+  | { status: "received" }
+  | { status: "friends"; since: string };
+
 /**
  * `GET /v1/profiles/:ref`: the identity card and the modules this viewer may see in the two
  * columns; the owner also gets the hidden section
@@ -201,6 +226,8 @@ export interface ProfileViewResponse {
     badges?: ProfileBadge[];
   };
   isOwner: boolean;
+  friends: { count: number; preview: ApiFriendUser[] };
+  friendship: ApiProfileFriendship | null;
   columns: ApiProfileModule[][];
   hidden?: ApiProfileModule[][];
 }

@@ -1,45 +1,22 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "@/languages";
 import { useAuthStore } from "@/features/auth";
 import { useMyBadges } from "@/features/discord";
-import { NAME_FONT_CLASS, useDevProfileArt } from "@/features/profile";
-import type { ProfileNameFont } from "@/features/profile";
+import { useDevProfileArt } from "@/features/profile";
 import { LinerBadges } from "@/entities/badge";
 import { userDisplayName } from "@/entities/user";
-import { api } from "@/shared/api";
 import { cn } from "@/shared/lib";
 import { UserAvatar } from "@/shared/ui";
+import { RollText } from "./AccountTiles";
 import { formatMonth } from "./accountFormat";
 
-const PROFILE_NAME_FONT: ProfileNameFont = "medeo-pixel";
+const PROFILE_NAME_FONT = "font-medeo-pixel font-[400] tracking-[-0.3px]";
 const AVATAR_SIZE = 64;
-
-function useNameFont(userId: string | undefined): ProfileNameFont {
-  const [font, setFont] = useState<ProfileNameFont | null>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-    let alive = true;
-    api
-      .getMyProfile()
-      .then((profile) => {
-        if (alive) setFont(profile.identity.nameFont);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
-
-  return font ?? PROFILE_NAME_FONT;
-}
 
 export function AccountMiniProfile() {
   const { t, locale } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const badges = useMyBadges();
   const devArt = useDevProfileArt();
-  const nameFont = useNameFont(user?.id);
   if (!user) return null;
 
   const avatarUser = {
@@ -70,16 +47,17 @@ export function AccountMiniProfile() {
           <span
             className={cn(
               "truncate pb-[2px] text-[28px] leading-[1.15] text-text-primary",
-              NAME_FONT_CLASS[nameFont],
+              PROFILE_NAME_FONT,
             )}
           >
             {userDisplayName(user) ?? "Liner"}
           </span>
           <LinerBadges badges={badges} size={20} />
         </div>
-        <span className="truncate text-body text-text-secondary">
-          {details.join(" · ")}
-        </span>
+        <RollText
+          value={details.join(" · ")}
+          className="truncate text-body text-text-secondary"
+        />
       </div>
     </div>
   );

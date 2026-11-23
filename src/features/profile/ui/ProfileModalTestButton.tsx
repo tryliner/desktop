@@ -7,6 +7,9 @@ import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
+import { buildShareUrl } from "@/shared/utils/share";
+import { requestOpenProfile } from "@/shared/utils/openProfile";
+import { FriendsModal, type FriendsTab } from "@/features/friends";
 import type { ProfileCard, ProfileModule } from "../model/types";
 import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
 import { useMyProfile } from "../api/useMyProfile";
@@ -52,12 +55,16 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const { t } = useTranslation();
   const badges = useMyBadges();
   const [open, setOpen] = useState(false);
+  const [friendsTab, setFriendsTab] = useState<FriendsTab | null>(null);
   const [local, setLocal] = useState<Partial<ProfileCard>>({});
 
   const mine = useMyProfile(user.id, open);
   const controls = useModuleControls(mine);
   const { identity, reload } = mine;
   const loadIdentity = useCallback(() => void reload(), [reload]);
+  const prefetchProfile = useCallback(() => {
+    if (mine.status === "loading") void reload();
+  }, [mine.status, reload]);
 
   const profile = useMemo(
     () => ({
@@ -66,6 +73,21 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
       moduleLayout: mine.layout,
     }),
     [user, identity, mine.modules, badges, mine.layout, local],
+  );
+
+  // the link names the profile by username; an account with none has nothing to share yet
+  const username = profile.username;
+  const shareProfile = useMemo(
+    () =>
+      username && navigator.clipboard
+        ? () => {
+            void navigator.clipboard
+              .writeText(buildShareUrl("profile", username))
+              .then(() => showToast(t("common.link_copied"), "checkmark"))
+              .catch(() => showToast(t("profile.share_failed"), "error"));
+          }
+        : undefined,
+    [username, t],
   );
 
   const connectDiscord = useCallback(() => {
@@ -84,6 +106,8 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
       <button
         type="button"
         aria-label={t("profile.title")}
+        onPointerEnter={prefetchProfile}
+        onFocus={prefetchProfile}
         onClick={() => setOpen(true)}
         className="flex h-[40px] w-[40px] shrink-0 cursor-pointer overflow-hidden rounded-control border-0 bg-bg-elevated p-0 select-none active:scale-[0.96] transition-transform duration-100"
       >
@@ -112,14 +136,31 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
         }}
         discord={identity?.discord ?? null}
         onConnectDiscord={connectDiscord}
+        onShare={shareProfile}
         onModuleLayoutChange={mine.saveLayout}
         onRetryModule={mine.retryModule}
         cardMenu={controls.cardMenu}
         onConfigureModule={controls.onConfigure}
         modulesStatus={mine.status}
         onRetryProfile={mine.retryLoad}
-        activity={mine.activity}
-        onActivityChange={(next) => void mine.saveActivity(next)}
+        friends={mine.friends}
+        incomingRequests={mine.incomingRequests}
+        onOpenFriends={setFriendsTab}
+      />
+      <FriendsModal
+        open={friendsTab !== null}
+        initialTab={friendsTab ?? "friends"}
+        onClose={() => {
+          setFriendsTab(null);
+          loadIdentity();
+        }}
+        onChanged={loadIdentity}
+        onOpenProfile={(person) => {
+          if (!person.username) return;
+          setFriendsTab(null);
+          setOpen(false);
+          requestOpenProfile(person.username);
+        }}
       />
       {controls.dialogs}
     </>

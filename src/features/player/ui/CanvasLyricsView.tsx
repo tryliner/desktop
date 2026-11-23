@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
-import { useLyricsEdgeBlur, useLyricsEdgeFade } from "../store/visualModeStore";
+import { LyricsFooter } from "@/features/lyrics";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -18,22 +18,22 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const liveRef = useRef<HTMLCanvasElement | null>(null);
+  const footerRef = useRef<HTMLDivElement | null>(null);
   const refs = useMemo(
     () => ({
       host: hostRef,
       stage: stageRef,
       canvas: canvasRef,
       live: liveRef,
+      footer: footerRef,
     }),
     [],
   );
   const freeTimerRef = useRef<number | null>(null);
-  const edgeFade = useLyricsEdgeFade();
-  const edgeBlur = useLyricsEdgeBlur();
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
-    edgeFade,
+    true,
   );
 
   const clearFreeTimer = () => {
@@ -49,7 +49,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
 
   useEffect(() => clearFreeTimer, []);
 
-  const handleWheel = (event: React.WheelEvent<HTMLCanvasElement>) => {
+  const handleWheel = (event: React.WheelEvent) => {
     const scale = event.deltaMode === 1 ? LINE_DELTA_PX : 1;
     releasePin();
     rendererRef.current?.wheel(event.deltaY * scale);
@@ -97,9 +97,16 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
           aria-hidden
           className="pointer-events-none absolute top-0 left-0 w-full"
         />
+        <div
+          ref={footerRef}
+          onWheel={handleWheel}
+          className="absolute top-0 left-0 z-10 will-change-transform transition-opacity duration-200"
+          style={{ opacity: 0, pointerEvents: "none" }}
+        >
+          <LyricsFooter />
+        </div>
       </div>
-      {edgeBlur && (
-        <>
+      <>
           <div
             aria-hidden
             className={cn(
@@ -114,8 +121,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
               edges.atBottom ? "opacity-0" : "opacity-100",
             )}
           />
-        </>
-      )}
+      </>
     </div>
   );
 }

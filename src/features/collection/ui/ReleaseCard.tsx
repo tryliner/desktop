@@ -4,6 +4,9 @@ import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
+import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
+import { prefetchCollection } from "../hooks/useCollection";
+import { openRelease } from "../lib/openRelease";
 
 export interface ReleaseCardProps {
   id: string;
@@ -25,6 +28,8 @@ export default function ReleaseCard({
   className = "",
 }: ReleaseCardProps) {
   const label = releaseType === "ep" ? "EP" : "Single";
+  const navigate = useStableNavigate();
+  const path = `/collection?type=release&id=${encodeURIComponent(id)}`;
 
   const menuItems = useSongMenuItems({
     id,
@@ -59,7 +64,14 @@ export default function ReleaseCard({
   return (
     <div onContextMenu={handleContextMenu} className="relative">
       <Link
-        to={`/collection?type=release&id=${encodeURIComponent(id)}`}
+        to={path}
+        onPointerDown={() => prefetchCollection("album", id)}
+        onClick={(event) => {
+          if (releaseType !== "single") return;
+          event.preventDefault();
+          event.currentTarget.blur();
+          void openRelease(id, () => navigate(path), { releaseType });
+        }}
         className={`group flex flex-col gap-[8px] no-underline cursor-pointer ${className}`}
       >
         <div className="relative aspect-square w-full overflow-hidden rounded-control bg-border-alpha-14">

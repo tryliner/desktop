@@ -4,29 +4,23 @@ import {
   Delete2Line,
   CheckCircleFill,
   DiscordLine,
-  TelegramLine,
 } from "@mingcute/react";
-import type { ProfileActivitySettings, ProfileDiscord } from "@/shared/api";
+import type { ProfileDiscord } from "@/shared/api";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { ToggleSwitch, UserAvatar } from "@/shared/ui";
+import { UserAvatar } from "@/shared/ui";
 import type { UsernameStatus } from "@/features/auth";
 import {
   BIO_MAX,
   DISPLAY_NAME_MAX,
-  LINK_MAX,
   type ProfileDraft,
   type ProfileDraftError,
 } from "../../model/profileDraft";
-import type { ProfileNameFont } from "../../model/types";
-import { ModuleCard } from "../modules/ModuleCard";
-import { NAME_FONT_CLASS } from "../ProfileIdentity";
+import { MODULE_SURFACE, ModuleCard } from "../modules/ModuleCard";
 import { Press } from "./Press";
 
 export const EDIT_PANEL_WIDTH = 360;
-
-const NAME_FONTS = Object.keys(NAME_FONT_CLASS) as ProfileNameFont[];
 
 const PILL_CLASS = "h-7 rounded-control px-2.5 text-body";
 const ICON_PILL_CLASS = "size-7 rounded-control";
@@ -53,9 +47,6 @@ interface ProfileEditPanelProps {
   discord?: ProfileDiscord | null;
   /** opens the Discord OAuth page; absent: connecting is not possible here */
   onConnectDiscord?: () => void;
-  /** the activity settings, saved as they are switched (not with the editor's Save) */
-  activity?: ProfileActivitySettings | null;
-  onActivityChange?: (activity: ProfileActivitySettings) => void;
 }
 
 export default function ProfileEditPanel({
@@ -70,8 +61,6 @@ export default function ProfileEditPanel({
   onSave,
   discord,
   onConnectDiscord,
-  activity,
-  onActivityChange,
 }: ProfileEditPanelProps) {
   const { t } = useTranslation();
   const nameError = errors.includes("display_name_empty")
@@ -125,6 +114,7 @@ export default function ProfileEditPanel({
             label={t("profile.edit.username")}
             note={usernameError ?? usernameHint}
             error={Boolean(usernameError)}
+            success={!usernameError && usernameStatus === "available"}
           >
             <span className="flex items-center gap-0.5">
               <span className="text-label font-[600] text-text-tertiary">
@@ -161,67 +151,9 @@ export default function ProfileEditPanel({
           </Field>
         </ModuleCard>
 
-        <ModuleCard title={t("profile.edit.name_font")}>
-          <div className="grid grid-cols-2 gap-2">
-            {NAME_FONTS.map((font) => {
-              const active = draft.nameFont === font;
-              return (
-                <motion.button
-                  key={font}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChange({ nameFont: font })}
-                  whileTap={{ scale: 0.97 }}
-                  transition={SPRING}
-                  className={cn(
-                    "relative isolate flex h-12 min-w-0 cursor-pointer items-center overflow-hidden rounded-item border-0 bg-fill px-3 text-[20px] leading-none transition-colors duration-150",
-                    active
-                      ? "text-btn-primary-text"
-                      : "text-text-secondary hover:bg-fill-hover hover:text-text-primary",
-                    NAME_FONT_CLASS[font],
-                  )}
-                >
-                  {active ? (
-                    // one filled highlight that slides to the picked tile
-                    <motion.span
-                      layoutId="profile-font-highlight"
-                      transition={SPRING}
-                      className="absolute inset-0 -z-10 rounded-item bg-btn-primary-bg"
-                    />
-                  ) : null}
-                  <span className="truncate pb-0.5">
-                    {draft.displayName.trim() || "Liner"}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
-        </ModuleCard>
-
         <ModuleCard title={t("profile.edit.section_integrations")}>
-          <LinkPlate
-            icon={<TelegramLine size={20} />}
-            value={draft.links.telegram}
-            placeholder={t("profile.edit.telegram_placeholder")}
-            onChange={(telegram) =>
-              onChange({ links: { ...draft.links, telegram } })
-            }
-          />
           <DiscordPlate discord={discord} onConnect={onConnectDiscord} />
         </ModuleCard>
-
-        {activity && onActivityChange ? (
-          <ModuleCard title={t("profile.edit.section_privacy")}>
-            <SwitchPlate
-              title={t("profile.edit.activity_history")}
-              description={t("profile.edit.activity_history_hint")}
-              checked={activity.listeningHistory}
-              onChange={(listeningHistory) =>
-                onActivityChange({ ...activity, listeningHistory })
-              }
-            />
-          </ModuleCard>
-        ) : null}
       </div>
 
       <div className="flex gap-2 px-3 pt-1 pb-3">
@@ -281,7 +213,12 @@ function MediaHeader({
   const { t } = useTranslation();
 
   return (
-    <section className="relative isolate overflow-hidden rounded-item bg-fill-subtle">
+    <section
+      className={cn(
+        "relative isolate overflow-hidden rounded-item",
+        MODULE_SURFACE,
+      )}
+    >
       <div className="relative flex items-end gap-3 p-3">
         <motion.button
           type="button"
@@ -338,10 +275,18 @@ interface FieldProps {
   counter?: string;
   note?: string | null;
   error?: boolean;
+  success?: boolean;
   children: ReactNode;
 }
 
-function Field({ label, counter, note, error, children }: FieldProps) {
+function Field({
+  label,
+  counter,
+  note,
+  error,
+  success,
+  children,
+}: FieldProps) {
   return (
     <div className="flex flex-col gap-1">
       <label className={cn(PLATE_CLASS, "flex-col gap-1 px-3 py-2")}>
@@ -357,46 +302,17 @@ function Field({ label, counter, note, error, children }: FieldProps) {
         <span
           className={cn(
             "px-1 text-caption",
-            error ? "text-accent-primary" : "text-text-tertiary",
+            error
+              ? "text-red-500 dark:text-red-400"
+              : success
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-text-tertiary",
           )}
         >
           {note}
         </span>
       ) : null}
     </div>
-  );
-}
-
-interface LinkPlateProps {
-  icon: ReactNode;
-  value: string;
-  placeholder: string;
-  onChange: (value: string) => void;
-}
-
-function LinkPlate({ icon, value, placeholder, onChange }: LinkPlateProps) {
-  return (
-    <label className={cn(PLATE_CLASS, "h-11 items-center gap-2.5 p-1.5 pr-3")}>
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-control bg-fill transition-colors duration-150",
-          value.trim() ? "text-text-primary" : "text-text-tertiary",
-        )}
-      >
-        {icon}
-      </span>
-      <input
-        value={value}
-        maxLength={LINK_MAX}
-        placeholder={placeholder}
-        spellCheck={false}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          BARE_INPUT_CLASS,
-          "text-text-secondary focus:text-text-primary",
-        )}
-      />
-    </label>
   );
 }
 
@@ -450,31 +366,6 @@ function DiscordPlate({ discord, onConnect }: DiscordPlateProps) {
             : t("profile.edit.discord_connect")}
         </Press>
       ) : null}
-    </div>
-  );
-}
-
-interface SwitchPlateProps {
-  title: string;
-  description: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-/** a filled plate with a title, a hint and a switch, like the link plates above it */
-function SwitchPlate({
-  title,
-  description,
-  checked,
-  onChange,
-}: SwitchPlateProps) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 rounded-item bg-fill px-3 py-2.5">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-        <span className="text-label font-[600] text-text-primary">{title}</span>
-        <span className="text-caption text-text-tertiary">{description}</span>
-      </span>
-      <ToggleSwitch checked={checked} onChange={onChange} ariaLabel={title} />
     </div>
   );
 }

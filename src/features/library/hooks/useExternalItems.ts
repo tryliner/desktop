@@ -1,5 +1,18 @@
 import { useEffect } from "react";
-import { api, mediaUrl, toMaxQualityAvatarUrl } from "@/shared/api";
+import {
+  api,
+  getAuthSession,
+  mediaUrl,
+  toMaxQualityAvatarUrl,
+} from "@/shared/api";
+import type {
+  ArtistSnapshotInput,
+  CollectionSnapshotInput,
+} from "@/shared/contracts";
+import {
+  readScreenCache,
+  writeScreenCache,
+} from "@/shared/cache/screenCache";
 import {
   freshFor,
   revalidateResource,
@@ -20,6 +33,49 @@ function hrefOf(type: EntityType, id: string): string {
     : `/collection?type=${type}&id=${encoded}`;
 }
 
+function savedArtist(
+  id: string,
+  snapshot: ArtistSnapshotInput | null | undefined,
+  savedAt: string,
+): LibraryItemViewModel {
+  const cover = snapshot?.cover;
+  return {
+    id,
+    title: snapshot?.name ?? id,
+    subtitle: "Artist",
+    imageUrl: cover ? toMaxQualityAvatarUrl(mediaUrl(cover.url)) : "",
+    kind: "artist",
+    href: hrefOf("artist", id),
+    addedAt: savedAt,
+    isOwned: false,
+  };
+}
+
+function savedCollection(
+  type: "album" | "playlist",
+  id: string,
+  snapshot: CollectionSnapshotInput | null | undefined,
+  savedAt: string,
+): LibraryItemViewModel {
+  const tracks = snapshot?.trackCount
+    ? `${snapshot.trackCount} tracks`
+    : undefined;
+  return {
+    id,
+    title: snapshot?.title ?? id,
+    subtitle:
+      type === "playlist"
+        ? snapshot?.author || tracks || "Playlist"
+        : [snapshot?.author, tracks].filter(Boolean).join(" • "),
+    imageUrl: snapshot?.cover ? mediaUrl(snapshot.cover.url) : "",
+    kind: type,
+    href: hrefOf(type, id),
+    addedAt: savedAt,
+    trackCount: snapshot?.trackCount,
+    isOwned: false,
+  };
+}
+
 // rows saved before snapshots were required hold only the id: they still
 // open, with the id as their title and no cover
 async function loadSavedItems(
@@ -27,48 +83,69 @@ async function loadSavedItems(
 ): Promise<LibraryItemViewModel[]> {
   if (type === "artist") {
     const response = await api.listSavedCollections("artists");
-    return response.items.map((entry) => {
-      const cover = entry.snapshot?.cover;
-      return {
-        id: entry.id,
-        title: entry.snapshot?.name ?? entry.id,
-        subtitle: "Artist",
-        imageUrl: cover ? toMaxQualityAvatarUrl(mediaUrl(cover.url)) : "",
-        kind: type,
-        href: hrefOf(type, entry.id),
-        addedAt: entry.savedAt,
-        isOwned: false,
-      };
-    });
+    return response.items.map((entry) =>
+      savedArtist(entry.id, entry.snapshot, entry.savedAt),
+    );
   }
   const response = await api.listSavedCollections(
     type === "album" ? "albums" : "playlists",
   );
-  return response.items.map((entry) => {
-    const snapshot = entry.snapshot;
-    const tracks = snapshot?.trackCount
-      ? `${snapshot.trackCount} tracks`
-      : undefined;
-    return {
-      id: entry.id,
-      title: snapshot?.title ?? entry.id,
-      subtitle:
-        type === "playlist"
-          ? snapshot?.author || tracks || "Playlist"
-          : [snapshot?.author, tracks].filter(Boolean).join(" • "),
-      imageUrl: snapshot?.cover ? mediaUrl(snapshot.cover.url) : "",
-      kind: type,
-      href: hrefOf(type, entry.id),
-      addedAt: entry.savedAt,
-      trackCount: snapshot?.trackCount,
-      isOwned: false,
+  return response.items.map((entry) =>
+    savedCollection(type, entry.id, entry.snapshot, entry.savedAt),
+  );
+}
+
+function savedItemsKey(type: EntityType, owner: string): string {
+  return `library:saved:${type}:${owner}`;
+}
+
+function currentSavedItems(type: EntityType) {
+  const owner = getAuthSession()?.user?.id;
+  if (!owner) return null;
+  const key = savedItemsKey(type, owner);
+  return { key, items: readScreenCache<LibraryItemViewModel[]>(key)?.data };
+}
+
+export type SavedItemInput =
+  | { type: "artist"; id: string; snapshot: ArtistSnapshotInput }
+  | {
+      type: "album" | "playlist";
+      id: string;
+      snapshot: CollectionSnapshotInput;
     };
+
+export function rememberSavedItem(input: SavedItemInput) {
+  const current = currentSavedItems(input.type);
+  if (!current) return;
+  const savedAt = new Date().toISOString();
+  const item =
+    input.type === "artist"
+      ? savedArtist(input.id, input.snapshot, savedAt)
+      : savedCollection(input.type, input.id, input.snapshot, savedAt);
+  const rest = (current.items ?? []).filter((entry) => entry.id !== input.id);
+  writeScreenCache(current.key, [item, ...rest]);
+}
+
+export function forgetSavedItem(type: EntityType, id: string) {
+  const current = currentSavedItems(type);
+  if (!current?.items?.some((entry) => entry.id === id)) return;
+  writeScreenCache(
+    current.key,
+    current.items.filter((entry) => entry.id !== id),
+  );
+}
+
+export function reloadSavedItems(type: EntityType) {
+  const current = currentSavedItems(type);
+  if (!current) return;
+  void revalidateResource(current.key, () => loadSavedItems(type), {
+    force: true,
   });
 }
 
 export function useExternalItems(type: EntityType) {
   const owner = useSessionOwner();
-  const key = `library:saved:${type}:${owner}`;
+  const key = savedItemsKey(type, owner);
   const { data, isLoading } = useCachedResource(
     key,
     () => loadSavedItems(type),
