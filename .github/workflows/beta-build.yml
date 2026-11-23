@@ -1,3 +1,4 @@
+# Manual multi-platform beta build (uploads artifacts only, never publishes)
 name: Beta Build (Artifacts Only)
 
 on:
