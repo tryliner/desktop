@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib";
 import type { ProfileCard } from "../model/types";
 import { ProfileBioModal } from "./ProfileBioModal";
 import { useProfilePresence } from "../hooks/useProfilePresence";
-import { OnlineDot, ProfileNowPlaying } from "./ProfileNowPlaying";
+import { OnlineDot } from "./OnlineDot";
 
 /** the name font on a profile: one for everyone (picking another is a Plus feature) */
 export const PROFILE_NAME_CLASS = "font-sans font-[600] tracking-[-0.02em]";
@@ -81,7 +81,6 @@ export function ProfileIdentity({
             className="text-title leading-[1.2] text-text-secondary"
           />
         ) : null}
-        <ProfileNowPlaying presence={presence} />
       </div>
     </div>
   );

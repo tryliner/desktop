@@ -1,16 +1,26 @@
 import { usePlayerState } from "@/features/player/hooks/usePlayerState";
+import { mediaUrl } from "@/shared/api";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useNowPlaying, useRealtimeState } from "@/shared/realtime";
 import type { ProfileCard } from "../model/types";
 
+/** the track on the activity card; `positionMs` was the position at local time `at` */
+export interface PresenceTrack {
+  title: string;
+  artists: string;
+  coverUrl?: string;
+  durationMs: number | null;
+  positionMs: number;
+  at: number;
+}
+
 export interface ProfilePresence {
   online: boolean;
-  /** "Title · Artists" of what plays; null when nothing does */
-  song: string | null;
+  track: PresenceTrack | null;
   playing: boolean;
 }
 
-const OFFLINE: ProfilePresence = { online: false, song: null, playing: false };
+const OFFLINE: ProfilePresence = { online: false, track: null, playing: false };
 
 /**
  * Whether the person of a profile is online and what they play. A visitor reads it from the socket
@@ -24,14 +34,23 @@ export function useProfilePresence(profile: ProfileCard): ProfilePresence {
   const player = usePlayerState();
 
   if (own) {
-    const track = player.currentTrack;
+    const current = player.currentTrack;
     const shown =
-      track && player.status !== "idle" && !isLocalTrackId(track.id)
-        ? `${track.title} · ${track.artists}`
+      current && player.status !== "idle" && !isLocalTrackId(current.id)
+        ? current
         : null;
     return {
       online: socket === "open",
-      song: shown,
+      track: shown
+        ? {
+            title: shown.title,
+            artists: shown.artists,
+            coverUrl: shown.coverUrl || undefined,
+            durationMs: player.durationMs > 0 ? player.durationMs : null,
+            positionMs: player.positionMs,
+            at: Date.now(),
+          }
+        : null,
       playing:
         shown !== null &&
         (player.status === "playing" || player.status === "loading"),
@@ -42,8 +61,17 @@ export function useProfilePresence(profile: ProfileCard): ProfilePresence {
   const song = watched.nowPlaying;
   return {
     online: true,
-    song: song
-      ? `${song.track.title} · ${song.track.artists.map((a) => a.name).join(", ")}`
+    track: song
+      ? {
+          title: song.track.title,
+          artists: song.track.artists.map((artist) => artist.name).join(", "),
+          coverUrl: song.track.coverUrl
+            ? mediaUrl(song.track.coverUrl)
+            : undefined,
+          durationMs: song.track.durationMs,
+          positionMs: song.positionMs,
+          at: watched.receivedAt,
+        }
       : null,
     playing: Boolean(song?.playing),
   };

@@ -17,6 +17,7 @@ import type {
 import type { FriendsTab } from "@/features/friends";
 import { FriendMark } from "./FriendMark";
 import { ProfileAbout, ProfileIdentity } from "./ProfileIdentity";
+import { ProfileOwnerContext } from "./modules/profileOwner";
 import { ProfileActions } from "./ProfileActions";
 import { LeaveProfileProvider } from "./modules/ProfileLinks";
 import { ProfileModules } from "./modules/ProfileModules";
@@ -335,19 +336,21 @@ export default function ProfileModal({
                 )}
               </AnimatePresence>
 
-              <ProfileModulesStage
-                modulesStatus={loading ? "loading" : modulesStatus}
-                onRetryProfile={onRetryProfile}
-                modules={shown.modules}
-                layout={shown.moduleLayout}
-                isOwner={isOwner}
-                editing={editing}
-                onClose={onClose}
-                onModuleLayoutChange={onModuleLayoutChange}
-                onRetryModule={onRetryModule}
-                cardMenu={cardMenu}
-                onConfigureModule={onConfigureModule}
-              />
+              <ProfileOwnerContext.Provider value={identity}>
+                <ProfileModulesStage
+                  modulesStatus={loading ? "loading" : modulesStatus}
+                  onRetryProfile={onRetryProfile}
+                  modules={shown.modules}
+                  layout={shown.moduleLayout}
+                  isOwner={isOwner}
+                  editing={editing}
+                  onClose={onClose}
+                  onModuleLayoutChange={onModuleLayoutChange}
+                  onRetryModule={onRetryModule}
+                  cardMenu={cardMenu}
+                  onConfigureModule={onConfigureModule}
+                />
+              </ProfileOwnerContext.Provider>
             </div>
           </div>
         </div>

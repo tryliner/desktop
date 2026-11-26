@@ -22,6 +22,7 @@ export const MODULE_TITLE_KEY: Record<ProfilePlaceholderType, string> = {
   saved: "profile.saved_albums_title",
   saved_albums: "profile.saved_albums_title",
   shelf: "profile.saved_albums_title",
+  now_playing: "profile.now_playing_title",
 };
 
 type IconComponent = ComponentType<{ size?: number; className?: string }>;
@@ -38,6 +39,7 @@ const EMPTY: Record<
   saved: { icon: Album2Line, key: "saved_albums" },
   saved_albums: { icon: Album2Line, key: "saved_albums" },
   shelf: { icon: Album2Line, key: "saved_albums" },
+  now_playing: { icon: HeadphoneLine, key: "now_playing" },
 };
 
 interface PlaceholderModuleProps {

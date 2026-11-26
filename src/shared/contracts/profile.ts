@@ -39,7 +39,8 @@ export type ProfileModuleType =
   | "pinned_playlists"
   | "saved"
   | "saved_albums"
-  | "shelf";
+  | "shelf"
+  | "now_playing";
 
 /**
  * A profile layout: `columns` are the two columns of the profile, `hidden` the two columns of
@@ -177,6 +178,8 @@ export interface ProfileModuleDataByType {
     }[];
   };
   lyric_quote: { track: ApiProfileTrack; line: string };
+  /** no data: the desktop fills the card over the realtime socket */
+  now_playing: Record<string, never>;
 }
 
 /**

@@ -111,6 +111,8 @@ export function moduleFromApi(module: ApiProfileModule): ProfileModule {
         })),
       };
     }
+    case "now_playing":
+      return { id, kind: "now-playing" };
     default:
       return {
         id,

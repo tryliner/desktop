@@ -11,6 +11,8 @@ export interface WatchedListener {
   status: "loading" | "ready" | "private" | "failed";
   online: boolean;
   nowPlaying: NowPlaying | null;
+  /** local time the state arrived: the progress of a playing track counts on from here */
+  receivedAt: number;
 }
 
 export interface NowPlayingStoreState {
@@ -25,9 +27,12 @@ export function createNowPlayingStore(client: RealtimeClient) {
   const store = create<NowPlayingStoreState>()(() => ({ listeners: {} }));
   const viewers = new Map<string, number>();
 
-  const put = (userId: string, next: WatchedListener) =>
+  const put = (userId: string, next: Omit<WatchedListener, "receivedAt">) =>
     store.setState((state) => ({
-      listeners: { ...state.listeners, [userId]: next },
+      listeners: {
+        ...state.listeners,
+        [userId]: { ...next, receivedAt: Date.now() },
+      },
     }));
 
   const ask = async (userId: string) => {

@@ -1,4 +1,5 @@
 import type { ProfileModule } from "../../model/types";
+import { NowPlayingModule } from "./NowPlayingModule";
 import { PlaceholderModule } from "./PlaceholderModule";
 import { PinnedPlaylistsModule } from "./PinnedPlaylistsModule";
 import { RecentModule } from "./RecentModule";
@@ -45,5 +46,7 @@ export function ProfileModuleView({
       return <RecentModule tracks={module.tracks} />;
     case "saved-albums":
       return <SavedAlbumsModule albums={module.albums} />;
+    case "now-playing":
+      return <NowPlayingModule />;
   }
 }

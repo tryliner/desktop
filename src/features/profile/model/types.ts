@@ -77,7 +77,8 @@ export type ProfilePlaceholderType =
   | "pinned_playlists"
   | "saved"
   | "saved_albums"
-  | "shelf";
+  | "shelf"
+  | "now_playing";
 
 /** a module card; `id` is the api module id (fixtures have none, their key is the kind) */
 export type ProfileModule = { id?: string } & ProfileModuleBody;
@@ -97,4 +98,6 @@ type ProfileModuleBody =
   | { kind: "top-artists"; artists: ProfileArtist[]; range?: ProfileRange }
   | { kind: "pinned-playlists"; playlists: ProfilePlaylist[] }
   | { kind: "recent"; tracks: ProfileRecentTrack[] }
-  | { kind: "saved-albums"; albums: ProfileAlbum[]; total: number };
+  | { kind: "saved-albums"; albums: ProfileAlbum[]; total: number }
+  /** filled live over the socket, see NowPlayingModule */
+  | { kind: "now-playing" };

@@ -1446,8 +1446,14 @@
     "retry": "Retry",
     "copied": "Copied",
     "pinned_title": "Pinned playlists",
+    "now_playing_title": "Now playing",
+    "now_playing_idle": "Nothing playing",
+    "now_playing_idle_hint": "Online, not listening right now",
+    "now_playing_offline": "Offline",
+    "now_playing_offline_hint": "What they play shows up here live",
     "lyric_title": "Lyric",
     "module_empty": {
+      "now_playing": "What you play shows up here live.",
       "top_tracks": "Your most played tracks show up after a few plays.",
       "top_artists": "Your most played artists show up after a few plays.",
       "on_repeat": "A track you play three times this week shows up here.",
@@ -1564,6 +1570,7 @@
     "days_ago_one": "{count} day",
     "days_ago_other": "{count} days",
     "modules": {
+      "now_playing": "Now playing",
       "top_tracks": "Top tracks",
       "top_artists": "Top artists",
       "on_repeat": "On repeat",
@@ -1679,6 +1686,8 @@
     "module_unavailable_hint": "The server didn't answer in time",
     "module_menu": "Card options",
     "empty": {
+      "now_playing": "Now playing couldn't load",
+      "now_playing_hint": "It fills in live while the app is open",
       "top_tracks": "No top tracks yet",
       "top_tracks_hint": "Listen to a few songs and your favourites show up here",
       "top_artists": "No top artists yet",
