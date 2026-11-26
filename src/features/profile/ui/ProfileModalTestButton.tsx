@@ -28,9 +28,7 @@ function ownProfile(
 ): ProfileCard {
   const username = user.username ?? "";
   return {
-    ...(badges.length > 0
-      ? { badge: <LinerBadges badges={badges} size={24} /> }
-      : {}),
+    ...(badges.length > 0 ? { badge: <LinerBadges badges={badges} /> } : {}),
     // a few old accounts have neither a name nor a username: the email's name stands in
     displayName: user.displayName || username || emailName(user.email),
     username,

@@ -101,8 +101,16 @@ export function useProfileEditor(
   const onFile = useCallback(
     (file: File | undefined) => {
       if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        showToast(t("profile.edit.image_type"), "error");
+      if (file.type === "image/gif") {
+        showToast(t("profile.edit.errors.image_animated"), "error");
+        return;
+      }
+      if (
+        file.type !== "image/png" &&
+        file.type !== "image/jpeg" &&
+        file.type !== "image/webp"
+      ) {
+        showToast(t("profile.edit.errors.image_type"), "error");
         return;
       }
       if (file.size > IMAGE_MAX_BYTES[targetRef.current]) {

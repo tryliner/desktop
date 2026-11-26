@@ -48,21 +48,21 @@ export default function Dialog({
   }, []);
 
   useLayoutEffect(() => {
-    if (!animateHeight || !open) {
+    if (!animateHeight || !open || !mounted) {
       setMeasuredHeight("auto");
       return;
     }
     const el = contentRef.current;
     if (!el) return;
     const measure = () => {
-      const next = Math.ceil(el.getBoundingClientRect().height);
+      const next = el.offsetHeight;
       if (next > 0) setMeasuredHeight(next);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [animateHeight, open]);
+  }, [animateHeight, open, mounted]);
 
   useEffect(() => {
     if (!open) return;

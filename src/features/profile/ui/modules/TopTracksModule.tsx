@@ -9,7 +9,11 @@ import {
   TrackCover,
   TrackText,
 } from "./ModuleCard";
-import { PRESSABLE_ROW, playTrackProps } from "./ProfileLinks";
+import {
+  PRESSABLE_ROW,
+  playTrackProps,
+  useTrackContextMenu,
+} from "./ProfileLinks";
 
 interface TopTracksModuleProps {
   tracks: ProfileTrack[];
@@ -27,12 +31,15 @@ function TrackRow({
   queue: ProfileTrack[];
 }) {
   const play = playTrackProps(track, queue);
+  const contextMenu = useTrackContextMenu(track);
   return (
     <li
       {...play}
+      onContextMenu={contextMenu.onContextMenu}
       className={cn(
         "-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-control p-1.5",
         play && PRESSABLE_ROW,
+        contextMenu.open && "bg-fill",
       )}
     >
       <span
@@ -50,6 +57,7 @@ function TrackRow({
         titleClassName="text-title"
         artistClassName="text-body"
       />
+      {contextMenu.menu}
     </li>
   );
 }

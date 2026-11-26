@@ -106,4 +106,19 @@ describe("ProfileActions", () => {
     act(() => remove?.click());
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
+
+  it("copies the discord username without @ when the discord pill is clicked", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    render({ links: LINKS, friends: FRIENDS, onShare: noop, onEdit: noop });
+    const pill = [...container.querySelectorAll("button")].find((el) =>
+      el.textContent?.includes("@v0rt1s"),
+    );
+    expect(pill).toBeTruthy();
+    act(() => pill?.click());
+    expect(writeText).toHaveBeenCalledWith("v0rt1s");
+  });
 });

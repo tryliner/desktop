@@ -1444,6 +1444,7 @@
   },
   "profile": {
     "retry": "Retry",
+    "copied": "Copied",
     "pinned_title": "Pinned playlists",
     "lyric_title": "Lyric",
     "module_empty": {
@@ -1484,11 +1485,12 @@
         "plus_required": "This needs Liner Plus",
         "upload_limit": "Upload limit reached, try again later",
         "image_too_big": "The image is too large for your plan",
-        "image_type": "Pick a PNG, JPG, WebP or GIF",
+        "image_type": "Pick a PNG, JPG or WebP image",
         "media_unavailable": "Image uploads are unavailable right now",
         "upload_failed": "The image didn't upload, try again",
         "save_failed": "Couldn't save the profile",
-        "discord_failed": "Couldn't open Discord"
+        "discord_failed": "Couldn't open Discord",
+        "image_animated": "Animated avatars (GIF) are not supported. Pick a PNG, JPG or WebP"
       },
       "theme": "Profile colors",
       "theme_none": "No theme",

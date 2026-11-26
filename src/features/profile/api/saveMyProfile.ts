@@ -32,6 +32,7 @@ export type ProfileSaveErrorKey =
   | "bio_too_long"
   | "image_too_big"
   | "image_type"
+  | "image_animated"
   | "media_unavailable"
   | "upload_failed"
   | "save_failed";
@@ -42,6 +43,7 @@ const ERROR_KEYS: Record<string, ProfileSaveErrorKey> = {
   BIO_TOO_LONG: "bio_too_long",
   IMAGE_TOO_LARGE: "image_too_big",
   UNSUPPORTED_IMAGE: "image_type",
+  ANIMATED_IMAGE_NOT_SUPPORTED: "image_animated",
   UPLOAD_MISMATCH: "upload_failed",
   UPLOAD_MISSING: "upload_failed",
   UPLOAD_NOT_FOUND: "upload_failed",
@@ -52,13 +54,20 @@ const CONTENT_TYPES: ProfileMediaContentType[] = [
   "image/png",
   "image/jpeg",
   "image/webp",
-  "image/gif",
 ];
 
 export function profileSaveErrorKey(error: unknown): ProfileSaveErrorKey {
   if (error instanceof ProfileSaveError) return error.messageKey;
-  if (error instanceof ApiError && error.code && ERROR_KEYS[error.code]) {
-    return ERROR_KEYS[error.code];
+  if (error instanceof ApiError) {
+    if (
+      error.code === "UNSUPPORTED_IMAGE" &&
+      /animated/i.test(error.message)
+    ) {
+      return "image_animated";
+    }
+    if (error.code && ERROR_KEYS[error.code]) {
+      return ERROR_KEYS[error.code];
+    }
   }
   return "save_failed";
 }
@@ -93,6 +102,9 @@ async function uploadImage(
   kind: ProfileMediaKind,
   file: File,
 ): Promise<string> {
+  if (file.type === "image/gif") {
+    throw new ProfileSaveError("image_animated");
+  }
   const contentType = CONTENT_TYPES.find((type) => type === file.type);
   if (!contentType) throw new ProfileSaveError("image_type");
   const upload = await api.createMediaUpload(kind, contentType, file.size);

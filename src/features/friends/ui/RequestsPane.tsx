@@ -69,7 +69,7 @@ export function RequestsPane({
       ref={fade.ref}
       style={fade.style}
       onScroll={fade.onScroll}
-      className="mt-2 -mx-2 max-h-[420px] overflow-y-auto"
+      className="mt-2 -mx-2 -mb-2 max-h-[420px] overflow-y-auto"
     >
       <div className="flex flex-col">
         {visibleIncoming.length > 0 ? (

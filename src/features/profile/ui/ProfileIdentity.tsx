@@ -46,7 +46,7 @@ export function ProfileIdentity({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
           <h2
             className={cn(
               "m-0 min-w-0 text-[38px] leading-[1.05] text-text-primary",
@@ -60,7 +60,13 @@ export function ProfileIdentity({
             )}
           </h2>
           {profile.badge ? (
-            <span className="flex shrink-0 text-text-primary">
+            // the name's own font, so a fitted badge strip is one cap height of it
+            <span
+              className={cn(
+                "flex shrink-0 text-[38px] text-text-primary",
+                PROFILE_NAME_CLASS,
+              )}
+            >
               {profile.badge}
             </span>
           ) : null}

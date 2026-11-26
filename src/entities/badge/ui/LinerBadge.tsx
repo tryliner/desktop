@@ -1,52 +1,29 @@
-import type { ReactNode } from "react";
-import CrownIcon from "~icons/ph/crown-simple-fill";
-import WaveIcon from "~icons/ph/wave-sine-bold";
-import PencilIcon from "~icons/ph/pencil-simple-fill";
-import ShieldIcon from "~icons/ph/shield-fill";
-import HeartIcon from "~icons/ph/heart-fill";
-import DiamondIcon from "~icons/ph/diamond-fill";
 import { cn } from "@/shared/lib";
 import type { ProfileBadge } from "@/shared/contracts";
 import { badgeKindOf, type BadgeKind } from "../model/badgeKinds";
+import ICONS from "./badgeIcons.json";
 import "./badges.css";
 
-const GLYPHS: Record<BadgeKind, ReactNode> = {
-  owner: <CrownIcon className="liner-badge-glyph" />,
-  team: <WaveIcon className="liner-badge-glyph" />,
-  designer: <PencilIcon className="liner-badge-glyph" />,
-  moderator: <ShieldIcon className="liner-badge-glyph" />,
-  contributor: (
-    <span className="liner-badge-code">
-      &lt;/&gt;<span className="liner-badge-cursor">_</span>
-    </span>
-  ),
-  creator: <span className="liner-badge-rec" />,
-  patron: (
-    <>
-      <HeartIcon className="liner-badge-glyph" />
-      <span className="liner-badge-spark" />
-      <span className="liner-badge-spark" />
-      <span className="liner-badge-spark" />
-    </>
-  ),
-  booster: <DiamondIcon className="liner-badge-glyph" />,
-  beta: (
-    <>
-      <span className="liner-badge-beta">β</span>
-      <span className="liner-badge-bubble" />
-      <span className="liner-badge-bubble" />
-    </>
-  ),
-};
+/*
+ * Discord-style badges: a bare duotone glyph per role (Solar Bold Duotone,
+ * CC BY 4.0, and the liner mark for the team) tinted in the role's colour,
+ * all in one filled strip.
+ */
+type BadgeIcon = { viewBox: string; body: string; color: string };
+const BADGE_ICONS: Record<BadgeKind | "role", BadgeIcon> = ICONS;
 
 interface LinerBadgeProps {
   badge: ProfileBadge;
+  /** px; leave it out inside a fitted strip to follow the text's cap height */
   size?: number;
   className?: string;
 }
 
-export function LinerBadge({ badge, size = 22, className }: LinerBadgeProps) {
+export function LinerBadge({ badge, size, className }: LinerBadgeProps) {
   const kind = badgeKindOf(badge.id);
+  const icon = BADGE_ICONS[kind ?? "role"];
+  // any other discord role: a sparkle in that role's own colour
+  const color = kind ? icon.color : (badge.color ?? "#a1a1aa");
 
   return (
     <span
@@ -56,29 +33,32 @@ export function LinerBadge({ badge, size = 22, className }: LinerBadgeProps) {
       className={cn(
         "liner-badge",
         kind ? `liner-badge--${kind}` : "liner-badge--role",
-        size < 32 && "liner-badge--compact",
         className,
       )}
       style={
         {
-          "--badge-size": `${size}px`,
-          "--badge-role-color": badge.color ?? "#a1a1aa",
+          color,
+          ...(size ? { "--badge-size": `${size}px` } : null),
         } as React.CSSProperties
       }
     >
-      {kind ? (
-        GLYPHS[kind]
-      ) : (
-        <span className="liner-badge-initial">
-          {badge.name.slice(0, 1).toUpperCase()}
-        </span>
-      )}
+      <svg
+        viewBox={icon.viewBox}
+        aria-hidden
+        // static icon data shipped with the app, never user input
+        dangerouslySetInnerHTML={{ __html: icon.body }}
+      />
     </span>
   );
 }
 
 interface LinerBadgesProps {
   badges: ProfileBadge[];
+  /**
+   * px per badge. Leave it out to make the strip exactly as tall as the
+   * capitals of the text beside it: give the strip that text's font through
+   * `className` and it sizes itself in `cap` units.
+   */
   size?: number;
   className?: string;
 }
@@ -88,7 +68,7 @@ export function LinerBadges({ badges, size, className }: LinerBadgesProps) {
 
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center gap-[6px]", className)}
+      className={cn("liner-badges", !size && "liner-badges--fit", className)}
     >
       {badges.map((badge) => (
         <LinerBadge key={badge.id} badge={badge} size={size} />

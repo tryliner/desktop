@@ -3,7 +3,11 @@ import { formatPlayedAgo } from "../../lib/formatProfileStats";
 import type { ProfileRecentTrack } from "../../model/types";
 import { cn } from "@/shared/lib";
 import { ModuleCard, ModuleGlow, TrackCover, TrackText } from "./ModuleCard";
-import { PRESSABLE_ROW, playTrackProps } from "./ProfileLinks";
+import {
+  PRESSABLE_ROW,
+  playTrackProps,
+  useTrackContextMenu,
+} from "./ProfileLinks";
 
 function TrackRow({
   track,
@@ -14,13 +18,16 @@ function TrackRow({
 }) {
   const { t } = useTranslation();
   const play = playTrackProps(track, queue);
+  const contextMenu = useTrackContextMenu(track);
 
   return (
     <li
       {...play}
+      onContextMenu={contextMenu.onContextMenu}
       className={cn(
         "-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-control p-1.5",
         play && PRESSABLE_ROW,
+        contextMenu.open && "bg-fill",
       )}
     >
       <TrackCover src={track.coverUrl} className="size-10" />
@@ -33,6 +40,7 @@ function TrackRow({
       <span className="shrink-0 text-body text-text-tertiary">
         {formatPlayedAgo(track.playedAt, t)}
       </span>
+      {contextMenu.menu}
     </li>
   );
 }

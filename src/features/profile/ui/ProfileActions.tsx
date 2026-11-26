@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Edit2Fill, ShareForwardFill } from "@mingcute/react";
 import DiscordFillIcon from "~icons/akar-icons/discord-fill";
 import UserPlusIcon from "~icons/ph/user-plus-bold";
@@ -11,7 +11,7 @@ import XIcon from "~icons/ph/x-bold";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { formatFriendsSince } from "../lib/formatProfileStats";
-import { ScrollableText, UserAvatar } from "@/shared/ui";
+import { ScrollableText, showToast, UserAvatar } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { FriendsTab } from "@/features/friends";
 import type {
@@ -90,10 +90,7 @@ function FriendsLine({
     <button
       type="button"
       onClick={onOpen}
-      className={cn(
-        className,
-        "cursor-pointer border-0 bg-transparent p-0",
-      )}
+      className={cn(className, "cursor-pointer border-0 bg-transparent p-0")}
     >
       {content}
     </button>
@@ -151,6 +148,7 @@ export function ProfileActions({
     <SocialPill
       icon={<DiscordFillIcon width={15} height={15} />}
       label={links.discord}
+      copyValue={links.discord.replace(/^@/, "")}
     />
   ) : null;
   const share = (
@@ -334,16 +332,79 @@ function FriendshipSlot({
   );
 }
 
-function SocialPill({ icon, label }: { icon: ReactNode; label: string }) {
+function SocialPill({
+  icon,
+  label,
+  copyValue,
+}: {
+  icon: ReactNode;
+  label: string;
+  copyValue: string;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard
+      .writeText(copyValue)
+      .then(() => {
+        showToast(t("profile.copied"), "checkmark");
+        setCopied(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => undefined);
+  };
   return (
-    <span
+    <button
+      type="button"
+      onClick={copy}
+      title={label}
       className={cn(
-        PILL_CLASS,
-        "min-w-24 max-w-[200px] shrink bg-fill text-text-primary",
+        ACTION_PILL_CLASS,
+        "relative min-w-24 max-w-[200px] shrink justify-center overflow-hidden",
       )}
     >
-      <span className="flex shrink-0">{icon}</span>
-      <ScrollableText text={label} className="select-text" />
-    </span>
+      {/* invisible sizer keeps the pill width fixed while swapping to the check */}
+      <span
+        aria-hidden
+        className="invisible flex min-w-0 items-center gap-2"
+      >
+        <span className="flex size-[15px] shrink-0 items-center justify-center">
+          {icon}
+        </span>
+        <span className="truncate">{label}</span>
+      </span>
+      <AnimatePresence initial={false}>
+        {copied ? (
+          <motion.span
+            key="check"
+            initial={{ y: 30, opacity: 0, filter: "blur(3px)" }}
+            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+            exit={{ y: -12, opacity: 0, filter: "blur(4px)" }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 flex items-center justify-center text-emerald-500 dark:text-emerald-400"
+          >
+            <CheckIcon width={15} height={15} />
+          </motion.span>
+        ) : (
+          <motion.span
+            key="label"
+            initial={{ y: 30, opacity: 0, filter: "blur(3px)" }}
+            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+            exit={{ y: -12, opacity: 0, filter: "blur(4px)" }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 flex min-w-0 items-center justify-center gap-2 px-3"
+          >
+            <span className="flex size-[15px] shrink-0 items-center justify-center">
+              {icon}
+            </span>
+            <ScrollableText text={label} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </button>
   );
 }

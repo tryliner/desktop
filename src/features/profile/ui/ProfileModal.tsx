@@ -223,7 +223,7 @@ export default function ProfileModal({
       ? {
           ...shown,
           badge: (
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-baseline gap-2">
               {shown.badge}
               <FriendMark since={friendship.since} />
             </span>

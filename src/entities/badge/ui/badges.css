@@ -1,390 +1,53 @@
-.liner-badge {
-  --badge-size: 22px;
-  --badge-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  position: relative;
+/* the strip that holds them, like discord's: just a faint fill */
+.liner-badges {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.05);
+  vertical-align: middle;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badges {
+  background: rgb(255 255 255 / 0.07);
+}
+
+/*
+ * fitted to the text beside it: the strip carries that text's font and
+ * scales off its cap height. Put it in a row aligned to the baseline
+ * (items-baseline): its baseline is the bottom of the first badge, and
+ * `top` lifts it so the strip's middle meets the middle of the capitals.
+ */
+.liner-badges--fit {
+  --fit-badge: calc(1cap * 0.84);
+  position: relative;
+  top: calc(var(--fit-badge) / 2 - 1cap / 2);
+  box-sizing: border-box;
+  height: calc(1cap * 1.14);
+  gap: calc(1cap * 0.22);
+  padding: 0 calc(1cap * 0.2);
+  border-radius: calc(1cap * 0.32);
+}
+
+.liner-badges--fit .liner-badge {
+  --badge-size: var(--fit-badge);
+}
+
+/* a bare glyph, no tile */
+.liner-badge {
+  --badge-size: 22px;
+  display: inline-flex;
+  flex-shrink: 0;
   width: var(--badge-size);
   height: var(--badge-size);
-  border-radius: calc(var(--badge-size) * 0.3);
-  overflow: hidden;
-  font-size: calc(var(--badge-size) * 0.5);
-  line-height: 1;
   user-select: none;
-  isolation: isolate;
-  transition:
-    transform 0.45s var(--badge-spring),
-    filter 0.5s ease,
-    box-shadow 0.5s ease;
 }
 
-.liner-badge:hover {
-  transform: translateY(-2px);
-}
-
-.liner-badge-glyph {
-  position: relative;
-  z-index: 1;
-  width: 1em;
-  height: 1em;
-  transition: transform 0.45s var(--badge-spring);
-}
-
-.liner-badge--owner {
-  background: linear-gradient(
-    140deg,
-    #f6e7b0,
-    #c9a24a 45%,
-    #f3dc8e 70%,
-    #a07a2c
-  );
-  color: #3b2a06;
-}
-
-.liner-badge--owner::after,
-.liner-badge--moderator::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgb(255 255 255 / 0.7) 50%,
-    transparent 70%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.7s ease;
-  pointer-events: none;
-}
-
-.liner-badge--owner:hover::after,
-.liner-badge--moderator:hover::after {
-  transform: translateX(120%);
-}
-
-.liner-badge--owner:hover .liner-badge-glyph {
-  transform: rotate(-12deg) translateY(-1px);
-}
-
-.liner-badge--team {
-  background: #fafafa;
-  color: #0a0a0a;
-}
-
-.liner-badge--team:hover .liner-badge-glyph {
-  animation: liner-badge-wave 0.9s ease-in-out;
-}
-
-@keyframes liner-badge-wave {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  30% {
-    transform: translateX(-2px) scaleY(1.25);
-  }
-  60% {
-    transform: translateX(2px) scaleY(0.8);
-  }
-}
-
-.liner-badge--designer {
-  background: conic-gradient(
-    from 200deg,
-    #ff9ad5,
-    #9ad0ff,
-    #b6ffcf,
-    #ffe39a,
-    #ff9ad5
-  );
-  color: #1a1a1a;
-}
-
-.liner-badge--designer:hover {
-  filter: hue-rotate(70deg);
-}
-
-.liner-badge--designer:hover .liner-badge-glyph {
-  transform: rotate(-20deg) translate(-1px, 1px);
-}
-
-.liner-badge--moderator {
-  background: linear-gradient(160deg, #3a4150, #1f232b);
-  color: #d6dbe4;
-}
-
-.liner-badge--moderator:hover .liner-badge-glyph {
-  transform: scale(1.12);
-}
-
-.liner-badge--contributor {
-  background: #0b0f0c;
-  color: #6ee7b7;
-}
-
-.liner-badge-code {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: calc(var(--badge-size) * 0.36);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  transition: letter-spacing 0.4s var(--badge-spring);
-}
-
-.liner-badge-cursor {
-  display: none;
-}
-
-.liner-badge--contributor:hover .liner-badge-code {
-  letter-spacing: 0.08em;
-}
-
-.liner-badge--contributor:not(.liner-badge--compact):hover .liner-badge-cursor {
-  display: inline;
-  animation: liner-badge-blink 0.8s steps(1) infinite;
-}
-
-@keyframes liner-badge-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.liner-badge--creator {
-  background: #1c1416;
-}
-
-.liner-badge-rec {
-  position: relative;
-  z-index: 1;
-  width: calc(var(--badge-size) * 0.32);
-  height: calc(var(--badge-size) * 0.32);
-  border-radius: 50%;
-  background: #ff4d6d;
-}
-
-.liner-badge-rec::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #ff4d6d;
-  opacity: 0;
-}
-
-.liner-badge--creator:hover .liner-badge-rec::after {
-  animation: liner-badge-ping 1s ease-out infinite;
-}
-
-@keyframes liner-badge-ping {
-  from {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  to {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-.liner-badge--patron {
-  background: radial-gradient(
-    120% 120% at 30% 20%,
-    #7cf5b8 0%,
-    #16a36a 45%,
-    #0b5a3d 100%
-  );
-  color: #f0fff6;
-}
-
-.liner-badge--patron::before {
-  content: "";
-  position: absolute;
-  inset: -40%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0 70%,
-    rgb(255 255 255 / 0.55) 80%,
-    transparent 90%
-  );
-  opacity: 0.55;
-  animation: liner-badge-orbit 5s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes liner-badge-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.liner-badge--patron:hover {
-  box-shadow: 0 0 18px 2px rgb(52 211 153 / 0.35);
-}
-
-.liner-badge--patron:hover .liner-badge-glyph {
-  animation: liner-badge-beat 0.9s ease-in-out;
-}
-
-@keyframes liner-badge-beat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  20% {
-    transform: scale(1.22);
-  }
-  40% {
-    transform: scale(0.96);
-  }
-  60% {
-    transform: scale(1.12);
-  }
-}
-
-.liner-badge-spark {
-  position: absolute;
-  z-index: 2;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0;
-}
-
-.liner-badge-spark:nth-of-type(1) {
-  top: 18%;
-  left: 20%;
-}
-
-.liner-badge-spark:nth-of-type(2) {
-  top: 24%;
-  right: 18%;
-  animation-delay: 0.15s;
-}
-
-.liner-badge-spark:nth-of-type(3) {
-  right: 28%;
-  bottom: 20%;
-  animation-delay: 0.3s;
-}
-
-.liner-badge--patron:hover .liner-badge-spark {
-  animation-name: liner-badge-spark;
-  animation-duration: 1s;
-  animation-timing-function: ease-out;
-}
-
-@keyframes liner-badge-spark {
-  0% {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1.4);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.4) translateY(-4px);
-  }
-}
-
-.liner-badge--booster {
-  background: linear-gradient(135deg, #f472b6, #a855f7 55%, #6366f1);
-  color: #fff;
-}
-
-.liner-badge--booster:hover .liner-badge-glyph {
-  transform: rotateY(180deg) scale(1.08);
-}
-
-.liner-badge--beta {
-  background-color: #18181b;
-  background-image: radial-gradient(#3f3f46 1px, transparent 1px);
-  background-size: 5px 5px;
-  color: #e4e4e7;
-}
-
-.liner-badge-beta {
-  position: relative;
-  z-index: 1;
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: calc(var(--badge-size) * 0.55);
-  transition: transform 0.45s var(--badge-spring);
-}
-
-.liner-badge--beta:hover .liner-badge-beta {
-  transform: translateY(-2px) rotate(-8deg);
-}
-
-.liner-badge-bubble {
-  position: absolute;
-  bottom: 10%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #a1a1aa;
-  opacity: 0;
-}
-
-.liner-badge-bubble:nth-of-type(2) {
-  left: 30%;
-}
-
-.liner-badge-bubble:nth-of-type(3) {
-  left: 62%;
-  animation-delay: 0.2s;
-}
-
-.liner-badge--beta:hover .liner-badge-bubble {
-  animation-name: liner-badge-rise;
-  animation-duration: 1s;
-  animation-timing-function: ease-out;
-}
-
-@keyframes liner-badge-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-24px);
-  }
-}
-
-.liner-badge--role {
-  background: color-mix(in srgb, var(--badge-role-color) 22%, #18181b);
-  color: var(--badge-role-color);
-}
-
-.liner-badge-initial {
-  position: relative;
-  z-index: 1;
-  font-size: calc(var(--badge-size) * 0.48);
-  font-weight: 600;
-}
-
-.liner-badge--compact .liner-badge-spark,
-.liner-badge--compact .liner-badge-bubble {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liner-badge,
-  .liner-badge *,
-  .liner-badge::before,
-  .liner-badge::after {
-    animation: none !important;
-    transition: none !important;
-  }
+.liner-badge > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

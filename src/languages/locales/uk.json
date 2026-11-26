@@ -1468,6 +1468,7 @@
     "error_details": "Деталі помилки"
   },
   "profile": {
+    "copied": "Скопійовано",
     "retry": "Повторити",
     "pinned_title": "Закріплені плейлісти",
     "lyric_title": "Рядок",
@@ -1509,11 +1510,12 @@
         "plus_required": "Потрібна підписка Liner Plus",
         "upload_limit": "Ліміт завантажень вичерпано, спробуйте пізніше",
         "image_too_big": "Зображення завелике для вашого плану",
-        "image_type": "Оберіть PNG, JPG, WebP або GIF",
+        "image_type": "Виберіть зображення PNG, JPG або WebP",
         "media_unavailable": "Завантаження зображень зараз недоступне",
         "upload_failed": "Зображення не завантажилось, спробуйте ще раз",
         "save_failed": "Не вдалося зберегти профіль",
-        "discord_failed": "Не вдалося відкрити Discord"
+        "discord_failed": "Не вдалося відкрити Discord",
+        "image_animated": "Анімовані аватарки (GIF) не підтримуються. Виберіть PNG, JPG або WebP"
       },
       "theme": "Кольори профілю",
       "theme_none": "Без теми",

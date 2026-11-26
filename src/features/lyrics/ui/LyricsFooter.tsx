@@ -9,15 +9,22 @@ import { cn } from "@/shared/lib";
 import type { LyricsSyncLevel } from "@/shared/contracts/lyrics";
 
 const PILL_BASE =
-  "inline-flex h-[32px] items-center gap-[6px] rounded-[9px] border-none bg-white/[0.1] px-[11px] text-caption font-[400] leading-none text-white transition-[background-color,transform] duration-150 select-none";
+  "inline-flex h-[32px] items-center gap-[6px] rounded-full border border-white/[0.12] bg-white/[0.08] px-[13px] text-caption font-[500] tracking-[-0.01em] leading-none text-white/90 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.16)] transition-[background-color,border-color,color,transform,box-shadow] duration-150 select-none";
 
-function GeniusIcon({ size }: { size: number }) {
+const PILL_INTERACTIVE =
+  "group cursor-pointer hover:border-white/[0.22] hover:bg-white/[0.14] hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_rgba(0,0,0,0.22)] active:scale-[0.97]";
+
+const PILL_PASSIVE =
+  "cursor-default border-white/[0.1] bg-white/[0.06] text-white/80";
+
+function GeniusIcon({ size, className }: { size: number; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
       width={size}
       height={size}
       fill="currentColor"
+      className={className}
       aria-hidden
     >
       <path d="M0 6.827c0 2.164.79 4.133 2.167 5.51.393.393.786.59 1.18.983h.195c.197 0 .196-.196.196-.196-.393-.787-.588-1.77-.588-2.754 0-2.164.982-4.329 2.36-5.706V1.518c0-.197-.197-.196-.197-.196h-2.95C.789 2.896 0 4.664 0 6.827zm2.559 12.59c2.36 2.164 5.31 3.343 8.851 3.343 7.082 0 12.59-5.702 12.59-12.586 0-3.344-1.378-6.492-3.542-8.656h-.196c0-.197-.196 0-.196 0 .59 1.574.983 3.147.983 4.918 0 7.278-5.902 13.373-13.377 13.373-1.77 0-3.344-.393-4.917-.983-.197 0-.196.199-.196.395zm5.9-11.998c0 .59.395 1.178.788 1.571h.392c3.54 1.18 4.722-.193 4.722-1.767V5.056c0-.196.196-.196.196-.196h.787c.197 0 .196-.196.196-.196-.196-1.18-.784-2.358-1.571-3.342h-2.363c0-.197-.196 0-.196.196v2.95c0 1.574-1.18 2.754-2.754 2.951 0-.197-.196 0-.196 0z" />
@@ -214,19 +221,17 @@ export function LyricsFooter() {
               aria-expanded={hasMultiple ? menuOpen : undefined}
               className={cn(
                 PILL_BASE,
-                hasMultiple
-                  ? "cursor-pointer hover:bg-white/[0.14] active:scale-[0.97]"
-                  : "cursor-default",
+                hasMultiple ? PILL_INTERACTIVE : PILL_PASSIVE,
               )}
             >
-              <span className="max-w-[160px] truncate whitespace-nowrap text-white">
+              <span className="max-w-[160px] truncate whitespace-nowrap">
                 {providerName}
               </span>
               {hasMultiple && (
                 <DownLine
                   size={12}
                   className={cn(
-                    "text-white/55 transition-transform duration-150",
+                    "text-white/55 transition-[transform,color] duration-150 group-hover:text-white/85",
                     menuOpen ? "rotate-180" : "",
                   )}
                 />
@@ -241,7 +246,7 @@ export function LyricsFooter() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: 4 }}
                   transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-full left-0 mb-[6px] min-w-[160px] rounded-item border border-white/[0.08] bg-black/60 p-[4px] backdrop-blur-2xl z-50 flex flex-col gap-[2px] text-white"
+                  className="absolute bottom-full left-0 mb-[8px] min-w-[168px] rounded-[14px] border border-white/[0.12] bg-black/70 p-[4px] shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl z-50 flex flex-col gap-[2px] text-white"
                 >
                   {availableProviders.map((option, idx) => {
                     const isActive = option.provider === providerName;
@@ -257,7 +262,7 @@ export function LyricsFooter() {
                           setMenuOpen(false);
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between gap-[8px] rounded-control border-none px-[8px] py-[6px] text-left text-caption transition-colors cursor-pointer",
+                          "flex w-full items-center justify-between gap-[8px] rounded-[10px] border-none px-[10px] py-[7px] text-left text-caption transition-colors cursor-pointer",
                           isActive
                             ? "bg-white/15 text-white font-[500]"
                             : "bg-transparent text-white/70 hover:bg-white/10 hover:text-white font-[400]",
@@ -287,19 +292,19 @@ export function LyricsFooter() {
           <button
             type="button"
             onClick={handleGeniusClick}
-            className={cn(
-              PILL_BASE,
-              "cursor-pointer hover:bg-white/[0.14] active:scale-[0.97]",
-            )}
+            className={cn(PILL_BASE, PILL_INTERACTIVE)}
           >
-            <GeniusIcon size={13} />
-            <span className="whitespace-nowrap text-white">{geniusLabel}</span>
+            <GeniusIcon
+              size={13}
+              className="shrink-0 text-white/75 transition-colors duration-150 group-hover:text-white"
+            />
+            <span className="whitespace-nowrap">{geniusLabel}</span>
           </button>
         )}
       </div>
 
       {providerName && (
-        <div className={cn(PILL_BASE, "cursor-default")}>
+        <div className={cn(PILL_BASE, PILL_PASSIVE)}>
           <SyncIcon kind={syncKind} />
           <span className="whitespace-nowrap">{syncLabel}</span>
         </div>

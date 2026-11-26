@@ -152,7 +152,7 @@ export function PersonList<T>({
             onLoadMore();
           }
         }}
-        className="mt-2.5 -mx-2 max-h-[372px] overflow-y-auto"
+        className="mt-2.5 -mx-2 -mb-2 max-h-[372px] overflow-y-auto"
       >
         <div className={cn("relative flex flex-col gap-0.5")}>
           <AnimatePresence initial={false} mode="popLayout">

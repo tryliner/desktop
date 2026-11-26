@@ -130,7 +130,7 @@ export function DiscordMethodRow({
       title={
         <>
           <span className="truncate">Discord</span>
-          <LinerBadges badges={badges} />
+          <LinerBadges badges={badges} size={16} />
         </>
       }
       description={description}

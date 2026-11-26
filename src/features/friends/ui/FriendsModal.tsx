@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
-import { useGlideHeight } from "@/features/profile/ui/modules/useGlideHeight";
 import { FADE_MOTION } from "../lib/motion";
 import type { FriendPerson, FriendsTab } from "../model/types";
 import { friendsEvents, useFriendsStore } from "../store/useFriendsStore";
@@ -32,7 +31,6 @@ export function FriendsModal({
   const { t } = useTranslation();
   const [tab, setTab] = useState<FriendsTab>(initialTab);
   const state = useFriendsStore();
-  const bodyRef = useGlideHeight<HTMLDivElement>();
 
   useEffect(() => {
     if (!open) return;
@@ -64,7 +62,7 @@ export function FriendsModal({
         friendsTotal={state.friendsTotal}
         incomingTotal={state.incomingTotal}
       />
-      <div ref={bodyRef} className="-mx-2 px-2 overflow-hidden">
+      <div className="-mx-2 -mb-2 px-2 pb-2 overflow-hidden">
         <motion.div key={tab} {...FADE_MOTION}>
           {tab === "friends" ? (
             <PersonList

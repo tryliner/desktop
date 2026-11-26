@@ -43,7 +43,7 @@ export function AccountMiniProfile() {
         <span className="absolute -right-[3px] -bottom-[3px] size-[14px] rounded-full bg-emerald-500" />
       </div>
       <div className="flex min-w-0 flex-col gap-[2px]">
-        <div className="flex min-w-0 items-center gap-[8px]">
+        <div className="flex min-w-0 items-baseline gap-[8px]">
           <span
             className={cn(
               "truncate pb-[2px] text-[28px] leading-[1.15] text-text-primary",
@@ -52,7 +52,10 @@ export function AccountMiniProfile() {
           >
             {userDisplayName(user) ?? "Liner"}
           </span>
-          <LinerBadges badges={badges} size={20} />
+          <LinerBadges
+            badges={badges}
+            className={cn("text-[28px]", PROFILE_NAME_FONT)}
+          />
         </div>
         <RollText
           value={details.join(" · ")}

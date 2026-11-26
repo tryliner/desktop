@@ -36,9 +36,7 @@ function cardFromView(view: ProfileViewAnswer): ProfileCard {
     username: user.username ?? "",
     avatarUrl: user.avatarUrl,
     bio: user.bio,
-    ...(badges.length > 0
-      ? { badge: <LinerBadges badges={badges} size={24} /> }
-      : {}),
+    ...(badges.length > 0 ? { badge: <LinerBadges badges={badges} /> } : {}),
     ...(user.discord
       ? { links: { discord: `@${user.discord.username}` } }
       : {}),

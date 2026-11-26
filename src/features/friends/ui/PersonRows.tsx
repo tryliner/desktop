@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { More2Fill } from "@mingcute/react";
 import UserCheckIcon from "~icons/ph/user-check-bold";
 import UserPlusIcon from "~icons/ph/user-plus-bold";
@@ -13,7 +13,7 @@ import { cn } from "@/shared/lib";
 import { ScrollableText, UserAvatar } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { formatAgo, formatSinceMonth } from "../lib/format";
-import { ROW_MOTION, ROW_TRANSITION } from "../lib/motion";
+import { EASE, ROW_MOTION, ROW_TRANSITION } from "../lib/motion";
 import type {
   FriendEntry,
   FriendPerson,
@@ -261,6 +261,16 @@ interface VisitorRowProps {
   onOpen?: (person: FriendPerson) => void;
 }
 
+const VISITOR_CONTENT_MOTION = {
+  initial: { opacity: 0, y: 6, filter: "blur(3px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+  exit: { opacity: 0, y: -6, filter: "blur(3px)" },
+  transition: { duration: 0.2, ease: EASE },
+};
+
+const VISITOR_PILL_CLASS =
+  "relative inline-flex h-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-0 px-3 text-label font-[600] transition-[background-color,color] duration-200 ease-out";
+
 export function VisitorRow({
   entry,
   onAdd,
@@ -269,62 +279,72 @@ export function VisitorRow({
 }: VisitorRowProps) {
   const { t } = useTranslation();
   const id = entry.user.id;
-  let action: ReactNode = null;
-  if (entry.friendship === "friends") {
-    action = (
-      <span
-        title={t("profile.friend_status")}
-        className={cn(PILL_CLASS, ICON_PILL_CLASS, "cursor-default bg-fill")}
-      >
-        <UserCheckIcon width={15} height={15} className="text-emerald-400" />
-      </span>
-    );
-  } else if (entry.friendship === "sent") {
-    action = (
-      <span
-        title={t("profile.request_sent")}
-        className={cn(
-          PILL_CLASS,
-          ICON_PILL_CLASS,
-          "cursor-default bg-fill text-text-secondary",
-        )}
-      >
-        <ClockIcon width={15} height={15} />
-      </span>
-    );
-  } else if (entry.friendship === "received") {
-    action = (
-      <button
+  const status = entry.friendship;
+
+  const interactive = status === "none" || status === "received";
+  const label =
+    status === "friends"
+      ? t("profile.friend_status")
+      : status === "sent"
+        ? t("profile.request_sent")
+        : status === "received"
+          ? t("friends.accept")
+          : status === "none"
+            ? t("common.add")
+            : undefined;
+
+  const surfaceClass =
+    status === "friends"
+      ? "cursor-default bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/12 dark:text-emerald-400"
+      : status === "sent"
+        ? "cursor-default bg-fill-subtle text-text-tertiary"
+        : status === "received"
+          ? "cursor-pointer bg-text-primary text-bg-primary hover:brightness-90"
+          : "cursor-pointer bg-fill text-text-primary hover:bg-fill-strong";
+
+  const icon =
+    status === "friends" ? (
+      <UserCheckIcon width={14} height={14} className="shrink-0" />
+    ) : status === "sent" ? (
+      <ClockIcon width={14} height={14} className="shrink-0" />
+    ) : status === "received" ? (
+      <CheckIcon width={14} height={14} className="shrink-0" />
+    ) : status === "none" ? (
+      <UserPlusIcon width={14} height={14} className="shrink-0" />
+    ) : null;
+
+  const action =
+    !icon || !label ? null : (
+      <motion.button
         type="button"
-        aria-label={t("profile.request_accept")}
-        title={t("profile.request_accept")}
-        onClick={() => onAccept(id)}
-        className={cn(
-          PILL_CLASS,
-          ICON_PILL_CLASS,
-          "bg-text-primary text-bg-primary hover:brightness-90",
-        )}
+        layout
+        disabled={!interactive}
+        aria-label={label}
+        whileTap={interactive ? { scale: 0.95 } : undefined}
+        transition={{
+          layout: { duration: 0.24, ease: EASE },
+          scale: { duration: 0.14, ease: EASE },
+        }}
+        onClick={
+          interactive
+            ? () => (status === "received" ? onAccept(id) : onAdd(id))
+            : undefined
+        }
+        className={cn(VISITOR_PILL_CLASS, surfaceClass)}
       >
-        <CheckIcon width={15} height={15} />
-      </button>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={status}
+            {...VISITOR_CONTENT_MOTION}
+            className="inline-flex items-center gap-[6px] whitespace-nowrap"
+          >
+            {icon}
+            <span>{label}</span>
+          </motion.span>
+        </AnimatePresence>
+      </motion.button>
     );
-  } else if (entry.friendship === "none") {
-    action = (
-      <button
-        type="button"
-        aria-label={t("profile.add_friend")}
-        title={t("profile.add_friend")}
-        onClick={() => onAdd(id)}
-        className={cn(
-          PILL_CLASS,
-          ICON_PILL_CLASS,
-          "bg-text-primary text-bg-primary hover:brightness-90",
-        )}
-      >
-        <UserPlusIcon width={15} height={15} />
-      </button>
-    );
-  }
+
   return (
     <RowFrame person={entry.user} onOpen={onOpen}>
       {action ? (

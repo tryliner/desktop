@@ -1,7 +1,10 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useState,
   type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import ArtistLink from "@/features/artist/ui/ArtistLink";
@@ -11,9 +14,10 @@ import {
   collectionPath,
   collectionPreviewState,
 } from "@/features/collection/lib/collectionPreview";
-import { playerEngine } from "@/features/player";
+import { playerEngine, useSongMenuItems } from "@/features/player";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { cn } from "@/shared/lib";
+import { CardMenu } from "./CardMenu";
 import type {
   ProfileAlbum,
   ProfileArtist,
@@ -69,6 +73,37 @@ export function playTrackProps(
     const tracks = (queue ?? [track]).flatMap((item) => item.playable ?? []);
     void playerEngine.playTrack(playable, tracks, null);
   });
+}
+
+export function useTrackContextMenu(track: ProfileTrack) {
+  const playable = track.playable;
+  const items = useSongMenuItems({
+    id: playable?.id,
+    title: playable?.title ?? track.title,
+    artists: playable?.artists ?? track.artist,
+    coverUrl: playable?.coverUrl ?? track.coverUrl ?? "",
+    durationMs: playable?.durationMs,
+    searchType: "track",
+  });
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const onContextMenu = useCallback(
+    (event: MouseEvent) => {
+      if (!playable || items.length === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPosition({ x: event.clientX, y: event.clientY });
+    },
+    [playable, items.length],
+  );
+  const close = useCallback(() => setPosition(null), []);
+  const menu = playable ? (
+    <span className="hidden" aria-hidden>
+      <CardMenu items={items} position={position} onClose={close} />
+    </span>
+  ) : null;
+  return { open: position !== null, onContextMenu, menu };
 }
 
 export function useOpenArtistProps(

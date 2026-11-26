@@ -57,7 +57,7 @@ import { BundleManager } from "./bundle-manager.js";
 import { createBundleErrorStamp } from "./bundle-stamp.js";
 import { createSleepBlocker } from "./sleep-blocker.js";
 import { keepsOwnCors, needsOpenCors, withOpenCors } from "./cors.js";
-import { IS_STAGING, useChannelData } from "./channel.js";
+import { UPDATES_DISABLED, useChannelData } from "./channel.js";
 import {
   EDGE_REQUEST_URLS,
   isEdgeUrl,
@@ -487,7 +487,7 @@ function createWindow() {
     const manager = bundleManager;
     const win = mainWindow;
     void (async () => {
-      if (app.isPackaged && !IS_STAGING)
+      if (app.isPackaged && !UPDATES_DISABLED)
         await manager.updateBeforeLaunch().catch(() => undefined);
       if (!win.isDestroyed()) win.loadFile(manager.getEffectiveIndexPath());
     })();
@@ -1879,8 +1879,8 @@ if (!gotTheLock) {
       if (!app.isPackaged) {
         return { available: false, error: "Updater is disabled in dev mode" };
       }
-      if (IS_STAGING) {
-        return { available: false, error: "Updates are off in staging builds" };
+      if (UPDATES_DISABLED) {
+        return { available: false, error: "Updates are off in this build" };
       }
       try {
         const result = await autoUpdater.checkForUpdates();
@@ -1927,8 +1927,8 @@ if (!gotTheLock) {
 
     // OTA bundle updater IPC handlers
     ipcMain.handle("bundle:check", async () => {
-      if (IS_STAGING) {
-        return { available: false, error: "Updates are off in staging builds" };
+      if (UPDATES_DISABLED) {
+        return { available: false, error: "Updates are off in this build" };
       }
       if (!bundleManager) {
         return {
@@ -1940,8 +1940,8 @@ if (!gotTheLock) {
     });
 
     ipcMain.handle("bundle:download-and-install", async (_event, manifest) => {
-      if (IS_STAGING) {
-        return { success: false, error: "Updates are off in staging builds" };
+      if (UPDATES_DISABLED) {
+        return { success: false, error: "Updates are off in this build" };
       }
       if (!bundleManager) {
         return { success: false, error: "Bundle updater inactive (dev mode)" };
@@ -1973,7 +1973,7 @@ if (!gotTheLock) {
     });
 
     // automatic update check after window initialization (packaged app only)
-    if (app.isPackaged && !IS_STAGING) {
+    if (app.isPackaged && !UPDATES_DISABLED) {
       setTimeout(() => {
         autoUpdater.checkForUpdates().catch((err) => {
           console.error(

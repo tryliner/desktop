@@ -12,6 +12,11 @@ on:
         options:
           - staging
           - production
+      beta_mode:
+        description: "Enforce desktop beta mode (resets pre-beta session on launch, disables prod updates)"
+        required: false
+        default: true
+        type: boolean
       build_windows:
         description: "Build Windows installer (.exe)"
         required: false
@@ -57,6 +62,8 @@ jobs:
       - name: Build Linux packages (AppImage & deb)
         run: pnpm run build && pnpm exec electron-builder --linux --publish never
         env:
+          LINER_CHANNEL: ${{ inputs.beta_mode && 'beta' || (inputs.target_api == 'staging' && 'staging' || 'production') }}
+          VITE_BETA_MODE: ${{ inputs.beta_mode && 'true' || 'false' }}
           VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
           VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
 
@@ -94,6 +101,8 @@ jobs:
       - name: Build Windows installer (NSIS)
         run: pnpm run build && pnpm exec electron-builder --win --publish never
         env:
+          LINER_CHANNEL: ${{ inputs.beta_mode && 'beta' || (inputs.target_api == 'staging' && 'staging' || 'production') }}
+          VITE_BETA_MODE: ${{ inputs.beta_mode && 'true' || 'false' }}
           VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
           VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
 
@@ -131,6 +140,8 @@ jobs:
         run: pnpm run build && pnpm exec electron-builder --mac --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          LINER_CHANNEL: ${{ inputs.beta_mode && 'beta' || (inputs.target_api == 'staging' && 'staging' || 'production') }}
+          VITE_BETA_MODE: ${{ inputs.beta_mode && 'true' || 'false' }}
           VITE_API_URL: ${{ inputs.target_api == 'staging' && 'https://staging.tryliner.fun' || 'https://api.tryliner.fun' }}
           VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
 

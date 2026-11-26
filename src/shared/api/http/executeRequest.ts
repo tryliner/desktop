@@ -3,6 +3,7 @@ import {
   getSessionExpiryMs,
   getValidAccessToken,
   refreshAuthSession,
+  setAuthSession,
 } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
 import { signApiRequest, syncServerTime } from "../requestSigner";
@@ -180,7 +181,17 @@ export async function executeRequest(input: RequestInput): Promise<unknown> {
   );
   input.onResponse?.(res);
   if (res.status === 304) return undefined;
-  if (!res.ok) throw await errorFromResponse(trace, res);
+  if (!res.ok) {
+    const error = await errorFromResponse(trace, res);
+    if (
+      !isAuthPath(input.path) &&
+      (error.code === "BETA_REQUIRED" || error.code === "BETA_DISCORD_ONLY") &&
+      getAuthSession()
+    ) {
+      setAuthSession(null);
+    }
+    throw error;
+  }
   if (res.status === 204) return undefined;
   return res.json();
 }

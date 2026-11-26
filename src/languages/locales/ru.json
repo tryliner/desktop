@@ -1488,6 +1488,7 @@
     "error_details": "Детали ошибки"
   },
   "profile": {
+    "copied": "Скопировано",
     "retry": "Повторить",
     "pinned_title": "Закреплённые плейлисты",
     "lyric_title": "Строчка",
@@ -1529,11 +1530,12 @@
         "plus_required": "Нужна подписка Liner Plus",
         "upload_limit": "Лимит загрузок исчерпан, попробуйте позже",
         "image_too_big": "Картинка слишком большая для вашего плана",
-        "image_type": "Выберите PNG, JPG, WebP или GIF",
+        "image_type": "Выберите изображение PNG, JPG или WebP",
         "media_unavailable": "Загрузка картинок сейчас недоступна",
         "upload_failed": "Картинка не загрузилась, попробуйте ещё раз",
         "save_failed": "Не удалось сохранить профиль",
-        "discord_failed": "Не удалось открыть Discord"
+        "discord_failed": "Не удалось открыть Discord",
+        "image_animated": "Анимированные аватарки (GIF) не поддерживаются. Выберите PNG, JPG или WebP"
       },
       "theme": "Цвета профиля",
       "theme_none": "Без темы",
