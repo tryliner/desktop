@@ -1,25 +1,31 @@
 import { useTranslation } from "@/languages";
 import { ScrollableText } from "@/shared/ui";
-import { useNowPlaying } from "@/shared/realtime";
 import { cn } from "@/shared/lib";
+import type { ProfilePresence } from "../hooks/useProfilePresence";
 
-interface ProfileNowPlayingProps {
-  userId: string;
+/** the green dot at the bottom right of the avatar: the person is online */
+export function OnlineDot({ presence }: { presence: ProfilePresence }) {
+  const { t } = useTranslation();
+  if (!presence.online) return null;
+  return (
+    <span
+      role="img"
+      aria-label={t("now_playing.online")}
+      data-testid="profile-online-dot"
+      className="pointer-events-none absolute right-[-3px] bottom-[-3px] size-[18px] rounded-full bg-[#eeeef1] p-[3px] dark:bg-[#161618]"
+    >
+      <span className="block size-full rounded-full bg-[#34c759]" />
+    </span>
+  );
 }
 
 /**
- * What the person is listening to right now, live, under their name; or just that they are online.
- * Nothing at all when they hide their activity, are offline, or the socket has no answer yet.
+ * What the person is listening to right now, under their name; or just that they are online.
+ * Nothing when they are offline or hide their activity.
  */
-export function ProfileNowPlaying({ userId }: ProfileNowPlayingProps) {
+export function ProfileNowPlaying({ presence }: { presence: ProfilePresence }) {
   const { t } = useTranslation();
-  const listener = useNowPlaying(userId);
-  if (!listener || listener.status !== "ready" || !listener.online) return null;
-
-  const song = listener.nowPlaying;
-  const line = song
-    ? `${song.track.title} · ${song.track.artists.map((a) => a.name).join(", ")}`
-    : null;
+  if (!presence.online) return null;
 
   return (
     <div
@@ -30,15 +36,17 @@ export function ProfileNowPlaying({ userId }: ProfileNowPlayingProps) {
         aria-hidden
         className={cn(
           "size-[7px] shrink-0 rounded-full bg-[#34c759]",
-          song?.playing && "animate-pulse",
+          presence.playing && "animate-pulse",
         )}
       />
       <span className="shrink-0 text-text-tertiary">
-        {song
-          ? t(song.playing ? "now_playing.listening" : "now_playing.paused")
+        {presence.song
+          ? t(presence.playing ? "now_playing.listening" : "now_playing.paused")
           : t("now_playing.online")}
       </span>
-      {line ? <ScrollableText text={line} className="min-w-0" /> : null}
+      {presence.song ? (
+        <ScrollableText text={presence.song} className="min-w-0" />
+      ) : null}
     </div>
   );
 }

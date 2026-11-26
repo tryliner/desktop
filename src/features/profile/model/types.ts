@@ -28,6 +28,8 @@ export interface ProfileLinks {
 export interface ProfileCard extends ProfilePerson {
   /** whose profile it is, for what they listen to now (a visitor's view only) */
   userId?: string;
+  /** the signed-in user's own profile: online and now playing come from this desktop, not the socket */
+  live?: "own";
   bio?: string | null;
   badge?: ReactNode;
   links?: ProfileLinks;

@@ -69,7 +69,7 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const profile = useMemo(
     () => ({
       ...ownProfile(user, identity, mine.modules, badges),
-      userId: user.id,
+      live: "own" as const,
       ...local,
       moduleLayout: mine.layout,
     }),
