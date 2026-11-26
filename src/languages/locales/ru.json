@@ -2034,5 +2034,20 @@
     "requests_count_many": "{count} запросов",
     "requests_count_other": "{count} запроса",
     "just_now": "только что"
+  },
+  "notifications": {
+    "someone": "Кто-то",
+    "friend_request": "{name} отправил(а) вам заявку в друзья",
+    "friend_accepted": "{name} принял(а) вашу заявку в друзья",
+    "summary_one": "У вас {count} новое уведомление",
+    "summary_few": "У вас {count} новых уведомления",
+    "summary_many": "У вас {count} новых уведомлений",
+    "summary_other": "У вас {count} новых уведомлений"
+  },
+  "now_playing": {
+    "listening": "Сейчас слушает",
+    "paused": "На паузе",
+    "online": "В сети",
+    "by": "{artist}"
   }
 }

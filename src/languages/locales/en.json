@@ -1925,5 +1925,18 @@
     "requests_count_one": "{count} request",
     "requests_count_other": "{count} requests",
     "just_now": "just now"
+  },
+  "notifications": {
+    "someone": "Someone",
+    "friend_request": "{name} sent you a friend request",
+    "friend_accepted": "{name} accepted your friend request",
+    "summary_one": "You have {count} new notification",
+    "summary_other": "You have {count} new notifications"
+  },
+  "now_playing": {
+    "listening": "Listening now",
+    "paused": "Paused",
+    "online": "Online",
+    "by": "{artist}"
   }
 }

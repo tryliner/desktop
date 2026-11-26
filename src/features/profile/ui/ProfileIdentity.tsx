@@ -6,6 +6,7 @@ import { userDisplayName } from "@/entities/user";
 import { cn } from "@/shared/lib";
 import type { ProfileCard } from "../model/types";
 import { ProfileBioModal } from "./ProfileBioModal";
+import { ProfileNowPlaying } from "./ProfileNowPlaying";
 
 /** the name font on a profile: one for everyone (picking another is a Plus feature) */
 export const PROFILE_NAME_CLASS = "font-sans font-[600] tracking-[-0.02em]";
@@ -71,6 +72,7 @@ export function ProfileIdentity({
             className="text-title leading-[1.2] text-text-secondary"
           />
         ) : null}
+        {profile.userId ? <ProfileNowPlaying userId={profile.userId} /> : null}
       </div>
     </div>
   );

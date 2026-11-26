@@ -8,6 +8,7 @@ import { request } from "./http/request";
 import type { EdgeKeyAnswer } from "./edgeKey";
 import { importsApi } from "./endpoints/imports";
 import { libraryApi } from "./endpoints/library";
+import { notificationsApi } from "./endpoints/notifications";
 import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
@@ -127,6 +128,7 @@ export const api = {
   ...lyricsApi,
   ...historyApi,
   ...friendsApi,
+  ...notificationsApi,
   ...hiddenApi,
   ...waveApi,
   ...profileApi,

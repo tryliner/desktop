@@ -26,6 +26,8 @@ export interface ProfileLinks {
 }
 
 export interface ProfileCard extends ProfilePerson {
+  /** whose profile it is, for what they listen to now (a visitor's view only) */
+  userId?: string;
   bio?: string | null;
   badge?: ReactNode;
   links?: ProfileLinks;

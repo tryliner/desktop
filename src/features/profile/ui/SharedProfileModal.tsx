@@ -32,6 +32,7 @@ function cardFromView(view: ProfileViewAnswer): ProfileCard {
     .filter((module): module is ProfileModule => Boolean(module));
   const badges = user.badges ?? [];
   return {
+    userId: user.id,
     displayName: user.displayName || user.username || "",
     username: user.username ?? "",
     avatarUrl: user.avatarUrl,

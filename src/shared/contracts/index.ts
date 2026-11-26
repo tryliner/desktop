@@ -24,6 +24,8 @@ export type {
   LayoutModule,
   MyProfile,
   NameFont,
+  Notification,
+  NotificationKind,
   PlaybackPlan,
   ProfileBadge,
   ProfileIdentity,
