@@ -1546,6 +1546,9 @@
       "section_look": "Внешний вид",
       "section_about": "О себе",
       "section_integrations": "Интеграции",
+      "section_privacy": "Приватность",
+      "share_now_playing": "Показывать, что я слушаю",
+      "share_now_playing_hint": "Гости профиля видят трек, который вы играете, и что вы в сети.",
       "change_avatar": "Сменить аватар",
       "change_banner": "Сменить баннер",
       "add_banner": "Добавить баннер",
@@ -2036,6 +2039,13 @@
     "just_now": "только что"
   },
   "notifications": {
+    "title": "Уведомления",
+    "loading": "Загрузка…",
+    "empty_title": "Ничего нового",
+    "empty_text": "Здесь появляются заявки в друзья и ответы на них.",
+    "dismiss": "Убрать",
+    "request_answered": "Отправил(а) вам заявку в друзья",
+    "accepted_line": "Принял(а) вашу заявку в друзья",
     "someone": "Кто-то",
     "friend_request": "{name} отправил(а) вам заявку в друзья",
     "friend_accepted": "{name} принял(а) вашу заявку в друзья",

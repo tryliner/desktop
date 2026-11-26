@@ -17,6 +17,8 @@ export type AccountSessions = {
 
 export type ActivitySettings = {
   listeningHistory: boolean;
+  /** off hides what the owner is playing right now (and that they are online) from every visitor */
+  nowPlaying: boolean;
 };
 
 export type AddItemsResult = {
@@ -1833,20 +1835,6 @@ export interface ApiRoutes {
       429: ErrorResponse;
       500: ErrorResponse;
       503: ErrorResponse;
-    };
-  };
-  "POST /v1/me/presence": {
-    params: never;
-    query: never;
-    body: {
-      platform?: string;
-      clientVersion?: string;
-    };
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
     };
   };
   "GET /v1/profile-modules": {

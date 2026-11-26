@@ -69,6 +69,7 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const profile = useMemo(
     () => ({
       ...ownProfile(user, identity, mine.modules, badges),
+      userId: user.id,
       ...local,
       moduleLayout: mine.layout,
     }),
@@ -136,6 +137,10 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
         }}
         discord={identity?.discord ?? null}
         onConnectDiscord={connectDiscord}
+        nowPlayingShared={mine.activity?.nowPlaying}
+        onNowPlayingSharedChange={(shared) =>
+          void mine.setNowPlayingShared(shared)
+        }
         onShare={shareProfile}
         onModuleLayoutChange={mine.saveLayout}
         onRetryModule={mine.retryModule}

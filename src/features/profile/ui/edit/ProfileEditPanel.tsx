@@ -9,7 +9,7 @@ import type { ProfileDiscord } from "@/shared/api";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { UserAvatar } from "@/shared/ui";
+import { ToggleSwitch, UserAvatar } from "@/shared/ui";
 import type { UsernameStatus } from "@/features/auth";
 import {
   BIO_MAX,
@@ -47,6 +47,9 @@ interface ProfileEditPanelProps {
   discord?: ProfileDiscord | null;
   /** opens the Discord OAuth page; absent: connecting is not possible here */
   onConnectDiscord?: () => void;
+  /** whether visitors see what is playing; undefined while unknown (the switch hides) */
+  nowPlayingShared?: boolean;
+  onNowPlayingSharedChange?: (shared: boolean) => void;
 }
 
 export default function ProfileEditPanel({
@@ -61,6 +64,8 @@ export default function ProfileEditPanel({
   onSave,
   discord,
   onConnectDiscord,
+  nowPlayingShared,
+  onNowPlayingSharedChange,
 }: ProfileEditPanelProps) {
   const { t } = useTranslation();
   const nameError = errors.includes("display_name_empty")
@@ -154,6 +159,17 @@ export default function ProfileEditPanel({
         <ModuleCard title={t("profile.edit.section_integrations")}>
           <DiscordPlate discord={discord} onConnect={onConnectDiscord} />
         </ModuleCard>
+
+        {nowPlayingShared !== undefined && onNowPlayingSharedChange ? (
+          <ModuleCard title={t("profile.edit.section_privacy")}>
+            <SharePlate
+              label={t("profile.edit.share_now_playing")}
+              hint={t("profile.edit.share_now_playing_hint")}
+              checked={nowPlayingShared}
+              onChange={onNowPlayingSharedChange}
+            />
+          </ModuleCard>
+        ) : null}
       </div>
 
       <div className="flex gap-2 px-3 pt-1 pb-3">
@@ -279,14 +295,7 @@ interface FieldProps {
   children: ReactNode;
 }
 
-function Field({
-  label,
-  counter,
-  note,
-  error,
-  success,
-  children,
-}: FieldProps) {
+function Field({ label, counter, note, error, success, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1">
       <label className={cn(PLATE_CLASS, "flex-col gap-1 px-3 py-2")}>
@@ -312,6 +321,28 @@ function Field({
           {note}
         </span>
       ) : null}
+    </div>
+  );
+}
+
+interface SharePlateProps {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+/** a setting that applies at once, not with Save: the plate and its switch */
+function SharePlate({ label, hint, checked, onChange }: SharePlateProps) {
+  return (
+    <div className="flex min-h-11 min-w-0 items-center gap-3 rounded-item bg-fill px-3 py-2">
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate text-label font-[600] text-text-primary">
+          {label}
+        </span>
+        <span className="text-caption text-text-secondary">{hint}</span>
+      </span>
+      <ToggleSwitch checked={checked} onChange={onChange} ariaLabel={label} />
     </div>
   );
 }

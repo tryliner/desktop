@@ -63,6 +63,8 @@ export interface MyProfileResponse {
   /** grows on every layout save; the next save names it */
   revision: number;
   layout: ProfileLayout<ProfileLayoutModule>;
+  /** what visitors may see of the owner's listening */
+  activity: { listeningHistory: boolean; nowPlaying: boolean };
   identity: ProfileIdentityFields;
   incomingFriendRequests: number;
 }

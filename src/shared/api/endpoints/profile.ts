@@ -16,6 +16,7 @@ export type ProfileViewAnswer = Answer<"GET /v1/profiles/:ref">;
 export type MyProfileAnswer = Answer<"GET /v1/me/profile">;
 export type ProfileModuleCatalogueAnswer = Answer<"GET /v1/profile-modules">;
 export type ProfileLayoutBody = ApiBody<"PUT /v1/me/profile/layout">;
+export type ProfileActivityBody = ApiBody<"PUT /v1/me/profile/activity">;
 export type ProfileIdentityBody = ApiBody<"PATCH /v1/me/profile">;
 export type MediaUploadBody = ApiBody<"POST /v1/me/media/:kind/uploads">;
 type MediaKind = "avatar";
@@ -43,6 +44,9 @@ export const profileApi = {
   },
   saveProfileLayout(body: ProfileLayoutBody): Promise<MyProfileAnswer> {
     return call("PUT /v1/me/profile/layout", { body });
+  },
+  saveProfileActivity(body: ProfileActivityBody): Promise<MyProfileAnswer> {
+    return call("PUT /v1/me/profile/activity", { body });
   },
   saveProfileIdentity(body: ProfileIdentityBody): Promise<MyProfileAnswer> {
     return call("PATCH /v1/me/profile", { body });
