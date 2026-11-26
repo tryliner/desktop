@@ -17,6 +17,8 @@ export type AccountSessions = {
 
 export type ActivitySettings = {
   listeningHistory: boolean;
+  /** off hides what the owner is playing right now (and that they are online) from every visitor */
+  nowPlaying: boolean;
 };
 
 export type AddItemsResult = {
@@ -333,6 +335,23 @@ export type Friendship = {
   status: "friends";
   /** ISO 8601 time */
   since: string;
+};
+
+export type Notification = {
+  id: string;
+  kind: NotificationKind;
+  actor: FriendUser;
+  readAt: string | null;
+  /** ISO 8601 time */
+  createdAt: string;
+};
+
+export type NotificationKind = "friend_request" | "friend_accepted";
+
+export type NotificationsPage = {
+  items: Notification[];
+  nextCursor: string | null;
+  unreadCount: number;
 };
 
 export type FriendsPage = {
@@ -1493,6 +1512,62 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/me/notifications": {
+    params: never;
+    query: {
+      cursor?: string;
+      /** default 30 */
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: NotificationsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/me/notifications": {
+    params: never;
+    query: never;
+    body: {
+      read: true;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/me/notifications/:notificationId": {
+    params: {
+      notificationId: string;
+    };
+    query: never;
+    body: {
+      read: true;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/notifications/:notificationId": {
+    params: {
+      notificationId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /v1/me/friends": {
     params: never;
     query: {
@@ -1760,20 +1835,6 @@ export interface ApiRoutes {
       429: ErrorResponse;
       500: ErrorResponse;
       503: ErrorResponse;
-    };
-  };
-  "POST /v1/me/presence": {
-    params: never;
-    query: never;
-    body: {
-      platform?: string;
-      clientVersion?: string;
-    };
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
     };
   };
   "GET /v1/profile-modules": {

@@ -8,6 +8,7 @@ import {
   type ProfileLayoutModule,
 } from "@/shared/api";
 import { showToast } from "@/shared/ui";
+import { realtimeClient } from "@/shared/realtime";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileFriends, ProfileModule } from "../model/types";
 import {
@@ -42,6 +43,11 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
   const [friends, setFriends] = useState<ProfileFriends | undefined>();
   const [incomingRequests, setIncomingRequests] = useState(0);
+  // whether the live now playing is shown to visitors (the activity setting)
+  const [activity, setActivity] = useState<{
+    listeningHistory: boolean;
+    nowPlaying: boolean;
+  } | null>(null);
   const [modules, setModules] = useState<ProfileModule[] | null>(null);
   const modulesRef = useRef(modules);
   modulesRef.current = modules;
@@ -94,6 +100,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
           keepEditor({ revision: mine.revision, stored: mine.layout });
           setIdentity(mine.identity);
           setIncomingRequests(mine.incomingFriendRequests ?? 0);
+          setActivity(mine.activity);
           setFriends(
             view.friends
               ? {
@@ -321,6 +328,26 @@ export function useMyProfile(userId: string | null, active: boolean) {
     [saveLayout],
   );
 
+  /** shows or hides the live now playing; the socket tells the server to read the setting again */
+  const setNowPlayingShared = useCallback(
+    async (nowPlaying: boolean) => {
+      const before = activity;
+      if (!before) return;
+      setActivity({ ...before, nowPlaying });
+      try {
+        const saved = await api.saveProfileActivity({ ...before, nowPlaying });
+        setActivity(saved.activity);
+        await realtimeClient.request("profile.refresh", {}).catch(() => {
+          // offline: the server reads the setting when the socket signs in again
+        });
+      } catch {
+        setActivity(before);
+        showToast(t("profile.layout_save_failed"), "error");
+      }
+    },
+    [activity, t],
+  );
+
   /** the setup request was answered (picked, or the picker closed) */
   const clearSetupRequest = useCallback(() => setSetupRequest(null), []);
 
@@ -329,6 +356,8 @@ export function useMyProfile(userId: string | null, active: boolean) {
     identity,
     friends,
     incomingRequests,
+    activity,
+    setNowPlayingShared,
     modules,
     layout,
     setupRequest,

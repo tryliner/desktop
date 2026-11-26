@@ -50,6 +50,9 @@ export interface ProfileModalProps {
   discord?: ProfileDiscord | null;
   /** opens Discord's OAuth page to connect the account */
   onConnectDiscord?: () => void;
+  /** whether visitors see what the owner is playing, and the switch for it (owner only) */
+  nowPlayingShared?: boolean;
+  onNowPlayingSharedChange?: (shared: boolean) => void;
   /** reads an api card again, for one that could not be read */
   onRetryModule?: (moduleId: string) => Promise<void> | void;
 
@@ -203,6 +206,8 @@ export default function ProfileModal({
   onSaveProfile,
   discord,
   onConnectDiscord,
+  nowPlayingShared,
+  onNowPlayingSharedChange,
   onRetryModule,
   cardMenu,
   onConfigureModule,
@@ -382,6 +387,8 @@ export default function ProfileModal({
                   onSave={() => void editor.save()}
                   discord={discord}
                   onConnectDiscord={onConnectDiscord}
+                  nowPlayingShared={nowPlayingShared}
+                  onNowPlayingSharedChange={onNowPlayingSharedChange}
                 />
               </motion.div>
             </motion.aside>

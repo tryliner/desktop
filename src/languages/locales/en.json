@@ -1503,6 +1503,9 @@
       "section_look": "Look",
       "section_about": "About",
       "section_integrations": "Integrations",
+      "section_privacy": "Privacy",
+      "share_now_playing": "Show what I'm listening to",
+      "share_now_playing_hint": "Visitors of your profile see the track you play and that you're online.",
       "change_avatar": "Change avatar",
       "change_banner": "Change banner",
       "add_banner": "Add banner",
@@ -1927,5 +1930,25 @@
     "requests_count_one": "{count} request",
     "requests_count_other": "{count} requests",
     "just_now": "just now"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "loading": "Loading…",
+    "empty_title": "Nothing new",
+    "empty_text": "Friend requests and answers show up here.",
+    "dismiss": "Dismiss",
+    "request_answered": "Sent you a friend request",
+    "accepted_line": "Accepted your friend request",
+    "someone": "Someone",
+    "friend_request": "{name} sent you a friend request",
+    "friend_accepted": "{name} accepted your friend request",
+    "summary_one": "You have {count} new notification",
+    "summary_other": "You have {count} new notifications"
+  },
+  "now_playing": {
+    "listening": "Listening now",
+    "paused": "Paused",
+    "online": "Online",
+    "by": "{artist}"
   }
 }

@@ -13,7 +13,7 @@ import { useAppIconSync, useHiddenStore } from "@/features/player";
 import { I18nProvider } from "@/languages";
 import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
-import { usePresenceSync } from "@/shared/presence";
+import { useRealtimeSync } from "@/shared/realtime";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
@@ -43,8 +43,8 @@ function HiddenSync() {
   return null;
 }
 
-function PresenceSync() {
-  usePresenceSync();
+function RealtimeSync() {
+  useRealtimeSync();
   return null;
 }
 
@@ -85,13 +85,13 @@ export default function App() {
         <ThemeSync />
         <AppIconSync />
         <HiddenSync />
-        <PresenceSync />
         <TouchBarSync />
         <OverlaySync />
         <DiscordSync />
         <AppleEmojiProvider>
           <I18nProvider>
             <ToastProvider>
+              <RealtimeSync />
               <RootErrorBoundary>
                 <WindowAnimationContainer>
                   <DeeplinkHandler />
