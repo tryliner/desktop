@@ -24,8 +24,11 @@
     "about_artist": "À propos",
     "aka": "Également connu sous le nom de",
     "genius_profile": "Profil Genius",
-    "plays": "{count} écoutes",
-    "featuring": "avec"
+    "plays": "Écoutes : {count}",
+    "featuring": "avec",
+    "plays_one": "{count} écoute",
+    "plays_many": "{count} écoutes",
+    "plays_other": "{count} écoutes"
   },
   "collection": {
     "unknown_album": "Album inconnu",
@@ -1307,7 +1310,10 @@
         "this_device_since": "Cet appareil · connecté le {date}",
         "signed_in": "Connecté le {date}",
         "end_named": "Déconnecter {device}",
-        "end_others_count": "En déconnecter {count} autres"
+        "end_others_count": "Déconnecter {count} autre",
+        "end_others_count_one": "Déconnecter {count} autre",
+        "end_others_count_many": "En déconnecter {count} autres",
+        "end_others_count_other": "En déconnecter {count} autres"
       },
       "errors": {
         "wrong_password": "Le mot de passe actuel est incorrect",
@@ -1458,9 +1464,18 @@
     "overview_unit_many": "titres à ajouter",
     "overview_unit_other": "titres à ajouter",
     "overview_review": "{count} à vérifier",
-    "overview_matched": "{count} trouvés",
-    "overview_added": "{count} ajoutés",
-    "overview_skipped": "{count} ignorés"
+    "overview_matched": "{count} trouvé",
+    "overview_added": "{count} ajouté",
+    "overview_skipped": "{count} ignoré",
+    "overview_matched_one": "{count} trouvé",
+    "overview_matched_many": "{count} trouvés",
+    "overview_matched_other": "{count} trouvés",
+    "overview_added_one": "{count} ajouté",
+    "overview_added_many": "{count} ajoutés",
+    "overview_added_other": "{count} ajoutés",
+    "overview_skipped_one": "{count} ignoré",
+    "overview_skipped_many": "{count} ignorés",
+    "overview_skipped_other": "{count} ignorés"
   },
   "error_screen": {
     "title": "Un problème est survenu",
