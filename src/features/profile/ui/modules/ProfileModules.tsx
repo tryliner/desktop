@@ -135,7 +135,8 @@ export function ProfileModules({
             : undefined
         }
         className={cn(
-          "group/card relative flex flex-col rounded-item",
+          // a card with nothing to show marks itself; its slot goes too, so no gap is left
+          "group/card relative flex flex-col rounded-item has-[[data-module-empty]]:hidden",
           canDrag && "touch-none cursor-grab active:cursor-grabbing",
           empty && "cursor-default",
           draggingKey === key &&
@@ -159,6 +160,8 @@ export function ProfileModules({
             module={module!}
             onRetry={onRetryModule}
             onConfigure={editable ? onConfigure?.(key) : undefined}
+            // the hidden section and a card in the owner's hand keep it, to be moved
+            hideWhenIdle={!hidden.has(key) && draggingKey !== key}
           />
         </motion.div>
       </div>

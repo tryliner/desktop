@@ -33,6 +33,8 @@ export interface ModuleControlsSource {
   /** a module the owner tried to show before it was set up */
   setupRequest: string | null;
   clearSetupRequest: () => void;
+  /** a picker closed: a module waiting for its setup where it was dropped goes back */
+  cancelSetup?: () => void;
 }
 
 const RANGES = ["week", "month", "all"] as const;
@@ -72,7 +74,12 @@ export function useModuleControls(source: ModuleControlsSource | null) {
       setOpening((n) => n + 1);
     }
   }, []);
-  const closePicker = useCallback(() => setPickerState(null), []);
+  // the pickers call onPick before onClose, so a pick has already placed its module by now
+  const cancelSetup = source?.cancelSetup;
+  const closePicker = useCallback(() => {
+    setPickerState(null);
+    cancelSetup?.();
+  }, [cancelSetup]);
 
   const pickerOf = useCallback(
     (key: string, show: boolean): Picker | null => {

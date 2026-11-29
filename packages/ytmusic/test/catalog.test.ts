@@ -130,6 +130,50 @@ afterEach(() => {
 });
 
 describe("innertubeCatalog", () => {
+  it("reads many tracks by id from music/get_queue, 50 per request, songs out of their wrapper", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (_input, init) => {
+        const { videoIds } = JSON.parse(String(init?.body)) as {
+          videoIds: string[];
+        };
+        return json({
+          queueDatas: videoIds.map((id, i) =>
+            i === 0
+              ? {
+                  content: {
+                    playlistPanelVideoWrapperRenderer: {
+                      primaryRenderer: panelItem(id, `song ${id}`),
+                    },
+                  },
+                }
+              : { content: panelItem(id, `song ${id}`) },
+          ),
+        });
+      });
+    const ids = Array.from({ length: 51 }, (_, i) => `id${i}`);
+
+    const tracks = await innertubeCatalog.getTracks([...ids, "id0"]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(String(fetchSpy.mock.calls[0][0])).toBe(
+      "https://music.youtube.com/youtubei/v1/music/get_queue?prettyPrint=false",
+    );
+    expect(tracks.map((track) => track.id)).toEqual(ids);
+    expect(tracks[0]).toMatchObject({
+      title: "song id0",
+      artists: [{ id: "UCweeknd", name: "The Weeknd" }],
+      durationMs: 200_000,
+    });
+  });
+
+  it("leaves out the tracks of a batch that failed", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("nope", { status: 500 }),
+    );
+    await expect(innertubeCatalog.getTracks(["a"])).resolves.toEqual([]);
+  });
+
   it("builds radio from the RDAMVM queue and honours k", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")

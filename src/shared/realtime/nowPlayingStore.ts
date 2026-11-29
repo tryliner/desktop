@@ -19,13 +19,27 @@ export interface NowPlayingStoreState {
   listeners: Record<string, WatchedListener>;
 }
 
+// a watch the server did not answer (timeout, a full watch list) is asked again after these
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000];
+
+const UNKNOWN: Omit<WatchedListener, "receivedAt" | "status"> = {
+  online: false,
+  nowPlaying: null,
+};
+
 /**
  * The profiles this desktop is watching over the socket. A profile opened twice is watched once;
- * the last viewer to close it sends `np.unwatch`. After a reconnect every watch is asked again.
+ * the last viewer to close it sends `np.unwatch`. After a reconnect every watch is asked again; a
+ * watch that failed is asked again with a backoff, and while the socket is down every watch is
+ * `loading` again (what the server said before may be stale): neither shows as offline.
  */
 export function createNowPlayingStore(client: RealtimeClient) {
   const store = create<NowPlayingStoreState>()(() => ({ listeners: {} }));
   const viewers = new Map<string, number>();
+  const retries = new Map<
+    string,
+    { attempt: number; timer: ReturnType<typeof setTimeout> | null }
+  >();
 
   const put = (userId: string, next: Omit<WatchedListener, "receivedAt">) =>
     store.setState((state) => ({
@@ -35,10 +49,31 @@ export function createNowPlayingStore(client: RealtimeClient) {
       },
     }));
 
+  const stopRetry = (userId: string) => {
+    const retry = retries.get(userId);
+    if (retry?.timer) clearTimeout(retry.timer);
+    retries.delete(userId);
+  };
+
+  const retryLater = (userId: string) => {
+    const retry = retries.get(userId) ?? { attempt: 0, timer: null };
+    if (retry.timer) clearTimeout(retry.timer);
+    const delay =
+      RETRY_DELAYS_MS[Math.min(retry.attempt, RETRY_DELAYS_MS.length - 1)];
+    retry.attempt += 1;
+    retry.timer = setTimeout(() => {
+      retry.timer = null;
+      // a closed socket asks again by itself when it opens
+      if (viewers.has(userId) && client.state === "open") void ask(userId);
+    }, delay);
+    retries.set(userId, retry);
+  };
+
   const ask = async (userId: string) => {
     try {
       const answer = await client.request("np.watch", { userId });
       if (!viewers.has(userId)) return;
+      stopRetry(userId);
       put(userId, {
         status: "ready",
         online: answer.online,
@@ -46,13 +81,16 @@ export function createNowPlayingStore(client: RealtimeClient) {
       });
     } catch (error) {
       if (!viewers.has(userId)) return;
-      const hidden =
-        error instanceof RealtimeError && error.code === "profile_private";
-      put(userId, {
-        status: hidden ? "private" : "failed",
-        online: false,
-        nowPlaying: null,
-      });
+      if (error instanceof RealtimeError && error.code === "profile_private") {
+        stopRetry(userId);
+        put(userId, { status: "private", ...UNKNOWN });
+        return;
+      }
+      put(userId, { status: "failed", ...UNKNOWN });
+      // the socket closed under the request: its reopen asks again
+      if (!(error instanceof RealtimeError && error.code === "closed")) {
+        retryLater(userId);
+      }
     }
   };
 
@@ -69,7 +107,18 @@ export function createNowPlayingStore(client: RealtimeClient) {
     put(event.userId, { status: "private", online: false, nowPlaying: null });
   });
   client.onOpen(() => {
-    for (const userId of viewers.keys()) void ask(userId);
+    for (const userId of viewers.keys()) {
+      stopRetry(userId);
+      void ask(userId);
+    }
+  });
+  client.onState((state) => {
+    if (state === "open") return;
+    for (const userId of viewers.keys()) {
+      if (store.getState().listeners[userId]?.status !== "loading") {
+        put(userId, { status: "loading", ...UNKNOWN });
+      }
+    }
   });
 
   return {
@@ -79,7 +128,7 @@ export function createNowPlayingStore(client: RealtimeClient) {
       const count = viewers.get(userId) ?? 0;
       viewers.set(userId, count + 1);
       if (count === 0) {
-        put(userId, { status: "loading", online: false, nowPlaying: null });
+        put(userId, { status: "loading", ...UNKNOWN });
         if (client.state === "open") void ask(userId);
       }
       let released = false;
@@ -92,6 +141,7 @@ export function createNowPlayingStore(client: RealtimeClient) {
           return;
         }
         viewers.delete(userId);
+        stopRetry(userId);
         store.setState((state) => {
           const { [userId]: _gone, ...rest } = state.listeners;
           return { listeners: rest };

@@ -52,6 +52,17 @@ describe("openRelease", () => {
     );
   });
 
+  it("opens a release youtube calls a single when it holds several tracks", async () => {
+    fetchCollection.mockResolvedValue({
+      coverUrl: "cover",
+      tracks: [track("t1"), track("t2"), track("t3")],
+    });
+    const open = vi.fn();
+    await openRelease("ep1", open, { releaseType: "single" });
+    expect(open).toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
+  });
+
   it("opens an album without loading it", async () => {
     const open = vi.fn();
     await openRelease("album1", open, { trackCount: 10 });

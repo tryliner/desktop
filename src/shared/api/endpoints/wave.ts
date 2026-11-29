@@ -1,5 +1,6 @@
 import { call } from "../call";
 import { rememberRadioOrigin } from "../radioOrigin";
+import { withCatalogTracks } from "../catalogTracks";
 import type { ApiQuery, ApiResponse } from "@/shared/contracts";
 
 export type WaveBatch = ApiResponse<"GET /v1/me/wave">;
@@ -33,12 +34,13 @@ export const waveApi = {
       query.discovery = options.discovery;
     }
     return call("GET /v1/me/wave", { query }, { timeoutMs: 8000 }).then(
-      (res) => {
+      async (res) => {
         rememberRadioOrigin(
           res.items.map((item) => item.id),
           `wave:${res.batchId}`,
         );
-        return res;
+        // the wave picks the tracks; what they are comes from the catalogs by id
+        return { ...res, items: await withCatalogTracks(res.items) };
       },
     );
   },

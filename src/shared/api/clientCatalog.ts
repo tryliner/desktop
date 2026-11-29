@@ -18,6 +18,7 @@ import type {
   RadioResponse,
   SearchResponse,
   SearchType,
+  Track,
   TrackDetails,
 } from "@/shared/contracts";
 
@@ -57,6 +58,26 @@ export const clientCatalog = {
     return isSoundCloudCatalogId(id)
       ? soundcloudCatalog.getTrack(id)
       : innertubeCatalog.getTrack(id);
+  },
+
+  /**
+   * Many tracks by id, read in batches from where each lives (soundcloud `/tracks?ids=`, youtube
+   * music `music/get_queue`, 50 per request). Keyed by id; a track neither answers for is missing.
+   */
+  async getTracks(ids: string[]): Promise<Map<string, Track>> {
+    const soundcloudIds = ids.filter(isSoundCloudCatalogId);
+    const youtubeIds = ids.filter((id) => !isSoundCloudCatalogId(id));
+    const [fromSoundCloud, fromYouTube] = await Promise.all([
+      soundcloudIds.length > 0
+        ? soundcloudCatalog.getTracks(soundcloudIds).catch(() => [])
+        : [],
+      youtubeIds.length > 0
+        ? innertubeCatalog.getTracks(youtubeIds).catch(() => [])
+        : [],
+    ]);
+    return new Map(
+      [...fromSoundCloud, ...fromYouTube].map((track) => [track.id, track]),
+    );
   },
 
   getRadio(id: string, k: number | undefined): Promise<RadioResponse> {

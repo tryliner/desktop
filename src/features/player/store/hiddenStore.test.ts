@@ -63,4 +63,14 @@ describe("isHiddenTrack", () => {
       ),
     ).toBe(false);
   });
+
+  it("hides reuploads that only name a hidden artist in the title", () => {
+    const hidden = [item("artist", "sc:1", "Gloom Room", "Sematary")];
+    const upload = (title: string) =>
+      isHiddenTrack({ id: "sc:2", title, artists: "some uploader" }, hidden);
+    expect(upload("Sematary - Gloom Room (prod. Ghost Mountain)")).toBe(true);
+    expect(upload("SEMATARY & GHOST MOUNTAIN – BURIAL")).toBe(true);
+    expect(upload("Gloom Room - Sematary type beat")).toBe(false);
+    expect(upload("Sematary tribute")).toBe(false);
+  });
 });

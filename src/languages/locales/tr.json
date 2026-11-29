@@ -194,6 +194,9 @@
     "env_warning": "Uygulama Electron içinde çalışmalı: derin bağlantılar, çevrimdışı kontroller ve paylaşım masaüstü köprüsünü gerektirir.",
     "env_skip": "Atla",
     "dont_recommend_song": "Önerme",
+    "dont_recommend_artist": "Bu sanatçıyı önerme",
+    "recommend_artist_again": "Bu sanatçıyı yeniden öner",
+    "hidden_artist": "Bu sanatçıyı artık önermeyeceğiz",
     "recommend_song_again": "Yeniden öner",
     "hidden_song": "Bu şarkıyı artık önermeyeceğiz",
     "hidden_hint": "Radyo, Dalgam ve mixlerin bundan sonra onu atlayacak",
@@ -380,10 +383,7 @@
       "account_not_found": "Hesap bulunamadı veya oturumun süresi doldu. Kaydolmayı dene.",
       "failed_start_auth": "Telegram kimlik doğrulaması başlatılamadı",
       "registration_failed": "Kayıt başarısız: {status}",
-      "verification_canceled": "Doğrulama iptal edildi.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "Beta sürecinde kayıt yapılamıyor."
+      "verification_canceled": "Doğrulama iptal edildi."
     },
     "toasts": {
       "login_successful": "Giriş başarılı",
@@ -448,9 +448,27 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Yankı",
     "reverb_hint": "Atmosferik alan ve ortam derinliği",
-    "reverb_amount": "Yankı"
+    "reverb_amount": "Yankı",
+    "report_lyrics": {
+      "title": "Sözleri bildir",
+      "wrong_song": "Yanlış şarkı",
+      "wrong_song_hint": "Bunlar başka bir şarkının sözleri",
+      "wrong_words": "Yanlış kelimeler",
+      "wrong_words_hint": "Bazı kelimeler yanlış veya eksik",
+      "out_of_sync": "Senkron değil",
+      "out_of_sync_hint": "Sözler erken veya geç geliyor",
+      "note": "Ayrıntı ekle (isteğe bağlı)",
+      "send": "Gönder",
+      "sent": "Teşekkürler, moderatörler sözleri kontrol edecek",
+      "error": "Gönderilemedi. Tekrar dene.",
+      "limit": "Çok fazla bildirim. Daha sonra dene."
+    }
   },
   "playlist": {
+    "open_copy": "Kopyanı aç",
+    "originally_by": "Orijinali oluşturan",
+    "saved_to_library": "Kitaplığına kaydedildi",
+    "save_failed": "Çalma listesi kaydedilemedi",
     "make_public": "Herkese açık yap",
     "make_private": "Gizli yap",
     "made_public": "Çalma listesi artık herkese açık",
@@ -844,7 +862,7 @@
     },
     "hidden": {
       "title": "Önerilerden gizlenenler",
-      "description": "Önermememizi istediğin şarkılar",
+      "description": "Önerilmesini istemediğin şarkılar ve sanatçılar",
       "manage": "Yönet",
       "dialog_description": "Radyo, Dalgam ve mixlerin bunları atlar. Yine de istediğin yerde bulup çalabilirsin.",
       "empty": "Gizlenen bir şey yok. Bir şarkıya sağ tıkla ve Önerme'yi seç.",
@@ -947,7 +965,12 @@
     "stat_playing": "Dinliyor",
     "listening_to": "Dinliyor",
     "settings": "Ayarlar",
-    "sign_out": "Çıkış yap"
+    "sign_out": "Çıkış yap",
+    "now_playing_title": "Şimdi çalıyor",
+    "now_playing_idle": "Hiçbir şey çalmıyor",
+    "now_playing_offline": "Çevrimdışı",
+    "now_playing_connecting": "Bağlanıyor…",
+    "listen_along": "Birlikte dinle"
   },
   "connectivity": {
     "wall_title": "Bağlantı kurulamadı",
@@ -1030,5 +1053,10 @@
     "title": "Başlığa göre (A–Z)",
     "duration": "Süreye göre",
     "popularity": "Popülerliğe göre"
+  },
+  "now_playing": {
+    "online": "Çevrimiçi",
+    "by": "{artist}",
+    "paused": "Duraklatıldı"
   }
 }

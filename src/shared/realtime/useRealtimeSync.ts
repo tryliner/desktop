@@ -1,31 +1,17 @@
-import { useEffect, useRef } from "react";
-import { useTranslation } from "@/languages";
+import { useEffect } from "react";
 import { getAuthSession } from "@/shared/api/auth-session";
-import type { Notification } from "@/shared/contracts";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends/store/useFriendsStore";
 import { useNotificationsStore } from "@/features/notifications/store/notificationsStore";
-import { showToast } from "@/shared/ui/Toast";
-import {
-  actorName,
-  notificationTextKey,
-  planBacklogToasts,
-  readToastedUpTo,
-  writeToastedUpTo,
-} from "./notificationToasts";
 import { NowPlayingReporter } from "./nowPlayingReporter";
 import { realtimeClient } from "./realtime";
 
 /**
  * Keeps the realtime socket for the signed-in user (it also makes them online), sends what is
- * playing, and turns notifications into toasts: live ones as they arrive, and on every sign-in of
- * the socket the ones that came while the app was closed.
+ * playing, and feeds the notification toasts: live ones as they arrive, and on every open of the
+ * socket the unread ones that came while the app was closed.
  */
 export function useRealtimeSync(): void {
-  const { t } = useTranslation();
-  const translate = useRef(t);
-  translate.current = t;
-
   // the socket follows the session: sign in opens it, sign out and another account restart it
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
@@ -84,45 +70,13 @@ export function useRealtimeSync(): void {
     };
   }, []);
 
-  // notifications
+  // notifications: the unread ones are toasts until closed (NotificationToasts shows them)
   useEffect(() => {
-    const toasted = new Set<string>();
-
-    const say = (notification: Notification) => {
-      if (toasted.has(notification.id)) return;
-      toasted.add(notification.id);
-      const name = actorName(
-        notification,
-        translate.current("notifications.someone"),
-      );
-      showToast(
-        translate.current(notificationTextKey(notification.kind), { name }),
-        "info",
-      );
-    };
-
-    const remember = (userId: string | undefined, createdAt: string) => {
-      if (userId) writeToastedUpTo(userId, createdAt);
-    };
-
     const catchUp = async () => {
-      const userId = getAuthSession()?.user.id;
-      if (!userId) return;
-      // the bell's list and the toasts of what came while the app was closed read the same page
-      const items = await useNotificationsStore.getState().load();
-      const plan = planBacklogToasts(items, readToastedUpTo(userId));
-      if (plan.kind === "none") return;
-      if (plan.kind === "summary") {
-        showToast(
-          translate.current("notifications.summary", { count: plan.count }),
-          "info",
-        );
-        for (const item of plan.items) toasted.add(item.id);
-      } else {
-        for (const item of plan.items) say(item);
-      }
-      const newest = plan.items[plan.items.length - 1];
-      if (newest) remember(userId, newest.createdAt);
+      if (!getAuthSession()?.user.id) return;
+      // what came while the app was closed, or while the socket was down
+      await useNotificationsStore.getState().load();
+      // the friends list decides which requests the toasts can still answer
       void useFriendsStore.getState().load();
     };
 
@@ -131,8 +85,6 @@ export function useRealtimeSync(): void {
       "notification.new",
       ({ notification, unreadCount }) => {
         useNotificationsStore.getState().receive(notification, unreadCount);
-        say(notification);
-        remember(getAuthSession()?.user.id, notification.createdAt);
         // a request or an accepted request changes the lists the friends modal shows
         void useFriendsStore.getState().load();
       },

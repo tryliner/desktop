@@ -123,6 +123,7 @@ export default function PlaylistPickerDialog({
               ? "loading"
               : `ready:${playlists.length === 0}:${shown.length === 0}`
           }
+          scrollFade
           className="-mx-1 flex h-[min(50vh,340px)] flex-col gap-1 overflow-y-auto px-1"
         >
           {playlists === null ? (

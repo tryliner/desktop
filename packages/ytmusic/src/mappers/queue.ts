@@ -43,6 +43,21 @@ export function getQueueItems(response: unknown): unknown[] {
   return asArray(asRecord(asRecord(twoColumn?.playlist)?.playlist)?.contents);
 }
 
+/**
+ * The rows of a `music/get_queue` answer, one per asked video id. A song that also has a video
+ * comes wrapped: its `primaryRenderer` is the song itself.
+ */
+export function getQueueDataItems(response: unknown): unknown[] {
+  return asArray(asRecord(response)?.queueDatas).flatMap((data) => {
+    const content = asRecord(asRecord(data)?.content);
+    const wrapped = asRecord(
+      asRecord(content?.playlistPanelVideoWrapperRenderer)?.primaryRenderer,
+    );
+    const item = wrapped ?? content;
+    return item ? [item] : [];
+  });
+}
+
 export function getTrackItem(
   response: unknown,
   videoId: string,

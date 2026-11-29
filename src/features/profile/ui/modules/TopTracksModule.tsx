@@ -4,7 +4,6 @@ import type { ProfileRange, ProfileTrack } from "../../model/types";
 import { cn } from "@/shared/lib";
 import {
   ModuleCard,
-  ModuleGlow,
   RangedTitle,
   TrackCover,
   TrackText,
@@ -68,7 +67,6 @@ export function TopTracksModule({
   range,
 }: TopTracksModuleProps) {
   const { t } = useTranslation();
-  const glow = tracks[0]?.coverUrl;
 
   return (
     <ModuleCard
@@ -77,14 +75,6 @@ export function TopTracksModule({
         <span className="shrink-0 text-xl font-[600] tracking-[-0.04em] text-text-primary/80">
           {formatListenedTime(listenedMs, t)}
         </span>
-      }
-      glow={
-        glow ? (
-          <ModuleGlow
-            src={glow}
-            className="h-[78%] opacity-40 dark:opacity-35"
-          />
-        ) : null
       }
     >
       <ol className="m-0 -mb-1.5 flex list-none flex-col gap-0.5 p-0">

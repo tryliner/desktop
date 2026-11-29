@@ -199,6 +199,9 @@
     "env_skip": "Пропустити",
     "songs_other": "{count} пісні",
     "dont_recommend_song": "Не рекомендувати",
+    "dont_recommend_artist": "Не рекомендувати виконавця",
+    "recommend_artist_again": "Знову рекомендувати виконавця",
+    "hidden_artist": "Більше не рекомендуватимемо цього виконавця",
     "recommend_song_again": "Знову рекомендувати",
     "hidden_song": "Більше не рекомендуватимемо цей трек",
     "hidden_hint": "Радіо, Моя хвиля та ваші мікси тепер його пропускають",
@@ -439,10 +442,7 @@
       "registration_failed": "Реєстрація не вдалася: {status}",
       "verification_canceled": "Підтвердження скасовано.",
       "human_check_cancelled": "Пройдіть перевірку, щоб продовжити.",
-      "human_check_failed": "Перевірка не пройшла. Спробуйте ще раз.",
-      "beta_discord_only": "Вхід у бету доступний лише через Discord. Спочатку прив'яжіть Discord на tryliner.fun/account.",
-      "beta_required": "Доступ до бети відкритий лише учасникам із роллю Beta на Discord-сервері Liner.",
-      "beta_registration_closed": "Реєстрація недоступна на час бети."
+      "human_check_failed": "Перевірка не пройшла. Спробуйте ще раз."
     },
     "toasts": {
       "login_successful": "Успішний вхід",
@@ -462,9 +462,7 @@
         "failed": "Не вдалося увійти. Спробуйте за хвилину",
         "not_configured": "Цей спосіб входу поки недоступний",
         "blocked": "Акаунт заблоковано",
-        "offline": "Немає зв’язку із сервером. Перевірте підключення",
-        "beta_discord_only": "Вхід у бету доступний лише через Discord. Спочатку прив'яжіть Discord на tryliner.fun/account.",
-        "beta_required": "Доступ до бети відкритий лише учасникам із роллю Beta на Discord-сервері Liner."
+        "offline": "Немає зв’язку із сервером. Перевірте підключення"
       },
       "continue_with": "Продовжити з {provider}"
     },
@@ -617,9 +615,27 @@
     "eq_preset_smooth": "М'якість",
     "eq_preset_smooth_hint": "Прибирає різкість, вуха не втомлюються",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Шовковистий вокал на теплому округлому басі"
+    "eq_preset_rnb_hint": "Шовковистий вокал на теплому округлому басі",
+    "report_lyrics": {
+      "title": "Поскаржитися на текст",
+      "wrong_song": "Не той текст",
+      "wrong_song_hint": "Це слова іншої пісні",
+      "wrong_words": "Помилки в словах",
+      "wrong_words_hint": "Частина слів неправильна або пропущена",
+      "out_of_sync": "Не збігається за часом",
+      "out_of_sync_hint": "Слова поспішають або відстають",
+      "note": "Подробиці (необов’язково)",
+      "send": "Надіслати",
+      "sent": "Дякуємо, модератори перевірять текст",
+      "error": "Не вдалося надіслати. Спробуй ще раз.",
+      "limit": "Забагато скарг. Спробуй пізніше."
+    }
   },
   "playlist": {
+    "open_copy": "Відкрити свою копію",
+    "originally_by": "Автор оригіналу",
+    "saved_to_library": "Збережено в медіатеку",
+    "save_failed": "Не вдалося зберегти плейлист",
     "make_public": "Зробити публічним",
     "make_private": "Зробити приватним",
     "made_public": "Плейліст тепер публічний",
@@ -1375,7 +1391,7 @@
     },
     "hidden": {
       "title": "Приховано з рекомендацій",
-      "description": "Треки, які ви просили не рекомендувати",
+      "description": "Треки та виконавці, яких ви просили не рекомендувати",
       "manage": "Керувати",
       "dialog_description": "Радіо, Моя хвиля та ваші мікси їх пропускають. Знайти й увімкнути їх можна як завжди.",
       "empty": "Нічого не приховано. Натисніть правою кнопкою на трек і оберіть «Не рекомендувати».",
@@ -1797,7 +1813,12 @@
     "request_accept": "Прийняти",
     "request_decline": "Відхилити",
     "bio_more": "більше",
-    "listened_minutes": "{minutes} Min"
+    "listened_minutes": "{minutes} Min",
+    "now_playing_title": "Зараз грає",
+    "now_playing_idle": "Нічого не грає",
+    "now_playing_offline": "Не в мережі",
+    "now_playing_connecting": "Підключення…",
+    "listen_along": "Слухати разом"
   },
   "connectivity": {
     "wall_title": "Немає з'єднання",
@@ -2014,5 +2035,10 @@
     "requests_count_many": "{count} запитів",
     "requests_count_other": "{count} запиту",
     "just_now": "щойно"
+  },
+  "now_playing": {
+    "online": "У мережі",
+    "by": "{artist}",
+    "paused": "На паузі"
   }
 }

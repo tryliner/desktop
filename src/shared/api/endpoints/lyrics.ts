@@ -5,9 +5,18 @@ import { call } from "../call";
 import { signApiRequest, syncServerTime } from "../requestSigner";
 import { buildRoute } from "../route";
 import { instrumentalAnswer, readLyricsEvents } from "./lyricsEvents";
-import type { LyricsSearchResult, LyricsStreamEvent } from "@/shared/contracts";
+import type {
+  ApiBody,
+  LyricsSearchResult,
+  LyricsStreamEvent,
+} from "@/shared/contracts";
 
 const LYRICS_CONNECT_TIMEOUT_MS = 12000;
+
+type LyricsReport = Omit<
+  ApiBody<"PUT /v1/me/lyrics/reports/:id">,
+  "title" | "artist" | "durationMs"
+>;
 
 type LyricsHint = { title: string; artist: string; durationMs?: number };
 
@@ -76,6 +85,23 @@ export const lyricsApi = {
       }
       throw err;
     }
+  },
+
+  async reportLyrics(
+    track: { id: string; title: string; artist: string; durationMs?: number },
+    report: LyricsReport,
+  ): Promise<void> {
+    await call("PUT /v1/me/lyrics/reports/:id", {
+      params: { id: track.id },
+      body: {
+        ...report,
+        title: track.title.trim().slice(0, 300),
+        artist: track.artist.trim().slice(0, 300),
+        ...(track.durationMs && track.durationMs > 0
+          ? { durationMs: Math.round(track.durationMs) }
+          : {}),
+      },
+    });
   },
 
   async *streamLyrics(

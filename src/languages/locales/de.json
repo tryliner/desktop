@@ -194,6 +194,9 @@
     "removed_from_queue": "Aus der Warteschlange entfernt",
     "undo": "Rückgängig",
     "dont_recommend_song": "Nicht empfehlen",
+    "dont_recommend_artist": "Künstler nicht empfehlen",
+    "recommend_artist_again": "Künstler wieder empfehlen",
+    "hidden_artist": "Wir empfehlen diesen Künstler nicht mehr",
     "recommend_song_again": "Wieder empfehlen",
     "hidden_song": "Wir empfehlen diesen Song nicht mehr",
     "hidden_hint": "Radio, My Wave und deine Mixe überspringen ihn ab jetzt",
@@ -380,10 +383,7 @@
       "account_not_found": "Konto nicht gefunden oder Sitzung abgelaufen. Versuche dich zu registrieren.",
       "failed_start_auth": "Telegram-Authentifizierung konnte nicht gestartet werden",
       "registration_failed": "Registrierung fehlgeschlagen: {status}",
-      "verification_canceled": "Verifizierung abgebrochen.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "Die Registrierung ist während der Beta nicht verfügbar."
+      "verification_canceled": "Verifizierung abgebrochen."
     },
     "toasts": {
       "login_successful": "Anmeldung erfolgreich",
@@ -453,9 +453,27 @@
     "preset_nightcore": "1,35x Nightcore",
     "reverb": "Hall",
     "reverb_hint": "Atmosphärischer Raum & Tiefe",
-    "reverb_amount": "Hall"
+    "reverb_amount": "Hall",
+    "report_lyrics": {
+      "title": "Songtext melden",
+      "wrong_song": "Falscher Song",
+      "wrong_song_hint": "Dieser Text gehört zu einem anderen Titel",
+      "wrong_words": "Falsche Wörter",
+      "wrong_words_hint": "Einige Wörter sind falsch oder fehlen",
+      "out_of_sync": "Nicht synchron",
+      "out_of_sync_hint": "Der Text kommt zu früh oder zu spät",
+      "note": "Details (optional)",
+      "send": "Senden",
+      "sent": "Danke, die Moderation prüft diesen Text",
+      "error": "Senden fehlgeschlagen. Versuche es erneut.",
+      "limit": "Zu viele Meldungen. Versuche es später erneut."
+    }
   },
   "playlist": {
+    "open_copy": "Deine Kopie öffnen",
+    "originally_by": "Ursprünglich von",
+    "saved_to_library": "In deiner Bibliothek gespeichert",
+    "save_failed": "Playlist konnte nicht gespeichert werden",
     "make_public": "Öffentlich machen",
     "make_private": "Privat machen",
     "made_public": "Playlist ist jetzt öffentlich",
@@ -789,7 +807,7 @@
     },
     "hidden": {
       "title": "Aus Empfehlungen ausgeblendet",
-      "description": "Songs, die wir dir nicht empfehlen sollen",
+      "description": "Songs und Künstler, die wir nicht empfehlen sollen",
       "manage": "Verwalten",
       "dialog_description": "Radio, My Wave und deine Mixe lassen sie aus. Du kannst sie trotzdem überall finden und abspielen.",
       "empty": "Nichts ausgeblendet. Rechtsklicke auf einen Song und wähle „Nicht empfehlen“.",
@@ -893,7 +911,12 @@
     "stat_playing": "Hört gerade",
     "listening_to": "Hört gerade",
     "settings": "Einstellungen",
-    "sign_out": "Abmelden"
+    "sign_out": "Abmelden",
+    "now_playing_title": "Läuft gerade",
+    "now_playing_idle": "Nichts läuft",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Verbinde…",
+    "listen_along": "Mithören"
   },
   "connectivity": {
     "wall_title": "Verbindung fehlgeschlagen",
@@ -974,5 +997,10 @@
     "title": "Nach Titel (A–Z)",
     "duration": "Nach Dauer",
     "popularity": "Nach Beliebtheit"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Pausiert"
   }
 }

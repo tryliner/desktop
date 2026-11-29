@@ -32,6 +32,15 @@
   border-radius: calc(1cap * 0.32);
 }
 
+/*
+ * beside a name with nothing as tall as a capital ("veyonn"): the strip's middle meets the
+ * middle of the lowercase letters instead. Set on the name's row: data-badge-align="x"
+ * (badgeAlignOf).
+ */
+[data-badge-align="x"] .liner-badges--fit {
+  top: calc(var(--fit-badge) / 2 - 1ex / 2);
+}
+
 .liner-badges--fit .liner-badge {
   --badge-size: var(--fit-badge);
 }
@@ -46,8 +55,26 @@
   user-select: none;
 }
 
-.liner-badge > svg {
+.liner-badge > img {
   display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+
+/* the light variant by default, the original pastels in the dark theme */
+.liner-badge > .liner-badge__dark {
+  display: none;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badge
+  > .liner-badge__light {
+  display: none;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badge
+  > .liner-badge__dark {
+  display: block;
 }

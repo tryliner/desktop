@@ -187,8 +187,8 @@ describe("api", () => {
       items: [],
       nextCursor: null,
     });
-    const shared = await api.getSharedPlaylist(playlist.id);
-    expect(shared.playlist.id).toBe(playlist.id);
+    const shared = await api.readUserPlaylist(playlist.id);
+    expect(shared).toMatchObject({ playlist: { id: playlist.id } });
     expect(refreshAuthSession).toHaveBeenCalledTimes(1);
     expect(sent(0).authorization).toBe("Bearer token");
     expect(sent(1)).toMatchObject({

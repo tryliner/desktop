@@ -276,15 +276,15 @@ describe("layout", () => {
 });
 
 describe("isSetUp", () => {
-  it("needs either 2 or 4 playlists for the pins, 1 album for saved albums, nothing for the rest", () => {
+  it("needs at least 1 playlist for the pins, 1 album for saved albums, nothing for the rest", () => {
     expect(isSetUp("pinned_playlists", { playlistIds: [] })).toBe(false);
-    expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(false);
+    expect(isSetUp("pinned_playlists", { playlistIds: ["p"] })).toBe(true);
     expect(isSetUp("pinned_playlists", { playlistIds: ["p1", "p2"] })).toBe(
       true,
     );
     expect(
       isSetUp("pinned_playlists", { playlistIds: ["p1", "p2", "p3"] }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isSetUp("pinned_playlists", { playlistIds: ["p1", "p2", "p3", "p4"] }),
     ).toBe(true);
@@ -340,9 +340,7 @@ describe("isModuleEmpty", () => {
       isModuleEmpty({
         id: "pinned",
         kind: "pinned-playlists",
-        playlists: [
-          { title: "P1", coverUrl: "", trackCount: 1, durationMs: 100 },
-        ],
+        playlists: [],
       }),
     ).toBe(true);
     expect(

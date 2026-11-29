@@ -63,6 +63,7 @@ export interface CoverBannerProps {
   /** the image whose colors make the banner's gradient */
   colorSource?: string;
   title: ReactNode;
+  byline?: ReactNode;
   subtitle?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
@@ -74,6 +75,7 @@ export function CoverBanner({
   artwork,
   colorSource,
   title,
+  byline,
   subtitle,
   meta,
   actions,
@@ -91,6 +93,7 @@ export function CoverBanner({
           {artwork && <div className={ARTWORK_CLASS}>{artwork}</div>}
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="min-w-0">{title}</div>
+            {byline && <div className="mt-[6px] min-w-0">{byline}</div>}
             {(subtitle || meta) && (
               // the artist and the facts share one line: "Artist · 2026 · 7 tracks · 13 min";
               // a long name gives way, the facts stay whole

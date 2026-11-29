@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NowPlayingReporter } from "./nowPlayingReporter";
+import { RealtimeError } from "./realtimeClient";
 
 function setup() {
   const sink = {
@@ -71,6 +72,28 @@ describe("NowPlayingReporter", () => {
     expect(sink.update).toHaveBeenCalledTimes(4);
   });
 
+  it("sends a seek while the track plays on and the player ticks", async () => {
+    const { sink, reporter } = setup();
+    reporter.sample(playing("abcdefghijk"));
+    await vi.advanceTimersByTimeAsync(500);
+
+    // seek to 60 s, then timeupdate every 250 ms as playback goes on
+    let position = 60_000;
+    for (let tick = 0; tick < 8; tick++) {
+      reporter.sample(playing("abcdefghijk", position));
+      await vi.advanceTimersByTimeAsync(250);
+      position += 250;
+    }
+    expect(sink.update).toHaveBeenCalledTimes(2);
+    expect(sink.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ playing: true }),
+    );
+    const sent = (sink.update.mock.calls.at(-1) as unknown[] | undefined)?.[0] as {
+      positionMs: number;
+    };
+    expect(sent.positionMs).toBeGreaterThanOrEqual(60_000);
+  });
+
   it("settles skipping through tracks into one update", async () => {
     const { sink, reporter } = setup();
     reporter.sample(playing("aaaaaaaaaaa"));
@@ -102,6 +125,36 @@ describe("NowPlayingReporter", () => {
     reporter.sample(playing("local:abc"));
     await vi.advanceTimersByTimeAsync(500);
     expect(sink.update).not.toHaveBeenCalled();
+    expect(sink.clear).not.toHaveBeenCalled();
+  });
+
+  it("clears a track the server refused instead of leaving the one before", async () => {
+    const { sink, reporter } = setup();
+    reporter.sample(playing("aaaaaaaaaaa"));
+    await vi.advanceTimersByTimeAsync(500);
+
+    sink.update.mockRejectedValueOnce(new RealtimeError("not_found", "no"));
+    reporter.sample(playing("bbbbbbbbbbb"));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sink.clear).toHaveBeenCalledTimes(1);
+
+    // the refused track is not offered again while it plays on
+    reporter.sample(playing("bbbbbbbbbbb", 10_000));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sink.update).toHaveBeenCalledTimes(2);
+
+    reporter.sample(playing("ccccccccccc"));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sink.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trackId: "ccccccccccc" }),
+    );
+  });
+
+  it("keeps the track when the socket was only offline", async () => {
+    const { sink, reporter } = setup();
+    sink.update.mockRejectedValueOnce(new RealtimeError("closed", "down"));
+    reporter.sample(playing("abcdefghijk"));
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(sink.clear).not.toHaveBeenCalled();
   });
 

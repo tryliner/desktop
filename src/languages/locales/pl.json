@@ -198,6 +198,9 @@
     "env_warning": "Aplikacja powinna działać w Electronie: deeplinki, sprawdzanie trybu offline i udostępnianie wymagają mostu desktopowego.",
     "env_skip": "Pomiń",
     "dont_recommend_song": "Nie polecaj",
+    "dont_recommend_artist": "Nie polecaj tego artysty",
+    "recommend_artist_again": "Polecaj tego artystę ponownie",
+    "hidden_artist": "Nie będziemy już polecać tego artysty",
     "recommend_song_again": "Polecaj ponownie",
     "hidden_song": "Nie będziemy polecać tego utworu",
     "hidden_hint": "Radio, Moja fala i twoje miksy będą go odtąd pomijać",
@@ -384,10 +387,7 @@
       "account_not_found": "Nie znaleziono konta lub sesja wygasła. Spróbuj się zarejestrować.",
       "failed_start_auth": "Nie udało się rozpocząć uwierzytelniania przez Telegram",
       "registration_failed": "Rejestracja nie powiodła się: {status}",
-      "verification_canceled": "Weryfikacja anulowana.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "Rejestracja jest niedostępna na czas bety."
+      "verification_canceled": "Weryfikacja anulowana."
     },
     "toasts": {
       "login_successful": "Zalogowano pomyślnie",
@@ -452,9 +452,27 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Pogłos",
     "reverb_hint": "Przestrzeń i głębia brzmienia",
-    "reverb_amount": "Pogłos"
+    "reverb_amount": "Pogłos",
+    "report_lyrics": {
+      "title": "Zgłoś tekst",
+      "wrong_song": "Inny utwór",
+      "wrong_song_hint": "To tekst innego utworu",
+      "wrong_words": "Błędne słowa",
+      "wrong_words_hint": "Część słów jest błędna lub brakuje",
+      "out_of_sync": "Niezsynchronizowany",
+      "out_of_sync_hint": "Tekst się spieszy albo spóźnia",
+      "note": "Dodaj szczegóły (opcjonalnie)",
+      "send": "Wyślij",
+      "sent": "Dzięki, moderatorzy sprawdzą ten tekst",
+      "error": "Nie udało się wysłać. Spróbuj ponownie.",
+      "limit": "Za dużo zgłoszeń. Spróbuj później."
+    }
   },
   "playlist": {
+    "open_copy": "Otwórz swoją kopię",
+    "originally_by": "Pierwotnie od",
+    "saved_to_library": "Zapisano w bibliotece",
+    "save_failed": "Nie udało się zapisać playlisty",
     "make_public": "Ustaw jako publiczną",
     "make_private": "Ustaw jako prywatną",
     "made_public": "Playlista jest teraz publiczna",
@@ -848,7 +866,7 @@
     },
     "hidden": {
       "title": "Ukryte w poleceniach",
-      "description": "Utwory, których nie chcesz w poleceniach",
+      "description": "Utwory i artyści, których nie mamy polecać",
       "manage": "Zarządzaj",
       "dialog_description": "Radio, Moja fala i twoje miksy je pomijają. Nadal możesz je znaleźć i odtworzyć.",
       "empty": "Nic nie jest ukryte. Kliknij utwór prawym przyciskiem i wybierz Nie polecaj.",
@@ -953,7 +971,12 @@
     "stat_playing": "Słucha",
     "listening_to": "Słucha",
     "settings": "Ustawienia",
-    "sign_out": "Wyloguj się"
+    "sign_out": "Wyloguj się",
+    "now_playing_title": "Teraz gra",
+    "now_playing_idle": "Nic nie gra",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Łączenie…",
+    "listen_along": "Słuchaj razem"
   },
   "connectivity": {
     "wall_title": "Błąd połączenia",
@@ -1036,5 +1059,10 @@
     "title": "Według tytułu (A–Z)",
     "duration": "Według długości",
     "popularity": "Według popularności"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Wstrzymano"
   }
 }

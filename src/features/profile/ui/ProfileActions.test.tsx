@@ -15,7 +15,7 @@ vi.mock("@/languages", () => ({
   }),
 }));
 
-const FRIENDS: ProfileFriends = { count: 12, online: 0, preview: [] };
+const FRIENDS: ProfileFriends = { count: 12, preview: [] };
 const LINKS = { discord: "@v0rt1s" };
 const noop = () => undefined;
 

@@ -1,10 +1,6 @@
 import type { Session } from "electron";
 
-export const EDGE_HOSTS = [
-  "api.tryliner.fun",
-  "beta.tryliner.fun",
-  "staging.tryliner.fun",
-];
+export const EDGE_HOSTS = ["api.tryliner.fun", "staging.tryliner.fun"];
 
 export const EDGE_REQUEST_URLS = EDGE_HOSTS.map((host) => `*://${host}/*`);
 

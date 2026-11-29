@@ -65,7 +65,7 @@ export interface MyProfileResponse {
   revision: number;
   layout: ProfileLayout<ProfileLayoutModule>;
   /** what visitors may see of the owner's listening */
-  activity: { listeningHistory: boolean; nowPlaying: boolean };
+  activity: { listeningHistory: boolean };
   identity: ProfileIdentityFields;
   incomingFriendRequests: number;
 }

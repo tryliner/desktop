@@ -7,7 +7,13 @@ import { ModuleCard } from "./ModuleCard";
 import { useOpenPlaylist } from "./ProfileLinks";
 import PinSolidIcon from "~icons/basil/pin-solid";
 
-function PlaylistTile({ playlist }: { playlist: ProfilePlaylist }) {
+function PlaylistTile({
+  playlist,
+  wide,
+}: {
+  playlist: ProfilePlaylist;
+  wide: boolean;
+}) {
   const { t } = useTranslation();
   const open = useOpenPlaylist(playlist);
 
@@ -17,7 +23,8 @@ function PlaylistTile({ playlist }: { playlist: ProfilePlaylist }) {
       onClick={open ?? undefined}
       disabled={!open}
       className={cn(
-        "relative isolate aspect-square min-w-0 overflow-hidden rounded-control border-0 [clip-path:inset(0_round_var(--radius-control))] p-0 text-left text-white transition-transform duration-150",
+        wide ? "col-span-2 aspect-[2/1]" : "aspect-square",
+        "relative isolate min-w-0 overflow-hidden rounded-control border-0 [clip-path:inset(0_round_var(--radius-control))] p-0 text-left text-white transition-transform duration-150",
         open ? "cursor-pointer active:scale-[0.98]" : "cursor-default",
       )}
     >
@@ -45,10 +52,11 @@ export function PinnedPlaylistsModule({
 }) {
   return (
     <ModuleCard className="grid grid-cols-2 gap-3 p-2">
-      {playlists.slice(0, 4).map((playlist, index) => (
+      {playlists.slice(0, 4).map((playlist, index, shown) => (
         <PlaylistTile
           key={playlist.id ?? `${playlist.title}-${index}`}
           playlist={playlist}
+          wide={shown.length % 2 === 1 && index === shown.length - 1}
         />
       ))}
     </ModuleCard>

@@ -9,9 +9,11 @@ import {
   LuFolderPlus,
   LuEraser,
   LuEyeOff,
+  LuUserX,
 } from "react-icons/lu";
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
+import type { HiddenKind } from "@/shared/api";
 import { playerEngine } from "../engine/playerEngine";
 import {
   usePlaylistsList,
@@ -39,6 +41,7 @@ const CLOUD_ONLY_ITEMS = new Set([
   "remove-from-playlist",
   "share",
   "hide-song",
+  "hide-artist",
 ]);
 
 export interface SongMenuContext {
@@ -88,24 +91,29 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   const hiddenItems = useHiddenStore((state) => state.items);
   const artist = firstArtist(artists);
 
-  const hideFromRecommendations = useCallback(async () => {
-    if (!id) return;
-    try {
-      const item = await useHiddenStore
-        .getState()
-        .hide("track", { id, title, artist, durationMs, coverUrl });
-      playerEngine.dropHidden();
-      showToast(t("common.hidden_song"), "checkmark", {
-        description: t("common.hidden_hint"),
-        action: {
-          label: t("common.undo"),
-          onClick: () => void useHiddenStore.getState().restore(item.id),
-        },
-      });
-    } catch {
-      showToast(t("common.hide_failed"), "error");
-    }
-  }, [id, title, artist, durationMs, coverUrl, t]);
+  const hideFromRecommendations = useCallback(
+    async (kind: HiddenKind) => {
+      if (!id) return;
+      try {
+        const item = await useHiddenStore
+          .getState()
+          .hide(kind, { id, title, artist, durationMs, coverUrl });
+        playerEngine.dropHidden();
+        const message =
+          kind === "artist" ? "common.hidden_artist" : "common.hidden_song";
+        showToast(t(message), "checkmark", {
+          description: t("common.hidden_hint"),
+          action: {
+            label: t("common.undo"),
+            onClick: () => void useHiddenStore.getState().restore(item.id),
+          },
+        });
+      } catch {
+        showToast(t("common.hide_failed"), "error");
+      }
+    },
+    [id, title, artist, durationMs, coverUrl, t],
+  );
 
   const recommendAgain = useCallback(
     (hiddenId: string) => {
@@ -124,24 +132,36 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
 
   const hideItems = useCallback((): DropdownMenuItem[] => {
     if (!signedIn || !id || !artist) return [];
-    const hidden = hiddenItems.find(
-      (item) =>
-        item.kind === "track" && isHiddenTrack({ id, title, artists }, [item]),
-    );
+    const hiddenAs = (kind: HiddenKind) =>
+      hiddenItems.find(
+        (item) =>
+          item.kind === kind && isHiddenTrack({ id, title, artists }, [item]),
+      );
+    const song = hiddenAs("track");
+    const byArtist = hiddenAs("artist");
     return [
-      hidden
-        ? {
-            id: "hide-song",
-            label: t("common.recommend_song_again"),
-            icon: <LuEyeOff size={15} />,
-            onClick: () => recommendAgain(hidden.id),
-          }
-        : {
-            id: "hide-song",
-            label: t("common.dont_recommend_song"),
-            icon: <LuEyeOff size={15} />,
-            onClick: () => void hideFromRecommendations(),
-          },
+      {
+        id: "hide-song",
+        label: song
+          ? t("common.recommend_song_again")
+          : t("common.dont_recommend_song"),
+        icon: <LuEyeOff size={15} />,
+        onClick: () =>
+          song
+            ? recommendAgain(song.id)
+            : void hideFromRecommendations("track"),
+      },
+      {
+        id: "hide-artist",
+        label: byArtist
+          ? t("common.recommend_artist_again")
+          : t("common.dont_recommend_artist"),
+        icon: <LuUserX size={15} />,
+        onClick: () =>
+          byArtist
+            ? recommendAgain(byArtist.id)
+            : void hideFromRecommendations("artist"),
+      },
     ];
   }, [
     signedIn,

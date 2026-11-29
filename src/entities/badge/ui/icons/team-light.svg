@@ -1,0 +1,23 @@
+<svg width="64" height="64" viewBox="18 18 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<path d="M60.667 26C65.0854 26 68.667 29.5813 68.667 34C68.667 38.4187 65.0854 42 60.667 42M66.8891 53.9227C72.811 56.424 76.667 62.2373 76.667 68.6667V71.3333C76.667 72.8053 75.4731 74 74.0003 74" stroke-width="5.33333" stroke-linecap="round" stroke-linejoin="round" stroke="url(#paint0_linear_184_1581)"/>
+<use xlink:href="#stroke0_184_1581" fill="url(#paint1_linear_184_1581)"/>
+<mask id="stroke1_184_1581" fill="white">
+<use xlink:href="#stroke0_184_1581"/>
+</mask>
+<path d="M52.667 34.0002C52.667 39.8908 47.8913 44.6668 42.0003 44.6668C36.1094 44.6668 31.3337 39.8908 31.3337 34.0002C31.3337 28.1095 36.1094 23.3335 42.0003 23.3335C47.8913 23.3335 52.667 28.1095 52.667 34.0002ZM39.3337 50.0002H44.667C54.9763 50.0002 63.3337 58.3575 63.3337 68.6668V71.3335C63.3337 74.2802 60.9459 76.6668 58.0003 76.6668H26.0003C23.0547 76.6668 20.667 74.2802 20.667 71.3335V68.6668C20.667 58.3575 29.0243 50.0002 39.3337 50.0002Z" stroke-width="2" stroke="url(#paint2_linear_184_1581)" mask="url(#stroke1_184_1581)"/>
+<defs>
+<linearGradient id="paint0_linear_184_1581" x1="68.667" y1="26" x2="68.667" y2="74" gradientUnits="userSpaceOnUse">
+<stop stop-color="#94D365"/>
+<stop offset="1" stop-color="#6DB23A"/>
+</linearGradient>
+<linearGradient id="paint1_linear_184_1581" x1="42.0003" y1="23.3335" x2="42.0003" y2="76.6668" gradientUnits="userSpaceOnUse">
+<stop stop-color="#94D365"/>
+<stop offset="1" stop-color="#6DB23A"/>
+</linearGradient>
+<linearGradient id="paint2_linear_184_1581" x1="46.7271" y1="12.778" x2="-0.49896" y2="73.2915" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8FEF39"/>
+<stop offset="1" stop-color="#8FEF39" stop-opacity="0"/>
+</linearGradient>
+<path id="stroke0_184_1581" d="M52.667 34.0002C52.667 39.8908 47.8913 44.6668 42.0003 44.6668C36.1094 44.6668 31.3337 39.8908 31.3337 34.0002C31.3337 28.1095 36.1094 23.3335 42.0003 23.3335C47.8913 23.3335 52.667 28.1095 52.667 34.0002ZM39.3337 50.0002H44.667C54.9763 50.0002 63.3337 58.3575 63.3337 68.6668V71.3335C63.3337 74.2802 60.9459 76.6668 58.0003 76.6668H26.0003C23.0547 76.6668 20.667 74.2802 20.667 71.3335V68.6668C20.667 58.3575 29.0243 50.0002 39.3337 50.0002Z" fill-rule="evenodd" clip-rule="evenodd"/>
+</defs>
+</svg>

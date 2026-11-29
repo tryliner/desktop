@@ -6,11 +6,7 @@ import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
-import {
-  useLyricsStore,
-  LyricsProviderIsland,
-  useOffsetControlVisible,
-} from "@/features/lyrics";
+import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
 import { DownLine } from "@mingcute/react";
@@ -74,11 +70,6 @@ export function FullscreenPlayer({
     currentTrackId && currentLyricsTrackId === currentTrackId,
   );
   const hasLyrics = isMatchingTrack && braccatoLyrics.length > 0;
-  const offsetControlVisible = useOffsetControlVisible();
-  const showProviderIsland =
-    isMatchingTrack &&
-    availableProviders.length > (hasLyrics ? 0 : 1) &&
-    offsetControlVisible;
   const isInstrumental =
     isMatchingTrack &&
     !lyricsLoading &&
@@ -87,7 +78,12 @@ export function FullscreenPlayer({
     (instrumental || plainLyrics === "[INSTRUMENTAL]");
   const isLyricsLoading = !hasLyrics && lyricsLoading;
   const isLyricsMissing = isMatchingTrack && !hasLyrics && !lyricsLoading;
-  const showTopNotch = showProviderIsland || isLyricsLoading || isLyricsMissing;
+  const hasTrackQuery = Boolean(currentTrack?.title || currentTrack?.artists);
+  const showLyricsControls =
+    isMatchingTrack &&
+    !isLyricsLoading &&
+    (hasTrackQuery || availableProviders.length > (hasLyrics ? 0 : 1));
+  const showTopNotch = showLyricsControls || isLyricsLoading || isLyricsMissing;
   const isCompactLayout = useSettledLyricsLayout({
     isMatchingTrack,
     lyricsLoading,
@@ -187,7 +183,9 @@ export function FullscreenPlayer({
               }}
             >
               <FullscreenTopNotch>
-                {showProviderIsland && <LyricsProviderIsland />}
+                {showLyricsControls && (
+                  <LyricsNotchControls hasLyrics={hasLyrics} />
+                )}
                 {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
                 {isLyricsMissing && (
                   <LyricsNotchStatus

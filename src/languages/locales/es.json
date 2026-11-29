@@ -200,6 +200,9 @@
     "tracks_other": "{count} canciones",
     "songs_other": "{count} canciones",
     "dont_recommend_song": "No recomendar",
+    "dont_recommend_artist": "No recomendar a este artista",
+    "recommend_artist_again": "Volver a recomendar a este artista",
+    "hidden_artist": "No volveremos a recomendar a este artista",
     "recommend_song_again": "Volver a recomendar",
     "hidden_song": "Ya no recomendaremos esta canción",
     "hidden_hint": "La radio, Mi Ola y tus mixes la omiten a partir de ahora",
@@ -434,10 +437,7 @@
       "registration_failed": "Error en el registro: {status}",
       "verification_canceled": "Verificación cancelada.",
       "human_check_cancelled": "Completa la verificación humana para continuar.",
-      "human_check_failed": "La verificación humana no se completó. Por favor, inténtalo de nuevo.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "El registro no está disponible durante la beta."
+      "human_check_failed": "La verificación humana no se completó. Por favor, inténtalo de nuevo."
     },
     "toasts": {
       "login_successful": "Sesión iniciada con éxito",
@@ -566,9 +566,27 @@
     "eq_preset_smooth": "Suave",
     "eq_preset_smooth_hint": "Suaviza agudos estridentes para sesiones largas de escucha",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Voces sedosas sobre graves cálidos y redondeados"
+    "eq_preset_rnb_hint": "Voces sedosas sobre graves cálidos y redondeados",
+    "report_lyrics": {
+      "title": "Informar sobre la letra",
+      "wrong_song": "Canción equivocada",
+      "wrong_song_hint": "Esta letra es de otra canción",
+      "wrong_words": "Palabras incorrectas",
+      "wrong_words_hint": "Algunas palabras están mal o faltan",
+      "out_of_sync": "Desincronizada",
+      "out_of_sync_hint": "La letra va adelantada o atrasada",
+      "note": "Añade un detalle (opcional)",
+      "send": "Enviar",
+      "sent": "Gracias, los moderadores revisarán esta letra",
+      "error": "No se pudo enviar. Inténtalo de nuevo.",
+      "limit": "Demasiados avisos. Inténtalo más tarde."
+    }
   },
   "playlist": {
+    "open_copy": "Abrir tu copia",
+    "originally_by": "Original de",
+    "saved_to_library": "Guardada en tu biblioteca",
+    "save_failed": "No se pudo guardar la playlist",
     "make_public": "Hacer pública",
     "make_private": "Hacer privada",
     "made_public": "La lista ahora es pública",
@@ -1089,7 +1107,7 @@
     },
     "hidden": {
       "title": "Ocultos de las recomendaciones",
-      "description": "Canciones que pediste no recomendar",
+      "description": "Canciones y artistas que pediste no recomendar",
       "manage": "Gestionar",
       "dialog_description": "La radio, Mi Ola y tus mixes los omiten. Puedes seguir buscándolos y reproduciéndolos.",
       "empty": "No hay nada oculto. Haz clic derecho en una canción y elige No recomendar.",
@@ -1194,7 +1212,12 @@
     "stat_playing": "Escuchando",
     "listening_to": "Escuchando",
     "settings": "Ajustes",
-    "sign_out": "Cerrar sesión"
+    "sign_out": "Cerrar sesión",
+    "now_playing_title": "Sonando ahora",
+    "now_playing_idle": "No suena nada",
+    "now_playing_offline": "Desconectado",
+    "now_playing_connecting": "Conectando…",
+    "listen_along": "Escuchar a la vez"
   },
   "connectivity": {
     "wall_title": "Error de conexión",
@@ -1337,5 +1360,10 @@
     "youtube_back_title": "YouTube ha vuelto",
     "youtube_back_desc": "Todas las canciones pueden reproducirse de nuevo.",
     "still_youtube_title": "YouTube sigue sin estar disponible"
+  },
+  "now_playing": {
+    "online": "En línea",
+    "by": "{artist}",
+    "paused": "En pausa"
   }
 }

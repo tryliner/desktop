@@ -194,6 +194,9 @@
     "env_warning": "L'app deve essere eseguita in Electron: deeplink, controlli offline e condivisione richiedono il bridge desktop.",
     "env_skip": "Salta",
     "dont_recommend_song": "Non consigliare",
+    "dont_recommend_artist": "Non consigliare questo artista",
+    "recommend_artist_again": "Consiglia di nuovo questo artista",
+    "hidden_artist": "Non consiglieremo più questo artista",
     "recommend_song_again": "Consiglia di nuovo",
     "hidden_song": "Non consiglieremo più questo brano",
     "hidden_hint": "Radio, La mia onda e i tuoi mix lo salteranno d'ora in poi",
@@ -380,10 +383,7 @@
       "account_not_found": "Account non trovato o sessione scaduta. Prova a registrarti.",
       "failed_start_auth": "Impossibile avviare l'autenticazione Telegram",
       "registration_failed": "Registrazione non riuscita: {status}",
-      "verification_canceled": "Verifica annullata.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "La registrazione non è disponibile durante la beta."
+      "verification_canceled": "Verifica annullata."
     },
     "toasts": {
       "login_successful": "Accesso riuscito",
@@ -448,9 +448,27 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Riverbero",
     "reverb_hint": "Spazio atmosferico e profondità ambientale",
-    "reverb_amount": "Riverbero"
+    "reverb_amount": "Riverbero",
+    "report_lyrics": {
+      "title": "Segnala il testo",
+      "wrong_song": "Brano sbagliato",
+      "wrong_song_hint": "Questo testo è di un altro brano",
+      "wrong_words": "Parole sbagliate",
+      "wrong_words_hint": "Alcune parole sono errate o mancano",
+      "out_of_sync": "Fuori sincrono",
+      "out_of_sync_hint": "Il testo è in anticipo o in ritardo",
+      "note": "Aggiungi un dettaglio (facoltativo)",
+      "send": "Invia",
+      "sent": "Grazie, i moderatori controlleranno il testo",
+      "error": "Invio non riuscito. Riprova.",
+      "limit": "Troppe segnalazioni. Riprova più tardi."
+    }
   },
   "playlist": {
+    "open_copy": "Apri la tua copia",
+    "originally_by": "In origine di",
+    "saved_to_library": "Salvata nella tua libreria",
+    "save_failed": "Impossibile salvare la playlist",
     "make_public": "Rendi pubblica",
     "make_private": "Rendi privata",
     "made_public": "La playlist ora è pubblica",
@@ -844,7 +862,7 @@
     },
     "hidden": {
       "title": "Nascosti dai consigli",
-      "description": "Brani che hai chiesto di non consigliare",
+      "description": "Brani e artisti che hai chiesto di non consigliare",
       "manage": "Gestisci",
       "dialog_description": "Radio, La mia onda e i tuoi mix li saltano. Puoi comunque cercarli e ascoltarli.",
       "empty": "Niente di nascosto. Fai clic destro su un brano e scegli Non consigliare.",
@@ -947,7 +965,12 @@
     "stat_playing": "In ascolto",
     "listening_to": "Sta ascoltando",
     "settings": "Impostazioni",
-    "sign_out": "Esci"
+    "sign_out": "Esci",
+    "now_playing_title": "In riproduzione",
+    "now_playing_idle": "Niente in riproduzione",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Connessione…",
+    "listen_along": "Ascolta insieme"
   },
   "connectivity": {
     "wall_title": "Connessione non riuscita",
@@ -1030,5 +1053,10 @@
     "title": "Per titolo (A–Z)",
     "duration": "Per durata",
     "popularity": "Per popolarità"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "In pausa"
   }
 }

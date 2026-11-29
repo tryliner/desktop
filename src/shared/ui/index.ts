@@ -24,6 +24,7 @@ export {
   useToast,
   showToast,
   dismissToast,
+  TOAST_PERSISTENT,
   type ToastOptions,
   type ToastVariant,
   type ToastAction,

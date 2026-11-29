@@ -184,6 +184,22 @@ export function createSoundCloudCatalog(api: SoundCloudApi) {
     };
   }
 
+  // `/tracks?ids=`, 50 per request; a track soundcloud does not answer for is left out
+  async function getTracks(
+    trackIds: string[],
+    signal?: AbortSignal,
+  ): Promise<ListedTrack[]> {
+    const ids = [
+      ...new Set(trackIds.flatMap((id) => toSoundCloudTrackId(id) ?? [])),
+    ];
+    const records = await hydrateSoundCloudStubs(
+      api,
+      ids.map((id) => ({ id: Number(id) })),
+      signal,
+    );
+    return records.flatMap((record) => mapSoundCloudCatalogTrack(record) ?? []);
+  }
+
   async function getRadio(
     trackId: string,
     k = DEFAULT_RADIO_SIZE,
@@ -205,6 +221,7 @@ export function createSoundCloudCatalog(api: SoundCloudApi) {
     getAlbum,
     getPlaylist,
     getTrack,
+    getTracks,
     getRadio,
   };
 }

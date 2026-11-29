@@ -5,6 +5,7 @@ export {
   type LibraryPlaylistDetail,
 } from "./usePlaylists";
 export { usePlaylistVisibility } from "./usePlaylistVisibility";
+export { useCopyPlaylist } from "./useCopyPlaylist";
 export { useExternalItems, type EntityType } from "./useExternalItems";
 export {
   useLikedTracks,

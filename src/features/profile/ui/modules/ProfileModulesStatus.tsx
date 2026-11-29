@@ -87,7 +87,7 @@ export function ProfileModulesStatus({
               {[96, 118, 84, 108].map((w, i) => (
                 <div
                   key={i}
-                  className="h-[36px] animate-pulse rounded-item bg-fill-hover"
+                  className="h-[36px] animate-pulse rounded-control bg-fill-hover"
                   style={{ width: w, animationDelay: `${i * 80}ms` }}
                 />
               ))}
@@ -118,7 +118,7 @@ export function ProfileModulesStatus({
     <div
       className={cn("flex items-center gap-3 rounded-item p-4", MODULE_SURFACE)}
     >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-item bg-fill-hover text-text-secondary">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-fill-hover text-text-secondary">
         {unavailable ? <ServerLine size={22} /> : <UnlinkLine size={22} />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">

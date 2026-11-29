@@ -17,8 +17,6 @@ export type AccountSessions = {
 
 export type ActivitySettings = {
   listeningHistory: boolean;
-  /** off hides what the owner is playing right now (and that they are online) from every visitor */
-  nowPlaying: boolean;
 };
 
 export type AddItemsResult = {
@@ -481,6 +479,8 @@ export type LikedTracksPage = {
   nextCursor: string | null;
 };
 
+export type LyricsReportReason = "wrong_song" | "wrong_words" | "out_of_sync";
+
 export type MediaImage = {
   kind: "avatar";
   url: string;
@@ -541,6 +541,8 @@ export type PlaybackPlan = R2Plan | ClientPlan;
 export type Playlist = {
   id: string;
   ownerId: string;
+  author: PlaylistAuthor | null;
+  sourcePlaylistId: string | null;
   title: string;
   description: string | null;
   isPublic: boolean;
@@ -552,6 +554,13 @@ export type Playlist = {
   createdAt: string;
   /** ISO 8601 time */
   updatedAt: string;
+};
+
+export type PlaylistAuthor = {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
 };
 
 export type PlaylistDetails = {
@@ -882,7 +891,7 @@ export type SessionDevice = {
 
 export type SignInAttempt = {
   status: "pending" | "signed_in" | "failed" | "link_required" | "email_required";
-  reason: "cancelled" | "expired" | "failed" | "beta_required" | null;
+  reason: "cancelled" | "expired" | "failed" | null;
   tokens: AuthTokens | null;
   emailHint: string | null;
   link: {
@@ -1297,6 +1306,22 @@ export interface ApiRoutes {
       400: ErrorResponse;
       401: ErrorResponse;
       404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/playlists/:playlistId/copies": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: Playlist;
+      201: Playlist;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
       500: ErrorResponse;
     };
   };
@@ -2438,6 +2463,30 @@ export interface ApiRoutes {
     };
     body: never;
     responses: Record<number, unknown>;
+  };
+  "PUT /v1/me/lyrics/reports/:id": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      id: string;
+    };
+    query: never;
+    body: {
+      reasons: LyricsReportReason[];
+      note?: string;
+      title?: string;
+      artist?: string;
+      durationMs?: number;
+      provider?: string;
+      syncLevel?: "plain" | "line_level" | "word_level" | "syllable_level";
+      offsetMs?: number;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
   };
   "GET /v1/me/lyrics/search": {
     params: never;

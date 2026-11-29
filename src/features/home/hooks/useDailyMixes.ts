@@ -1,4 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import {
+  isHiddenTrack,
+  useHiddenStore,
+} from "@/features/player/store/hiddenStore";
+import type { HiddenItem } from "@/shared/api";
 import { api, toClientTrack } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
@@ -71,6 +76,23 @@ export function getDailyMixArtists(
 
 const EMPTY_MIXES: DailyMix[] = [];
 
+function withoutHidden(mixes: DailyMix[], hidden: HiddenItem[]): DailyMix[] {
+  if (hidden.length === 0) return mixes;
+  return mixes.flatMap((mix) => {
+    const tracks = mix.tracks.filter((track) => !isHiddenTrack(track, hidden));
+    if (tracks.length === mix.tracks.length) return [mix];
+    if (tracks.length === 0) return [];
+    return [
+      {
+        ...mix,
+        tracks,
+        trackCount: tracks.length,
+        coverUrl: tracks.find((track) => track.coverUrl)?.coverUrl,
+      },
+    ];
+  });
+}
+
 function toDailyMixes(
   items: Awaited<ReturnType<typeof api.getDailyMixes>>["items"],
 ): DailyMix[] {
@@ -130,9 +152,15 @@ export function useDailyMixes() {
     DAILY_MIXES_POLICY,
   );
 
-  useEffect(() => {
-    if (data) primeMixCollections(data);
-  }, [data]);
+  const hidden = useHiddenStore((state) => state.items);
+  const visible = useMemo(
+    () => (data ? withoutHidden(data, hidden) : EMPTY_MIXES),
+    [data, hidden],
+  );
 
-  return { data: data ?? EMPTY_MIXES, isLoading };
+  useEffect(() => {
+    primeMixCollections(visible);
+  }, [visible]);
+
+  return { data: visible, isLoading };
 }

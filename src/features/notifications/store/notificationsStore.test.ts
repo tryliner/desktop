@@ -3,8 +3,8 @@ import type { Notification } from "@/shared/contracts";
 
 const api = vi.hoisted(() => ({
   listNotifications: vi.fn(),
+  markNotificationRead: vi.fn(),
   markNotificationsRead: vi.fn(),
-  dismissNotification: vi.fn(),
 }));
 vi.mock("@/shared/api", () => ({ api }));
 
@@ -20,76 +20,84 @@ function note(id: string, readAt: string | null = null): Notification {
   };
 }
 
+function page(items: Notification[], unreadCount: number) {
+  return { items, nextCursor: null, unreadCount };
+}
+
+const ids = () => useNotificationsStore.getState().items.map((i) => i.id);
+
 describe("notifications store", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.markNotificationRead.mockResolvedValue(undefined);
+    api.markNotificationsRead.mockResolvedValue(undefined);
     useNotificationsStore.getState().reset();
   });
 
-  it("loads the newest page and keeps the server's unread count", async () => {
-    api.listNotifications.mockResolvedValue({
-      items: [note("a"), note("b", "2026-11-26T11:00:00.000Z")],
-      nextCursor: null,
-      unreadCount: 1,
-    });
-    const items = await useNotificationsStore.getState().load();
-    expect(items).toHaveLength(2);
-    expect(useNotificationsStore.getState()).toMatchObject({
-      unreadCount: 1,
-      status: "ready",
-    });
+  it("keeps the unread ones of the newest page as toasts", async () => {
+    api.listNotifications.mockResolvedValue(
+      page([note("a"), note("b", "2026-11-26T11:00:00.000Z"), note("c")], 5),
+    );
+    await useNotificationsStore.getState().load();
+    expect(ids()).toEqual(["a", "c"]);
+    expect(useNotificationsStore.getState().unreadCount).toBe(5);
   });
 
-  it("answers nothing and says failed when the server is not reachable", async () => {
+  it("keeps what is on screen when the server is not reachable", async () => {
+    useNotificationsStore.setState({ items: [note("a")], unreadCount: 1 });
     api.listNotifications.mockRejectedValue(new Error("offline"));
-    expect(await useNotificationsStore.getState().load()).toEqual([]);
-    expect(useNotificationsStore.getState().status).toBe("failed");
+    await useNotificationsStore.getState().load();
+    expect(ids()).toEqual(["a"]);
   });
 
-  it("puts a pushed notification on top with the count the server sent", () => {
+  it("puts a pushed notification on top, once", () => {
     useNotificationsStore.setState({ items: [note("a")], unreadCount: 1 });
     useNotificationsStore.getState().receive(note("b"), 2);
-    const state = useNotificationsStore.getState();
-    expect(state.items.map((i) => i.id)).toEqual(["b", "a"]);
-    expect(state.unreadCount).toBe(2);
+    useNotificationsStore.getState().receive(note("b"), 2);
+    expect(ids()).toEqual(["b", "a"]);
+    expect(useNotificationsStore.getState().unreadCount).toBe(2);
   });
 
-  it("does not list the same notification twice", () => {
-    useNotificationsStore.getState().receive(note("a"), 1);
-    useNotificationsStore.getState().receive(note("a"), 1);
-    expect(useNotificationsStore.getState().items).toHaveLength(1);
-  });
-
-  it("marks everything read at once and tells the server", async () => {
-    api.markNotificationsRead.mockResolvedValue(undefined);
+  it("reads one on the server when its toast closes", async () => {
     useNotificationsStore.setState({
       items: [note("a"), note("b")],
       unreadCount: 2,
     });
-    await useNotificationsStore.getState().markAllRead();
-    const state = useNotificationsStore.getState();
-    expect(state.unreadCount).toBe(0);
-    expect(state.items.every((i) => i.readAt !== null)).toBe(true);
-    expect(api.markNotificationsRead).toHaveBeenCalledTimes(1);
-  });
-
-  it("dismisses one, and puts it back when the server refuses", async () => {
-    useNotificationsStore.setState({
-      items: [note("a"), note("b")],
-      unreadCount: 2,
-    });
-    api.dismissNotification.mockResolvedValueOnce(undefined);
-    await useNotificationsStore.getState().dismiss("a");
-    expect(useNotificationsStore.getState()).toMatchObject({ unreadCount: 1 });
-    expect(useNotificationsStore.getState().items.map((i) => i.id)).toEqual([
-      "b",
-    ]);
-
-    api.dismissNotification.mockRejectedValueOnce(new Error("offline"));
-    await useNotificationsStore.getState().dismiss("b");
-    expect(useNotificationsStore.getState().items.map((i) => i.id)).toEqual([
-      "b",
-    ]);
+    await useNotificationsStore.getState().close("a");
+    expect(ids()).toEqual(["b"]);
     expect(useNotificationsStore.getState().unreadCount).toBe(1);
+    expect(api.markNotificationRead).toHaveBeenCalledWith("a");
+  });
+
+  it("does not bring a closed one back, even when the server has not read it yet", async () => {
+    useNotificationsStore.setState({
+      items: [note("a"), note("b")],
+      unreadCount: 2,
+    });
+    api.markNotificationRead.mockRejectedValueOnce(new Error("offline"));
+    await useNotificationsStore.getState().close("a");
+    api.listNotifications.mockResolvedValue(page([note("a"), note("b")], 2));
+    await useNotificationsStore.getState().load();
+    useNotificationsStore.getState().receive(note("a"), 2);
+    expect(ids()).toEqual(["b"]);
+    expect(useNotificationsStore.getState().unreadCount).toBe(1);
+  });
+
+  it("brings the next page when the last toast closes and more are unread", async () => {
+    useNotificationsStore.setState({ items: [note("a")], unreadCount: 3 });
+    api.listNotifications.mockResolvedValue(page([note("b"), note("c")], 2));
+    await useNotificationsStore.getState().close("a");
+    await vi.waitFor(() => expect(ids()).toEqual(["b", "c"]));
+  });
+
+  it("closes all at once and reads them all on the server", async () => {
+    useNotificationsStore.setState({
+      items: [note("a"), note("b")],
+      unreadCount: 40,
+    });
+    await useNotificationsStore.getState().closeAll();
+    expect(ids()).toEqual([]);
+    expect(useNotificationsStore.getState().unreadCount).toBe(0);
+    expect(api.markNotificationsRead).toHaveBeenCalledTimes(1);
   });
 });

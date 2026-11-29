@@ -1,8 +1,8 @@
 import { memo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import { UserAvatar } from "@/shared/ui";
 import { useTranslation } from "@/languages";
+import { ProfileAvatar } from "./ProfileAvatar";
 
 export interface SearchResultsListProps {
   items: any[];
@@ -120,14 +120,11 @@ export const SearchResultsList = memo(function SearchResultsList({
                   onClick={() => onNavigateItem(it)}
                   className="flex h-[64px] w-full cursor-pointer items-center gap-[12px] rounded-item border-0 bg-transparent px-[8px] text-left transition-colors duration-150 hover:bg-fill-subtle active:scale-[0.99]"
                 >
-                  <UserAvatar
-                    user={{
-                      displayName: it.displayName || it.title || it.name,
-                      username: it.username,
-                      avatarUrl: it.coverUrl || it.imageUrl || null,
-                    }}
-                    size={48}
-                    className="shrink-0 rounded-full border-0 bg-fill-strong"
+                  <ProfileAvatar
+                    displayName={it.displayName}
+                    username={it.username}
+                    title={it.title || it.name}
+                    avatarUrl={it.coverUrl || it.imageUrl}
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-[2px] leading-tight">
                     <span className="truncate text-title font-[500] text-text-primary">

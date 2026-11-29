@@ -191,6 +191,9 @@
     "env_warning": "Aplikasi harus berjalan di dalam Electron — deeplink, pengecekan offline, dan fitur berbagi membutuhkan jembatan desktop.",
     "env_skip": "Lewati",
     "dont_recommend_song": "Jangan rekomendasikan",
+    "dont_recommend_artist": "Jangan rekomendasikan artis ini",
+    "recommend_artist_again": "Rekomendasikan artis ini lagi",
+    "hidden_artist": "Artis ini tidak akan direkomendasikan lagi",
     "recommend_song_again": "Rekomendasikan lagi",
     "hidden_song": "Kami tidak akan merekomendasikan lagu ini",
     "hidden_hint": "Radio, Gelombangku, dan mix-mu akan melewatinya mulai sekarang",
@@ -377,10 +380,7 @@
       "account_not_found": "Akun tidak ditemukan atau sesi berakhir. Coba daftar.",
       "failed_start_auth": "Gagal memulai autentikasi Telegram",
       "registration_failed": "Pendaftaran gagal: {status}",
-      "verification_canceled": "Verifikasi dibatalkan.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "Pendaftaran tidak tersedia selama beta."
+      "verification_canceled": "Verifikasi dibatalkan."
     },
     "toasts": {
       "login_successful": "Berhasil masuk",
@@ -448,9 +448,27 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Reverb",
     "reverb_hint": "Ruang atmosferik & kedalaman ambient",
-    "reverb_amount": "Reverb"
+    "reverb_amount": "Reverb",
+    "report_lyrics": {
+      "title": "Laporkan lirik",
+      "wrong_song": "Lagu salah",
+      "wrong_song_hint": "Ini lirik lagu lain",
+      "wrong_words": "Kata salah",
+      "wrong_words_hint": "Beberapa kata salah atau hilang",
+      "out_of_sync": "Tidak sinkron",
+      "out_of_sync_hint": "Lirik terlalu cepat atau lambat",
+      "note": "Tambahkan detail (opsional)",
+      "send": "Kirim",
+      "sent": "Terima kasih, moderator akan memeriksa lirik ini",
+      "error": "Gagal mengirim. Coba lagi.",
+      "limit": "Terlalu banyak laporan. Coba lagi nanti."
+    }
   },
   "playlist": {
+    "open_copy": "Buka salinanmu",
+    "originally_by": "Aslinya oleh",
+    "saved_to_library": "Disimpan ke pustakamu",
+    "save_failed": "Playlist tidak dapat disimpan",
     "make_public": "Jadikan publik",
     "make_private": "Jadikan pribadi",
     "made_public": "Playlist kini publik",
@@ -917,7 +935,7 @@
     },
     "hidden": {
       "title": "Disembunyikan dari rekomendasi",
-      "description": "Lagu yang kamu minta untuk tidak direkomendasikan",
+      "description": "Lagu dan artis yang kamu minta untuk tidak direkomendasikan",
       "manage": "Kelola",
       "dialog_description": "Radio, Gelombangku, dan mix-mu melewatinya. Kamu tetap bisa mencari dan memutarnya.",
       "empty": "Tidak ada yang disembunyikan. Klik kanan lagu dan pilih Jangan rekomendasikan.",
@@ -1019,7 +1037,12 @@
     "stat_playing": "Mendengarkan",
     "listening_to": "Sedang mendengarkan",
     "settings": "Pengaturan",
-    "sign_out": "Keluar"
+    "sign_out": "Keluar",
+    "now_playing_title": "Sedang diputar",
+    "now_playing_idle": "Tidak ada yang diputar",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Menghubungkan…",
+    "listen_along": "Ikut dengarkan"
   },
   "connectivity": {
     "wall_title": "Koneksi gagal",
@@ -1112,5 +1135,10 @@
     "copy_code": "Salin kode",
     "connected": "YouTube terhubung",
     "qr_label": "Kode QR untuk masuk"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Dijeda"
   }
 }

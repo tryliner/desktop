@@ -8,6 +8,7 @@ import {
   type ApiUserPlaylistItem,
 } from "@/shared/api";
 import type { UserPlaylist } from "@/shared/contracts";
+import { statusOf } from "@/features/connectivity";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
 
@@ -22,10 +23,15 @@ export interface LibraryPlaylistSummary {
   createdAt: string;
   revision: number;
   isPublic: boolean;
+  author?: UserPlaylist["author"];
+  sourcePlaylistId?: string | null;
 }
 
 export interface LibraryPlaylistDetail {
   id: string;
+  ownerId: string;
+  owner: ApiUserPlaylistDetails["owner"];
+  author: UserPlaylist["author"];
   title: string;
   description: string | null;
   trackCount: number;
@@ -282,12 +288,16 @@ export function usePlaylistsList() {
 // `partial`: a first page, the rest of the items (nextCursor) is still loading
 function toDetail({
   playlist,
+  owner,
   items,
   nextCursor,
 }: ApiUserPlaylistDetails): LibraryPlaylistDetail {
   const covers = extractCovers(items);
   return {
     id: playlist.id,
+    ownerId: playlist.ownerId,
+    owner,
+    author: playlist.author ?? null,
     title: playlist.title,
     description: playlist.description,
     trackCount: playlist.trackCount,
@@ -362,7 +372,14 @@ export function usePlaylist(id: string | null) {
         setData(detail);
         setError(undefined);
       } catch (err) {
-        if (active) setError(err);
+        if (!active) return;
+        if (statusOf(err) === 404) {
+          complete = true;
+          queryCache.delete(cacheKey);
+          queryCache.delete(etagKey);
+          setData(null);
+        }
+        setError(err);
       } finally {
         if (active) setIsLoading(false);
       }

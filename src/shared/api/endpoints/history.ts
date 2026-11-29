@@ -1,4 +1,5 @@
 import { call } from "../call";
+import { withCatalogTracks } from "../catalogTracks";
 import type {
   DailyMixesResponse,
   MostSavedResponse,
@@ -42,7 +43,20 @@ export const historyApi = {
     return call("GET /v1/charts/saved", { query: { type, limit } });
   },
 
-  getDailyMixes(): Promise<DailyMixesResponse> {
-    return call("GET /v1/me/mixes");
+  // the mixes say which tracks; what they are is read from the catalogs, all mixes in one go
+  async getDailyMixes(): Promise<DailyMixesResponse> {
+    const mixes = await call("GET /v1/me/mixes");
+    const tracks = await withCatalogTracks(
+      mixes.items.flatMap((mix) => mix.tracks),
+    );
+    let at = 0;
+    return {
+      ...mixes,
+      items: mixes.items.map((mix) => {
+        const own = tracks.slice(at, at + mix.tracks.length);
+        at += mix.tracks.length;
+        return { ...mix, tracks: own };
+      }),
+    };
   },
 };

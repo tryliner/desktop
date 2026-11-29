@@ -2,10 +2,11 @@
 
 const request = vi.fn();
 const clientRadio = vi.fn();
+const clientTracks = vi.fn();
 
 vi.mock("../http/request", () => ({ request }));
 vi.mock("../clientCatalog", () => ({
-  clientCatalog: { getRadio: clientRadio },
+  clientCatalog: { getRadio: clientRadio, getTracks: clientTracks },
 }));
 vi.mock("@/shared/utils/logger", () => ({ log: vi.fn() }));
 
@@ -23,6 +24,7 @@ describe("catalogApi.getRadio", () => {
   beforeEach(() => {
     request.mockReset();
     clientRadio.mockReset();
+    clientTracks.mockReset().mockResolvedValue(new Map());
     forgetRadioOrigins();
   });
 
@@ -31,8 +33,14 @@ describe("catalogApi.getRadio", () => {
       stationId: "s1",
       items: [track("t1"), track("t2")],
     });
+    clientTracks.mockResolvedValueOnce(
+      new Map([["t1", { ...track("t1"), title: "from the catalog" }]]),
+    );
     const result = await catalogApi.getRadio("seed", { history: ["t2"], k: 5 });
     expect(result.items.map((item) => item.id)).toEqual(["t1"]);
+    // the station picks the tracks, the catalog says what they are
+    expect(clientTracks).toHaveBeenCalledWith(["t1"]);
+    expect(result.items[0]!.title).toBe("from the catalog");
     expect(request.mock.calls[0]![0].path).toBe(
       "/v1/me/radio/seed?k=5&exclude=t2",
     );

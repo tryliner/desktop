@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, mediaUrl, toClientTrack } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
-import { isUserPlaylistId } from "@/shared/contracts";
 import type { Track } from "@/shared/types";
 import { YOUTUBE_THUMBNAIL_HOST } from "@/shared/youtube";
 import { getDailyMixArtists } from "@/features/home/hooks/useDailyMixes";
@@ -16,8 +15,6 @@ export interface CollectionPageData {
   coverUrl: string;
   tracks: Track[];
   isDailyMix?: boolean;
-  /** user playlists only: someone else's is always public, the user's own may be private */
-  isPublic?: boolean;
 }
 
 const COLLECTION_STALE_MS = 5 * 60 * 1000;
@@ -51,22 +48,6 @@ async function loadCollection(
       };
       return formatted;
     }
-  }
-
-  if (type === "playlist" && isUserPlaylistId(decodedId)) {
-    const shared = await api.getSharedPlaylist(decodedId);
-    const coverUrl = shared.playlist.coverUrls[0];
-    const ownerName = shared.owner.displayName || shared.owner.username || "";
-    const formatted: CollectionPageData = {
-      type: "playlist",
-      title: shared.playlist.title,
-      author: ownerName || undefined,
-      description: shared.playlist.description || undefined,
-      coverUrl: coverUrl ? mediaUrl(coverUrl) : "",
-      tracks: shared.items.map((item) => toClientTrack(item.track)),
-      isPublic: shared.playlist.isPublic,
-    };
-    return formatted;
   }
 
   const collection =

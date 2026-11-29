@@ -8,8 +8,6 @@ import { TrackArtistsLink } from "./ProfileLinks";
 interface ModuleCardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: ReactNode;
   action?: ReactNode;
-  /** blurred art behind the content, usually the first cover */
-  glow?: ReactNode;
 }
 
 export const MODULE_SURFACE =
@@ -18,7 +16,6 @@ export const MODULE_SURFACE =
 export function ModuleCard({
   title,
   action,
-  glow,
   className,
   children,
   ...rest
@@ -32,7 +29,6 @@ export function ModuleCard({
       )}
       {...rest}
     >
-      {glow}
       {title || action ? (
         <header className="relative z-10 flex min-w-0 items-baseline justify-between gap-3">
           {title ? (
@@ -65,34 +61,6 @@ export function RangedTitle({
         </span>
       ) : null}
     </>
-  );
-}
-
-interface ModuleGlowProps {
-  src?: string;
-  color?: string;
-  className?: string;
-}
-
-export function ModuleGlow({ src, color, className }: ModuleGlowProps) {
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute -inset-x-10 -bottom-6 -z-10 hidden h-[72%] blur-[50px] saturate-[1.6] [mask-image:linear-gradient(to_top,black_30%,transparent_100%)] dark:block",
-        className,
-      )}
-      style={color ? { backgroundColor: color } : undefined}
-    >
-      {src ? (
-        <FadeImage
-          src={src}
-          className="size-full bg-transparent"
-          imgClassName="scale-110"
-          skeletonClassName="hidden"
-        />
-      ) : null}
-    </div>
   );
 }
 

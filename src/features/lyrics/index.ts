@@ -30,7 +30,7 @@ export {
   LyricsProviderIsland,
   useOffsetControlVisible,
 } from "./ui/LyricsProviderIsland";
-export { LyricsFooter } from "./ui/LyricsFooter";
+export { LyricsNotchControls } from "./ui/LyricsNotchControls";
 export {
   LyricsCanvasRenderer,
   type LyricsClock,

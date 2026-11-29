@@ -185,6 +185,34 @@ describe("usePlaylist", () => {
   });
 });
 
+describe("usePlaylist of a playlist that turned private", () => {
+  it("drops the cached copy when the server answers not found", async () => {
+    let result: ReturnType<typeof usePlaylist> | undefined;
+    function Probe() {
+      result = usePlaylist("pl1");
+      return null;
+    }
+    queryCache.delete("playlist:detail:pl1");
+    (api.readUserPlaylist as any).mockResolvedValue(read(3, 3, '"pl-pl1-3"'));
+    const container = document.createElement("div");
+    let root = createRoot(container);
+    act(() => root.render(<Probe />));
+    await flush();
+    expect(result?.data?.ownerId).toBe("u1");
+    act(() => root.unmount());
+
+    (api.readUserPlaylist as any).mockRejectedValue({ status: 404 });
+    root = createRoot(container);
+    act(() => root.render(<Probe />));
+    await flush();
+
+    expect(result?.data).toBeNull();
+    expect(queryCache.get("playlist:detail:pl1")).toBeUndefined();
+    expect(queryCache.get("playlist:etag:pl1")).toBeUndefined();
+    act(() => root.unmount());
+  });
+});
+
 describe("usePlaylistsList", () => {
   it("takes track counts and covers from the list", async () => {
     (api.listPlaylists as any).mockResolvedValue({

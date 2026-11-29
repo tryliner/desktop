@@ -202,6 +202,9 @@
     "failed_to_remove_library": "Impossible de retirer de la bibliothèque",
     "forward": "Suivant",
     "dont_recommend_song": "Ne plus recommander",
+    "dont_recommend_artist": "Ne plus recommander cet artiste",
+    "recommend_artist_again": "Recommander de nouveau cet artiste",
+    "hidden_artist": "Nous ne recommanderons plus cet artiste",
     "recommend_song_again": "Recommander à nouveau",
     "hidden_song": "Nous ne recommanderons plus ce titre",
     "hidden_hint": "La radio, Ma Vague et vos mix l'ignorent désormais",
@@ -436,10 +439,7 @@
       "registration_failed": "Échec de l'inscription : {status}",
       "verification_canceled": "Vérification annulée.",
       "human_check_cancelled": "Termine la vérification de sécurité pour continuer.",
-      "human_check_failed": "La vérification de sécurité n'a pas abouti. Réessaie.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "L'inscription n'est pas disponible pendant la bêta."
+      "human_check_failed": "La vérification de sécurité n'a pas abouti. Réessaie."
     },
     "toasts": {
       "login_successful": "Connexion réussie",
@@ -568,9 +568,27 @@
     "eq_preset_smooth": "Doux",
     "eq_preset_smooth_hint": "Adoucit les aigus agressifs pour une écoute prolongée",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Voix soyeuses sur des basses rondes et chaleureuses"
+    "eq_preset_rnb_hint": "Voix soyeuses sur des basses rondes et chaleureuses",
+    "report_lyrics": {
+      "title": "Signaler les paroles",
+      "wrong_song": "Mauvais titre",
+      "wrong_song_hint": "Ces paroles sont celles d'un autre titre",
+      "wrong_words": "Paroles erronées",
+      "wrong_words_hint": "Des mots sont faux ou manquants",
+      "out_of_sync": "Désynchronisées",
+      "out_of_sync_hint": "Les paroles sont en avance ou en retard",
+      "note": "Ajouter un détail (facultatif)",
+      "send": "Envoyer",
+      "sent": "Merci, les modérateurs vont vérifier ces paroles",
+      "error": "L'envoi a échoué. Réessaie.",
+      "limit": "Trop de signalements. Réessaie plus tard."
+    }
   },
   "playlist": {
+    "open_copy": "Ouvrir votre copie",
+    "originally_by": "Créée à l’origine par",
+    "saved_to_library": "Enregistrée dans votre bibliothèque",
+    "save_failed": "Impossible d’enregistrer la playlist",
     "make_public": "Rendre publique",
     "make_private": "Rendre privée",
     "made_public": "La playlist est publique",
@@ -1097,7 +1115,7 @@
     },
     "hidden": {
       "title": "Masqués des recommandations",
-      "description": "Titres que vous ne voulez plus voir recommandés",
+      "description": "Titres et artistes à ne plus recommander",
       "manage": "Gérer",
       "dialog_description": "La radio, Ma Vague et vos mix les ignorent. Vous pouvez toujours les trouver et les écouter.",
       "empty": "Rien de masqué. Faites un clic droit sur un titre et choisissez Ne plus recommander.",
@@ -1200,7 +1218,12 @@
     "stat_playing": "En écoute",
     "listening_to": "Écoute",
     "settings": "Paramètres",
-    "sign_out": "Se déconnecter"
+    "sign_out": "Se déconnecter",
+    "now_playing_title": "En cours de lecture",
+    "now_playing_idle": "Rien en lecture",
+    "now_playing_offline": "Hors ligne",
+    "now_playing_connecting": "Connexion…",
+    "listen_along": "Écouter aussi"
   },
   "connectivity": {
     "wall_title": "Échec de la connexion",
@@ -1343,5 +1366,10 @@
     "retry": "Réessayer",
     "cancel": "Annuler",
     "skip": "Passer"
+  },
+  "now_playing": {
+    "online": "En ligne",
+    "by": "{artist}",
+    "paused": "En pause"
   }
 }

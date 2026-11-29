@@ -201,7 +201,6 @@ export default function SharedProfileModal({
             ? undefined
             : {
                 count: friendCount,
-                online: 0,
                 preview: view?.friends?.preview ?? [],
               }
         }

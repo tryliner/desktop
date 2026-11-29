@@ -14,6 +14,7 @@ import { I18nProvider } from "@/languages";
 import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
 import { useRealtimeSync } from "@/shared/realtime";
+import { NotificationToastBridge } from "@/features/notifications";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
@@ -92,6 +93,7 @@ export default function App() {
           <I18nProvider>
             <ToastProvider>
               <RealtimeSync />
+              <NotificationToastBridge />
               <RootErrorBoundary>
                 <WindowAnimationContainer>
                   <DeeplinkHandler />

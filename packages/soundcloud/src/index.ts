@@ -26,6 +26,7 @@ import type {
   RadioResponse,
   SearchResult,
   SearchType,
+  Track,
   TrackDetails,
 } from "./types";
 
@@ -106,6 +107,8 @@ export interface SoundCloud {
     signal?: AbortSignal,
   ): Promise<SearchResult[]>;
   getTrack(trackId: string, signal?: AbortSignal): Promise<TrackDetails>;
+  /** many tracks by id in batches of 50; the ones soundcloud does not know are left out */
+  getTracks(trackIds: string[], signal?: AbortSignal): Promise<Track[]>;
   getArtist(artistId: string, signal?: AbortSignal): Promise<ArtistDetails>;
   getArtistImage(
     artistId: string,

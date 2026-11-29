@@ -13,12 +13,15 @@ interface ProfileModuleViewProps {
   onRetry?: (moduleId: string) => Promise<void> | void;
   /** opens what fills an empty card, when the owner fills it by hand */
   onConfigure?: () => void;
+  /** a live card with nothing to show leaves the profile (the owner's hidden section keeps it) */
+  hideWhenIdle?: boolean;
 }
 
 export function ProfileModuleView({
   module,
   onRetry,
   onConfigure,
+  hideWhenIdle,
 }: ProfileModuleViewProps) {
   switch (module.kind) {
     case "placeholder":
@@ -47,6 +50,6 @@ export function ProfileModuleView({
     case "saved-albums":
       return <SavedAlbumsModule albums={module.albums} />;
     case "now-playing":
-      return <NowPlayingModule />;
+      return <NowPlayingModule hideWhenIdle={hideWhenIdle} />;
   }
 }

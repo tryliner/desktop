@@ -2,6 +2,7 @@ import { clientCatalog } from "../clientCatalog";
 import { ApiError } from "../apiError";
 import { request } from "../http/request";
 import { rememberRadioOrigin } from "../radioOrigin";
+import { withCatalogTracks } from "../catalogTracks";
 import { log } from "@/shared/utils/logger";
 import type {
   AlbumDetails,
@@ -86,9 +87,11 @@ export const catalogApi = {
         timeoutMs: 8000,
       }) as Promise<RadioResponse & { stationId?: string }>
     )
-      .then((response) => {
+      .then(async (response) => {
         if (response.items.length === 0) return fromFallback("empty answer");
+        // the station picks the tracks; what they are comes from the catalogs by id
         const kept = keep(response);
+        kept.items = await withCatalogTracks(kept.items);
         if (response.stationId) {
           rememberRadioOrigin(
             kept.items.map((item) => item.id),

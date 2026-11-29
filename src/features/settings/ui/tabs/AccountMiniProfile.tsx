@@ -2,7 +2,7 @@ import { useTranslation } from "@/languages";
 import { useAuthStore } from "@/features/auth";
 import { useMyBadges } from "@/features/discord";
 import { useDevProfileArt } from "@/features/profile";
-import { LinerBadges } from "@/entities/badge";
+import { badgeAlignOf, LinerBadges } from "@/entities/badge";
 import { userDisplayName } from "@/entities/user";
 import { cn } from "@/shared/lib";
 import { UserAvatar } from "@/shared/ui";
@@ -19,6 +19,7 @@ export function AccountMiniProfile() {
   const devArt = useDevProfileArt();
   if (!user) return null;
 
+  const name = userDisplayName(user) ?? "Liner";
   const avatarUser = {
     ...user,
     avatarUrl: user.avatarUrl ?? devArt.avatarUrl,
@@ -43,14 +44,17 @@ export function AccountMiniProfile() {
         <span className="absolute -right-[3px] -bottom-[3px] size-[14px] rounded-full bg-emerald-500" />
       </div>
       <div className="flex min-w-0 flex-col gap-[2px]">
-        <div className="flex min-w-0 items-baseline gap-[8px]">
+        <div
+          className="flex min-w-0 items-baseline gap-[8px]"
+          data-badge-align={badgeAlignOf(name)}
+        >
           <span
             className={cn(
               "truncate pb-[2px] text-[28px] leading-[1.15] text-text-primary",
               PROFILE_NAME_FONT,
             )}
           >
-            {userDisplayName(user) ?? "Liner"}
+            {name}
           </span>
           <LinerBadges
             badges={badges}

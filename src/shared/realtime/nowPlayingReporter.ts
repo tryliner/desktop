@@ -1,4 +1,5 @@
 import { isLocalTrackId } from "@/shared/media/local";
+import { RealtimeError } from "./realtimeClient";
 
 /** What the player looks like right now, as far as the listeners' profile cares. */
 export interface PlayerSample {
@@ -29,14 +30,27 @@ interface Sent {
   at: number;
 }
 
+// the server would not take this track (it does not know it); anything else (offline, no answer,
+// a full rate bucket) says nothing about the track, and a reconnect (resend) says it again
+function isRefusal(error: unknown): boolean {
+  return (
+    error instanceof RealtimeError &&
+    (error.code === "not_found" || error.code === "bad_request")
+  );
+}
+
 /**
  * Tells the server which track the listener is on: only its id, on a track change, a pause or
  * resume and a seek, never on a timer. The server looks up what the track is and shows it to
- * whoever has the profile open. Local files and an idle player count as "not playing".
+ * whoever has the profile open. Local files and an idle player count as "not playing", and so does
+ * a track the server refused (it does not know it): the profile then says nothing plays instead of
+ * still showing the track before it.
  */
 export class NowPlayingReporter {
   private latest: PlayerSample | null = null;
   private sent: Sent | "cleared" | null = null;
+  // the track the server would not take, until the player moves to another one
+  private refused: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -63,6 +77,7 @@ export class NowPlayingReporter {
 
   private shared(sample: PlayerSample): string | null {
     if (!sample.trackId || isLocalTrackId(sample.trackId)) return null;
+    if (sample.trackId === this.refused) return null;
     return sample.status === "idle" ? null : sample.trackId;
   }
 
@@ -84,8 +99,10 @@ export class NowPlayingReporter {
     return Math.abs(sample.positionMs - expected) > SEEK_THRESHOLD_MS;
   }
 
+  // a pending send is never pushed back: while a track plays the player changes every ~250 ms
+  // (timeupdate), which would keep a seek from ever going out; the send takes the latest sample
   private schedule(): void {
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) return;
     this.timer = setTimeout(() => {
       this.timer = null;
       this.flush();
@@ -94,6 +111,7 @@ export class NowPlayingReporter {
 
   private flush(): void {
     const sample = this.latest;
+    if (sample?.trackId !== this.refused) this.refused = null;
     if (!sample || !this.differs(sample)) return;
     const trackId = this.shared(sample);
     if (trackId === null) {
@@ -108,10 +126,16 @@ export class NowPlayingReporter {
       MAX_POSITION_MS,
       Math.max(0, Math.round(sample.positionMs)),
     );
-    this.sent = { trackId, playing, positionMs, at: this.now() };
-    void this.sink.update({ trackId, positionMs, playing }).catch(() => {
-      // refused (the server does not know the track) or offline: not retried on every tick, the
-      // next track change or a reconnect (resend) says it again
-    });
+    const sent: Sent = { trackId, playing, positionMs, at: this.now() };
+    this.sent = sent;
+    void this.sink
+      .update({ trackId, positionMs, playing })
+      .catch((error: unknown) => {
+        if (!isRefusal(error) || this.sent !== sent) return;
+        // refused: the server still holds the track before this one, so clear it; this track is
+        // not offered again until the player moves to another
+        this.refused = trackId;
+        this.schedule();
+      });
   }
 }

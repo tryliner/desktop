@@ -198,9 +198,7 @@ function WaveSettingsModal({
                   <StyleChip
                     selected={draftStyleId === null}
                     onSelect={() => setDraftStyleId(null)}
-                    title={
-                      isRu ? "Всё подряд" : isUk ? "Усе підряд" : "Everything"
-                    }
+                    title={isRu || isUk ? "Авто" : "Auto"}
                   />
                   {[92, 74, 84, 78, 98].map((w, idx) => (
                     <span
@@ -224,9 +222,7 @@ function WaveSettingsModal({
                     <StyleChip
                       selected={draftStyleId === null}
                       onSelect={() => setDraftStyleId(null)}
-                      title={
-                        isRu ? "Всё подряд" : isUk ? "Усе підряд" : "Everything"
-                      }
+                      title={isRu || isUk ? "Авто" : "Auto"}
                     />
                     {styles.map((item) => {
                       const pct = Math.max(1, Math.round(item.share * 100));
@@ -253,10 +249,10 @@ function WaveSettingsModal({
                   ) : stylesStatus === "failed" ? (
                     <p className="m-0 text-caption text-text-tertiary">
                       {isRu
-                        ? "Не удалось загрузить стили — можно запустить всё подряд."
+                        ? "Не удалось загрузить стили — Авто всё равно работает."
                         : isUk
-                          ? "Не вдалося завантажити стилі — можна запустити усе підряд."
-                          : "Couldn't load styles right now — Everything still works."}
+                          ? "Не вдалося завантажити стилі — Авто все одно працює."
+                          : "Couldn't load styles right now — Auto still works."}
                     </p>
                   ) : stylesStatus === "ready" && styles.length === 0 ? (
                     <p className="m-0 text-caption text-text-tertiary">

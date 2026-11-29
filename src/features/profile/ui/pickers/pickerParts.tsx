@@ -8,6 +8,7 @@ import {
 import { CloseCircleFill, SearchLine } from "@mingcute/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
+import { useScrollFade } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -31,20 +32,36 @@ export function FadeSwap({
   swapKey,
   children,
   className,
+  scrollFade = false,
 }: {
   swapKey: string;
   children: ReactNode;
   className?: string;
+  /** a scrolling list: its edges fade out where there is more to scroll (useScrollFade) */
+  scrollFade?: boolean;
 }) {
+  const fade = useScrollFade<HTMLDivElement>();
   return (
     <div className="relative flex flex-1 flex-col">
       <AnimatePresence initial={false} mode="popLayout">
         <motion.div
           key={swapKey}
+          // the step coming in takes the fade; the one leaving never hands it back (null)
+          ref={
+            scrollFade
+              ? (node: HTMLDivElement | null) => {
+                  if (node) fade.attach(node);
+                }
+              : undefined
+          }
+          onScroll={scrollFade ? fade.onScroll : undefined}
+          style={scrollFade ? fade.style : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.2, ease: EASE } }}
           exit={{ opacity: 0, transition: { duration: 0.12, ease: "easeOut" } }}
-          className={cn("flex-1", className)}
+          // grow, not flex-1: a basis of 0% in the dialog's column (no set height) falls back to
+          // the content, which ignored a list's own height and pushed the buttons out unscrolled
+          className={cn("grow", className)}
         >
           {children}
         </motion.div>

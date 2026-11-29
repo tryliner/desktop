@@ -200,6 +200,9 @@
     "env_skip": "Skip",
     "songs_one": "{count} song",
     "dont_recommend_song": "Don't recommend",
+    "dont_recommend_artist": "Don't recommend this artist",
+    "recommend_artist_again": "Recommend this artist again",
+    "hidden_artist": "We won't recommend this artist",
     "recommend_song_again": "Recommend again",
     "hidden_song": "We won't recommend this song",
     "hidden_hint": "Radio, My Wave and your mixes skip it from now on",
@@ -436,10 +439,7 @@
       "registration_failed": "Registration failed: {status}",
       "verification_canceled": "Verification canceled.",
       "human_check_cancelled": "Finish the human check to continue.",
-      "human_check_failed": "The human check didn't go through. Please try again.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "Registration is not available during the beta."
+      "human_check_failed": "The human check didn't go through. Please try again."
     },
     "toasts": {
       "login_successful": "Login successful",
@@ -455,9 +455,7 @@
         "failed": "Couldn't sign in. Try again in a minute",
         "not_configured": "This sign-in method is not available yet",
         "blocked": "This account is blocked",
-        "offline": "Couldn't reach the server. Check your connection",
-        "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-        "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server."
+        "offline": "Couldn't reach the server. Check your connection"
       },
       "continue_with": "Continue with {provider}"
     },
@@ -622,9 +620,27 @@
     "eq_preset_smooth": "Smooth",
     "eq_preset_smooth_hint": "Softens harsh highs for long listening",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end"
+    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end",
+    "report_lyrics": {
+      "title": "Report lyrics",
+      "wrong_song": "Wrong song",
+      "wrong_song_hint": "These are the lyrics of another track",
+      "wrong_words": "Wrong words",
+      "wrong_words_hint": "Some words are wrong or missing",
+      "out_of_sync": "Out of sync",
+      "out_of_sync_hint": "The words run early or late",
+      "note": "Add a detail (optional)",
+      "send": "Send report",
+      "sent": "Thanks, moderators will check these lyrics",
+      "error": "Couldn't send the report. Try again.",
+      "limit": "Too many reports for now. Try again later."
+    }
   },
   "playlist": {
+    "open_copy": "Open your copy",
+    "originally_by": "Originally by",
+    "saved_to_library": "Saved to your library",
+    "save_failed": "Couldn't save this playlist",
     "make_public": "Make public",
     "make_private": "Make private",
     "made_public": "Playlist is public",
@@ -1345,7 +1361,7 @@
     },
     "hidden": {
       "title": "Hidden from recommendations",
-      "description": "Songs you asked us not to recommend",
+      "description": "Songs and artists you asked us not to recommend",
       "manage": "Manage",
       "dialog_description": "Radio, My Wave and your mixes leave these out. You can still find and play them anywhere.",
       "empty": "Nothing hidden. Right-click a song and choose Don't recommend.",
@@ -1448,9 +1464,7 @@
     "pinned_title": "Pinned playlists",
     "now_playing_title": "Now playing",
     "now_playing_idle": "Nothing playing",
-    "now_playing_idle_hint": "Online, not listening right now",
     "now_playing_offline": "Offline",
-    "now_playing_offline_hint": "What they play shows up here live",
     "lyric_title": "Lyric",
     "module_empty": {
       "now_playing": "What you play shows up here live.",
@@ -1509,9 +1523,6 @@
       "section_look": "Look",
       "section_about": "About",
       "section_integrations": "Integrations",
-      "section_privacy": "Privacy",
-      "share_now_playing": "Show what I'm listening to",
-      "share_now_playing_hint": "Visitors of your profile see the track you play and that you're online.",
       "change_avatar": "Change avatar",
       "change_banner": "Change banner",
       "add_banner": "Add banner",
@@ -1768,7 +1779,9 @@
     "request_accept": "Accept",
     "request_decline": "Decline",
     "bio_more": "more",
-    "listened_minutes": "{minutes} Min"
+    "listened_minutes": "{minutes} Min",
+    "now_playing_connecting": "Connecting…",
+    "listen_along": "Listen along"
   },
   "connectivity": {
     "wall_title": "Connection failed",
@@ -1941,23 +1954,13 @@
     "just_now": "just now"
   },
   "notifications": {
-    "title": "Notifications",
-    "loading": "Loading…",
-    "empty_title": "Nothing new",
-    "empty_text": "Friend requests and answers show up here.",
-    "dismiss": "Dismiss",
-    "request_answered": "Sent you a friend request",
+    "request_line": "Sent you a friend request",
     "accepted_line": "Accepted your friend request",
-    "someone": "Someone",
-    "friend_request": "{name} sent you a friend request",
-    "friend_accepted": "{name} accepted your friend request",
-    "summary_one": "You have {count} new notification",
-    "summary_other": "You have {count} new notifications"
+    "someone": "Someone"
   },
   "now_playing": {
-    "listening": "Listening now",
-    "paused": "Paused",
     "online": "Online",
-    "by": "{artist}"
+    "by": "{artist}",
+    "paused": "Paused"
   }
 }

@@ -236,11 +236,6 @@ export function ExpandingAction({
         setHovered(false);
         setArmed(false);
       }}
-      onFocus={() => setHovered(true)}
-      onBlur={() => {
-        setHovered(false);
-        setArmed(false);
-      }}
       onClick={() => {
         setHovered(true);
         if (!armed) {

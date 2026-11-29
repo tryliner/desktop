@@ -60,20 +60,22 @@ export function useLyricsCanvas(
       live,
       clock,
       (atTop, atBottom) => setEdges({ atTop, atBottom }),
-      (y, left, visible) => {
-        const footer = refs.footer?.current;
-        if (!footer) return;
-        const transform = `translate3d(${Math.round(left)}px, ${Math.round(y)}px, 0)`;
-        if (transform !== lastFooterTransform) {
-          lastFooterTransform = transform;
-          footer.style.transform = transform;
-        }
-        if (visible !== lastFooterVisible) {
-          lastFooterVisible = visible;
-          footer.style.opacity = visible ? "1" : "0";
-          footer.style.pointerEvents = visible ? "auto" : "none";
-        }
-      },
+      // no footer, no room kept for it under the last line
+      refs.footer &&
+        ((y, left, visible) => {
+          const footer = refs.footer?.current;
+          if (!footer) return;
+          const transform = `translate3d(${Math.round(left)}px, ${Math.round(y)}px, 0)`;
+          if (transform !== lastFooterTransform) {
+            lastFooterTransform = transform;
+            footer.style.transform = transform;
+          }
+          if (visible !== lastFooterVisible) {
+            lastFooterVisible = visible;
+            footer.style.opacity = visible ? "1" : "0";
+            footer.style.pointerEvents = visible ? "auto" : "none";
+          }
+        }),
     );
     rendererRef.current = renderer;
     const { status, positionMs } = usePlayerStore.getState();

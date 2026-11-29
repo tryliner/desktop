@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
 import { useImportStore } from "@/features/library/store/importStore";
@@ -135,7 +135,19 @@ showToast.info = (message: string, options?: ToastOptions) =>
 
 const DURATION = 3000;
 
+/** A duration that never runs out: the toast stays until it is closed. */
+export const TOAST_PERSISTENT = 999999;
+
 const MAX_BATCH_SIZE = 6;
+
+/** Over the limit the oldest timed toasts go; the ones that stay until closed are never dropped. */
+function trimDeck(list: Toast[]): Toast[] {
+  const next = [...list];
+  for (let i = next.length - 1; i >= 0 && next.length > MAX_BATCH_SIZE; i--) {
+    if (next[i]!.duration < TOAST_PERSISTENT) next.splice(i, 1);
+  }
+  return next;
+}
 const SWIPE_DISMISS_OFFSET_Y = -12;
 const SWIPE_DISMISS_VELOCITY_Y = -120;
 
@@ -497,7 +509,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             prev.message === item.message &&
             prev.description === item.description &&
             prev.variant === item.variant &&
-            prev.duration === item.duration
+            prev.duration === item.duration &&
+            prev.action?.label === item.action?.label
           ) {
             return current;
           }
@@ -508,7 +521,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           };
           return next;
         }
-        return [item, ...current].slice(0, MAX_BATCH_SIZE);
+        return trimDeck([item, ...current]);
       });
     },
     [],
@@ -579,10 +592,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const topId = topToast?.id;
   const topDuration = topToast?.duration ?? 0;
 
-  const bottomToast = toasts.length > 0 ? toasts[toasts.length - 1] : null;
+  // the oldest toast that runs out goes first; toasts that stay until closed never hold it up
+  let bottomToast: Toast | null = null;
+  let timedCount = 0;
+  for (let i = toasts.length - 1; i >= 0; i--) {
+    if (toasts[i]!.duration < TOAST_PERSISTENT) {
+      timedCount++;
+      bottomToast ??= toasts[i]!;
+    }
+  }
   const bottomId = bottomToast?.id;
   const bottomDuration = bottomToast?.duration ?? 0;
-  const isBottomPermanent = bottomDuration >= 999999;
 
   const targetTimeRef = useRef<number | null>(null);
   const lastTopIdRef = useRef<string | number | null>(null);
@@ -615,20 +635,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }
   }, [deckHovered]);
 
-  let timedCount = 0;
-  for (let i = toasts.length - 1; i >= 0; i--) {
-    if (toasts[i].duration < 999999) {
-      timedCount++;
-    } else {
-      break;
-    }
-  }
-
-  const isPipelinePaused =
-    deckHovered || isBottomPermanent || !bottomToast || timedCount === 0;
+  const isPipelinePaused = deckHovered || !bottomToast;
 
   useEffect(() => {
     if (isPipelinePaused || !bottomToast) return;
+    const expiring = bottomToast;
 
     let delay = bottomDuration;
     if (targetTimeRef.current !== null && timedCount > 0) {
@@ -637,8 +648,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }
 
     const timer = setTimeout(() => {
-      bottomToast.onDismiss?.();
-      remove(bottomToast.id);
+      expiring.onDismiss?.();
+      remove(expiring.id);
     }, delay);
 
     return () => {
@@ -661,12 +672,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         data-toast
         className="fixed top-[44px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-none"
       >
-        <motion.div
-          layout
-          transition={{ type: "spring", stiffness: 480, damping: 38 }}
-          className="relative grid grid-cols-1 grid-rows-1 items-start justify-items-center"
-        >
-          <AnimatePresence mode="popLayout">
+        {/* every card sits in the one grid cell, so a leaving card never moves the others and can
+            finish its exit in place; popping it out (popLayout) placed the last one against a deck
+            that had already collapsed to nothing, and it jumped back into view before leaving */}
+        <div className="relative grid grid-cols-1 grid-rows-1 items-start justify-items-center">
+          <AnimatePresence>
             {visibleToasts.map((item, index) => (
               <NotificationCard
                 key={item.id}
@@ -681,7 +691,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               />
             ))}
           </AnimatePresence>
-        </motion.div>
+        </div>
       </div>
       <ImportToastBridge onToast={toastCore} onDismiss={remove} />
     </ToastContext.Provider>
@@ -707,8 +717,9 @@ function NotificationCard({
   onMeasureActive: (w: number, h: number) => void;
   onDismiss: () => void;
 }) {
-  const { t } = useSafeTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
+  // shared by the deck animation and the swipe, so a swipe can stop the drag's spring-back
+  const y = useMotionValue(0);
 
   useLayoutEffect(() => {
     if (!isTop || !cardRef.current) return;
@@ -782,6 +793,9 @@ function NotificationCard({
           info.offset.y < SWIPE_DISMISS_OFFSET_Y ||
           info.velocity.y < SWIPE_DISMISS_VELOCITY_Y
         ) {
+          // the drag already started springing it back into place: stop that, or the card
+          // drops back into view for a moment before its exit takes it away
+          y.stop();
           dismiss();
         }
       }}
@@ -796,6 +810,7 @@ function NotificationCard({
           : "pointer-events-none select-none"
       }`}
       style={{
+        y,
         gridArea: "1 / 1",
         zIndex,
         transformOrigin: "bottom center",
@@ -830,10 +845,7 @@ function NotificationCard({
               >
                 ·
               </span>
-              <span
-                className="block min-w-0 max-w-[260px] truncate text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]"
-                title={item.description}
-              >
+              <span className="block min-w-0 max-w-[260px] truncate text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]">
                 {item.description}
               </span>
             </>

@@ -2,7 +2,7 @@ import { useTranslation } from "@/languages";
 import { formatPlayedAgo } from "../../lib/formatProfileStats";
 import type { ProfileRecentTrack } from "../../model/types";
 import { cn } from "@/shared/lib";
-import { ModuleCard, ModuleGlow, TrackCover, TrackText } from "./ModuleCard";
+import { ModuleCard, TrackCover, TrackText } from "./ModuleCard";
 import {
   PRESSABLE_ROW,
   playTrackProps,
@@ -51,19 +51,10 @@ interface RecentModuleProps {
 
 export function RecentModule({ tracks }: RecentModuleProps) {
   const { t } = useTranslation();
-  const glow = tracks[0]?.coverUrl;
 
   return (
     <ModuleCard
       title={t("profile.recent")}
-      glow={
-        glow ? (
-          <ModuleGlow
-            src={glow}
-            className="h-[78%] opacity-45 dark:opacity-40"
-          />
-        ) : null
-      }
     >
       <ol className="m-0 -mb-1.5 flex list-none flex-col gap-0.5 p-0">
         {tracks.slice(0, 5).map((track, index) => (

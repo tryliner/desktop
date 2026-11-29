@@ -723,7 +723,7 @@ class PlayerEngine {
       };
     }
     if (mySession !== this.sessionId) return { ok: false };
-    const queue = items.map(toClientTrack);
+    const queue = items.map(toClientTrack).filter((t) => !isHiddenTrack(t));
     const first = queue[0];
     if (!first) return { ok: false };
 
@@ -774,7 +774,7 @@ class PlayerEngine {
       if (mySession !== this.sessionId) return;
       const additions = response.items
         .map(toClientTrack)
-        .filter((item) => item.id !== track.id);
+        .filter((item) => item.id !== track.id && !isHiddenTrack(item));
 
       if (additions.length > 0) {
         const latestStore = usePlayerStore.getState();
@@ -801,7 +801,12 @@ class PlayerEngine {
 
   public dropHidden(): void {
     const store = usePlayerStore.getState();
-    if (!isRadioContext(store.playbackContext)) return;
+    if (
+      !isRadioContext(store.playbackContext) &&
+      !isDailyMixContext(store.playbackContext)
+    ) {
+      return;
+    }
     const queue = store.queue.filter(
       (track, index) => index <= store.currentIndex || !isHiddenTrack(track),
     );
@@ -1611,7 +1616,7 @@ class PlayerEngine {
     const queuedIds = new Set(state.queue.map((track) => track.id));
     const additions = items
       .map(toClientTrack)
-      .filter((track) => !queuedIds.has(track.id));
+      .filter((track) => !queuedIds.has(track.id) && !isHiddenTrack(track));
     if (additions.length === 0) return;
 
     const sample = additions

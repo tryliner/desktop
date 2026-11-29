@@ -2,7 +2,6 @@ import { forwardRef, memo } from "react";
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import { useWindowState } from "@/features/navigation";
 import { cn } from "@/shared/lib";
-import { NotificationsBell } from "@/features/notifications";
 import { HistoryNavIsland } from "./HistoryNavIsland";
 
 export interface HeaderProps {
@@ -28,7 +27,6 @@ export const Header = forwardRef<HTMLElement, HeaderProps>(function Header(
       <HistoryNavIsland className="ml-[8px] gap-[8px]" />
 
       <div className="flex items-center gap-[8px] mr-[6px] shrink-0">
-        <NotificationsBell />
         {!usesNativeControls && (
           <div
             data-no-window-drag

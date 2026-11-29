@@ -99,8 +99,8 @@ export const playlistsApi = {
     return { notModified: false, etag, ...body };
   },
 
-  getSharedPlaylist(id: string): Promise<UserPlaylistDetails> {
-    return call("GET /v1/playlists/:playlistId", {
+  copyPlaylist(id: string): Promise<UserPlaylist> {
+    return call("POST /v1/playlists/:playlistId/copies", {
       params: { playlistId: id },
     });
   },

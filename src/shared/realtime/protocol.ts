@@ -40,11 +40,6 @@ export interface NowPlaying {
   updatedAt: number;
 }
 
-export interface ProfileVisibility {
-  isPublic: boolean;
-  showActivity: boolean;
-}
-
 type Empty = Record<string, never>;
 
 export interface HelloPayload {
@@ -72,7 +67,6 @@ export interface ClientRequestMap {
     payload: { token: string };
     result: { tokenExpiresAt: number };
   };
-  "profile.refresh": { payload: Empty; result: ProfileVisibility };
   /** the listener names a track by id; the server looks up what it is */
   "np.update": {
     payload: { trackId: string; positionMs: number; playing: boolean };

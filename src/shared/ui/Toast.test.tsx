@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { ToastProvider, showToast, useToast } from "./Toast";
+import { TOAST_PERSISTENT, ToastProvider, showToast, useToast } from "./Toast";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -10,6 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("framer-motion", () => {
   const cache: Record<string, any> = {};
   return {
+    useMotionValue: (value: number) => ({ get: () => value, stop: () => {} }),
     AnimatePresence: ({ children }: any) => <>{children}</>,
     motion: new Proxy(
       {},
@@ -371,7 +372,7 @@ describe("Toast Batches & Stacking", () => {
     }
   });
 
-  it("blocks newer toasts from auto-expiring while a permanent toast is at the bottom", async () => {
+  it("lets newer toasts expire over a permanent toast, which stays", async () => {
     vi.useFakeTimers();
     try {
       await act(async () => {
@@ -398,27 +399,95 @@ describe("Toast Batches & Stacking", () => {
       expect(container.textContent).toContain("Transient 1");
 
       await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
-
-      expect(container.textContent).toContain("Sticky loader");
-      expect(container.textContent).toContain("Transient 1");
-
-      await act(async () => {
-        showToast.dismiss("sticky-bottom");
-      });
-
-      expect(container.textContent).not.toContain("Sticky loader");
-      expect(container.textContent).toContain("Transient 1");
-
-      await act(async () => {
         vi.advanceTimersByTime(1050);
       });
 
+      expect(container.textContent).toContain("Sticky loader");
       expect(container.textContent).not.toContain("Transient 1");
+
+      await act(async () => {
+        vi.advanceTimersByTime(60_000);
+      });
+
+      expect(container.textContent).toContain("Sticky loader");
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps permanent toasts when the deck overflows, dropping the oldest timed ones", async () => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+
+    // 4 permanent + 4 timed is over the limit of 6: two timed ones go, no note does
+    await act(async () => {
+      for (let i = 1; i <= 4; i++) {
+        showToast(`Note ${i}`, { id: `note-${i}`, duration: TOAST_PERSISTENT });
+      }
+      for (let i = 1; i <= 4; i++) {
+        showToast(`Timed ${i}`, "info", { id: `timed-${i}` });
+      }
+    });
+    await act(async () => {
+      showToast.dismiss("timed-3");
+      showToast.dismiss("timed-4");
+    });
+    // the deck draws three, newest on top
+    expect(container.textContent).toContain("Note 4");
+    expect(container.textContent).toContain("Note 2");
+    expect(container.textContent).not.toContain("Timed");
+    await act(async () => {
+      showToast.dismiss("note-4");
+    });
+    expect(container.textContent).toContain("Note 1");
+  });
+
+  it("adds a button to a toast updated by id, and the button closes it", async () => {
+    const accept = vi.fn();
+    const closed = vi.fn();
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+
+    const options = {
+      id: "note",
+      duration: TOAST_PERSISTENT,
+      description: "Sent you a friend request",
+      onDismiss: closed,
+    };
+    await act(async () => {
+      showToast("Kira", options);
+    });
+    expect(container.querySelector("button")).toBeNull();
+
+    await act(async () => {
+      showToast("Kira", {
+        ...options,
+        action: { label: "Accept", onClick: accept },
+      });
+    });
+    const button = container.querySelector("button");
+    expect(button?.textContent).toBe("Accept");
+
+    await act(async () => {
+      button!.click();
+    });
+    expect(accept).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain("Kira");
   });
 
   it("expires stacked toasts within the single toast duration of the newest top toast", async () => {

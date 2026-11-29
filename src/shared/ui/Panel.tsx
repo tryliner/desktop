@@ -37,7 +37,10 @@ export default function Panel({
  * cached). As tall as its rows, a rounded block with the page's 24px under it;
  * a long list scrolls with the page and still ends above the mini player.
  */
-export function ListPanel({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+export function ListPanel({
+  className,
+  ...rest
+}: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(

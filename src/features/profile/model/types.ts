@@ -9,7 +9,6 @@ export type ProfilePerson = Pick<
 
 export interface ProfileFriends {
   count: number;
-  online: number;
   preview: ProfilePerson[];
 }
 

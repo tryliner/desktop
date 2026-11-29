@@ -199,6 +199,9 @@
     "env_skip": "Пропустить",
     "songs_other": "{count} песни",
     "dont_recommend_song": "Не рекомендовать",
+    "dont_recommend_artist": "Не рекомендовать артиста",
+    "recommend_artist_again": "Снова рекомендовать артиста",
+    "hidden_artist": "Больше не будем рекомендовать этого артиста",
     "recommend_song_again": "Снова рекомендовать",
     "hidden_song": "Больше не будем рекомендовать этот трек",
     "hidden_hint": "Радио, Моя волна и ваши миксы теперь его пропускают",
@@ -439,10 +442,7 @@
       "registration_failed": "Регистрация не удалась: {status}",
       "verification_canceled": "Подтверждение отменено.",
       "human_check_cancelled": "Пройдите проверку, чтобы продолжить.",
-      "human_check_failed": "Проверка не прошла. Попробуйте ещё раз.",
-      "beta_discord_only": "Вход в бету доступен только через Discord. Сначала привяжите Discord на tryliner.fun/account.",
-      "beta_required": "Доступ к бете открыт только участникам с ролью Beta на Discord-сервере Liner.",
-      "beta_registration_closed": "Регистрация недоступна на время беты."
+      "human_check_failed": "Проверка не прошла. Попробуйте ещё раз."
     },
     "toasts": {
       "login_successful": "Успешный вход",
@@ -462,9 +462,7 @@
         "failed": "Не удалось войти. Попробуйте через минуту",
         "not_configured": "Этот способ входа пока недоступен",
         "blocked": "Аккаунт заблокирован",
-        "offline": "Нет связи с сервером. Проверьте подключение",
-        "beta_discord_only": "Вход в бету доступен только через Discord. Сначала привяжите Discord на tryliner.fun/account.",
-        "beta_required": "Доступ к бете открыт только участникам с ролью Beta на Discord-сервере Liner."
+        "offline": "Нет связи с сервером. Проверьте подключение"
       },
       "continue_with": "Продолжить с {provider}"
     },
@@ -624,9 +622,27 @@
     "eq_preset_smooth": "Мягкость",
     "eq_preset_smooth_hint": "Убирает резкость, уши не устают",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Шелковистый вокал на тёплом округлом басу"
+    "eq_preset_rnb_hint": "Шелковистый вокал на тёплом округлом басу",
+    "report_lyrics": {
+      "title": "Пожаловаться на текст",
+      "wrong_song": "Не тот текст",
+      "wrong_song_hint": "Это слова другой песни",
+      "wrong_words": "Ошибки в словах",
+      "wrong_words_hint": "Часть слов неверна или пропущена",
+      "out_of_sync": "Не совпадает по времени",
+      "out_of_sync_hint": "Слова спешат или отстают",
+      "note": "Подробности (необязательно)",
+      "send": "Отправить",
+      "sent": "Спасибо, модераторы проверят текст",
+      "error": "Не удалось отправить. Попробуй ещё раз.",
+      "limit": "Слишком много жалоб. Попробуй позже."
+    }
   },
   "playlist": {
+    "open_copy": "Открыть свою копию",
+    "originally_by": "Автор оригинала",
+    "saved_to_library": "Сохранено в медиатеку",
+    "save_failed": "Не удалось сохранить плейлист",
     "make_public": "Сделать публичным",
     "make_private": "Сделать приватным",
     "made_public": "Плейлист теперь публичный",
@@ -1387,7 +1403,7 @@
     },
     "hidden": {
       "title": "Скрыто из рекомендаций",
-      "description": "Треки, которые вы просили не рекомендовать",
+      "description": "Треки и артисты, которых вы просили не рекомендовать",
       "manage": "Управлять",
       "dialog_description": "Радио, Моя волна и ваши миксы их пропускают. Найти и включить их можно как обычно.",
       "empty": "Ничего не скрыто. Нажмите правой кнопкой на трек и выберите «Не рекомендовать».",
@@ -1493,9 +1509,7 @@
     "pinned_title": "Закреплённые плейлисты",
     "now_playing_title": "Сейчас играет",
     "now_playing_idle": "Ничего не играет",
-    "now_playing_idle_hint": "В сети, но сейчас не слушает",
     "now_playing_offline": "Не в сети",
-    "now_playing_offline_hint": "Что играет, появится здесь вживую",
     "lyric_title": "Строчка",
     "module_empty": {
       "now_playing": "То, что вы слушаете, появится здесь вживую.",
@@ -1554,9 +1568,6 @@
       "section_look": "Внешний вид",
       "section_about": "О себе",
       "section_integrations": "Интеграции",
-      "section_privacy": "Приватность",
-      "share_now_playing": "Показывать, что я слушаю",
-      "share_now_playing_hint": "Гости профиля видят трек, который вы играете, и что вы в сети.",
       "change_avatar": "Сменить аватар",
       "change_banner": "Сменить баннер",
       "add_banner": "Добавить баннер",
@@ -1831,7 +1842,9 @@
     "request_accept": "Принять",
     "request_decline": "Отклонить",
     "bio_more": "ещё",
-    "listened_minutes": "{minutes} Min"
+    "listened_minutes": "{minutes} Min",
+    "now_playing_connecting": "Подключение…",
+    "listen_along": "Слушать вместе"
   },
   "connectivity": {
     "wall_title": "Нет соединения",
@@ -2050,25 +2063,13 @@
     "just_now": "только что"
   },
   "notifications": {
-    "title": "Уведомления",
-    "loading": "Загрузка…",
-    "empty_title": "Ничего нового",
-    "empty_text": "Здесь появляются заявки в друзья и ответы на них.",
-    "dismiss": "Убрать",
-    "request_answered": "Отправил(а) вам заявку в друзья",
+    "request_line": "Отправил(а) вам заявку в друзья",
     "accepted_line": "Принял(а) вашу заявку в друзья",
-    "someone": "Кто-то",
-    "friend_request": "{name} отправил(а) вам заявку в друзья",
-    "friend_accepted": "{name} принял(а) вашу заявку в друзья",
-    "summary_one": "У вас {count} новое уведомление",
-    "summary_few": "У вас {count} новых уведомления",
-    "summary_many": "У вас {count} новых уведомлений",
-    "summary_other": "У вас {count} новых уведомлений"
+    "someone": "Кто-то"
   },
   "now_playing": {
-    "listening": "Сейчас слушает",
-    "paused": "На паузе",
     "online": "В сети",
-    "by": "{artist}"
+    "by": "{artist}",
+    "paused": "На паузе"
   }
 }

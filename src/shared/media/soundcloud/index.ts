@@ -101,6 +101,8 @@ export const soundcloudCatalog = {
     soundcloud.getPlaylist(id, signal),
   getTrack: (id: string, signal?: AbortSignal) =>
     soundcloud.getTrack(id, signal),
+  getTracks: (ids: string[], signal?: AbortSignal) =>
+    soundcloud.getTracks(ids, signal),
   getRadio: (id: string, k?: number, signal?: AbortSignal) =>
     soundcloud.getRadio(id, k, signal),
 };

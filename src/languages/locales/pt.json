@@ -200,6 +200,9 @@
     "env_warning": "O app deve rodar dentro do Electron — deeplinks, verificações offline e compartilhamento precisam da ponte do desktop.",
     "env_skip": "Pular",
     "dont_recommend_song": "Não recomendar",
+    "dont_recommend_artist": "Não recomendar este artista",
+    "recommend_artist_again": "Recomendar este artista de novo",
+    "hidden_artist": "Não vamos mais recomendar este artista",
     "recommend_song_again": "Recomendar de novo",
     "hidden_song": "Não vamos mais recomendar esta música",
     "hidden_hint": "O rádio, a Minha Onda e seus mixes vão pular isso a partir de agora",
@@ -386,10 +389,7 @@
       "account_not_found": "Conta não encontrada ou sessão expirada. Tente se registrar.",
       "failed_start_auth": "Falha ao iniciar a autenticação do Telegram",
       "registration_failed": "Falha no registro: {status}",
-      "verification_canceled": "Verificação cancelada.",
-      "beta_discord_only": "Beta access is only available via Discord. Link Discord at tryliner.fun/account first.",
-      "beta_required": "This beta is only open to members with the Beta role in the Liner Discord server.",
-      "beta_registration_closed": "O cadastro não está disponível durante a beta."
+      "verification_canceled": "Verificação cancelada."
     },
     "toasts": {
       "login_successful": "Login bem-sucedido",
@@ -459,9 +459,27 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Reverb",
     "reverb_hint": "Espaço atmosférico e profundidade ambiente",
-    "reverb_amount": "Reverb"
+    "reverb_amount": "Reverb",
+    "report_lyrics": {
+      "title": "Reportar letra",
+      "wrong_song": "Música errada",
+      "wrong_song_hint": "Esta letra é de outra música",
+      "wrong_words": "Palavras erradas",
+      "wrong_words_hint": "Algumas palavras estão erradas ou faltam",
+      "out_of_sync": "Fora de sincronia",
+      "out_of_sync_hint": "A letra está adiantada ou atrasada",
+      "note": "Adicionar detalhe (opcional)",
+      "send": "Enviar",
+      "sent": "Obrigado, os moderadores vão verificar a letra",
+      "error": "Não foi possível enviar. Tenta novamente.",
+      "limit": "Demasiados reports. Tenta mais tarde."
+    }
   },
   "playlist": {
+    "open_copy": "Abrir sua cópia",
+    "originally_by": "Originalmente de",
+    "saved_to_library": "Salva na sua biblioteca",
+    "save_failed": "Não foi possível salvar a playlist",
     "make_public": "Tornar pública",
     "make_private": "Tornar privada",
     "made_public": "A playlist agora é pública",
@@ -907,7 +925,7 @@
     },
     "hidden": {
       "title": "Ocultos das recomendações",
-      "description": "Músicas que você pediu para não recomendar",
+      "description": "Músicas e artistas que você pediu para não recomendar",
       "manage": "Gerenciar",
       "dialog_description": "O rádio, a Minha Onda e seus mixes deixam isso de fora. Você ainda pode buscar e tocar normalmente.",
       "empty": "Nada oculto. Clique com o botão direito numa música e escolha Não recomendar.",
@@ -1012,7 +1030,12 @@
     "stat_playing": "Ouvindo",
     "listening_to": "Ouvindo",
     "settings": "Configurações",
-    "sign_out": "Sair"
+    "sign_out": "Sair",
+    "now_playing_title": "Tocando agora",
+    "now_playing_idle": "Nada tocando",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Conectando…",
+    "listen_along": "Ouvir junto"
   },
   "connectivity": {
     "wall_title": "Falha na conexão",
@@ -1095,5 +1118,10 @@
     "title": "Por título (A–Z)",
     "duration": "Por duração",
     "popularity": "Por popularidade"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Pausado"
   }
 }

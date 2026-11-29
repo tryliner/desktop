@@ -108,7 +108,7 @@ export function PlaceholderModule({
         <span
           aria-hidden
           className={cn(
-            "flex size-12 shrink-0 items-center justify-center rounded-item",
+            "flex size-12 shrink-0 items-center justify-center rounded-control",
             unavailable
               ? "bg-fill text-text-tertiary"
               : "bg-fill-hover text-text-secondary",

@@ -17,36 +17,6 @@ import {
 } from "@/shared/cache/screenCache";
 import { useSearchHistoryStore } from "@/features/search/store/searchHistoryStore";
 import { prefersSignOutWithLiner, signOutYoutube } from "@/shared/youtube";
-import {
-  IS_BETA_MODE,
-  shouldResetSessionForBeta,
-} from "@/shared/config/channel";
-
-const SESSION_CHANNEL_KEY = "liner_auth_session_channel";
-
-function readSessionChannel(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(SESSION_CHANNEL_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function markSessionChannel(): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (IS_BETA_MODE) localStorage.setItem(SESSION_CHANNEL_KEY, "beta");
-    else localStorage.removeItem(SESSION_CHANNEL_KEY);
-  } catch {}
-}
-
-function clearSessionChannel(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(SESSION_CHANNEL_KEY);
-  } catch {}
-}
 
 export type AuthStatus = "initializing" | "authenticated" | "anonymous";
 export type AuthState = {
@@ -78,15 +48,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ status: "anonymous", user: null });
       return;
     }
-    if (shouldResetSessionForBeta(readSessionChannel())) {
-      setAuthSession(null);
-      clearSessionChannel();
-      queryCache.clear();
-      clearScreenCache();
-      clearPersistedScreenCache();
-      set({ status: "anonymous", user: null });
-      return;
-    }
     // Optimistically authenticate if stored user is present
     if (stored.user) {
       set({ status: "authenticated", user: stored.user });
@@ -104,15 +65,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: user ?? current?.user ?? stored.user,
       });
     } catch (err) {
-      if (
-        err instanceof ApiError &&
-        (err.code === "BETA_REQUIRED" || err.code === "BETA_DISCORD_ONLY")
-      ) {
-        setAuthSession(null);
-        clearSessionChannel();
-        set({ status: "anonymous", user: null });
-        return;
-      }
       if (
         err instanceof ApiError &&
         (err.status === 401 || err.status === 403)
@@ -161,7 +113,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   login: async (email, password) => {
     const result = await api.login(email, password);
-    markSessionChannel();
     queryCache.clear();
     clearScreenCache();
     clearPersistedScreenCache();
@@ -172,7 +123,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   register: async (email, password, username, displayName) => {
     const result = await api.register(email, password, username, displayName);
-    markSessionChannel();
     queryCache.clear();
     clearScreenCache();
     clearPersistedScreenCache();
@@ -199,7 +149,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   acceptTokens: (tokens) => {
     setAuthSession(tokens);
-    markSessionChannel();
     queryCache.clear();
     clearScreenCache();
     clearPersistedScreenCache();
@@ -225,7 +174,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     ) {
       window.location.hash = "#/";
     }
-    clearSessionChannel();
     await clearAuthSession();
     if (prefersSignOutWithLiner()) void signOutYoutube().catch(() => {});
     queryCache.clear();
@@ -272,10 +220,6 @@ export function getAuthErrorCode(error: unknown): string {
   if (error.code === "USERNAME_TAKEN") return "username_taken";
   if (error.code === "INVALID_USERNAME") return "invalid_username";
   if (error.code === "INVALID_INPUT") return "invalid_input";
-  if (error.code === "BETA_DISCORD_ONLY") return "beta_discord_only";
-  if (error.code === "BETA_REQUIRED") return "beta_required";
-  if (error.code === "BETA_REGISTRATION_CLOSED")
-    return "beta_registration_closed";
   if (error.code?.startsWith("TURNSTILE_")) return "human_check_failed";
   return "unknown_error";
 }
@@ -290,12 +234,6 @@ export function authErrorMessage(error: unknown): string {
     return "This username is already taken. Please choose another.";
   if (error.code === "INVALID_USERNAME")
     return "Username must be 3-30 lowercase characters (a-z, 0-9, _).";
-  if (error.code === "BETA_DISCORD_ONLY")
-    return "This beta release is only available via Discord. Link Discord at tryliner.fun/account first.";
-  if (error.code === "BETA_REQUIRED")
-    return "Beta role in the Liner Discord server is required to sign in.";
-  if (error.code === "BETA_REGISTRATION_CLOSED")
-    return "Registration is not available during the beta.";
   // unknown api errors stay generic, never surface raw bodies
   return "Something went wrong. Please try again.";
 }

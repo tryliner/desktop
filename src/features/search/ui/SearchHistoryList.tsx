@@ -3,6 +3,7 @@ import { CloseLine, Search3Line } from "@mingcute/react";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import { useTranslation } from "@/languages";
 import { useSearchHistoryStore } from "../store/searchHistoryStore";
+import { ProfileAvatar } from "./ProfileAvatar";
 
 export interface SearchHistoryListProps {
   onSelectQuery: (query: string) => void;
@@ -93,6 +94,16 @@ export const SearchHistoryList = memo(function SearchHistoryList({
               coverUrl={item.coverUrl || ""}
               explicit={item.explicit}
               imageShape={isCircle ? "circle" : "square"}
+              icon={
+                item.type === "profile" ? (
+                  <ProfileAvatar
+                    displayName={data?.displayName}
+                    username={data?.username}
+                    title={item.title}
+                    avatarUrl={item.coverUrl}
+                  />
+                ) : undefined
+              }
               duration={item.duration}
               durationMs={item.durationMs}
               searchType={item.type === "profile" ? undefined : item.type}

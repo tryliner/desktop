@@ -1,2 +1,2 @@
-export { NotificationsBell } from "./ui/NotificationsBell";
+export { NotificationToastBridge } from "./ui/NotificationToastBridge";
 export { useNotificationsStore } from "./store/notificationsStore";

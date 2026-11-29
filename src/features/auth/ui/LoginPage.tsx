@@ -48,8 +48,6 @@ export default function LoginPage() {
     "username" | "displayName" | null
   >(null);
 
-  const betaDiscordOnlyMessage = t("login.errors.beta_discord_only");
-
   useEffect(() => {
     if (!error) return;
     dismissToast("network-timeout-toast");
@@ -57,30 +55,13 @@ export default function LoginPage() {
     dismissToast("server-error-500");
     dismissToast("server-error-502");
     dismissToast("server-error-503");
-    const isBetaDiscordOnly = error === betaDiscordOnlyMessage;
-    showToast(error, "error", {
-      id: "auth-error-toast",
-      ...(isBetaDiscordOnly
-        ? {
-            action: {
-              label: "tryliner.fun",
-              onClick: () => {
-                window.open(
-                  "https://tryliner.fun/account",
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              },
-            },
-          }
-        : {}),
-    });
+    showToast(error, "error", { id: "auth-error-toast" });
     const timer = window.setTimeout(() => {
       setError("");
       setErrorField(null);
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [error, betaDiscordOnlyMessage]);
+  }, [error]);
   const usernameStatus = useUsernameAvailability(
     username,
     mode === "register" && registerStep === 2,
@@ -121,11 +102,6 @@ export default function LoginPage() {
       return t("login.errors.human_check_cancelled");
     if (code === "human_check_failed")
       return t("login.errors.human_check_failed");
-    if (code === "beta_discord_only")
-      return t("login.errors.beta_discord_only");
-    if (code === "beta_required") return t("login.errors.beta_required");
-    if (code === "beta_registration_closed")
-      return t("login.errors.beta_registration_closed");
     if (code === "rate_limited") return t("common.error_too_many");
     return authErrorMessage(nextError);
   };

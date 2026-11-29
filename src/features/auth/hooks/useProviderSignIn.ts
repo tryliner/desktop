@@ -7,14 +7,7 @@ const POLL_MS = 2_000;
 const WAIT_LIMIT_MS = 10 * 60_000;
 
 export type ProviderSignInError =
-  | "cancelled"
-  | "expired"
-  | "failed"
-  | "not_configured"
-  | "blocked"
-  | "offline"
-  | "beta_required"
-  | "beta_discord_only";
+  "cancelled" | "expired" | "failed" | "not_configured" | "blocked" | "offline";
 
 interface Attempt {
   provider: ConnectionProvider;
@@ -57,8 +50,6 @@ function errorOf(error: unknown): ProviderSignInError {
   if (error.status === 0) return "offline";
   if (error.code === "PROVIDER_NOT_CONFIGURED") return "not_configured";
   if (error.code === "ACCOUNT_BLOCKED") return "blocked";
-  if (error.code === "BETA_DISCORD_ONLY") return "beta_discord_only";
-  if (error.code === "BETA_REQUIRED") return "beta_required";
   return "failed";
 }
 

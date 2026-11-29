@@ -18,6 +18,7 @@ import {
 } from "../mappers/artist";
 import { mapInnertubeBrowseTracks } from "../mappers/collection";
 import {
+  getQueueDataItems,
   getQueueItems,
   getTrackItem,
   mapInnertubeRadioTrack,
@@ -69,10 +70,14 @@ export interface YouTubeMusic {
   ): Promise<CatalogPlaylistDetails>;
   /** @throws InnertubeError 404 when neither the queue nor a search knows the track */
   getTrack(trackId: string, signal?: AbortSignal): Promise<TrackDetails>;
+  /** many tracks by video id, 50 per request; the ones youtube music does not answer for are left out */
+  getTracks(trackIds: string[], signal?: AbortSignal): Promise<Track[]>;
   getRadio(trackId: string, options?: RadioOptions): Promise<RadioResponse>;
 }
 
 const DEFAULT_RADIO_SIZE = 25;
+// `music/get_queue` takes more, 50 keeps one answer small
+const TRACKS_BATCH = 50;
 
 function notFound(entity: string): InnertubeError {
   return new InnertubeError(`${entity} was not found.`, 404);
@@ -110,6 +115,27 @@ export function createYouTubeMusic(options: YouTubeMusicOptions): YouTubeMusic {
       return track;
     }
     throw notFound("Track");
+  }
+
+  // the queue rows the web player adds with "play next": a whole batch in one request; a batch
+  // that fails leaves its tracks out
+  async function getTracks(
+    trackIds: string[],
+    signal?: AbortSignal,
+  ): Promise<Track[]> {
+    const ids = [...new Set(trackIds)];
+    const batches: string[][] = [];
+    for (let start = 0; start < ids.length; start += TRACKS_BATCH) {
+      batches.push(ids.slice(start, start + TRACKS_BATCH));
+    }
+    const answers = await Promise.all(
+      batches.map((videoIds) =>
+        request("music/get_queue", { videoIds }, { signal })
+          .then(getQueueDataItems)
+          .catch(() => []),
+      ),
+    );
+    return answers.flat().flatMap((raw) => mapInnertubeRadioTrack(raw) ?? []);
   }
 
   async function getRadio(
@@ -206,6 +232,7 @@ export function createYouTubeMusic(options: YouTubeMusicOptions): YouTubeMusic {
     getPlaylist: (playlistId, signal) =>
       getPlaylist(request, playlistId, signal, accountPlaylist),
     getTrack,
+    getTracks,
     getRadio,
   };
 }

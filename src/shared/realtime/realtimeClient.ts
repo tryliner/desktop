@@ -63,11 +63,18 @@ export class RealtimeClient {
   private readonly events = new Map<ServerEventType, Set<Listener<never>>>();
   private readonly stateListeners = new Set<Listener<RealtimeState>>();
   private readonly openListeners = new Set<() => void>();
+  // server clock minus this one, measured at sign-in (half the round trip taken off)
+  private serverOffsetMs = 0;
 
   constructor(private readonly options: RealtimeClientOptions) {}
 
   get state(): RealtimeState {
     return this.current;
+  }
+
+  /** A time the server stamped (`serverTime`), on this desktop's clock. */
+  localTime(serverTime: number): number {
+    return serverTime - this.serverOffsetMs;
   }
 
   /** Connects, and keeps reconnecting until {@link stop}. */
@@ -171,13 +178,19 @@ export class RealtimeClient {
 
     socket.onopen = () => {
       if (this.socket !== socket) return;
+      const sentAt = Date.now();
       this.send("hello", {
         token,
         platform: this.options.device.platform,
         clientVersion: this.options.device.clientVersion,
       }).then(
-        () => {
+        (hello) => {
           if (this.socket !== socket) return;
+          if (Number.isFinite(hello?.serverTime)) {
+            const receivedAt = Date.now();
+            this.serverOffsetMs =
+              hello.serverTime - (sentAt + (receivedAt - sentAt) / 2);
+          }
           this.attempt = 0;
           this.setState("open");
           this.startPing();

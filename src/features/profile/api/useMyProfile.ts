@@ -8,7 +8,6 @@ import {
   type ProfileLayoutModule,
 } from "@/shared/api";
 import { showToast } from "@/shared/ui";
-import { realtimeClient } from "@/shared/realtime";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileFriends, ProfileModule } from "../model/types";
 import {
@@ -43,17 +42,17 @@ export function useMyProfile(userId: string | null, active: boolean) {
   const [identity, setIdentity] = useState<ProfileIdentityFields | null>(null);
   const [friends, setFriends] = useState<ProfileFriends | undefined>();
   const [incomingRequests, setIncomingRequests] = useState(0);
-  // whether the live now playing is shown to visitors (the activity setting)
-  const [activity, setActivity] = useState<{
-    listeningHistory: boolean;
-    nowPlaying: boolean;
-  } | null>(null);
   const [modules, setModules] = useState<ProfileModule[] | null>(null);
   const modulesRef = useRef(modules);
   modulesRef.current = modules;
   const [layout, setLayout] = useState<ModuleLayout | undefined>();
   // a module the owner tried to show before it was set up: its picker opens, then it shows
   const [setupRequest, setSetupRequest] = useState<string | null>(null);
+  // a module dragged out of the hidden section before it was set up: it stays where it was
+  // dropped (unsaved) while its picker is open, and the layout before the drop to go back to
+  const awaitingSetup = useRef<{ key: string; before: ModuleLayout } | null>(
+    null,
+  );
   const editor = useRef<Editor | null>(null);
   const saving = useRef(false);
   const queued = useRef<ModuleLayout | null>(null);
@@ -100,12 +99,10 @@ export function useMyProfile(userId: string | null, active: boolean) {
           keepEditor({ revision: mine.revision, stored: mine.layout });
           setIdentity(mine.identity);
           setIncomingRequests(mine.incomingFriendRequests ?? 0);
-          setActivity(mine.activity);
           setFriends(
             view.friends
               ? {
                   count: view.friends.count,
-                  online: 0,
                   preview: view.friends.preview,
                 }
               : undefined,
@@ -158,6 +155,26 @@ export function useMyProfile(userId: string | null, active: boolean) {
     void reload();
   }, [reload]);
 
+  // (these read refs only, so they never change)
+  const cardOf = useCallback(
+    (key: string) =>
+      modulesRef.current?.find(
+        (m) => m.id === key || (!m.id && m.kind === key),
+      ),
+    [],
+  );
+  // the modules the owner sets up in a picker (pinned playlists, saved releases)
+  const pickerOf = useCallback((key: string) => {
+    const module = storedRef.current.get(key);
+    return module &&
+      (module.type === "pinned_playlists" ||
+        module.type === "saved" ||
+        module.type === "saved_albums" ||
+        (module.type as string) === "shelf")
+      ? module
+      : undefined;
+  }, []);
+
   const flush = useCallback(async () => {
     if (saving.current) return;
     saving.current = true;
@@ -177,18 +194,45 @@ export function useMyProfile(userId: string | null, active: boolean) {
           if (settings.size > 0) await reload(true);
         } catch (error) {
           queued.current = null;
-          showToast(t(layoutErrorKey(error)), "error");
+          // the api would not show a picker module it found empty: ask for its setup instead
+          // of a toast (the pick then shows it)
+          const unset =
+            error instanceof ApiError && error.code === "MODULE_NOT_SET_UP"
+              ? next
+                  .slice(0, MODULE_COLUMNS)
+                  .flat()
+                  .find((key) => pickerOf(key) && isModuleEmpty(cardOf(key)))
+              : undefined;
+          if (!unset) showToast(t(layoutErrorKey(error)), "error");
           await reload();
+          if (unset) setSetupRequest(unset);
         }
       }
     } finally {
       saving.current = false;
     }
-  }, [keepEditor, reload, t]);
+  }, [cardOf, keepEditor, pickerOf, reload, t]);
 
   /**
-   * Saves new columns, unless they show a module that is not set up yet: then the layout stays as
-   * it was (the card snaps back) and that module's setup is asked for.
+   * A picker module that cannot be shown yet: its settings are short, or (nothing newly picked)
+   * its card came back empty, as when every album it held was unsaved before the server learnt
+   * to forget them: the ids are still there, the albums are not, and the api refuses it.
+   */
+  const needsSetup = useCallback(
+    (key: string) => {
+      const module = pickerOf(key);
+      if (!module) return false;
+      const pending = pendingSettings.current.get(key);
+      if (!isSetUp(module.type, { ...module.settings, ...pending }))
+        return true;
+      return !pending && isModuleEmpty(cardOf(key));
+    },
+    [cardOf, pickerOf],
+  );
+
+  /**
+   * Saves new columns, unless they show a module that is not set up yet: a picker module then
+   * waits where it was dropped while its setup is asked for; any other empty one snaps back.
    */
   const saveLayout = useCallback(
     (next: ModuleLayout) => {
@@ -217,7 +261,16 @@ export function useMyProfile(userId: string | null, active: boolean) {
         return isModuleEmpty(card);
       });
       if (unset) {
-        // a fresh copy, so the columns that follow the prop put the card back
+        const before = layoutRef.current;
+        if (before && needsSetup(unset)) {
+          // it stays where it was dropped, unsaved, while its picker asks for the setup; the
+          // pick saves it shown (updateSettings), closing the picker sends it back (cancelSetup)
+          awaitingSetup.current = { key: unset, before };
+          setLayout(next);
+          setSetupRequest(unset);
+          return;
+        }
+        // nothing to set it up with: a fresh copy, so the columns that follow the prop put it back
         setLayout((current) => current?.map((column) => [...column]));
         const module = storedRef.current.get(unset);
         const pending = pendingSettings.current.get(unset);
@@ -238,7 +291,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
       queued.current = next;
       void flush();
     },
-    [flush],
+    [flush, needsSetup],
   );
 
   /** reads one card again, for one that could not be read the first time */
@@ -288,12 +341,19 @@ export function useMyProfile(userId: string | null, active: boolean) {
    */
   const updateSettings = useCallback(
     (key: string, settings: Record<string, unknown>, show = false) => {
-      const current = layoutRef.current;
+      let current = layoutRef.current;
       if (!current) return;
       pendingSettings.current.set(key, {
         ...pendingSettings.current.get(key),
         ...settings,
       });
+      // the setup of a module waiting where it was dropped: shown, it saves there; a pick too
+      // short to show it sends it back to the hidden section with the pick
+      const waiting = awaitingSetup.current;
+      if (waiting?.key === key) {
+        awaitingSetup.current = null;
+        if (!show) current = waiting.before;
+      }
       const hidden = current
         .slice(MODULE_COLUMNS)
         .some((column) => column.includes(key));
@@ -328,40 +388,30 @@ export function useMyProfile(userId: string | null, active: boolean) {
     [saveLayout],
   );
 
-  /** shows or hides the live now playing; the socket tells the server to read the setting again */
-  const setNowPlayingShared = useCallback(
-    async (nowPlaying: boolean) => {
-      const before = activity;
-      if (!before) return;
-      setActivity({ ...before, nowPlaying });
-      try {
-        const saved = await api.saveProfileActivity({ ...before, nowPlaying });
-        setActivity(saved.activity);
-        await realtimeClient.request("profile.refresh", {}).catch(() => {
-          // offline: the server reads the setting when the socket signs in again
-        });
-      } catch {
-        setActivity(before);
-        showToast(t("profile.layout_save_failed"), "error");
-      }
-    },
-    [activity, t],
-  );
-
   /** the setup request was answered (picked, or the picker closed) */
   const clearSetupRequest = useCallback(() => setSetupRequest(null), []);
+
+  /**
+   * A picker closed. A module still waiting for its setup where it was dropped (nothing was
+   * picked) goes back to where it was before the drop; the cards glide there.
+   */
+  const cancelSetup = useCallback(() => {
+    const waiting = awaitingSetup.current;
+    if (!waiting) return;
+    awaitingSetup.current = null;
+    setLayout(waiting.before.map((column) => [...column]));
+  }, []);
 
   return {
     status,
     identity,
     friends,
     incomingRequests,
-    activity,
-    setNowPlayingShared,
     modules,
     layout,
     setupRequest,
     clearSetupRequest,
+    cancelSetup,
     saveLayout,
     retryModule,
     moduleInfo,

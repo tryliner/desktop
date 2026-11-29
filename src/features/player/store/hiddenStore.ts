@@ -34,6 +34,13 @@ function artistKey(name: string): string {
   return name.toLowerCase().replace(/#\d+/gu, " ").replace(/\s+/gu, " ").trim();
 }
 
+function creditedInTitle(title: string): string[] {
+  const parts = title.split(/\s[-–—]\s/u);
+  return parts.length > 1
+    ? parts[0]!.split(/,|&|\+|\sx\s|\sand\s|\sfeat\.?\s|\sft\.?\s/iu)
+    : [];
+}
+
 function songKey(title: string, artist: string): string | null {
   const cleaned = title
     .toLowerCase()
@@ -103,7 +110,10 @@ export function isHiddenTrack(
   if (items.length === 0) return false;
   const artist = firstArtist(track.artists);
   const song = songKey(track.title, artist);
-  const names = track.artists.split(", ").map(artistKey);
+  const names = [
+    ...track.artists.split(", "),
+    ...creditedInTitle(track.title),
+  ].map(artistKey);
   return items.some((item) => {
     const hiddenArtist = item.track.artists[0]?.name ?? "";
     if (item.kind === "artist") return names.includes(artistKey(hiddenArtist));

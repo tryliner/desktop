@@ -1,16 +1,48 @@
 import { cn } from "@/shared/lib";
 import type { ProfileBadge } from "@/shared/contracts";
 import { badgeKindOf, type BadgeKind } from "../model/badgeKinds";
-import ICONS from "./badgeIcons.json";
+import beta from "./icons/beta.svg";
+import betaLight from "./icons/beta-light.svg";
+import booster from "./icons/booster.svg";
+import boosterLight from "./icons/booster-light.svg";
+import contributor from "./icons/contributor.svg";
+import contributorLight from "./icons/contributor-light.svg";
+import creator from "./icons/creator.svg";
+import creatorLight from "./icons/creator-light.svg";
+import designer from "./icons/designer.svg";
+import designerLight from "./icons/designer-light.svg";
+import moderator from "./icons/moderator.svg";
+import moderatorLight from "./icons/moderator-light.svg";
+import owner from "./icons/owner.svg";
+import ownerLight from "./icons/owner-light.svg";
+import patron from "./icons/patron.svg";
+import patronLight from "./icons/patron-light.svg";
+import role from "./icons/role.svg";
+import roleLight from "./icons/role-light.svg";
+import team from "./icons/team.svg";
+import teamLight from "./icons/team-light.svg";
 import "./badges.css";
 
 /*
- * Discord-style badges: a bare duotone glyph per role (Solar Bold Duotone,
- * CC BY 4.0, and the liner mark for the team) tinted in the role's colour,
- * all in one filled strip.
+ * Discord-style badges: one gradient glyph per role, all in one filled strip.
+ * The glyphs carry their own colours; a role without its own glyph gets the sparkles.
+ * Drawn as images, so the gradients of the same badge twice on a page never clash.
+ * Each has a light theme variant (the same drawing, darker colours: the pastels wash out
+ * on white); badges.css shows the one of the theme.
  */
-type BadgeIcon = { viewBox: string; body: string; color: string };
-const BADGE_ICONS: Record<BadgeKind | "role", BadgeIcon> = ICONS;
+const BADGE_ICONS: Record<BadgeKind | "role", { dark: string; light: string }> =
+  {
+    owner: { dark: owner, light: ownerLight },
+    team: { dark: team, light: teamLight },
+    designer: { dark: designer, light: designerLight },
+    moderator: { dark: moderator, light: moderatorLight },
+    contributor: { dark: contributor, light: contributorLight },
+    creator: { dark: creator, light: creatorLight },
+    patron: { dark: patron, light: patronLight },
+    booster: { dark: booster, light: boosterLight },
+    beta: { dark: beta, light: betaLight },
+    role: { dark: role, light: roleLight },
+  };
 
 interface LinerBadgeProps {
   badge: ProfileBadge;
@@ -22,8 +54,6 @@ interface LinerBadgeProps {
 export function LinerBadge({ badge, size, className }: LinerBadgeProps) {
   const kind = badgeKindOf(badge.id);
   const icon = BADGE_ICONS[kind ?? "role"];
-  // any other discord role: a sparkle in that role's own colour
-  const color = kind ? icon.color : (badge.color ?? "#a1a1aa");
 
   return (
     <span
@@ -36,17 +66,22 @@ export function LinerBadge({ badge, size, className }: LinerBadgeProps) {
         className,
       )}
       style={
-        {
-          color,
-          ...(size ? { "--badge-size": `${size}px` } : null),
-        } as React.CSSProperties
+        size
+          ? ({ "--badge-size": `${size}px` } as React.CSSProperties)
+          : undefined
       }
     >
-      <svg
-        viewBox={icon.viewBox}
-        aria-hidden
-        // static icon data shipped with the app, never user input
-        dangerouslySetInnerHTML={{ __html: icon.body }}
+      <img
+        className="liner-badge__light"
+        src={icon.light}
+        alt=""
+        draggable={false}
+      />
+      <img
+        className="liner-badge__dark"
+        src={icon.dark}
+        alt=""
+        draggable={false}
       />
     </span>
   );

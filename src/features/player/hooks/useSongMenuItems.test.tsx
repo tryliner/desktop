@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { useSongMenuItems, SongMenuContext } from "./useSongMenuItems";
+import { useHiddenStore } from "../store/hiddenStore";
 import { showToast } from "@/shared/ui";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 
@@ -177,5 +178,20 @@ describe("useSongMenuItems", () => {
       coverUrl: "",
     })();
     expect(elsewhere.map((item) => item.id)).not.toContain("remove-from-queue");
+  });
+
+  it("offers hiding the song and the artist separately when signed in", () => {
+    useHiddenStore.setState({ userId: "user-1", items: [] });
+    const getResult = renderHookHelper({
+      id: "track-123",
+      title: "Tarde o temprano",
+      artists: "Nsqk",
+      coverUrl: "https://covers.tryliner.fun/test.jpg",
+    });
+
+    const ids = getResult().map((item) => item.id);
+    expect(ids).toContain("hide-song");
+    expect(ids).toContain("hide-artist");
+    useHiddenStore.setState({ userId: null, items: [] });
   });
 });

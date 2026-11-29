@@ -1,4 +1,6 @@
 import { useSearchParams } from "react-router-dom";
+import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
+import { PlaylistByline } from "./PlaylistByline";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
 import {
@@ -46,6 +48,8 @@ import {
   LuShuffle,
   LuGlobe,
   LuLock,
+  LuPlus,
+  LuArrowUpRight,
 } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
@@ -59,6 +63,7 @@ import {
   useReorderPlaylistTracks,
   reloadLikedTracks,
   usePlaylistVisibility,
+  useCopyPlaylist,
 } from "../hooks";
 import { statusOf } from "@/features/connectivity";
 import { useListReorder } from "@/shared/hooks";
@@ -76,6 +81,7 @@ import { useTrackSort, TrackSortMenu } from "./TrackSort";
 interface TrackItemProps {
   track: Track;
   playlistId?: string;
+  editable?: boolean;
   playlistTitle: string;
   playlistCoverUrl: string;
   allTracks: Track[];
@@ -88,6 +94,7 @@ interface TrackItemProps {
 const TrackItem = memo(function TrackItem({
   track,
   playlistId,
+  editable,
   playlistTitle,
   playlistCoverUrl,
   allTracks,
@@ -111,8 +118,8 @@ const TrackItem = memo(function TrackItem({
         artistId={track.artistId}
         artistList={track.artistList}
         coverUrl={track.coverUrl || playlistCoverUrl}
-        playlistId={playlistId}
-        playlistItemId={track.playlistItemId}
+        playlistId={editable ? playlistId : undefined}
+        playlistItemId={editable ? track.playlistItemId : undefined}
         playlistTitle={playlistTitle}
         showReorderHandle={showReorderHandle}
         onGrabStart={onGrabStart}
@@ -197,7 +204,6 @@ function PlaylistHeroCover({
     </div>
   );
 }
-
 
 function LibraryPlaylistContent() {
   const [searchParams] = useSearchParams();
@@ -405,13 +411,40 @@ function LibraryPlaylistContent() {
   const isPublic = summary?.isPublic ?? playlistDetail?.isPublic ?? false;
   const { changeVisibility, sharePlaylist } = usePlaylistVisibility();
 
+  const canEdit =
+    !isLikesMode &&
+    (playlistDetail
+      ? playlistDetail.ownerId === currentUser?.id
+      : Boolean(summary));
+  const isVisitor = !isLikesMode && !canEdit && Boolean(playlistDetail);
+  const savedCopy = isVisitor
+    ? playlistList?.playlists?.find(
+        (playlist) => playlist.sourcePlaylistId === decodedId,
+      )
+    : undefined;
+  const originalAuthor = canEdit
+    ? (playlistDetail?.author ?? summary?.author ?? null)
+    : null;
+  const navigate = useStableNavigate();
+  const { copyPlaylist, isCopying } = useCopyPlaylist();
+  const saveLabel = t(
+    savedCopy ? "playlist.open_copy" : "common.save_to_library",
+  );
+  const handleSaveOrOpen = useCallback(() => {
+    if (savedCopy) {
+      navigate(`/library/playlist?id=${encodeURIComponent(savedCopy.id)}`);
+    } else if (decodedId) {
+      void copyPlaylist(decodedId);
+    }
+  }, [savedCopy, decodedId, navigate, copyPlaylist]);
+
   const handleShare = useCallback(() => {
     if (decodedId) sharePlaylist(decodedId, isPublic, viewData?.title);
   }, [decodedId, isPublic, sharePlaylist, viewData?.title]);
 
   const handleReorderCommit = useCallback(
     (fromIndex: number, toIndex: number, movingTrack: Track) => {
-      if (!decodedId || !viewData || isLikesMode) return;
+      if (!decodedId || !viewData || !canEdit) return;
       if (fromIndex === toIndex || !movingTrack.playlistItemId) return;
 
       const nextList = [...currentTracks];
@@ -430,7 +463,7 @@ function LibraryPlaylistContent() {
         revision: viewData.revision,
       });
     },
-    [currentTracks, decodedId, isLikesMode, reorderTracks, viewData],
+    [currentTracks, decodedId, canEdit, reorderTracks, viewData],
   );
 
   const {
@@ -619,7 +652,8 @@ function LibraryPlaylistContent() {
                   colorSource={
                     isLikesMode
                       ? likesCover
-                      : (viewData.coverUrls[0] ?? (viewData.coverUrl || undefined))
+                      : (viewData.coverUrls[0] ??
+                        (viewData.coverUrl || undefined))
                   }
                   artwork={
                     <PlaylistHeroCover
@@ -632,11 +666,11 @@ function LibraryPlaylistContent() {
                     <h1
                       ref={titleRef}
                       className={`${BANNER_TITLE_CLASS} ${
-                        isLikesMode
-                          ? ""
-                          : "cursor-text outline-none transition-colors"
+                        canEdit
+                          ? "cursor-text outline-none transition-colors"
+                          : ""
                       } ${isEditingTitle ? "bg-border-alpha-14 rounded-[4px] -ml-[4px] px-[4px]" : ""}`}
-                      contentEditable={isLikesMode ? false : isEditingTitle}
+                      contentEditable={canEdit && isEditingTitle}
                       suppressContentEditableWarning
                       onBlur={(e) => {
                         if (!isEditingTitle) return;
@@ -664,16 +698,32 @@ function LibraryPlaylistContent() {
                         }
                       }}
                       onClick={() => {
-                        if (!isLikesMode) setIsEditingTitle(true);
+                        if (canEdit) setIsEditingTitle(true);
                       }}
                     >
                       {viewData.title}
                     </h1>
                   }
+                  byline={
+                    isVisitor && playlistDetail ? (
+                      <PlaylistByline
+                        person={playlistDetail.author ?? playlistDetail.owner}
+                      />
+                    ) : originalAuthor ? (
+                      <PlaylistByline
+                        person={originalAuthor}
+                        prefix={t("playlist.originally_by")}
+                      />
+                    ) : undefined
+                  }
                   subtitle={
                     isLikesMode ? (
                       likesOwnerName ? (
                         <p className={HERO_SUBTITLE_CLASS}>{likesOwnerName}</p>
+                      ) : undefined
+                    ) : !canEdit ? (
+                      viewData.bio ? (
+                        <p className={HERO_SUBTITLE_CLASS}>{viewData.bio}</p>
                       ) : undefined
                     ) : viewData.bio || isEditingDescription ? (
                       <p
@@ -777,6 +827,21 @@ function LibraryPlaylistContent() {
                       >
                         <LuShuffle size={18} />
                       </Button>
+                      {isVisitor && (
+                        <Button
+                          variant="secondary"
+                          onClick={handleSaveOrOpen}
+                          disabled={isCopying}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[18px] text-text-primary`}
+                        >
+                          {savedCopy ? (
+                            <LuArrowUpRight size={16} />
+                          ) : (
+                            <LuPlus size={16} />
+                          )}
+                          <span className="truncate">{saveLabel}</span>
+                        </Button>
+                      )}
                     </>
                   }
                   trailingActions={
@@ -831,7 +896,17 @@ function LibraryPlaylistContent() {
                         sort={sort}
                         disabled={currentTracks.length < 2}
                       />
-                      {!isLikesMode && (
+                      {isVisitor && (
+                        <Button
+                          variant="secondary"
+                          onClick={handleShare}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
+                          title={t("common.share")}
+                        >
+                          <ShareForwardLine size={18} />
+                        </Button>
+                      )}
+                      {canEdit && (
                         <DropdownMenu
                           trigger={
                             <Button
@@ -974,7 +1049,7 @@ function LibraryPlaylistContent() {
 
                       // reordering a filtered view would be ambiguous, so it waits for the full list
                       const canReorder = Boolean(
-                        !isLikesMode &&
+                        canEdit &&
                         decodedId &&
                         track.playlistItemId &&
                         !isFiltering &&
@@ -988,6 +1063,7 @@ function LibraryPlaylistContent() {
                           playlistId={
                             isLikesMode ? undefined : (decodedId ?? undefined)
                           }
+                          editable={canEdit}
                           playlistTitle={viewData.title}
                           playlistCoverUrl={viewData.coverUrl}
                           allTracks={sortedTracks}
@@ -1033,7 +1109,7 @@ function LibraryPlaylistContent() {
                       artistList={draggedItem.artistList}
                       coverUrl={draggedItem.coverUrl || viewData.coverUrl}
                       playlistId={
-                        isLikesMode ? undefined : (decodedId ?? undefined)
+                        canEdit ? (decodedId ?? undefined) : undefined
                       }
                       playlistItemId={draggedItem.playlistItemId}
                       playlistTitle={viewData.title}
@@ -1071,9 +1147,7 @@ function LibraryPlaylistContent() {
             }}
           >
             <PlaylistPageSkeleton
-              colorSource={
-                isLikesMode ? likesCover : preview?.coverUrls[0]
-              }
+              colorSource={isLikesMode ? likesCover : preview?.coverUrls[0]}
               artwork={
                 preview ? (
                   <PlaylistHeroCover

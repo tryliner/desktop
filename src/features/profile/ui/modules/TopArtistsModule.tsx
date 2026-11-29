@@ -4,7 +4,7 @@ import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import type { ProfileArtist, ProfileRange } from "../../model/types";
 import { FadeImage } from "./FadeImage";
-import { ModuleCard, ModuleGlow, RangedTitle } from "./ModuleCard";
+import { ModuleCard, RangedTitle } from "./ModuleCard";
 import { useOpenArtistProps } from "./ProfileLinks";
 
 const BUBBLE_PIXELS = 192;
@@ -127,7 +127,6 @@ export function TopArtistsModule({
   return (
     <ModuleCard
       title={<RangedTitle title={t("profile.top_artists")} range={range} />}
-      glow={<ModuleGlow color="#24374a" className="opacity-60" />}
     >
       <ArtistCluster artists={top} hovered={hovered} />
       <ol className="relative z-10 m-0 flex max-w-[75%] list-none flex-wrap gap-1.5 p-0">

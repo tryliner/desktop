@@ -142,7 +142,7 @@ export function isModuleEmpty(module?: ProfileModule | null): boolean {
     case "top-artists":
       return module.artists.length === 0;
     case "pinned-playlists":
-      return module.playlists.length < MIN_PINNED_PLAYLISTS;
+      return module.playlists.length === 0;
     case "recent":
       return module.tracks.length === 0;
     case "saved-albums":
@@ -153,8 +153,8 @@ export function isModuleEmpty(module?: ProfileModule | null): boolean {
 }
 
 /**
- * Whether a module with these settings may be shown: pinned playlists need at least two playlists,
- * saved albums need at least one album (the api refuses showing them before, `MODULE_NOT_SET_UP`).
+ * Whether a module with these settings may be shown: pinned playlists need at least one playlist
+ * (unpinning a private one may leave 1 or 3), saved albums need at least one album (the api refuses showing them before, `MODULE_NOT_SET_UP`).
  */
 export function isSetUp(
   type: ProfileModuleType,
@@ -164,7 +164,7 @@ export function isSetUp(
     const len = Array.isArray(settings.playlistIds)
       ? settings.playlistIds.length
       : 0;
-    return len === 2 || len === 4;
+    return len > 0;
   }
   if (
     type === "saved" ||

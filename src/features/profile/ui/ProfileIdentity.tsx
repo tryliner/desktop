@@ -3,6 +3,7 @@ import { CameraLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { ScrollableText, UserAvatar } from "@/shared/ui";
 import { userDisplayName } from "@/entities/user";
+import { badgeAlignOf } from "@/entities/badge";
 import { cn } from "@/shared/lib";
 import type { ProfileCard } from "../model/types";
 import { ProfileBioModal } from "./ProfileBioModal";
@@ -50,7 +51,11 @@ export function ProfileIdentity({
         <OnlineDot presence={presence} />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex min-w-0 items-baseline gap-2">
+        <div
+          className="flex min-w-0 items-baseline gap-2"
+          // the badge strip meets the middle of the capitals, or of the lowercase letters
+          data-badge-align={badgeAlignOf(displayName)}
+        >
           <h2
             className={cn(
               "m-0 min-w-0 text-[38px] leading-[1.05] text-text-primary",

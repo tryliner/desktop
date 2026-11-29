@@ -22,6 +22,7 @@ function fakeClient(
 ) {
   const events = new Map<string, (payload: never) => void>();
   const opens: (() => void)[] = [];
+  const states: ((state: string) => void)[] = [];
   const client = {
     state: "open",
     request: vi.fn(request),
@@ -33,6 +34,10 @@ function fakeClient(
       opens.push(listener);
       return () => undefined;
     },
+    onState: (listener: (state: string) => void) => {
+      states.push(listener);
+      return () => undefined;
+    },
   };
   return {
     client: client as unknown as RealtimeClient,
@@ -40,6 +45,10 @@ function fakeClient(
     emit: (event: string, payload: unknown) =>
       events.get(event)?.(payload as never),
     reopen: () => opens.forEach((listener) => listener()),
+    drop: () => {
+      client.state = "idle";
+      states.forEach((listener) => listener("idle"));
+    },
   };
 }
 
@@ -113,6 +122,47 @@ describe("now playing store", () => {
     b();
     expect(fake.request).toHaveBeenCalledWith("np.unwatch", { userId: "u2" });
     expect(store.getState().listeners.u2).toBeUndefined();
+  });
+
+  it("asks again with a backoff after a watch the server did not answer", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const fake = fakeClient(async () => {
+        calls += 1;
+        if (calls === 1) throw new RealtimeError("timeout", "no answer");
+        return { userId: "u2", online: true, nowPlaying: null };
+      });
+      const { store, watch } = createNowPlayingStore(fake.client);
+      const stop = watch("u2");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getState().listeners.u2?.status).toBe("failed");
+
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(store.getState().listeners.u2).toMatchObject({
+        status: "ready",
+        online: true,
+      });
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("forgets what the server said while the socket is down", async () => {
+    const fake = fakeClient(async () => ({
+      userId: "u2",
+      online: true,
+      nowPlaying: song("u2"),
+    }));
+    const { store, watch } = createNowPlayingStore(fake.client);
+    watch("u2");
+    await flush();
+    fake.drop();
+    expect(store.getState().listeners.u2).toMatchObject({
+      status: "loading",
+      nowPlaying: null,
+    });
   });
 
   it("asks again for every open profile after a reconnect", async () => {
