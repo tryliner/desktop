@@ -9,7 +9,12 @@ interface SourceLine {
   timeMs: number;
   text: string;
   isInstrumental?: boolean;
-  words?: { timeMs: number; endMs: number; text: string; isBackground?: boolean }[];
+  words?: {
+    timeMs: number;
+    endMs: number;
+    text: string;
+    isBackground?: boolean;
+  }[];
 }
 
 /**
@@ -47,7 +52,8 @@ export function toOverlayLyrics(
   });
   const withText = out.filter((line) => line.text.length > 0);
   const wordLevel =
-    withText.length > 0 && withText.every((line) => (line.words?.length ?? 0) > 0);
+    withText.length > 0 &&
+    withText.every((line) => (line.words?.length ?? 0) > 0);
   return { trackId, wordLevel, lines: out };
 }
 
@@ -61,7 +67,8 @@ export function wordGroups(pieces: readonly { text: string }[]): number[] {
   let group = 0;
   pieces.forEach((piece, index) => {
     const previous = pieces[index - 1];
-    if (previous && (/\s$/.test(previous.text) || /^\s/.test(piece.text))) group += 1;
+    if (previous && (/\s$/.test(previous.text) || /^\s/.test(piece.text)))
+      group += 1;
     groups.push(group);
   });
   return groups;
@@ -93,7 +100,10 @@ export function sameCursor(a: LyricCursor, b: LyricCursor): boolean {
 }
 
 // binary search over start times (sorted as the parser gives them)
-function lastStarted(items: readonly { t: number }[], positionMs: number): number {
+function lastStarted(
+  items: readonly { t: number }[],
+  positionMs: number,
+): number {
   let lo = 0;
   let hi = items.length - 1;
   let found = -1;

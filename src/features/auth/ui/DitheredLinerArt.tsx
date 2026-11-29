@@ -19,7 +19,9 @@ export function DitheredLinerArt() {
   const { resolvedTheme } = useTheme();
   // light pages get dark dots on the light canvas, dark ones light dots on black
   const dotColor =
-    resolvedTheme === "light" ? "rgba(0, 0, 0, 0.16)" : "rgba(255, 255, 255, 0.22)";
+    resolvedTheme === "light"
+      ? "rgba(0, 0, 0, 0.16)"
+      : "rgba(255, 255, 255, 0.22)";
 
   useEffect(() => {
     const canvas = canvasRef.current;

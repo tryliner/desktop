@@ -61,9 +61,7 @@ export function NowPlayingModule({
 }) {
   const { t } = useTranslation();
   const owner = useProfileOwner();
-  const { track, playing, online, known } = useProfilePresence(
-    owner ?? NOBODY,
-  );
+  const { track, playing, online, known } = useProfilePresence(owner ?? NOBODY);
   const now = useSecondTick(Boolean(track) && playing);
   // nothing playing: the card is not shown at all; the marker hides its slot in the column too
   if (!track && hideWhenIdle) return <div data-module-empty hidden />;

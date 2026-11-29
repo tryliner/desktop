@@ -125,7 +125,10 @@ export function buildAccentBackdropSvg({ color2 }: FluidColors): string {
 export function buildLightCachedCoverSvg(): string {
   return cachedCoverSvg
     .replace(SHADE, LIGHT_SHADE)
-    .replaceAll('stroke="white" stroke-opacity="0.7"', 'stroke="white" stroke-opacity="0.92"')
+    .replaceAll(
+      'stroke="white" stroke-opacity="0.7"',
+      'stroke="white" stroke-opacity="0.92"',
+    )
     .replaceAll("#1E110A", "#FFE4D1")
     .replaceAll("#94441A", "#FFA770")
     .replaceAll("#FF7A33", "#FF8642")

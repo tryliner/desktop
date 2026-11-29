@@ -14,8 +14,7 @@ const SLIDE_MS = 200;
 const HEIGHT = SIZE + RING_PAD * 2;
 const WIDTH = ACCENT_COLORS.length * (SIZE + GAP) - GAP + RING_PAD * 2;
 
-const centerOf = (index: number) =>
-  RING_PAD + SIZE / 2 + index * (SIZE + GAP);
+const centerOf = (index: number) => RING_PAD + SIZE / 2 + index * (SIZE + GAP);
 
 export function AccentPicker({
   value,

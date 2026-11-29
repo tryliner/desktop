@@ -228,12 +228,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   type SearchFilterKey =
-    | "all"
-    | "tracks"
-    | "artists"
-    | "albums"
-    | "playlists"
-    | "users";
+    "all" | "tracks" | "artists" | "albums" | "playlists" | "users";
   const filterKeys: SearchFilterKey[] = [
     "all",
     "tracks",
@@ -682,13 +677,20 @@ export default function AppFrame({ children }: AppFrameProps) {
   const handleNavigateItem = useCallback(
     (it: any) => {
       closeSearch();
-      if (it._type === "profile" || it.type === "profile" || activeFilter === "users") {
+      if (
+        it._type === "profile" ||
+        it.type === "profile" ||
+        activeFilter === "users"
+      ) {
         const ref = it.username || it.id;
         if (!ref) return;
         addHistoryItem({
           id: it.id,
           type: "profile",
-          title: it.title || it.displayName || (it.username ? `@${it.username}` : ""),
+          title:
+            it.title ||
+            it.displayName ||
+            (it.username ? `@${it.username}` : ""),
           subtitle: it.username ? `@${it.username}` : t("common.users"),
           coverUrl: it.coverUrl,
           itemData: it,
@@ -850,64 +852,64 @@ export default function AppFrame({ children }: AppFrameProps) {
           </AnimatePresence>
 
           <div className="flex-1 min-h-0 flex flex-col relative">
-          {/* the queue doesn't squeeze the page: the page keeps its width and is only
+            {/* the queue doesn't squeeze the page: the page keeps its width and is only
               clipped on the right, the queue sits in the uncovered gap of the canvas */}
-          <motion.main
-            initial={false}
-            animate={{
-              clipPath: isRightDrawerOpen
-                ? `inset(0px ${RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP}px 0px 0px round 14px)`
-                : "inset(0px 0px 0px 0px round 14px)",
-            }}
-            transition={RIGHT_DRAWER_TRANSITION}
-            className={cn(
-              // the header only sits on the right now, so pages start at the top:
-              // with their own 8px the hero lines up with the sidebar logo (16px)
-              "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
-              "rounded-[14px]",
-              "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
-            )}
-          >
-            {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
-            <div
-              ref={mainScrollRef}
-              className={`relative z-10 h-full ${
-                searchOpen || isFullscreenPlayer
-                  ? "overflow-hidden"
-                  : "overflow-y-auto"
-              }`}
-            >
-              <div className="h-full w-full">
-                {isFullscreenRoute ? shellChildrenRef.current : children}
-              </div>
-            </div>
-
-            {searchOpen && (
-              <div
-                className="absolute inset-0 pointer-events-auto z-[30]"
-                onClick={() => closeSearch()}
-              />
-            )}
-          </motion.main>
-
-          {!isFullscreenPlayer && (
-            <AnimatePresence initial={false}>
-              {isRightDrawerOpen && (
-                <motion.aside
-                  key="right-drawer"
-                  ref={queueDrawerRef}
-                  initial={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
-                  animate={{ x: 0 }}
-                  exit={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
-                  transition={RIGHT_DRAWER_TRANSITION}
-                  className="pointer-events-auto absolute top-0 bottom-0 right-0 z-[50]"
-                  style={{ width: RIGHT_DRAWER_WIDTH }}
-                >
-                  <RightDrawer />
-                </motion.aside>
+            <motion.main
+              initial={false}
+              animate={{
+                clipPath: isRightDrawerOpen
+                  ? `inset(0px ${RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP}px 0px 0px round 14px)`
+                  : "inset(0px 0px 0px 0px round 14px)",
+              }}
+              transition={RIGHT_DRAWER_TRANSITION}
+              className={cn(
+                // the header only sits on the right now, so pages start at the top:
+                // with their own 8px the hero lines up with the sidebar logo (16px)
+                "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
+                "rounded-[14px]",
+                "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
               )}
-            </AnimatePresence>
-          )}
+            >
+              {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
+              <div
+                ref={mainScrollRef}
+                className={`relative z-10 h-full ${
+                  searchOpen || isFullscreenPlayer
+                    ? "overflow-hidden"
+                    : "overflow-y-auto"
+                }`}
+              >
+                <div className="h-full w-full">
+                  {isFullscreenRoute ? shellChildrenRef.current : children}
+                </div>
+              </div>
+
+              {searchOpen && (
+                <div
+                  className="absolute inset-0 pointer-events-auto z-[30]"
+                  onClick={() => closeSearch()}
+                />
+              )}
+            </motion.main>
+
+            {!isFullscreenPlayer && (
+              <AnimatePresence initial={false}>
+                {isRightDrawerOpen && (
+                  <motion.aside
+                    key="right-drawer"
+                    ref={queueDrawerRef}
+                    initial={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
+                    animate={{ x: 0 }}
+                    exit={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
+                    transition={RIGHT_DRAWER_TRANSITION}
+                    className="pointer-events-auto absolute top-0 bottom-0 right-0 z-[50]"
+                    style={{ width: RIGHT_DRAWER_WIDTH }}
+                  >
+                    <RightDrawer />
+                  </motion.aside>
+                )}
+              </AnimatePresence>
+            )}
           </div>
 
           {shouldShowMiniPlayer && (

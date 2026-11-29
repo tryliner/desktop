@@ -28,7 +28,9 @@ const notOutYet = row({
   ...GREYED,
   overlay: {
     musicItemThumbnailOverlayRenderer: {
-      content: { musicPlayButtonRenderer: { playIcon: { iconType: "PLAY_ARROW" } } },
+      content: {
+        musicPlayButtonRenderer: { playIcon: { iconType: "PLAY_ARROW" } },
+      },
     },
   },
 });

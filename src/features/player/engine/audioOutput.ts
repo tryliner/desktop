@@ -21,7 +21,8 @@ interface SinkCapable {
   setSinkId?: (sinkId: string) => Promise<void>;
 }
 
-const DEFAULT_PREFIX_RE = /^(?:default|по умолчанию|standard|par défaut|predeterminado|predefinito|padrão|domyślne|varsayılan|за замовчуванням)\s*[-–—:]\s*/iu;
+const DEFAULT_PREFIX_RE =
+  /^(?:default|по умолчанию|standard|par défaut|predeterminado|predefinito|padrão|domyślne|varsayılan|за замовчуванням)\s*[-–—:]\s*/iu;
 
 export function stripDefaultPrefix(label: string): string {
   return label.replace(DEFAULT_PREFIX_RE, "").trim();
@@ -64,9 +65,13 @@ export function buildAudioOutputSnapshot(
 
     const rawLabel = device.label?.trim() ?? "";
     const label = rawLabel || `Audio output ${++unnamedIndex}`;
-    const matchesGroup = Boolean(defaultGroupId && device.groupId === defaultGroupId);
+    const matchesGroup = Boolean(
+      defaultGroupId && device.groupId === defaultGroupId,
+    );
     const matchesLabel = Boolean(
-      defaultNormLabel && rawLabel && normalizeLabel(rawLabel) === defaultNormLabel,
+      defaultNormLabel &&
+      rawLabel &&
+      normalizeLabel(rawLabel) === defaultNormLabel,
     );
 
     devices.push({

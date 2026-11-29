@@ -6,8 +6,7 @@ import {
 } from "./useSearchAll";
 
 export type MixedPlaylistSearchItem =
-  | ApiPlaylist
-  | LinerPlaylistSearchResultItem;
+  ApiPlaylist | LinerPlaylistSearchResultItem;
 
 export interface UseSearchPlaylistsOptions {
   enabled?: boolean;

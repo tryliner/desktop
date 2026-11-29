@@ -2,12 +2,7 @@ import { useTranslation } from "@/languages";
 import { formatListenedTime } from "../../lib/formatProfileStats";
 import type { ProfileRange, ProfileTrack } from "../../model/types";
 import { cn } from "@/shared/lib";
-import {
-  ModuleCard,
-  RangedTitle,
-  TrackCover,
-  TrackText,
-} from "./ModuleCard";
+import { ModuleCard, RangedTitle, TrackCover, TrackText } from "./ModuleCard";
 import {
   PRESSABLE_ROW,
   playTrackProps,

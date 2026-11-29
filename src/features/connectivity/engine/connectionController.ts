@@ -76,10 +76,7 @@ export function noteYoutubeTrouble(
     .getState()
     .check({ includeStatus: false })
     .then((detected) => {
-      if (
-        detected === "youtube_blocked" ||
-        detected === "isp_blocked_all"
-      ) {
+      if (detected === "youtube_blocked" || detected === "isp_blocked_all") {
         applyDetectedIssue(detected);
       }
     });

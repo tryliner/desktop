@@ -368,10 +368,7 @@ function SocialPill({
       )}
     >
       {/* invisible sizer keeps the pill width fixed while swapping to the check */}
-      <span
-        aria-hidden
-        className="invisible flex min-w-0 items-center gap-2"
-      >
+      <span aria-hidden className="invisible flex min-w-0 items-center gap-2">
         <span className="flex size-[15px] shrink-0 items-center justify-center">
           {icon}
         </span>

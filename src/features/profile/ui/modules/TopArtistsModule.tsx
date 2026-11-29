@@ -14,7 +14,8 @@ function useArtistImage(artist: ProfileArtist): {
   pending: boolean;
 } {
   const avatar = useArtistAvatar(artist.id);
-  if (avatar) return { url: sizedAvatarUrl(avatar, BUBBLE_PIXELS), pending: false };
+  if (avatar)
+    return { url: sizedAvatarUrl(avatar, BUBBLE_PIXELS), pending: false };
   if (avatar === null) return { url: artist.imageUrl, pending: false };
   return { url: undefined, pending: Boolean(artist.id) };
 }

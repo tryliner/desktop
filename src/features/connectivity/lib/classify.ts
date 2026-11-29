@@ -12,11 +12,7 @@ export type ConnectionIssue =
   | "offline";
 
 export type IssueGroup =
-  | "isp_blocked"
-  | "youtube"
-  | "api_degraded"
-  | "api_outage"
-  | "offline";
+  "isp_blocked" | "youtube" | "api_degraded" | "api_outage" | "offline";
 
 export interface ConnectionProbe {
   deviceOnline: boolean;
@@ -74,7 +70,10 @@ export function classifyConnectionIssue(
   }
 
   // 4. API /health is OK, check for partial degradation (manual feed or recent 5xx/timeout bursts)
-  if (probe.remoteStatus?.status === "degraded" || options.hasRecentApiFailures) {
+  if (
+    probe.remoteStatus?.status === "degraded" ||
+    options.hasRecentApiFailures
+  ) {
     return "api_degraded";
   }
 

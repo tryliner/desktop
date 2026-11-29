@@ -154,7 +154,10 @@ interface FloatArrowProps {
  * Drawn entirely outside the bubble (as the wave hint on the home page does), so nothing of it
  * shows through a translucent bubble; its outline is only the two slanted sides.
  */
-export function FloatArrow({ fillClassName, strokeClassName }: FloatArrowProps) {
+export function FloatArrow({
+  fillClassName,
+  strokeClassName,
+}: FloatArrowProps) {
   return (
     <svg
       aria-hidden
@@ -169,7 +172,10 @@ export function FloatArrow({ fillClassName, strokeClassName }: FloatArrowProps) 
         "[[data-side-y=above]_&]:top-full [[data-side-y=above]_&]:rotate-180 [[data-side-y=below]_&]:bottom-full",
       )}
     >
-      <path d="M0 6L5.1 0.9C5.6 0.4 6.4 0.4 6.9 0.9L12 6Z" className={fillClassName} />
+      <path
+        d="M0 6L5.1 0.9C5.6 0.4 6.4 0.4 6.9 0.9L12 6Z"
+        className={fillClassName}
+      />
       {strokeClassName ? (
         <path
           d="M0.7 6L5.2 1.5C5.65 1.05 6.35 1.05 6.8 1.5L11.3 6"

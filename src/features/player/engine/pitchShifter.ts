@@ -504,8 +504,7 @@ export class PitchShifterController {
     const sinkId = !deviceId || deviceId === "default" ? "" : deviceId;
     this.preferredSinkId = sinkId;
     const ctx = this.context as
-      | (AudioContext & { setSinkId?: (id: string) => Promise<void> })
-      | null;
+      (AudioContext & { setSinkId?: (id: string) => Promise<void> }) | null;
     if (ctx && typeof ctx.setSinkId === "function") {
       void ctx.setSinkId(sinkId).catch(() => undefined);
     }

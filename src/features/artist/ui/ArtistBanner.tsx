@@ -41,7 +41,12 @@ function measureBottomHalfLuminance(url: string): Promise<number> {
         }
         ctx.drawImage(img, 0, 0, w, h);
         // sample the lower-left area where the title, audience and bio sit
-        const { data } = ctx.getImageData(0, Math.floor(h * 0.4), w, Math.ceil(h * 0.6));
+        const { data } = ctx.getImageData(
+          0,
+          Math.floor(h * 0.4),
+          w,
+          Math.ceil(h * 0.6),
+        );
         const { luminance } = toneFromPixels(data);
         luminanceCache.set(url, luminance);
         resolve(luminance);

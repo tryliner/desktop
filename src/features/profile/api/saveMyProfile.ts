@@ -59,10 +59,7 @@ const CONTENT_TYPES: ProfileMediaContentType[] = [
 export function profileSaveErrorKey(error: unknown): ProfileSaveErrorKey {
   if (error instanceof ProfileSaveError) return error.messageKey;
   if (error instanceof ApiError) {
-    if (
-      error.code === "UNSUPPORTED_IMAGE" &&
-      /animated/i.test(error.message)
-    ) {
+    if (error.code === "UNSUPPORTED_IMAGE" && /animated/i.test(error.message)) {
       return "image_animated";
     }
     if (error.code && ERROR_KEYS[error.code]) {

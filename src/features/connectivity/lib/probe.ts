@@ -21,7 +21,11 @@ async function probeApiRenderer(): Promise<ConnectionProbe["api"]> {
       cache: "no-store",
       signal: AbortSignal.timeout(API_PROBE_TIMEOUT_MS),
     });
-    return { ok: res.ok, status: res.status, failure: res.ok ? null : "failed" };
+    return {
+      ok: res.ok,
+      status: res.status,
+      failure: res.ok ? null : "failed",
+    };
   } catch (err) {
     const isTimeout =
       (err as { name?: string } | null)?.name === "TimeoutError";

@@ -1,8 +1,7 @@
 import type { NetFailureKind } from "./types";
 
 export type ProbeOutcome =
-  | { status: number; body: string }
-  | { error: NetFailureKind };
+  { status: number; body: string } | { error: NetFailureKind };
 
 const TIMEOUT_RE =
   /timeout|timed[_\s-]?out|ERR_TIMED_OUT|ERR_CONNECTION_TIMED_OUT|ETIMEDOUT/i;

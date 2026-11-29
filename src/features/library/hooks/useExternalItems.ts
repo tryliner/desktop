@@ -9,10 +9,7 @@ import type {
   ArtistSnapshotInput,
   CollectionSnapshotInput,
 } from "@/shared/contracts";
-import {
-  readScreenCache,
-  writeScreenCache,
-} from "@/shared/cache/screenCache";
+import { readScreenCache, writeScreenCache } from "@/shared/cache/screenCache";
 import {
   freshFor,
   revalidateResource,

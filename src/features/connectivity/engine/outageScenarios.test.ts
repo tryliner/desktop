@@ -56,11 +56,15 @@ describe("connectivity scenarios", () => {
     expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
       "isp_blocked_all",
     );
-    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(true);
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
+    );
 
     // closing the modal keeps activeIssue set so sidebar badge stays and toasts stay muted
     statusStore.useConnectionStatusStore.getState().closeModal();
-    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(false);
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      false,
+    );
     expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
       "isp_blocked_all",
     );
@@ -82,7 +86,9 @@ describe("connectivity scenarios", () => {
     expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
       "youtube_blocked",
     );
-    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(true);
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
+    );
   });
 
   it("Scenario 3: shows one calm toast + sidebar badge (without auto-opening modal) on partial API degradation", async () => {
@@ -114,7 +120,9 @@ describe("connectivity scenarios", () => {
         "api_degraded",
       ),
     );
-    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(false);
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      false,
+    );
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(showToast.mock.calls[0]?.[0]).toBe(
       "connectivity.degraded_toast_title",
@@ -122,7 +130,9 @@ describe("connectivity scenarios", () => {
 
     // clicking sidebar badge opens the modal
     statusStore.useConnectionStatusStore.getState().openModal();
-    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(true);
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
+    );
   });
 
   it("Scenario 4: honors status.json outage even when /health responds 200, and clears on recovery", async () => {
@@ -159,7 +169,9 @@ describe("connectivity scenarios", () => {
 
     const recovered = await controller.retryConnection();
     expect(recovered).toBe(true);
-    expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBeNull();
+    expect(
+      statusStore.useConnectionStatusStore.getState().activeIssue,
+    ).toBeNull();
     expect(showToast).toHaveBeenCalledWith(
       "offline.back_online_title",
       "success",

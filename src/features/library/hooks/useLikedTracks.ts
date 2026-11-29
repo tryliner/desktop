@@ -1,5 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { api, getAuthSession, toClientTrack, toContractTrack } from "@/shared/api";
+import {
+  api,
+  getAuthSession,
+  toClientTrack,
+  toContractTrack,
+} from "@/shared/api";
 import { usePlayerStore } from "@/features/player/store/playerStore";
 import { notifyLibraryChanged } from "./usePlaylists";
 import type { Track } from "@/shared/types";
@@ -171,7 +176,10 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
       sent = true;
       if (wanted) {
         const known = findKnownTrack(trackId);
-        await api.likeTrack(trackId, known ? toContractTrack(known) : undefined);
+        await api.likeTrack(
+          trackId,
+          known ? toContractTrack(known) : undefined,
+        );
       } else {
         await api.unlikeTrack(trackId);
       }

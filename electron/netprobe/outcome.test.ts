@@ -16,7 +16,10 @@ describe("classifyNetError", () => {
       "dns",
     );
     expect(
-      classifyNetError({ message: "fetch failed", cause: { code: "ENOTFOUND" } }),
+      classifyNetError({
+        message: "fetch failed",
+        cause: { code: "ENOTFOUND" },
+      }),
     ).toBe("dns");
   });
 

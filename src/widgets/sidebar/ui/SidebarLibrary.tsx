@@ -255,7 +255,9 @@ function OnlineSidebarLibrary() {
   const menus = useSidebarMenus();
   const { data } = usePlaylistsList();
   const { data: savedPlaylists } = useExternalItems("playlist");
-  const ownIds = new Set((data?.playlists ?? []).map((playlist) => playlist.id));
+  const ownIds = new Set(
+    (data?.playlists ?? []).map((playlist) => playlist.id),
+  );
   const playlistItems: SidebarLibraryItem[] = [
     ...(data?.playlists ?? []).map((playlist) => ({
       key: `playlist:${playlist.id}`,

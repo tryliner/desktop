@@ -7,11 +7,7 @@ import type {
   RemoteStatusFeed,
   ServiceStatus,
 } from "./types";
-import {
-  classifyNetError,
-  failureOf,
-  type ProbeOutcome,
-} from "./outcome.js";
+import { classifyNetError, failureOf, type ProbeOutcome } from "./outcome.js";
 import { activeNetSimulation } from "../netsim/install.js";
 
 const PROBE_TIMEOUT_MS = 5000;

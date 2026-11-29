@@ -23,7 +23,10 @@ export interface PresenceTrack {
 }
 
 /** a watched listener's track as the local player plays it */
-function playableOf(track: NowPlayingTrack, coverUrl: string | undefined): Track {
+function playableOf(
+  track: NowPlayingTrack,
+  coverUrl: string | undefined,
+): Track {
   const artistList = track.artists.map((artist) => ({
     ...(artist.id ? { id: artist.id } : {}),
     name: artist.name,

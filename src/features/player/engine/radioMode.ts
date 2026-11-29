@@ -8,9 +8,7 @@ export const RADIO_CONTEXT_PREFIX = "radio:";
 export const WAVE_CONTEXT_PREFIX = "wave:";
 
 export function isWaveContext(context: string | null | undefined): boolean {
-  return (
-    typeof context === "string" && context.startsWith(WAVE_CONTEXT_PREFIX)
-  );
+  return typeof context === "string" && context.startsWith(WAVE_CONTEXT_PREFIX);
 }
 
 export function isRadioContext(context: string | null | undefined): boolean {

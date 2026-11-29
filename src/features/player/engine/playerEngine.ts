@@ -212,10 +212,7 @@ class PlaybackTelemetryTracker {
     this.completed = false;
     this.loopCount = 0;
     this.hasSeekBackward = false;
-    this.context = radioPlayContext(
-      parsePlaybackContext(contextStr),
-      track.id,
-    );
+    this.context = radioPlayContext(parsePlaybackContext(contextStr), track.id);
     this.getOrCreateListeningSession();
   }
 
@@ -374,7 +371,13 @@ export function withoutUnavailable(
   return {
     queue: playable,
     track: start,
-    index: index >= 0 ? index : Math.max(0, playable.findIndex((item) => item.id === start.id)),
+    index:
+      index >= 0
+        ? index
+        : Math.max(
+            0,
+            playable.findIndex((item) => item.id === start.id),
+          ),
   };
 }
 
@@ -543,7 +546,11 @@ class PlayerEngine {
     // tracks of an upcoming album that are not out yet never enter the queue
     const picked = withoutUnavailable(queue ?? [track], track, queueIndex);
     if (!picked) {
-      log("yellow", "playback", `"${track.title}" is not out yet, nothing to play`);
+      log(
+        "yellow",
+        "playback",
+        `"${track.title}" is not out yet, nothing to play`,
+      );
       return;
     }
     track = picked.track;
@@ -1432,14 +1439,18 @@ class PlayerEngine {
         "playback",
         `"${track.title}" failed while ${activeIssue} — stopping instead of auto-skipping`,
       );
-      showToast(translate("connectivity.playback_blocked_toast_title"), "info", {
-        id: "playback-blocked",
-        description: translate("connectivity.playback_blocked_toast_desc"),
-        action: {
-          label: translate("connectivity.degraded_toast_action"),
-          onClick: () => useConnectionStatusStore.getState().openModal(),
+      showToast(
+        translate("connectivity.playback_blocked_toast_title"),
+        "info",
+        {
+          id: "playback-blocked",
+          description: translate("connectivity.playback_blocked_toast_desc"),
+          action: {
+            label: translate("connectivity.degraded_toast_action"),
+            onClick: () => useConnectionStatusStore.getState().openModal(),
+          },
         },
-      });
+      );
       this.consecutiveAutoSkips = 0;
       this.stopPlayback();
       store.setStatus("idle");

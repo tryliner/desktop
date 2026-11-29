@@ -193,11 +193,13 @@ function PageCoverBackdropComponent({
     const findActiveScroller = (): HTMLElement | null => {
       const scrollers = main.querySelectorAll<HTMLElement>(".overflow-y-auto");
       for (const scroller of scrollers) {
-        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']"))
+          continue;
         if (scroller.scrollTop > 0) return scroller;
       }
       for (const scroller of scrollers) {
-        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']"))
+          continue;
         if (scroller.scrollHeight > scroller.clientHeight) return scroller;
       }
       return null;
@@ -247,7 +249,8 @@ function PageCoverBackdropComponent({
       const scrollers = main.querySelectorAll<HTMLElement>(".overflow-y-auto");
       let active: HTMLElement | null = null;
       for (const scroller of scrollers) {
-        if (scroller.closest("aside") || scroller.closest("[role='dialog']")) continue;
+        if (scroller.closest("aside") || scroller.closest("[role='dialog']"))
+          continue;
         if (scroller.scrollTop > 0) {
           active = scroller;
           break;

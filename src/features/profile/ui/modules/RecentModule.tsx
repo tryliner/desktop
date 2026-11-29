@@ -53,9 +53,7 @@ export function RecentModule({ tracks }: RecentModuleProps) {
   const { t } = useTranslation();
 
   return (
-    <ModuleCard
-      title={t("profile.recent")}
-    >
+    <ModuleCard title={t("profile.recent")}>
       <ol className="m-0 -mb-1.5 flex list-none flex-col gap-0.5 p-0">
         {tracks.slice(0, 5).map((track, index) => (
           <TrackRow key={index} track={track} queue={tracks} />

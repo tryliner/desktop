@@ -2,13 +2,14 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { PauseFill, PlayFill, Settings6Line } from "@mingcute/react";
 import { useAuthStore } from "@/features/auth";
-import {
-  isWaveContext,
-  playerEngine,
-  usePlayerStore,
-} from "@/features/player";
+import { isWaveContext, playerEngine, usePlayerStore } from "@/features/player";
 import { useTranslation } from "@/languages";
-import { ApiError, api, type WaveDiscovery, type WaveStyle } from "@/shared/api";
+import {
+  ApiError,
+  api,
+  type WaveDiscovery,
+  type WaveStyle,
+} from "@/shared/api";
 import {
   Button,
   HERO_BUTTON_CLASS,
@@ -108,8 +109,7 @@ function MyWaveHero() {
   const [starting, setStarting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [styles, setStyles] = useState<WaveStyle[]>([]);
-  const [stylesStatus, setStylesStatus] =
-    useState<WaveStylesStatus>("loading");
+  const [stylesStatus, setStylesStatus] = useState<WaveStylesStatus>("loading");
   const [hintClicked, setHintClicked] = useState(() =>
     readFlag(HINT_CLICKED_KEY),
   );
@@ -251,7 +251,10 @@ function MyWaveHero() {
       className="relative flex items-center justify-between gap-[24px] px-[24px] pt-[24px] pb-[14px] select-none"
     >
       <div className="relative z-1 flex flex-col items-start">
-        <h1 className="m-0 flex flex-col items-start" style={waveTitleBaseStyle}>
+        <h1
+          className="m-0 flex flex-col items-start"
+          style={waveTitleBaseStyle}
+        >
           <span className="text-[50px] text-text-primary">{line1}</span>
           <span className="text-[80px]" style={{ color: BRAND_ACCENT }}>
             {line2}

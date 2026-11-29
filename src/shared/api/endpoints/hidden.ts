@@ -25,7 +25,9 @@ export const hiddenApi = {
       body: {
         kind,
         trackId: track.id,
-        ...(waveBatchOf(track.id) ? { waveBatchId: waveBatchOf(track.id) } : {}),
+        ...(waveBatchOf(track.id)
+          ? { waveBatchId: waveBatchOf(track.id) }
+          : {}),
         track: {
           id: track.id,
           title: track.title,

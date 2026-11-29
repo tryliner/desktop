@@ -2,12 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckFill, CloseLine, PlayFill } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import {
-  Dialog,
-  DialogActions,
-  DialogButton,
-  DialogHeader,
-} from "@/shared/ui";
+import { Dialog, DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 import { useGlideHeight } from "@/features/profile/ui/modules/useGlideHeight";
 import IconSwap from "./IconSwap";

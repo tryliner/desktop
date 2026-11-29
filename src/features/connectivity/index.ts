@@ -20,7 +20,4 @@ export {
   noteYoutubeTrouble,
   retryConnection,
 } from "./engine/connectionController";
-export type {
-  ConnectionIssue,
-  IssueGroup,
-} from "./lib/classify";
+export type { ConnectionIssue, IssueGroup } from "./lib/classify";

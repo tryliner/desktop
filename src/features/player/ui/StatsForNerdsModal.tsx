@@ -46,9 +46,7 @@ function formatSourceLine(stats: PlayerNerdStats): string {
     parts.push("youtube", stats.clientName ?? "TVHTML5", "tv-auth");
   } else if (stats.source === "youtube") {
     parts.push("youtube", stats.clientName ?? "innertube");
-    parts.push(
-      stats.youtubeSignedIn ? "tv-auth:fallback" : "anon",
-    );
+    parts.push(stats.youtubeSignedIn ? "tv-auth:fallback" : "anon");
   } else if (stats.source === "r2") {
     parts.push("r2", "presigned");
   } else if (stats.source === "soundcloud") {
@@ -215,7 +213,10 @@ export default function StatsForNerdsModal({
     if (stats.durationSec > 0) {
       return Math.min(
         100,
-        Math.max(0, (stats.bufferAheadSec / Math.min(stats.durationSec, 120)) * 100),
+        Math.max(
+          0,
+          (stats.bufferAheadSec / Math.min(stats.durationSec, 120)) * 100,
+        ),
       );
     }
     return Math.min(100, (stats.bufferAheadSec / 60) * 100);
@@ -357,10 +358,7 @@ export default function StatsForNerdsModal({
             <span className="break-words">
               {formatRequestedAt(stats?.requestedAtMs ?? null)}
               {stats && stats.ttfbMs > 0 ? (
-                <span className="text-text-tertiary">
-                  {" "}
-                  ({stats.ttfbMs} ms)
-                </span>
+                <span className="text-text-tertiary"> ({stats.ttfbMs} ms)</span>
               ) : null}
             </span>
           </StatRow>

@@ -197,7 +197,9 @@ export class PlayerRuntime {
       result.fellBackToDefault &&
       usePlayerStore.getState().audioOutputDeviceId !== SYSTEM_DEFAULT_DEVICE_ID
     ) {
-      usePlayerStore.getState().setAudioOutputDeviceId(SYSTEM_DEFAULT_DEVICE_ID);
+      usePlayerStore
+        .getState()
+        .setAudioOutputDeviceId(SYSTEM_DEFAULT_DEVICE_ID);
     }
   }
 
@@ -1342,8 +1344,7 @@ export class PlayerRuntime {
 
     return {
       trackId: track?.id ?? this.currentTrackId,
-      videoId:
-        meta?.videoId ?? (track?.id ? toVideoId(track.id) : null),
+      videoId: meta?.videoId ?? (track?.id ? toVideoId(track.id) : null),
       source: meta?.source ?? null,
       clientName: meta?.clientName ?? null,
       tvAuth: meta?.tvAuth ?? false,

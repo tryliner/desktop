@@ -88,7 +88,9 @@ describe("NowPlayingReporter", () => {
     expect(sink.update).toHaveBeenLastCalledWith(
       expect.objectContaining({ playing: true }),
     );
-    const sent = (sink.update.mock.calls.at(-1) as unknown[] | undefined)?.[0] as {
+    const sent = (
+      sink.update.mock.calls.at(-1) as unknown[] | undefined
+    )?.[0] as {
       positionMs: number;
     };
     expect(sent.positionMs).toBeGreaterThanOrEqual(60_000);

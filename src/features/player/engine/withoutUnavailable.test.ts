@@ -49,8 +49,6 @@ describe("withoutUnavailable", () => {
   });
 
   it("has nothing to play when no track is out", () => {
-    expect(
-      withoutUnavailable([track("x", true)], track("x", true)),
-    ).toBeNull();
+    expect(withoutUnavailable([track("x", true)], track("x", true))).toBeNull();
   });
 });

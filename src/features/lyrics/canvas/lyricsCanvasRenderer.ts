@@ -130,8 +130,7 @@ export class LyricsCanvasRenderer {
       : 0;
     const max = this.scene.maxScroll();
     // Keep the footer fully reachable below the last line.
-    const needed =
-      this.scene.contentBottom() + footerSpace - this.scene.height;
+    const needed = this.scene.contentBottom() + footerSpace - this.scene.height;
     this.motion.setMax(Math.max(max, needed));
     this.follower.reset();
     if (this.following) this.followScroll(null);
@@ -150,8 +149,7 @@ export class LyricsCanvasRenderer {
       // Ride the same glide as the last line so the footer never gets ahead of the text.
       const glide = this.motion.offsetFor(lastIndex, now);
       const y = bottom + FOOTER_GAP_PX - this.motion.position + glide;
-      const visible =
-        bottom > 0 && y > -80 && y < this.scene.height + 40;
+      const visible = bottom > 0 && y > -80 && y < this.scene.height + 40;
       this.onFooterPosition(y, this.scene.frame.left, visible);
     }
     const { animating, fading, signature } = drawScene(

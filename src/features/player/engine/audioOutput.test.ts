@@ -34,7 +34,12 @@ describe("audioOutput", () => {
     const snapshot = buildAudioOutputSnapshot([
       fakeDevice("audioinput", "mic-1", "USB Mic", "g-mic"),
       fakeDevice("videoinput", "cam-1", "Webcam", "g-cam"),
-      fakeDevice("audiooutput", "default", "Default - AirPods Pro", "g-airpods"),
+      fakeDevice(
+        "audiooutput",
+        "default",
+        "Default - AirPods Pro",
+        "g-airpods",
+      ),
       fakeDevice(
         "audiooutput",
         "communications",
@@ -121,7 +126,9 @@ describe("audioOutput", () => {
   it("applies sinkId to both HTMLAudioElement and AudioContext and falls back on error", async () => {
     const audioSetSinkId = vi.fn().mockResolvedValue(undefined);
     const ctxSetSinkId = vi.fn().mockResolvedValue(undefined);
-    const fakeAudio = { setSinkId: audioSetSinkId } as unknown as HTMLAudioElement;
+    const fakeAudio = {
+      setSinkId: audioSetSinkId,
+    } as unknown as HTMLAudioElement;
     const fakeCtx = { setSinkId: ctxSetSinkId } as unknown as AudioContext;
 
     const ok = await applyAudioSink(fakeAudio, fakeCtx, "dev-2");

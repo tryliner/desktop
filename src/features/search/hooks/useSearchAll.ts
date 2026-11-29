@@ -29,9 +29,7 @@ export interface LinerPlaylistSearchResultItem {
 }
 
 export type MixedSearchAllItem =
-  | ApiSearchItem
-  | LinerProfileSearchResultItem
-  | LinerPlaylistSearchResultItem;
+  ApiSearchItem | LinerProfileSearchResultItem | LinerPlaylistSearchResultItem;
 
 export interface UseSearchAllOptions {
   enabled: boolean;
@@ -55,7 +53,8 @@ function toProfileItem(
     id: profile.id,
     username: profile.username,
     displayName: profile.displayName,
-    title: profile.displayName || (profile.username ? `@${profile.username}` : ""),
+    title:
+      profile.displayName || (profile.username ? `@${profile.username}` : ""),
     coverUrl: profile.avatarUrl ?? "",
     bio: profile.bio,
   };

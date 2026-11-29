@@ -51,7 +51,10 @@ describe("toOverlayLyrics", () => {
       { timeMs: 2000, text: "", isInstrumental: true },
     ])!;
     expect(lyrics.wordLevel).toBe(true);
-    expect(lyrics.lines[0]!.words!.map((w) => w.text)).toEqual(["hello ", "world"]);
+    expect(lyrics.lines[0]!.words!.map((w) => w.text)).toEqual([
+      "hello ",
+      "world",
+    ]);
     expect(lyrics.lines[1]!.text).toBe("");
   });
 

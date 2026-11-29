@@ -95,7 +95,9 @@ export function useDiscordSync() {
   }, [currentTrack?.id, baseCover]);
 
   const discordCoverUrl =
-    currentTrack?.id && resolvedCover?.trackId === currentTrack.id && resolvedCover.url
+    currentTrack?.id &&
+    resolvedCover?.trackId === currentTrack.id &&
+    resolvedCover.url
       ? resolvedCover.url
       : baseCover
         ? normalizeDiscordCoverUrl(baseCover)
