@@ -155,10 +155,10 @@ export function extractBannerRgb(
     ctx.drawImage(img, 0, 0, size, size);
     const data = ctx.getImageData(0, 0, size, size).data;
 
-    const weight = new Array<number>(HUE_BUCKETS).fill(0);
-    const sat = new Array<number>(HUE_BUCKETS).fill(0);
-    const hueX = new Array<number>(HUE_BUCKETS).fill(0);
-    const hueY = new Array<number>(HUE_BUCKETS).fill(0);
+    const weight = Array.from({ length: HUE_BUCKETS }, () => 0);
+    const sat = Array.from({ length: HUE_BUCKETS }, () => 0);
+    const hueX = Array.from({ length: HUE_BUCKETS }, () => 0);
+    const hueY = Array.from({ length: HUE_BUCKETS }, () => 0);
     let total = 0;
     let colored = 0;
 

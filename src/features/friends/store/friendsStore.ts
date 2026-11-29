@@ -76,11 +76,6 @@ export function createFriendsStore(api: FriendsApi, options: Options = {}) {
       lingering.delete(userId);
     };
 
-    const dropMarker = (userId: string) =>
-      set((state) => ({
-        incoming: withoutUser(state.incoming, userId, (i) => i.entry.user.id),
-      }));
-
     return {
       ...EMPTY,
 

@@ -67,11 +67,7 @@ import {
   CreatePlaylistModal,
   useModalStore,
 } from "@/features/library";
-import {
-  SettingsModal,
-  useHasPageBackdrop,
-  useEffectiveCoverGlow,
-} from "@/features/settings";
+import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
@@ -801,7 +797,6 @@ export default function AppFrame({ children }: AppFrameProps) {
       (document.documentElement.getAttribute("data-theme") === "dark" ||
         (!document.documentElement.getAttribute("data-theme") &&
           window.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
-  const hasPageBackdrop = useHasPageBackdrop();
   const coverGlow = useEffectiveCoverGlow();
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { TRACK_SWAP_EASE } from "@/features/player/ui/CrossfadeCover";
 import type { OverlayLyricLine, OverlayLyrics } from "../contracts";
@@ -242,7 +242,7 @@ function WordLine({
   getPositionMs?: () => number;
   playing: boolean;
 }) {
-  const words = line.words ?? [];
+  const words = useMemo(() => line.words ?? [], [line.words]);
   const rowRef = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLSpanElement | null)[]>([]);
   const metricsRef = useRef<{

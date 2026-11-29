@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FriendsApi } from "../model/api";
 import type { FriendEntry, RequestEntry } from "../model/types";
-import { ACCEPT_LINGER_MS, createFriendsStore } from "./friendsStore";
+import { createFriendsStore } from "./friendsStore";
 
 const person = (id: string) => ({ id, username: id, displayName: id });
 const friend = (id: string, since = "2026-01-01T00:00:00Z"): FriendEntry => ({

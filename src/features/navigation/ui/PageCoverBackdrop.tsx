@@ -11,7 +11,6 @@ export interface PageCoverBackdropProps {
   dim?: number;
 }
 
-const FILL_DARKEN = 0.38;
 const FADE_MS = 380;
 const HIDDEN_LAYER_ID = -1;
 
@@ -141,7 +140,6 @@ function PageCoverBackdropComponent({
   layersRef.current = layers;
   const loadedIdsRef = useRef(loadedIds);
   loadedIdsRef.current = loadedIds;
-  const opacity = isDark ? 0.6 : 0.45;
 
   // a new cover pushes a layer on top; at most two layers live at once
   useEffect(() => {
