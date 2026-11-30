@@ -83,7 +83,6 @@ Match the style of the file you are editing. Do not add a new pattern for one ca
 
 More guides in `docs/`:
 
-- [DESIGN.md](./docs/DESIGN.md): tokens, glass surfaces, motion and the shared building blocks. Follow it for anything visual.
 - [STORAGE.md](./docs/STORAGE.md): where data lives on the device and what "Clear cache" removes.
 - [PRIVACY.md](./docs/PRIVACY.md): what the app sends off the device. Update it when you change that.
 - [I18N.md](./docs/I18N.md): adding strings, plurals and new languages.

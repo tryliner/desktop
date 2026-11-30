@@ -132,7 +132,6 @@ The macOS build produces `x64` (Intel) and `arm64` (Apple Silicon) packages. To 
 
 ## Docs
 
-- [Design guidelines](./docs/DESIGN.md): tokens, glass surfaces, motion and building blocks
 - [Storage](./docs/STORAGE.md): where data lives on your device and what "Clear cache" removes
 - [Privacy](./docs/PRIVACY.md): everything the app sends off your device
 - [Translations](./docs/I18N.md): adding strings, plurals and languages
