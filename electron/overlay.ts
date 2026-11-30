@@ -135,7 +135,8 @@ function normalizeShortcut(raw: string): string {
 }
 
 const REVEAL_FALLBACK_MS = 2_500;
-const LEGACY_READY_FALLBACK_MS = 1_500;
+// the page loaded but never said it is ready (a script failed): show it anyway
+const READY_FALLBACK_MS = 1_500;
 const TRANSITION_READY_WAIT_MS = 1_200;
 // the overlay window: the 48px card with 4px around it, and the lyrics tray below when shown
 const OVERLAY_HEIGHT = 56;
@@ -220,8 +221,6 @@ export class OverlayManager {
   private primed = false;
   private priming = false;
   private wantVisible = false;
-  private indexPathResolver: (() => string) | null = null;
-  private loadedIndexPath: string | null = null;
 
   constructor(preloadPath: string, rendererDist: string) {
     this.preloadPath = preloadPath;
@@ -445,10 +444,6 @@ export class OverlayManager {
       });
 
       this.mainWindow.on("focus", () => this.noteMainPresence());
-
-      this.mainWindow.webContents.on("did-finish-load", () =>
-        this.syncBundle(),
-      );
     }
   }
 
@@ -871,32 +866,6 @@ export class OverlayManager {
     }
   }
 
-  public setIndexPathResolver(resolve: () => string) {
-    this.indexPathResolver = resolve;
-  }
-
-  private currentIndexPath(): string {
-    return (
-      this.indexPathResolver?.() ?? path.join(this.rendererDist, "index.html")
-    );
-  }
-
-  private syncBundle() {
-    const win = this.overlayWindow;
-    if (!win || win.isDestroyed() || process.env.VITE_DEV_SERVER_URL) return;
-    if (
-      this.loadedIndexPath === this.currentIndexPath() ||
-      win.isVisible() ||
-      this.pendingShow
-    )
-      return;
-    this.overlayWindow = null;
-    this.resetContentReady();
-    try {
-      win.destroy();
-    } catch {}
-  }
-
   public isReadyForTransition(): boolean {
     const win = this.getWindow();
     return Boolean(win) && this.contentReady && this.primed && !this.priming;
@@ -1311,15 +1280,15 @@ export class OverlayManager {
       this.readyFallbackTimer = setTimeout(() => {
         this.readyFallbackTimer = null;
         if (this.overlayWindow === win) this.markContentReady();
-      }, LEGACY_READY_FALLBACK_MS);
+      }, READY_FALLBACK_MS);
     });
 
     if (process.env.VITE_DEV_SERVER_URL) {
-      this.loadedIndexPath = null;
       void win.loadURL(`${process.env.VITE_DEV_SERVER_URL}#/overlay`);
     } else {
-      this.loadedIndexPath = this.currentIndexPath();
-      void win.loadFile(this.loadedIndexPath, { hash: "/overlay" });
+      void win.loadFile(path.join(this.rendererDist, "index.html"), {
+        hash: "/overlay",
+      });
     }
 
     this.overlayWindow.webContents.on("did-finish-load", () => {

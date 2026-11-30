@@ -3,7 +3,6 @@ import {
   BaseWindow,
   BrowserWindow,
   globalShortcut,
-  ipcMain,
   shell,
   screen,
   session,
@@ -53,8 +52,6 @@ import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
 import { detectCompositor } from "./compositor/index.js";
-import { BundleManager } from "./bundle-manager.js";
-import { createBundleErrorStamp } from "./bundle-stamp.js";
 import { createSleepBlocker } from "./sleep-blocker.js";
 import { keepsOwnCors, needsOpenCors, withOpenCors } from "./cors.js";
 import { UPDATES_DISABLED, useChannelData } from "./channel.js";
@@ -154,7 +151,6 @@ let mainWindow: BrowserWindow | null = null;
 let touchBarManager: TouchBarManager | null = null;
 let overlayManager: OverlayManager | null = null;
 let thumbar: ThumbarController | null = null;
-let bundleManager: BundleManager | null = null;
 let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
 let windowStateStore: ReturnType<typeof createWindowStateStore> | null = null;
@@ -456,26 +452,6 @@ function createWindow() {
     }
   });
 
-  const bundleErrorStamp = createBundleErrorStamp(
-    {
-      getVersionInfo: () => {
-        const active = bundleManager?.getActiveState();
-        return {
-          version: active?.bundleVersion || app.getVersion(),
-          isOta: Boolean(active),
-          sha256: active?.sha256 || null,
-        };
-      },
-      peekUpdate: async () =>
-        bundleManager ? bundleManager.peekUpdate() : { kind: "inactive" },
-    },
-    { emit: (line) => mainWindow?.webContents.send("bundle:stamp", line) },
-  );
-  mainWindow.webContents.on("console-message", (_event, level) => {
-    if (level >= 3) bundleErrorStamp.onRendererError();
-  });
-  mainWindow.on("closed", () => bundleErrorStamp.dispose());
-
   mainWindow.webContents.on("before-input-event", (_event, input) => {
     if (input.type === "keyDown") {
       if (
@@ -493,17 +469,7 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
   } else {
-    bundleManager = new BundleManager({
-      defaultRendererDist: RENDERER_DIST,
-    });
-    bundleManager.setMainWindow(mainWindow);
-    const manager = bundleManager;
-    const win = mainWindow;
-    void (async () => {
-      if (app.isPackaged && !UPDATES_DISABLED)
-        await manager.updateBeforeLaunch().catch(() => undefined);
-      if (!win.isDestroyed()) win.loadFile(manager.getEffectiveIndexPath());
-    })();
+    mainWindow.loadFile(path.join(RENDERER_DIST, "index.html"));
   }
 
   mainWindow.once("ready-to-show", () => {
@@ -626,11 +592,6 @@ if (!gotTheLock) {
     overlayManager = new OverlayManager(
       path.join(__dirname, "preload.cjs"),
       RENDERER_DIST,
-    );
-    overlayManager.setIndexPathResolver(
-      () =>
-        bundleManager?.getEffectiveIndexPath() ??
-        path.join(RENDERER_DIST, "index.html"),
     );
     overlayManager.setMainWindow(mainWindow);
     overlayManager.registerShortcut();
@@ -1951,53 +1912,6 @@ if (!gotTheLock) {
       return true;
     });
 
-    // OTA bundle updater IPC handlers
-    ipcMain.handle("bundle:check", async () => {
-      if (UPDATES_DISABLED) {
-        return { available: false, error: "Updates are off in this build" };
-      }
-      if (!bundleManager) {
-        return {
-          available: false,
-          error: "Bundle updater inactive (dev mode)",
-        };
-      }
-      return await bundleManager.checkForUpdates();
-    });
-
-    ipcMain.handle("bundle:download-and-install", async (_event, manifest) => {
-      if (UPDATES_DISABLED) {
-        return { success: false, error: "Updates are off in this build" };
-      }
-      if (!bundleManager) {
-        return { success: false, error: "Bundle updater inactive (dev mode)" };
-      }
-      return await bundleManager.downloadAndInstall(manifest);
-    });
-
-    ipcMain.handle("bundle:hot-swap", () => {
-      if (!bundleManager) return false;
-      return bundleManager.hotSwap();
-    });
-
-    ipcMain.handle("bundle:rollback", () => {
-      if (!bundleManager) return false;
-      return bundleManager.rollback();
-    });
-
-    ipcMain.handle("bundle:get-status", () => {
-      const activeState = bundleManager?.getActiveState?.() || null;
-      return {
-        appVersion: app.getVersion(),
-        bundleVersion: activeState?.bundleVersion || app.getVersion(),
-        isOta: Boolean(activeState),
-        sha256: activeState?.sha256 || null,
-        effectivePath: bundleManager
-          ? bundleManager.getEffectiveIndexPath()
-          : RENDERER_DIST,
-      };
-    });
-
     // automatic update check after window initialization (packaged app only)
     if (app.isPackaged && !UPDATES_DISABLED) {
       setTimeout(() => {
@@ -2008,14 +1922,6 @@ if (!gotTheLock) {
           );
         });
       }, 4000);
-
-      // check for OTA bundles every 15 minutes silently in background
-      setInterval(
-        () => {
-          bundleManager?.checkForUpdates().catch(() => {});
-        },
-        15 * 60 * 1000,
-      );
     }
 
     app.on("activate", () => {

@@ -17,7 +17,6 @@ export type {
   ApiResponse,
   ApiRoute,
   ApiRoutes,
-  BundleManifest,
   ClientPlan,
   DiscordConnection,
   ErrorResponse,

@@ -192,7 +192,7 @@ describe("OverlayManager", () => {
     expect(overlays()).toHaveLength(1);
   });
 
-  it("still shows with an older ui bundle that never signals ready", async () => {
+  it("still shows when the page loads but never signals ready", async () => {
     const { manager, overlays } = setup();
     manager.showOverlay();
     const [overlay] = overlays();
@@ -238,33 +238,6 @@ describe("OverlayManager", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     manager.showOverlay();
     expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(1);
-  });
-
-  it("loads the same ui bundle as the main window", async () => {
-    const { manager, overlays } = setup();
-    manager.setIndexPathResolver(() => "/bundles/v42/dist/index.html");
-    manager.showOverlay();
-    expect(overlays()[0].loadFile).toHaveBeenCalledWith(
-      "/bundles/v42/dist/index.html",
-      { hash: "/overlay" },
-    );
-  });
-
-  it("rebuilds the hidden overlay when the main window switches ui bundles", async () => {
-    const { manager, main, overlays } = setup();
-    let bundle = "/bundles/v1/dist/index.html";
-    manager.setIndexPathResolver(() => bundle);
-    await warm();
-    const [old] = overlays();
-    bundle = "/bundles/v2/dist/index.html";
-    main.webContents.emit("did-finish-load");
-    expect(old.isDestroyed()).toBe(true);
-    expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(0);
-    await warm();
-    const fresh = overlays().find((w) => !w.isDestroyed())!;
-    expect(fresh.loadFile).toHaveBeenCalledWith("/bundles/v2/dist/index.html", {
-      hash: "/overlay",
-    });
   });
 
   it("primes a new overlay invisibly so the first minimize hand-off has a painted surface", async () => {
