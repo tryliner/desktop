@@ -15,6 +15,8 @@ import KawarpWrapper from "./KawarpWrapper";
 import { CanvasLyricsView } from "./CanvasLyricsView";
 import { useTranslation } from "@/languages";
 import { useSettledLyricsLayout } from "../hooks/useSettledLyricsLayout";
+import { isLocalTrackId } from "@/shared/media/local";
+import { FindLyricsButton } from "./FindLyricsButton";
 
 const KAWARP_FADE_IN_MS = 600;
 
@@ -184,7 +186,14 @@ export function FullscreenPlayer({
             >
               <FullscreenTopNotch>
                 {showLyricsControls && (
-                  <LyricsNotchControls hasLyrics={hasLyrics} />
+                  <LyricsNotchControls
+                    hasLyrics={hasLyrics}
+                    findLyrics={
+                      currentTrackId && !isLocalTrackId(currentTrackId) ? (
+                        <FindLyricsButton />
+                      ) : undefined
+                    }
+                  />
                 )}
                 {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
                 {isLyricsMissing && (
