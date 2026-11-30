@@ -57,12 +57,12 @@ export default function CachedSongsCard({
       <div className="relative aspect-square w-full overflow-hidden rounded-control">
         <CachedSongsCover />
       </div>
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col">
         <span className="truncate text-label font-[500] text-text-primary">
           {t("library.cached.title")}
         </span>
         {label === null ? (
-          <div className="h-[13px] w-[56%] animate-pulse rounded bg-border-alpha-14" />
+          <div className="my-[3px] h-[13px] w-[56%] animate-pulse rounded bg-border-alpha-14" />
         ) : (
           <span className="truncate text-body text-text-tertiary">{label}</span>
         )}

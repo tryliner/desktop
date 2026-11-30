@@ -72,7 +72,7 @@ export default function OfflineMixCard() {
           <LuShuffle size={18} />
         </button>
       </div>
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col">
         <span className="truncate text-label font-[500] text-text-primary">
           {context}
         </span>
