@@ -19,6 +19,7 @@ export {
 } from "./engine/radioMode";
 export {
   usePlayerStore,
+  MAX_CROSSFADE_SECONDS,
   type AccentVariant,
   type AudioQuality,
   type MiniPlayerStyle,
