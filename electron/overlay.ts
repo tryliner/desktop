@@ -134,7 +134,6 @@ function normalizeShortcut(raw: string): string {
   return normalized.join("+");
 }
 
-const WARM_DELAY_MS = 600;
 const REVEAL_FALLBACK_MS = 2_500;
 const LEGACY_READY_FALLBACK_MS = 1_500;
 const TRANSITION_READY_WAIT_MS = 1_200;
@@ -147,6 +146,13 @@ const CRASH_WINDOW_MS = 60_000;
 const MAX_CRASHES_PER_WINDOW = 3;
 const PRIME_PAINT_WAIT_MS = 600;
 const PRIME_SETTLE_MS = 50;
+// a hidden overlay is a whole second renderer (~150 MB), so it is not kept warm
+// all the time: it is built when the user heads for minimize (pointer on the
+// window controls) and dropped again if they did not minimize after all.
+// a cold start renders in ~300 ms, so minimizing without that hint still works
+const INTENT_IDLE_MS = 60_000;
+// after the overlay was on screen it stays around a little longer, the user
+// tends to bring it back soon
 const IDLE_DESTROY_MS = 3 * 60_000;
 
 function waitForFrame(win: BrowserWindow, timeoutMs: number): Promise<void> {
@@ -207,7 +213,6 @@ export class OverlayManager {
   private readyWaiters: Array<() => void> = [];
   private warmTimer: NodeJS.Timeout | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
-  private mainPresenceAt = Date.now();
   private readyFallbackTimer: NodeJS.Timeout | null = null;
   private revealFallbackTimer: NodeJS.Timeout | null = null;
   private crashTimes: number[] = [];
@@ -440,9 +445,6 @@ export class OverlayManager {
       });
 
       this.mainWindow.on("focus", () => this.noteMainPresence());
-      this.mainWindow.on("blur", () => {
-        this.mainPresenceAt = Date.now();
-      });
 
       this.mainWindow.webContents.on("did-finish-load", () =>
         this.syncBundle(),
@@ -847,33 +849,26 @@ export class OverlayManager {
     this.wasAutoOpened = false;
   }
 
-  public prewarm() {
-    this.ensureWindow();
-  }
-
-  public enablePrewarm() {
+  /** the pointer is on the window controls: build the overlay ahead of a minimize */
+  public warmForMinimize() {
+    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
+      // already built: keep it for another minute from this hint on
+      if (!this.isOnScreen()) this.scheduleIdleDestroy(INTENT_IDLE_MS);
+      return;
+    }
     this.scheduleWarm();
   }
 
   public noteMainPresence() {
-    this.mainPresenceAt = Date.now();
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      if (!this.idleTimer && !this.isOnScreen()) this.scheduleIdleDestroy();
-      return;
+    // never builds the overlay, only makes sure a hidden one is not left behind
+    if (
+      this.overlayWindow &&
+      !this.overlayWindow.isDestroyed() &&
+      !this.idleTimer &&
+      !this.isOnScreen()
+    ) {
+      this.scheduleIdleDestroy();
     }
-    if (this.warmTimer) {
-      clearTimeout(this.warmTimer);
-      this.warmTimer = null;
-    }
-    this.scheduleWarm(0);
-  }
-
-  private isMainFocused(): boolean {
-    return Boolean(
-      this.mainWindow &&
-      !this.mainWindow.isDestroyed() &&
-      this.mainWindow.isFocused(),
-    );
   }
 
   public setIndexPathResolver(resolve: () => string) {
@@ -900,7 +895,6 @@ export class OverlayManager {
     try {
       win.destroy();
     } catch {}
-    this.scheduleWarm();
   }
 
   public isReadyForTransition(): boolean {
@@ -1036,7 +1030,7 @@ export class OverlayManager {
       : null;
   }
 
-  private scheduleWarm(delayMs = WARM_DELAY_MS) {
+  private scheduleWarm(delayMs = 0) {
     if (
       this.disposed ||
       this.compositor ||
@@ -1050,7 +1044,7 @@ export class OverlayManager {
     this.warmTimer = setTimeout(() => {
       this.warmTimer = null;
       if (!this.autoShowOnMinimize) return;
-      if (this.ensureWindow()) this.scheduleIdleDestroy();
+      if (this.ensureWindow()) this.scheduleIdleDestroy(INTENT_IDLE_MS);
     }, delayMs);
   }
 
@@ -1079,19 +1073,8 @@ export class OverlayManager {
       if (!win || win.isDestroyed() || this.wantVisible || this.pendingShow)
         return;
       if (this.priming) {
-        this.scheduleIdleDestroy();
+        this.scheduleIdleDestroy(delayMs);
         return;
-      }
-      if (this.autoShowOnMinimize) {
-        if (this.isMainFocused()) {
-          this.scheduleIdleDestroy();
-          return;
-        }
-        const remaining = IDLE_DESTROY_MS - (Date.now() - this.mainPresenceAt);
-        if (remaining > 0) {
-          this.scheduleIdleDestroy(remaining);
-          return;
-        }
       }
       this.overlayWindow = null;
       this.resetContentReady();
@@ -1173,8 +1156,8 @@ export class OverlayManager {
       this.clearLifecycleTimers();
       return;
     }
+    // rebuilt on demand: the next show or minimize intent creates a fresh one
     if (this.pendingShow) this.showOverlay();
-    else this.scheduleWarm();
   }
 
   public toggleOverlay(): boolean {
@@ -1281,14 +1264,9 @@ export class OverlayManager {
   }
 
   private refreshAuth() {
-    const was = this.isAuthenticated;
     this.isAuthenticated =
       this.rendererAuthenticated || Boolean(this.authSource?.());
-    if (!this.isAuthenticated) {
-      this.closeOverlay();
-    } else if (!was) {
-      this.scheduleWarm();
-    }
+    if (!this.isAuthenticated) this.closeOverlay();
   }
 
   private createOverlayWindow() {
@@ -1467,7 +1445,6 @@ export class OverlayManager {
             this.unregisterShortcut();
           } else {
             this.registerShortcut();
-            this.scheduleWarm();
           }
         }
 
@@ -1538,12 +1515,7 @@ export class OverlayManager {
 
         if (typeof settings.autoShowOnMinimize === "boolean") {
           this.autoShowOnMinimize = settings.autoShowOnMinimize;
-          if (this.autoShowOnMinimize) {
-            this.scheduleWarm();
-            if (!this.isOnScreen()) this.scheduleIdleDestroy();
-          } else if (!this.isOnScreen()) {
-            this.scheduleIdleDestroy();
-          }
+          if (!this.isOnScreen()) this.scheduleIdleDestroy();
         }
 
         if (typeof settings.alwaysOnTop === "boolean") {

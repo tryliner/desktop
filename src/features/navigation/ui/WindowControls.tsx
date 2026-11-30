@@ -63,6 +63,12 @@ export default function WindowControls({
   const isHyprland = window.linerElectron?.isHyprland ?? false;
   const isMinimizeDisabled = isWindowFullScreen || isHyprland;
 
+  // the minimize overlay is built on demand; heading for the controls gives it a
+  // head start so it is ready by the time the window actually goes down
+  const warmOverlay = () => {
+    if (!isMinimizeDisabled) window.linerElectron?.warmOverlay?.();
+  };
+
   const handleMinimize = () => {
     // macos fullscreen spaces and hyprland tiling wm prohibit/ignore minimizing
     if (isWindowFullScreen || isHyprland) return;
@@ -94,6 +100,7 @@ export default function WindowControls({
       <button
         type="button"
         onClick={isMinimizeDisabled ? undefined : handleMinimize}
+        onPointerEnter={warmOverlay}
         disabled={isMinimizeDisabled}
         aria-disabled={isMinimizeDisabled}
         data-no-tooltip="true"
@@ -148,6 +155,7 @@ export default function WindowControls({
       data-no-window-drag
       data-window-controls
       data-no-tooltip="true"
+      onPointerEnter={warmOverlay}
       className={cn(
         ISLAND_SURFACE,
         "flex h-[32px] items-center gap-[2px] px-[3px] select-none pointer-events-auto",

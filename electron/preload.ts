@@ -78,6 +78,7 @@ export interface LinerElectronApi {
   onWindowRestored?: (cb: () => void) => () => void;
   onWindowMinimized?: (cb: () => void) => () => void;
   notePresence?: () => void;
+  warmOverlay?: () => void;
   dragStart: () => void;
   dragMove: (deltaX: number, deltaY: number) => void;
   dragEnd: () => void;
@@ -277,6 +278,7 @@ const api: LinerElectronApi = {
     };
   },
   notePresence: () => ipcRenderer.send("window:presence"),
+  warmOverlay: () => ipcRenderer.send("overlay:warm"),
   dragStart: () => {
     ipcRenderer.send("window:drag-start");
   },

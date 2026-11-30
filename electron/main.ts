@@ -121,8 +121,21 @@ if (process.platform !== "darwin") {
 }
 // forces resilient http/1.1 to prevent chromium err_http2_ping_failed on dropped network frames
 app.commandLine.appendSwitch("disable-http2");
+// one enable-features switch: appending it twice keeps only the last value
+const enabledFeatures: string[] = [];
+// liner never opens a camera, but enumerating audio outputs (output device
+// picker) makes chromium start a separate video capture utility process that
+// then idles at ~60 MB for the whole session. hosted in the browser process it
+// costs a few MB instead. windows only: that is where it was measured, and
+// chromium ran it in-process there for years
+if (process.platform === "win32") {
+  enabledFeatures.push("RunVideoCaptureServiceInBrowserProcess");
+}
 if (detectCompositor() !== "none") {
-  app.commandLine.appendSwitch("enable-features", "GlobalShortcutsPortal");
+  enabledFeatures.push("GlobalShortcutsPortal");
+}
+if (enabledFeatures.length > 0) {
+  app.commandLine.appendSwitch("enable-features", enabledFeatures.join(","));
 }
 registerLocalTrackScheme();
 
@@ -629,6 +642,11 @@ if (!gotTheLock) {
       if (event.sender !== mainWindow?.webContents) return;
       overlayManager?.noteMainPresence();
       poTokenService?.warm();
+    });
+    // pointer reached the window controls: build the overlay before a minimize
+    onTrusted("overlay:warm", (event) => {
+      if (event.sender !== mainWindow?.webContents) return;
+      overlayManager?.warmForMinimize();
     });
 
     const isHyprland = Boolean(
