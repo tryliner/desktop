@@ -26,7 +26,6 @@ import { fileURLToPath } from "node:url";
 import {
   signCoverUrl,
   signRequest,
-  signMonitorRequest,
   signRawPayload,
   setDevSigningSecret,
   syncServerTime,
@@ -1438,21 +1437,6 @@ if (!gotTheLock) {
           return signRequest(request);
         } catch (err: any) {
           console.error("\x1b[41;37m signer \x1b[0m signRequest error:", err);
-          return { error: String(err?.message || err) };
-        }
-      },
-    );
-
-    handleTrusted(
-      "signer:sign-monitor-request",
-      (_event, request: SignRequestInput) => {
-        try {
-          return signMonitorRequest(request);
-        } catch (err: any) {
-          console.error(
-            "\x1b[41;37m signer \x1b[0m signMonitorRequest error:",
-            err,
-          );
           return { error: String(err?.message || err) };
         }
       },

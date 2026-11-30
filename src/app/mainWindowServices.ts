@@ -1,4 +1,3 @@
-import { initTelemetry } from "@/shared/telemetry";
 import {
   forgetStorageAnalytics,
   initBackgroundStorageAnalytics,
@@ -9,7 +8,6 @@ import { initSavedTracks } from "@/features/library/saved";
 import { initConnectivity } from "@/features/connectivity";
 
 export function initMainWindowServices() {
-  initTelemetry();
   initBackgroundStorageAnalytics();
   initClientVisitorSession();
   initConnectivity();

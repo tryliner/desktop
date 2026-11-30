@@ -93,17 +93,6 @@ export interface LinerElectronApi {
     nonce?: string;
     error?: string;
   }>;
-  signMonitorRequest: (input: {
-    method: string;
-    path: string;
-    body?: string | null;
-    timestamp?: number;
-  }) => Promise<{
-    signature?: string;
-    timestamp?: number;
-    nonce?: string;
-    error?: string;
-  }>;
   syncServerTime: (dateHeaderOrMs: string | number) => Promise<number>;
   setEdgeKey?: (key: string | null) => void;
   getServerTimeOffset: () => Promise<number>;
@@ -261,8 +250,6 @@ const api: LinerElectronApi = {
     ipcRenderer.send("window:drag-end");
   },
   signRequest: (input) => ipcRenderer.invoke("signer:sign-request", input),
-  signMonitorRequest: (input) =>
-    ipcRenderer.invoke("signer:sign-monitor-request", input),
   syncServerTime: (dateHeaderOrMs) =>
     ipcRenderer.invoke("signer:sync-time", dateHeaderOrMs),
   setEdgeKey: (key) => {

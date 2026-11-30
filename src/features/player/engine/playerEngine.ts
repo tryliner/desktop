@@ -164,7 +164,8 @@ function radioSourceLabel(source: RadioSource): string {
     : `${source.toUpperCase()} radio (fallback)`;
 }
 
-class PlaybackTelemetryTracker {
+// reports each listen to the api (POST playback events): it feeds the user's history and stats
+class PlaybackHistoryRecorder {
   private activeTrackId: string | null = null;
   private activeTrack: Track | null = null;
   private playbackSessionId: string = "";
@@ -332,7 +333,7 @@ class PlaybackTelemetryTracker {
         }
         log(
           "yellow",
-          "telemetry",
+          "history",
           `playback event report failed: ${err instanceof Error ? err.message : String(err)}`,
         );
       },
@@ -390,7 +391,7 @@ class PlayerEngine {
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
-  private telemetry = new PlaybackTelemetryTracker();
+  private history = new PlaybackHistoryRecorder();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
@@ -406,7 +407,7 @@ class PlayerEngine {
     if (playerRuntime) {
       playerRuntime.onEnded = () => {
         const isRepeatOne = usePlayerStore.getState().repeat === "one";
-        this.telemetry.onTrackCompleted(isRepeatOne);
+        this.history.onTrackCompleted(isRepeatOne);
       };
       playerRuntime.onError = (info) => this.handlePlaybackError(info);
     }
@@ -418,7 +419,7 @@ class PlayerEngine {
       }
 
       window.addEventListener("beforeunload", () => {
-        this.telemetry.flushCurrentTrack();
+        this.history.flushCurrentTrack();
       });
 
       let prevTrackId: string | null =
@@ -432,29 +433,26 @@ class PlayerEngine {
           newTrack = true;
           this.lastPreloadKey = null;
           if (state.currentTrack) {
-            this.telemetry.startTrack(
-              state.currentTrack,
-              state.playbackContext,
-            );
+            this.history.startTrack(state.currentTrack, state.playbackContext);
           } else {
-            this.telemetry.flushCurrentTrack();
+            this.history.flushCurrentTrack();
           }
           void this.fetchLyricsForTrack(state.currentTrack);
           this.preloadNextTrack(state);
         }
 
         if (state.status === "playing") {
-          this.telemetry.onTick(true);
+          this.history.onTick(true);
         } else {
-          this.telemetry.onTick(false);
+          this.history.onTick(false);
         }
 
         if (state.status !== prevStatus || newTrack) {
           if (state.status === "playing") {
-            this.telemetry.onPlaying();
+            this.history.onPlaying();
             this.consecutiveAutoSkips = 0;
           } else if (state.status === "paused" || state.status === "idle") {
-            this.telemetry.onPausedOrStopped();
+            this.history.onPausedOrStopped();
           }
           prevStatus = state.status;
           void this.syncDiscordPresence(state, newTrack);
@@ -1115,7 +1113,7 @@ class PlayerEngine {
     );
 
     if (nextMs < currentMs - 3000) {
-      this.telemetry.recordSeekBackward();
+      this.history.recordSeekBackward();
     }
 
     store.setPosition(nextMs);
@@ -1198,7 +1196,7 @@ class PlayerEngine {
   }
 
   public async stopAndClear(): Promise<void> {
-    const reported = this.telemetry.flushCurrentTrack();
+    const reported = this.history.flushCurrentTrack();
     if (this.radioAppendTimeout) {
       clearTimeout(this.radioAppendTimeout);
       this.radioAppendTimeout = null;

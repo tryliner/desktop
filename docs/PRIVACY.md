@@ -8,8 +8,8 @@ If you change what the app sends, update this file in the same pull request.
 
 ## Summary
 
-- **No telemetry, analytics or crash reporting.** The telemetry client is a stub that
-  sends nothing. The error screen's report is only copied to your clipboard when you
+- **No telemetry, analytics or crash reporting.** The app has no code that sends any.
+  The error screen's report is only copied to your clipboard when you
   click "Copy error details".
 - **Searches and the music catalog go to YouTube Music directly from your device.** The
   Liner server is asked only when that fails.

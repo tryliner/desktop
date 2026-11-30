@@ -6,17 +6,14 @@ import {
 } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
 import { signApiRequest, syncServerTime } from "../requestSigner";
-import { telemetry } from "@/shared/telemetry";
 import { ApiError } from "../apiError";
 import { refreshEdgeKey } from "../edgeKey";
 import { runHumanCheck } from "../humanCheck";
 import { DEFAULT_TIMEOUT_MS, fetchWithTimeout } from "./fetchWithTimeout";
 import {
   errorFromResponse,
-  elapsedMs,
   recordFailure,
   recordFetchFailure,
-  requestIdOf,
   type RequestTrace,
 } from "./failure";
 
@@ -170,14 +167,6 @@ export async function executeRequest(input: RequestInput): Promise<unknown> {
     return executeRequest({ ...input, edgeRetry: false });
   }
 
-  const requestId = requestIdOf(res);
-  telemetry.trackNetwork(
-    trace.method,
-    trace.path,
-    res.status,
-    elapsedMs(trace),
-    requestId,
-  );
   input.onResponse?.(res);
   if (res.status === 304) return undefined;
   if (!res.ok) {

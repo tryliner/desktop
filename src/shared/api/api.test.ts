@@ -16,9 +16,6 @@ vi.mock("./auth-session", () => ({
 }));
 vi.mock("./baseUrl", () => ({ getApiBaseUrl: () => "https://api.test" }));
 vi.mock("@/shared/ui/Toast", () => ({ showToast: () => undefined }));
-vi.mock("@/shared/telemetry", () => ({
-  telemetry: { trackNetwork: () => undefined },
-}));
 
 import { api, ApiError } from "./api";
 
