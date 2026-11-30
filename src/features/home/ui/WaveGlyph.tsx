@@ -1,4 +1,13 @@
 import { memo, useEffect, useRef } from "react";
+import {
+  isWindowVisible,
+  onWindowVisibilityChange,
+} from "@/shared/utils/windowVisibility";
+
+// a soft ambient loop does not need the display's refresh rate (144 Hz+ on
+// many laptops); 30 fps keeps it smooth at a fraction of the GPU/DWM cost
+const FRAME_MS = 1000 / 30;
+const FRAME_SLACK_MS = 2;
 
 const BAYER_4X4 = [
   [0, 8, 2, 10],
@@ -78,6 +87,19 @@ function WaveGlyph({ playing = false, className = "" }: WaveGlyphProps) {
     let phase = 0;
     let energy = playingRef.current ? 1 : 0;
     let hover = 0;
+    let inView = true;
+
+    // the main window runs with backgroundThrottling off, so document.hidden
+    // never flips on minimize; the app-level window visibility does
+    const shouldAnimate = () => !reducedMotion && inView && isWindowVisible();
+
+    const loop = (now: number) => {
+      rafId = 0;
+      if (!shouldAnimate()) return;
+      rafId = requestAnimationFrame(loop);
+      if (now - lastTs < FRAME_MS - FRAME_SLACK_MS) return;
+      render(now);
+    };
 
     const render = (now: number) => {
       syncMetrics();
@@ -163,28 +185,36 @@ function WaveGlyph({ playing = false, className = "" }: WaveGlyphProps) {
         }
       }
       ctx.globalAlpha = 1;
-
-      if (!reducedMotion && !document.hidden) {
-        rafId = requestAnimationFrame(render);
-      }
     };
 
     const start = () => {
-      cancelAnimationFrame(rafId);
+      if (rafId || !shouldAnimate()) return;
       lastTs = performance.now();
-      rafId = requestAnimationFrame(render);
+      rafId = requestAnimationFrame(loop);
     };
 
-    const onVisibility = () => {
-      if (document.hidden) cancelAnimationFrame(rafId);
-      else if (!reducedMotion) start();
+    const stop = () => {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
     };
+
+    const sync = () => (shouldAnimate() ? start() : stop());
+
+    const stopWatchingVisibility = onWindowVisibilityChange(sync);
 
     const observer = new ResizeObserver(() => {
       syncMetrics();
       if (reducedMotion) render(performance.now());
+      else start();
     });
     observer.observe(canvas);
+
+    // scrolled out of view (the home feed scrolls past the hero): stop drawing
+    const viewObserver = new IntersectionObserver(([entry]) => {
+      inView = entry?.isIntersecting ?? true;
+      sync();
+    });
+    viewObserver.observe(canvas);
 
     const themeObserver = new MutationObserver(() => {
       ({ isLight, accentColor } = readThemePalette());
@@ -195,7 +225,6 @@ function WaveGlyph({ playing = false, className = "" }: WaveGlyphProps) {
       attributeFilter: ["class", "data-theme", "style"],
     });
 
-    document.addEventListener("visibilitychange", onVisibility);
     if (reducedMotion) {
       render(performance.now());
     } else {
@@ -204,9 +233,10 @@ function WaveGlyph({ playing = false, className = "" }: WaveGlyphProps) {
 
     return () => {
       observer.disconnect();
+      viewObserver.disconnect();
       themeObserver.disconnect();
-      cancelAnimationFrame(rafId);
-      document.removeEventListener("visibilitychange", onVisibility);
+      stopWatchingVisibility();
+      stop();
     };
   }, []);
 
