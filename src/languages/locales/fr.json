@@ -485,6 +485,7 @@
     "track_unavailable": "« {title} » est indisponible, passage au suivant...",
     "track_unavailable_title": "Titre indisponible",
     "not_out_yet": "Pas encore sorti",
+    "premium_only": "Réservé à Premium",
     "playback_stopped_too_many_errors": "Lecture arrêtée : trop de titres n'ont pas pu être chargés.",
     "youtube_refused_title": "YouTube refuse cette connexion",
     "youtube_refused_description": "L'audio de YouTube est bloqué sur ce réseau. Désactive ton VPN ou proxy, ou essaie une autre connexion.",

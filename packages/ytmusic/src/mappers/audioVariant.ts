@@ -23,6 +23,18 @@ export function isUnplayableRow(raw: unknown): boolean {
   );
 }
 
+/**
+ * An unplayable row whose title opens youtube music's Premium upsell dialog (an album released to
+ * Premium subscribers first) rather than waiting for a release date.
+ */
+export function isPremiumUpsellRow(raw: unknown): boolean {
+  const renderer = rendererOf(raw);
+  return (
+    isUnplayableRow(renderer) &&
+    JSON.stringify(renderer).includes('"panelId":"PApremium_upsell"')
+  );
+}
+
 export function audioVariantOf(raw: unknown): TrackAudioVariant | undefined {
   const renderer = rendererOf(raw);
   if (!renderer) return undefined;

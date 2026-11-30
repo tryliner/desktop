@@ -50,6 +50,8 @@ export interface SongCardWithMenuProps {
    * (no play, no menu)
    */
   unavailable?: boolean;
+  /** why it is `unavailable`: "Premium only" for "premium", else "Not out yet" */
+  unavailableReason?: "premium";
   showSource?: boolean;
 }
 
@@ -86,6 +88,7 @@ function SongCardWithMenu({
   onRemoveFromQueue,
   onRemoveFromDevice,
   unavailable,
+  unavailableReason,
   showSource,
 }: SongCardWithMenuProps) {
   const resolvedDurationMs = useMemo(() => {
@@ -188,7 +191,11 @@ function SongCardWithMenu({
           artistsClickable={false}
           coverUrl={coverUrl}
           className={cn(className, "pointer-events-none opacity-40")}
-          duration={t("player.not_out_yet")}
+          duration={
+            unavailableReason === "premium"
+              ? t("player.premium_only")
+              : t("player.not_out_yet")
+          }
           releaseDate={releaseDate}
           subtitle={subtitle}
           explicit={explicit}

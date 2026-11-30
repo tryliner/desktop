@@ -544,6 +544,7 @@
     "track_unavailable": "«{title}» недоступен, пропускаем...",
     "track_unavailable_title": "Трек недоступен",
     "not_out_yet": "Ещё не вышел",
+    "premium_only": "Только для Premium",
     "playback_stopped_too_many_errors": "Воспроизведение остановлено — слишком много треков не удалось загрузить.",
     "youtube_refused_title": "YouTube отклоняет это подключение",
     "youtube_refused_description": "Аудио YouTube заблокировано в этой сети. Отключите VPN или прокси либо попробуйте другое подключение.",

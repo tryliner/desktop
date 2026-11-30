@@ -440,6 +440,7 @@
     "track_unavailable": "«{title}» está indisponível, pulando...",
     "track_unavailable_title": "Faixa indisponível",
     "not_out_yet": "Ainda não lançada",
+    "premium_only": "Só com Premium",
     "playback_stopped_too_many_errors": "Reprodução interrompida — muitas faixas falharam ao carregar.",
     "youtube_refused_title": "O YouTube está recusando esta conexão",
     "youtube_refused_description": "O áudio do YouTube está bloqueado nesta rede. Desative sua VPN ou proxy, ou tente outra conexão.",

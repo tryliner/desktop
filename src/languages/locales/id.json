@@ -431,6 +431,7 @@
     "track_unavailable": "\"{title}\" tidak tersedia, dilewati...",
     "track_unavailable_title": "Lagu tidak tersedia",
     "not_out_yet": "Belum dirilis",
+    "premium_only": "Khusus Premium",
     "playback_stopped_too_many_errors": "Pemutaran dihentikan — terlalu banyak lagu yang gagal dimuat.",
     "speed_pitch": "Kecepatan & Nada",
     "speed": "Kecepatan",
