@@ -9,7 +9,7 @@ const IDLE_SHUTDOWN_MS = 5 * 60_000;
 const MINT_CACHE_LIMIT = 256;
 const N_CACHE_LIMIT = 1024;
 
-export type WorkerMethod = "mint" | "tv-session" | "solve-n";
+export type WorkerMethod = "mint" | "tv-session" | "solve-n" | "player-eval";
 
 interface PendingRequest {
   resolve: (value: unknown) => void;
@@ -278,6 +278,26 @@ export class PoTokenService {
       signatureTimestamp: this.signatureTimestamps.get(playerId)!,
       values: values.map((value) => this.solvedN.get(key(value))!),
     };
+  }
+
+  /** youtubei.js's decipher snippet, run in the worker window (see player-eval.ts) */
+  async evalPlayer(
+    script: string,
+    env: { n: string; sp: string; sig: string },
+    timeoutMs: number,
+  ): Promise<Record<string, string>> {
+    const result = await this.request(
+      "player-eval",
+      { script, env },
+      timeoutMs,
+    );
+    const out: Record<string, string> = {};
+    if (result && typeof result === "object") {
+      for (const [key, value] of Object.entries(result)) {
+        if (typeof value === "string") out[key] = value;
+      }
+    }
+    return out;
   }
 
   destroy(): void {

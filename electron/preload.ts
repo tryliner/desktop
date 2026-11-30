@@ -176,6 +176,11 @@ export interface LinerElectronApi {
     playerId: string,
     values: string[],
   ) => Promise<YoutubeSolveResult>;
+  /** runs youtubei.js's decipher snippet in the worker window, not in this renderer */
+  youtubePlayerEval: (
+    script: string,
+    env: { n: string; sp: string; sig: string },
+  ) => Promise<Record<string, string>>;
   localTracksList: () => Promise<LocalTrackRecord[]>;
   localTracksImport: (paths: string[]) => Promise<LocalImportResult>;
   localTracksPick: () => Promise<LocalImportResult | null>;
@@ -423,6 +428,8 @@ const api: LinerElectronApi = {
   youtubeTvSession: () => ipcRenderer.invoke("youtube:tv-session"),
   youtubeSolveN: (playerId, values) =>
     ipcRenderer.invoke("youtube:solve-n", { playerId, values }),
+  youtubePlayerEval: (script, env) =>
+    ipcRenderer.invoke("youtube:player-eval", { script, env }),
   localTracksList: () => ipcRenderer.invoke("local-tracks:list"),
   localTracksImport: (paths) =>
     ipcRenderer.invoke("local-tracks:import", paths),
