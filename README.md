@@ -22,12 +22,12 @@
   <table>
     <tr>
       <td align="center" width="50%">
-        <img src="./.github/assets/album.png" alt="Liner Album Page" />
+        <img src="./.github/assets/album-v2.png" alt="Liner Album Page" />
         <br/>
         <sub><b>Album</b></sub>
       </td>
       <td align="center" width="50%">
-        <img src="./.github/assets/lyrics.png" alt="Liner Fullscreen Lyrics" />
+        <img src="./.github/assets/lyrics-v2.png" alt="Liner Fullscreen Lyrics" />
         <br/>
         <sub><b>Fullscreen lyrics</b></sub>
       </td>
