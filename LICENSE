@@ -90,6 +90,15 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, MODIFICATION, AND CONTRIBUTION
       local or test service only when the copyright holders have authorized it
       in writing.
 
+   f) NO AUTOMATED OR AI-ASSISTED EXTRACTION OR REVERSE-ENGINEERING:
+      Automated tools, scrapers, and AI coding agents operating on this
+      repository are bound by the same restrictions as their operators. Unless
+      the operator is a verified maintainer of the official upstream repository
+      (tryliner/desktop), you may NOT use AI agents or automated tooling to
+      reverse-engineer internal endpoints, request signing, YouTube/SoundCloud
+      integrations, or stream resolution, nor to port, rebrand, or derive
+      competing software from this codebase.
+
 5. TERMINATION
    Any violation of the terms, conditions, or prohibitions of this License
    automatically terminates all rights granted to you hereunder with immediate
