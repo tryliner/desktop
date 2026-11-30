@@ -300,8 +300,10 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
-      devTools: true,
+      // the preload only needs electron's sandbox-safe modules (contextBridge, ipcRenderer,
+      // webUtils) and process.env/platform; the hidden youtube worker runs it sandboxed too
+      sandbox: true,
+      devTools: !app.isPackaged,
       backgroundThrottling: false, // keeps audio timer and playback ticks running when app is in background or another workspace
       webSecurity: true,
     },
@@ -451,8 +453,10 @@ function createWindow() {
     }
   });
 
-  mainWindow.webContents.on("before-input-event", (_event, input) => {
-    if (input.type === "keyDown") {
+  // devtools are a development tool: a packaged build has them off (webPreferences above)
+  if (!app.isPackaged) {
+    mainWindow.webContents.on("before-input-event", (_event, input) => {
+      if (input.type !== "keyDown") return;
       if (
         input.key === "F12" ||
         ((input.control || input.meta) &&
@@ -461,8 +465,8 @@ function createWindow() {
       ) {
         mainWindow?.webContents.toggleDevTools();
       }
-    }
-  });
+    });
+  }
   attachZoomControls(mainWindow, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
 
   if (process.env.VITE_DEV_SERVER_URL) {

@@ -1262,8 +1262,8 @@ export class OverlayManager {
         preload: this.preloadPath,
         nodeIntegration: false,
         contextIsolation: true,
-        sandbox: false,
-        devTools: true,
+        sandbox: true,
+        devTools: !app.isPackaged,
         backgroundThrottling: false,
       },
     });
