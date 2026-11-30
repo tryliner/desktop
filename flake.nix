@@ -39,7 +39,7 @@
         pnpm = pkgs.pnpm;
         pnpmDepsFinal = pkgs.fetchPnpmDeps {
           pname = "liner-deps";
-          version = "0.2.12";
+          version = "0.2.2";
           inherit src pnpm;
           fetcherVersion = 5;
           hash = "sha256-zZlDVLIfENVcpAEjorx4j3TWO/t8nUFd5+NY1Tqln2k=";
