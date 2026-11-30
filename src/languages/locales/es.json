@@ -586,7 +586,31 @@
       "sync_plain": "Solo texto",
       "sync_line_level": "Sincronizada por línea",
       "sync_word_level": "Sincronizada por palabra",
-      "sync_syllable_level": "Sincronizada por sílaba"
+      "sync_syllable_level": "Sincronizada por sílaba",
+      "tab_paste": "Pegar",
+      "paste_hint": "Pega una letra que hayas encontrado. Con marcas de tiempo LRC se sincroniza.",
+      "paste_placeholder": "[00:12.30] Primera línea\n[00:15.80] Segunda línea\n\n…o texto normal, una línea por fila",
+      "paste_formats": "Texto, LRC o TTML",
+      "paste_invalid": "No se pudo leer ninguna línea",
+      "paste_detected_one": "{count} línea · {kind}",
+      "paste_detected_many": "{count} líneas · {kind}",
+      "paste_detected_other": "{count} líneas · {kind}",
+      "paste_save": "Guardar letra"
+    },
+    "tap_sync": {
+      "title": "Sincronizar tocando",
+      "hint": "Reproduce la canción y toca al ritmo para marcar cada línea",
+      "back": "Atrás",
+      "lines": "Líneas",
+      "words": "Palabras",
+      "pause": "Pausa",
+      "key_line": "siguiente línea",
+      "key_word": "siguiente palabra",
+      "key_pause": "pausa / instrumental",
+      "undo": "Deshacer",
+      "key_play": "reproducir / pausar",
+      "restart": "Reiniciar",
+      "done": "Listo"
     },
     "report_lyrics": {
       "title": "Informar sobre la letra",

@@ -642,7 +642,32 @@
       "sync_plain": "Без синхронизации",
       "sync_line_level": "Синхронизация по строкам",
       "sync_word_level": "Синхронизация по словам",
-      "sync_syllable_level": "Синхронизация по слогам"
+      "sync_syllable_level": "Синхронизация по слогам",
+      "tab_paste": "Вставить",
+      "paste_hint": "Вставьте найденный текст. С метками времени LRC он будет синхронизирован.",
+      "paste_placeholder": "[00:12.30] Первая строка\n[00:15.80] Вторая строка\n\n…или обычный текст, по строке на ряд",
+      "paste_formats": "Текст, LRC или TTML",
+      "paste_invalid": "Не удалось прочитать ни одной строки",
+      "paste_detected_one": "Строк: {count} · {kind}",
+      "paste_detected_few": "Строк: {count} · {kind}",
+      "paste_detected_many": "Строк: {count} · {kind}",
+      "paste_detected_other": "Строк: {count} · {kind}",
+      "paste_save": "Сохранить текст"
+    },
+    "tap_sync": {
+      "title": "Синхронизация нажатием",
+      "hint": "Включите песню и нажимайте в такт, чтобы отметить каждую строку",
+      "back": "Назад",
+      "lines": "Строки",
+      "words": "Слова",
+      "pause": "Пауза",
+      "key_line": "следующая строка",
+      "key_word": "следующее слово",
+      "key_pause": "пауза / проигрыш",
+      "undo": "Отменить",
+      "key_play": "воспроизведение / пауза",
+      "restart": "Сначала",
+      "done": "Готово"
     },
     "report_lyrics": {
       "title": "Пожаловаться на текст",

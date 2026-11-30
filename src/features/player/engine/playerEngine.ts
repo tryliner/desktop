@@ -1111,6 +1111,12 @@ class PlayerEngine {
     }
   }
 
+  public getPlaybackPositionMs(): number {
+    return (
+      playerRuntime?.getPositionMs() ?? usePlayerStore.getState().positionMs
+    );
+  }
+
   public seek(positionMs: number, autoPlay: boolean = false): void {
     const store = usePlayerStore.getState();
     const currentMs = store.positionMs;

@@ -588,7 +588,31 @@
       "sync_plain": "Texte seul",
       "sync_line_level": "Synchro par ligne",
       "sync_word_level": "Synchro par mot",
-      "sync_syllable_level": "Synchro par syllabe"
+      "sync_syllable_level": "Synchro par syllabe",
+      "tab_paste": "Coller",
+      "paste_hint": "Colle des paroles trouvées toi-même. Les horodatages LRC les synchronisent.",
+      "paste_placeholder": "[00:12.30] Première ligne\n[00:15.80] Deuxième ligne\n\n…ou du texte simple, une ligne par rangée",
+      "paste_formats": "Texte, LRC ou TTML",
+      "paste_invalid": "Aucune ligne lisible",
+      "paste_detected_one": "{count} ligne · {kind}",
+      "paste_detected_many": "{count} lignes · {kind}",
+      "paste_detected_other": "{count} lignes · {kind}",
+      "paste_save": "Enregistrer"
+    },
+    "tap_sync": {
+      "title": "Synchro au tap",
+      "hint": "Lance le titre et tape en rythme pour caler chaque ligne",
+      "back": "Retour",
+      "lines": "Lignes",
+      "words": "Mots",
+      "pause": "Pause",
+      "key_line": "ligne suivante",
+      "key_word": "mot suivant",
+      "key_pause": "pause / instrumental",
+      "undo": "Annuler",
+      "key_play": "lecture / pause",
+      "restart": "Recommencer",
+      "done": "Terminé"
     },
     "report_lyrics": {
       "title": "Signaler les paroles",

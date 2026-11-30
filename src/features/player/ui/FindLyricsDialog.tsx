@@ -5,10 +5,11 @@ import { useTranslation } from "@/languages";
 import type { Track } from "@/shared/types";
 import { BorrowFromSong } from "./BorrowFromSong";
 import { LyricsDatabaseSearch } from "./LyricsDatabaseSearch";
+import { PasteLyrics } from "./PasteLyrics";
 
-type Tab = "songs" | "databases";
+type Tab = "songs" | "databases" | "paste";
 
-const TABS: readonly Tab[] = ["songs", "databases"];
+const TABS: readonly Tab[] = ["songs", "databases", "paste"];
 
 interface FindLyricsDialogProps {
   target: Track;
@@ -51,8 +52,10 @@ export function FindLyricsDialog({
         />
         {tab === "songs" ? (
           <BorrowFromSong target={target} onDone={onClose} />
-        ) : (
+        ) : tab === "databases" ? (
           <LyricsDatabaseSearch target={target} onDone={onClose} />
+        ) : (
+          <PasteLyrics target={target} onDone={onClose} />
         )}
       </div>
     </Dialog>
