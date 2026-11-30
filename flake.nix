@@ -1,5 +1,5 @@
 {
-  description = "Liner music player — Nix build";
+  description = "Liner music player — built from tryliner/desktop";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs?ref=nixos-unstable";
@@ -12,17 +12,15 @@
         pkgs = import nixpkgs { inherit system; config = { }; };
         lib = pkgs.lib;
 
-        src = lib.cleanSourceWith {
-          src = ./.;
-          filter = path: _type:
-            !(
-              lib.hasPrefix ".git" path ||
-              lib.hasPrefix "result" path ||
-              lib.hasPrefix "node_modules" path
-            );
+        # Pull the upstream source directly from GitHub (no flake.nix there)
+        src = pkgs.fetchFromGitHub {
+          owner = "tryliner";
+          repo = "desktop";
+          rev = "59bd6af94031b9b9b78d83e5b36e315d65589ccf"; # latest commit as of writing
+          sha256 = "sha256-IdSwbuk6YpXZX9Zk7N8wiwFuiwhUujfpz6+BsZ5TfH8=";
         };
 
-        pkgJson = builtins.fromJSON (builtins.readFile ./package.json);
+        pkgJson = builtins.fromJSON (builtins.readFile "${src}/package.json");
         version = pkgJson.version;
 
         desktopEntry = pkgs.writeText "liner.desktop" ''
@@ -39,10 +37,12 @@
         pnpm = pkgs.pnpm;
         pnpmDepsFinal = pkgs.fetchPnpmDeps {
           pname = "liner-deps";
-          version = "0.2.2";
-          inherit src pnpm;
+          version = version;
+          src = src;
+          pnpm = pnpm;
           fetcherVersion = 5;
-          hash = "sha256-zZlDVLIfENVcpAEjorx4j3TWO/t8nUFd5+NY1Tqln2k=";
+          pnpmWorkspaces = [ "@liner/client" "@liner/soundcloud" "@liner/ytmusic" ];
+          hash = "sha256-BSb0vUudrTjadsdLH0THevsyBbQLS6n+MI6xB1EcBzM=";
         };
 
         appPackage = pkgs.stdenv.mkDerivation {
@@ -65,8 +65,6 @@
 
           buildPhase = ''
             runHook preBuild
-            # pnpmConfigHook normally runs in postConfigureHooks but we skip configure phase,
-            # so run it manually to set up offline pnpm store from pnpmDeps
             export pnpmDeps=${pnpmDepsFinal}
             pnpmConfigHook
             pnpm run build
@@ -77,7 +75,7 @@
             runHook preInstall
             mkdir -p $out/lib/liner
             cp -r dist dist-electron node_modules public package.json \
-                  vite.config.ts tsconfig*.json $out/lib/liner/
+                  vite.config.ts tsconfig*.json packages $out/lib/liner/
             chmod -R u+w $out/lib/liner/node_modules
             mkdir -p $out/bin
             makeWrapper ${pkgs.electron_44-bin}/bin/electron $out/bin/liner \
