@@ -11,6 +11,7 @@ import {
 import Button from "@/shared/ui/Button";
 import HiddenRecommendationsDialog from "./HiddenRecommendationsDialog";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
+import { TransitionsSection } from "./playback/TransitionsSection";
 import { SettingRow, SettingSection, SegmentedControl } from "../controls";
 
 export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
@@ -95,139 +96,143 @@ export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
   }, [audioOutputDeviceId, outputOptions]);
 
   return (
-    <SettingSection>
-      {signedIn ? (
-        <SettingRow
-          title={t("settings.hidden.title")}
-          description={
-            hiddenCount > 0
-              ? t("settings.hidden.count", { count: hiddenCount })
-              : t("settings.hidden.description")
-          }
-          titleKey="settings.hidden.title"
-          descKey="settings.hidden.description"
-          searchQuery={searchQuery}
-          control={
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              onClick={() => setHiddenOpen(true)}
-            >
-              {t("settings.hidden.manage")}
-            </Button>
-          }
-        />
-      ) : null}
-      <HiddenRecommendationsDialog
-        open={hiddenOpen}
-        onClose={() => setHiddenOpen(false)}
-      />
-      <SettingRow
-        title={t("settings.autoplay_similar.title")}
-        description={t("settings.autoplay_similar.description")}
-        titleKey="settings.autoplay_similar.title"
-        descKey="settings.autoplay_similar.description"
-        searchQuery={searchQuery}
-        control={
-          <ToggleSwitch
-            checked={autoplaySimilar}
-            onChange={setAutoplaySimilar}
+    <div className="flex flex-col gap-[20px]">
+      <TransitionsSection searchQuery={searchQuery} />
+
+      <SettingSection>
+        {signedIn ? (
+          <SettingRow
+            title={t("settings.hidden.title")}
+            description={
+              hiddenCount > 0
+                ? t("settings.hidden.count", { count: hiddenCount })
+                : t("settings.hidden.description")
+            }
+            titleKey="settings.hidden.title"
+            descKey="settings.hidden.description"
+            searchQuery={searchQuery}
+            control={
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={() => setHiddenOpen(true)}
+              >
+                {t("settings.hidden.manage")}
+              </Button>
+            }
           />
-        }
-      />
-
-      <SettingRow
-        title={t("settings.track_double_click.title")}
-        description={t("settings.track_double_click.description")}
-        titleKey="settings.track_double_click.title"
-        descKey="settings.track_double_click.description"
-        searchQuery={searchQuery}
-        control={
-          mounted ? (
-            <SegmentedControl
-              ariaLabel={t("settings.track_double_click.title")}
-              value={trackDoubleClickBehavior}
-              onChange={setTrackDoubleClickBehavior}
-              options={[
-                {
-                  value: "play",
-                  label: t("settings.track_double_click.play"),
-                },
-                {
-                  value: "queue",
-                  label: t("settings.track_double_click.queue"),
-                },
-              ]}
-            />
-          ) : (
-            <span />
-          )
-        }
-      />
-
-      <SettingRow
-        title={t("settings.default_playback_context.title")}
-        description={t("settings.default_playback_context.description")}
-        explained
-        titleKey="settings.default_playback_context.title"
-        descKey="settings.default_playback_context.description"
-        searchQuery={searchQuery}
-        control={
-          mounted ? (
-            <SegmentedControl
-              ariaLabel={t("settings.default_playback_context.title")}
-              value={defaultPlaybackContext}
-              onChange={setDefaultPlaybackContext}
-              options={[
-                {
-                  value: "resume",
-                  label: t("settings.default_playback_context.resume"),
-                },
-                {
-                  value: "empty",
-                  label: t("settings.default_playback_context.empty"),
-                },
-              ]}
-            />
-          ) : (
-            <span />
-          )
-        }
-      />
-
-      {canSelectOutput ? (
+        ) : null}
+        <HiddenRecommendationsDialog
+          open={hiddenOpen}
+          onClose={() => setHiddenOpen(false)}
+        />
         <SettingRow
-          title={t("settings.audio.output_device.title")}
-          description={t("settings.audio.output_device.description")}
-          titleKey="settings.audio.output_device.title"
-          descKey="settings.audio.output_device.description"
+          title={t("settings.autoplay_similar.title")}
+          description={t("settings.autoplay_similar.description")}
+          titleKey="settings.autoplay_similar.title"
+          descKey="settings.autoplay_similar.description"
           searchQuery={searchQuery}
           control={
-            <MenuSelect
-              options={outputOptions}
-              value={effectiveOutputDeviceId}
-              onChange={setAudioOutputDeviceId}
-              className="min-w-[180px] max-w-[260px]"
-              aria-label={t("settings.audio.output_device.title")}
+            <ToggleSwitch
+              checked={autoplaySimilar}
+              onChange={setAutoplaySimilar}
             />
           }
         />
-      ) : null}
 
-      <SettingRow
-        title={t("settings.audio.pause_on_device_change.title")}
-        description={t("settings.audio.pause_on_device_change.description")}
-        titleKey="settings.audio.pause_on_device_change.title"
-        descKey="settings.audio.pause_on_device_change.description"
-        searchQuery={searchQuery}
-        control={
-          <ToggleSwitch
-            checked={pauseOnDeviceChange}
-            onChange={setPauseOnDeviceChange}
+        <SettingRow
+          title={t("settings.track_double_click.title")}
+          description={t("settings.track_double_click.description")}
+          titleKey="settings.track_double_click.title"
+          descKey="settings.track_double_click.description"
+          searchQuery={searchQuery}
+          control={
+            mounted ? (
+              <SegmentedControl
+                ariaLabel={t("settings.track_double_click.title")}
+                value={trackDoubleClickBehavior}
+                onChange={setTrackDoubleClickBehavior}
+                options={[
+                  {
+                    value: "play",
+                    label: t("settings.track_double_click.play"),
+                  },
+                  {
+                    value: "queue",
+                    label: t("settings.track_double_click.queue"),
+                  },
+                ]}
+              />
+            ) : (
+              <span />
+            )
+          }
+        />
+
+        <SettingRow
+          title={t("settings.default_playback_context.title")}
+          description={t("settings.default_playback_context.description")}
+          explained
+          titleKey="settings.default_playback_context.title"
+          descKey="settings.default_playback_context.description"
+          searchQuery={searchQuery}
+          control={
+            mounted ? (
+              <SegmentedControl
+                ariaLabel={t("settings.default_playback_context.title")}
+                value={defaultPlaybackContext}
+                onChange={setDefaultPlaybackContext}
+                options={[
+                  {
+                    value: "resume",
+                    label: t("settings.default_playback_context.resume"),
+                  },
+                  {
+                    value: "empty",
+                    label: t("settings.default_playback_context.empty"),
+                  },
+                ]}
+              />
+            ) : (
+              <span />
+            )
+          }
+        />
+
+        {canSelectOutput ? (
+          <SettingRow
+            title={t("settings.audio.output_device.title")}
+            description={t("settings.audio.output_device.description")}
+            titleKey="settings.audio.output_device.title"
+            descKey="settings.audio.output_device.description"
+            searchQuery={searchQuery}
+            control={
+              <MenuSelect
+                options={outputOptions}
+                value={effectiveOutputDeviceId}
+                onChange={setAudioOutputDeviceId}
+                className="min-w-[180px] max-w-[260px]"
+                aria-label={t("settings.audio.output_device.title")}
+              />
+            }
           />
-        }
-      />
-    </SettingSection>
+        ) : null}
+
+        <SettingRow
+          title={t("settings.audio.pause_on_device_change.title")}
+          description={t("settings.audio.pause_on_device_change.description")}
+          titleKey="settings.audio.pause_on_device_change.title"
+          descKey="settings.audio.pause_on_device_change.description"
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch
+              checked={pauseOnDeviceChange}
+              onChange={setPauseOnDeviceChange}
+            />
+          }
+        />
+      </SettingSection>
+    </div>
   );
 }
