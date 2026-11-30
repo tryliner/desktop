@@ -1,4 +1,8 @@
 import { BrowserWindow, screen, globalShortcut, app } from "electron";
+import type {
+  OverlayAction,
+  OverlayStatePayload,
+} from "../src/features/overlay/contracts";
 import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
 import path from "node:path";
 import fs from "node:fs";
@@ -173,7 +177,7 @@ function waitForFrame(win: BrowserWindow, timeoutMs: number): Promise<void> {
 export class OverlayManager {
   private mainWindow: BrowserWindow | null = null;
   private overlayWindow: BrowserWindow | null = null;
-  private latestState: any = null;
+  private latestState: OverlayStatePayload | null = null;
   private preloadPath: string;
   private rendererDist: string;
 
@@ -307,8 +311,7 @@ export class OverlayManager {
       this.mainWindow.webContents.send("overlay:action", {
         type: "like",
         payload: { fromGlobalShortcut: true },
-        fromGlobalShortcut: true,
-      });
+      } satisfies OverlayAction);
     }
   }
 
@@ -1327,8 +1330,8 @@ export class OverlayManager {
       }
     });
 
-    onTrusted("overlay:update-state", (_event, state: any) => {
-      if (!this.isAuthenticated) return;
+    onTrusted("overlay:update-state", (_event, state: OverlayStatePayload) => {
+      if (!this.isAuthenticated || !state || typeof state !== "object") return;
       this.latestState = state;
       if (this.hasNothingToShow()) {
         if (this.pendingShow || this.isOnScreen()) this.closeOverlay();
@@ -1340,7 +1343,8 @@ export class OverlayManager {
       }
     });
 
-    onTrusted("overlay:send-action", (event, action: any) => {
+    onTrusted("overlay:send-action", (event, action: OverlayAction) => {
+      if (!action || typeof action.type !== "string") return;
       if (
         action.type === "dragStart" ||
         action.type === "dragEnd" ||

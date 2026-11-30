@@ -10,6 +10,7 @@ import { getAuthSession } from "@/shared/api/auth-session";
 import type { DiscordRpcStatePayload } from "../contracts";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 import { isLocalTrackId } from "@/shared/media/local";
+import { trackArtistNames } from "@/shared/lib/trackArtistNames";
 
 const YTIMG_RE = /^https?:\/\/i\.ytimg\.com\//i;
 const SQUARE_COVER_CACHE_LIMIT = 200;
@@ -206,22 +207,7 @@ export function useDiscordSync() {
       coverUrl,
     };
 
-    const artistName =
-      (currentTrack?.artists && typeof currentTrack.artists === "string"
-        ? currentTrack.artists
-        : "") ||
-      ((currentTrack as any)?.artist &&
-      typeof (currentTrack as any).artist === "string"
-        ? (currentTrack as any).artist
-        : "") ||
-      (Array.isArray(currentTrack?.artistList) &&
-      currentTrack.artistList.length > 0
-        ? currentTrack.artistList
-            .map((a: any) => (typeof a === "string" ? a : a?.name))
-            .filter(Boolean)
-            .join(", ")
-        : "") ||
-      "";
+    const artistName = trackArtistNames(currentTrack);
 
     const payload: DiscordRpcStatePayload = {
       status: player.status,

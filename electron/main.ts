@@ -105,6 +105,16 @@ process.on("unhandledRejection", (reason) => {
   console.error("\x1b[41;37m main error \x1b[0m unhandled rejection:", reason);
 });
 
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** a node error's code (ENOTFOUND, ECONNRESET…) when it has one, else its message */
+function errorCode(err: unknown): string {
+  const code = (err as NodeJS.ErrnoException | null)?.code;
+  return typeof code === "string" && code ? code : errorText(err);
+}
+
 // gpu & performance switches (keeps cpu low inside vms / budget laptops)
 app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.commandLine.appendSwitch("enable-zero-copy");
@@ -1426,7 +1436,7 @@ if (!gotTheLock) {
     handleTrusted("signer:sign-cover-url", (_event, payload: string) => {
       try {
         return signCoverUrl(payload);
-      } catch (err: any) {
+      } catch (err) {
         console.error("\x1b[41;37m signer \x1b[0m signCoverUrl error:", err);
         return payload;
       }
@@ -1439,9 +1449,9 @@ if (!gotTheLock) {
       (_event, request: SignRequestInput) => {
         try {
           return signRequest(request);
-        } catch (err: any) {
+        } catch (err) {
           console.error("\x1b[41;37m signer \x1b[0m signRequest error:", err);
-          return { error: String(err?.message || err) };
+          return { error: errorText(err) };
         }
       },
     );
@@ -1509,11 +1519,11 @@ if (!gotTheLock) {
           const start = Date.now();
           try {
             return { ok: true, ms: Date.now() - start, value: await fn() };
-          } catch (err: any) {
+          } catch (err) {
             return {
               ok: false,
               ms: Date.now() - start,
-              error: String(err?.code || err?.message || err).slice(0, 120),
+              error: errorCode(err).slice(0, 120),
             };
           }
         };
@@ -1562,10 +1572,7 @@ if (!gotTheLock) {
                 });
                 sock.once("error", (err) => {
                   sock.destroy();
-                  done(
-                    false,
-                    String((err as any)?.code || err.message).slice(0, 120),
-                  );
+                  done(false, errorCode(err).slice(0, 120));
                 });
                 sock.connect(443, host);
               }),
@@ -1575,22 +1582,23 @@ if (!gotTheLock) {
         // tls handshake with verification off on purpose: a portal or proxy
         // still answers, and its (untrusted) cert + failed authorized flag
         // is exactly the evidence support needs.
+        type TlsCheck = {
+          host: string;
+          ok: boolean;
+          protocol?: string;
+          authorized?: boolean;
+          subject?: string;
+          issuer?: string;
+          ms: number;
+          error?: string;
+        };
         const tlsChecks = await Promise.all(
           list.map(
             (host) =>
-              new Promise<{
-                host: string;
-                ok: boolean;
-                protocol?: string;
-                authorized?: boolean;
-                subject?: string;
-                issuer?: string;
-                ms: number;
-                error?: string;
-              }>((resolve) => {
+              new Promise<TlsCheck>((resolve) => {
                 const start = Date.now();
-                const done = (patch: Record<string, unknown>) =>
-                  resolve({ host, ms: Date.now() - start, ...patch } as any);
+                const done = (patch: Omit<TlsCheck, "host" | "ms">) =>
+                  resolve({ host, ms: Date.now() - start, ...patch });
                 let sock: tls.TLSSocket;
                 try {
                   sock = tls.connect(
@@ -1602,15 +1610,20 @@ if (!gotTheLock) {
                       timeout: 5000,
                     },
                     () => {
-                      const cert = sock.getPeerCertificate() as any;
+                      // an empty object when the server sent no certificate
+                      const cert: Partial<tls.PeerCertificate> =
+                        sock.getPeerCertificate();
+                      // a field with several values comes as an array
+                      const one = (value: string | string[] | undefined) =>
+                        Array.isArray(value) ? value.join(", ") : value;
                       const subject =
-                        cert?.subject?.CN ||
-                        JSON.stringify(cert?.subject || {}).slice(0, 120) ||
+                        one(cert.subject?.CN) ||
+                        JSON.stringify(cert.subject || {}).slice(0, 120) ||
                         undefined;
                       const issuer =
-                        cert?.issuer?.O ||
-                        cert?.issuer?.CN ||
-                        JSON.stringify(cert?.issuer || {}).slice(0, 120) ||
+                        one(cert.issuer?.O) ||
+                        one(cert.issuer?.CN) ||
+                        JSON.stringify(cert.issuer || {}).slice(0, 120) ||
                         undefined;
                       const protocol = sock.getProtocol() || undefined;
                       const authorized = sock.authorized;
@@ -1624,22 +1637,13 @@ if (!gotTheLock) {
                       });
                     },
                   );
-                } catch (err: any) {
-                  done({
-                    ok: false,
-                    error: String(err?.message || err).slice(0, 120),
-                  });
+                } catch (err) {
+                  done({ ok: false, error: errorText(err).slice(0, 120) });
                   return;
                 }
                 sock!.once("error", (err) => {
                   sock.destroy();
-                  done({
-                    ok: false,
-                    error: String((err as any)?.code || err.message).slice(
-                      0,
-                      120,
-                    ),
-                  });
+                  done({ ok: false, error: errorCode(err).slice(0, 120) });
                 });
                 sock!.once("timeout", () => {
                   sock.destroy();
@@ -1651,22 +1655,23 @@ if (!gotTheLock) {
 
         // control endpoints outside our infra: if these pass but ours fail,
         // the break is past the user's lan, not on their machine.
-        const fetchControl = (
-          name: string,
-          url: string,
-          pick?: (body: string) => string | undefined,
-        ): Promise<{
+        type ControlCheck = {
           name: string;
           ok: boolean;
           status?: number;
           detail?: string;
           ms: number;
           error?: string;
-        }> =>
+        };
+        const fetchControl = (
+          name: string,
+          url: string,
+          pick?: (body: string) => string | undefined,
+        ): Promise<ControlCheck> =>
           new Promise((resolve) => {
             const start = Date.now();
-            const done = (patch: Record<string, unknown>) =>
-              resolve({ name, ms: Date.now() - start, ...patch } as any);
+            const done = (patch: Omit<ControlCheck, "name" | "ms">) =>
+              resolve({ name, ms: Date.now() - start, ...patch });
             let req: ReturnType<typeof https.get>;
             try {
               req = https.get(
@@ -1691,21 +1696,15 @@ if (!gotTheLock) {
                   });
                 },
               );
-            } catch (err: any) {
-              done({
-                ok: false,
-                error: String(err?.message || err).slice(0, 120),
-              });
+            } catch (err) {
+              done({ ok: false, error: errorText(err).slice(0, 120) });
               return;
             }
             req!.once("timeout", () => {
               req.destroy(new Error("timed out"));
             });
             req!.once("error", (err) => {
-              done({
-                ok: false,
-                error: String((err as any)?.code || err.message).slice(0, 120),
-              });
+              done({ ok: false, error: errorCode(err).slice(0, 120) });
             });
           });
 
@@ -1761,7 +1760,7 @@ if (!gotTheLock) {
               { timeout: 30000, maxBuffer: 16 * 1024 },
               (err, stdout) => {
                 const hops = parseTraceOutput(String(stdout || ""));
-                if (err && (err as any)?.code === "ENOENT") {
+                if (err?.code === "ENOENT") {
                   resolve({
                     host: traceHost,
                     ok: false,
@@ -1775,13 +1774,7 @@ if (!gotTheLock) {
                     ok: hops.length > 0,
                     hops,
                     ms: Date.now() - start,
-                    ...(!err
-                      ? {}
-                      : {
-                          error: String(
-                            (err as any)?.code || err.message,
-                          ).slice(0, 120),
-                        }),
+                    ...(!err ? {} : { error: errorCode(err).slice(0, 120) }),
                   });
                 }
               },
@@ -1870,10 +1863,10 @@ if (!gotTheLock) {
               ? result.updateInfo.releaseNotes
               : undefined,
         };
-      } catch (err: any) {
+      } catch (err) {
         return {
           available: false,
-          error: err?.message || "Failed to check for updates",
+          error: errorText(err) || "Failed to check for updates",
         };
       }
     });
@@ -1885,10 +1878,10 @@ if (!gotTheLock) {
       try {
         await autoUpdater.downloadUpdate();
         return { success: true };
-      } catch (err: any) {
+      } catch (err) {
         return {
           success: false,
-          error: err?.message || "Failed to download update",
+          error: errorText(err) || "Failed to download update",
         };
       }
     });

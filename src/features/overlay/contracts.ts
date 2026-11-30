@@ -78,5 +78,19 @@ export interface OverlayAction {
     | "dragEnd"
     // the lyrics tray under the card needs the window taller ({ open: boolean })
     | "lyricsTray";
-  payload?: any;
+  payload?: OverlayActionPayload;
+}
+
+/** the fields overlay actions carry; each handler reads the one its action uses (and checks it) */
+export interface OverlayActionPayload {
+  /** seek */
+  positionMs?: number;
+  /** seekBy */
+  deltaMs?: number;
+  /** setVolume, 0..1 */
+  volume?: number;
+  /** lyricsTray */
+  open?: boolean;
+  /** like from the global shortcut while the main window is hidden */
+  fromGlobalShortcut?: boolean;
 }

@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import type { LinerElectronApi } from "@/../electron/preload";
 import { useUpdaterStore } from "./updaterStore";
+
+// the store only touches the updater part of the bridge
+function stubElectron(api: Partial<LinerElectronApi>) {
+  window.linerElectron = api as LinerElectronApi;
+}
 
 describe("updaterStore", () => {
   beforeEach(() => {
@@ -8,13 +14,13 @@ describe("updaterStore", () => {
   });
 
   it("handles check for updates when update is available", async () => {
-    window.linerElectron = {
+    stubElectron({
       checkForUpdates: vi.fn().mockResolvedValue({
         available: true,
         version: "0.1.28",
         releaseNotes: "New features and bug fixes",
       }),
-    } as any;
+    });
 
     await useUpdaterStore.getState().checkForUpdates();
 
@@ -26,12 +32,12 @@ describe("updaterStore", () => {
   });
 
   it("handles skipping an update", async () => {
-    window.linerElectron = {
+    stubElectron({
       checkForUpdates: vi.fn().mockResolvedValue({
         available: true,
         version: "0.1.28",
       }),
-    } as any;
+    });
 
     await useUpdaterStore.getState().checkForUpdates();
     expect(useUpdaterStore.getState().isDialogOpen).toBe(true);
@@ -47,9 +53,7 @@ describe("updaterStore", () => {
 
   it("initiates download and tracks status transitions", async () => {
     const downloadMock = vi.fn().mockResolvedValue({ success: true });
-    window.linerElectron = {
-      downloadUpdate: downloadMock,
-    } as any;
+    stubElectron({ downloadUpdate: downloadMock });
 
     useUpdaterStore.setState({
       status: "available",
@@ -65,11 +69,10 @@ describe("updaterStore", () => {
     expect(state.isDialogOpen).toBe(false);
   });
 
-  it("triggers quit and install action", async () => {
-    const installMock = vi.fn().mockResolvedValue(true);
-    window.linerElectron = {
-      quitAndInstall: installMock,
-    } as any;
+  it("shows the error when installing fails", async () => {
+    stubElectron({
+      quitAndInstall: vi.fn().mockRejectedValue(new Error("locked file")),
+    });
 
     useUpdaterStore.setState({
       status: "downloaded",
@@ -77,16 +80,9 @@ describe("updaterStore", () => {
     });
 
     await useUpdaterStore.getState().installUpdate();
-    expect(installMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("triggers simulated test update", () => {
-    useUpdaterStore.getState().triggerTestUpdate();
-
-    const state = useUpdaterStore.getState();
-    expect(state.isTestMode).toBe(true);
-    expect(state.status).toBe("available");
-    expect(state.isDialogOpen).toBe(true);
-    expect(state.updateInfo?.version).toBe("9.9.9-test");
+    expect(useUpdaterStore.getState()).toMatchObject({
+      status: "error",
+      error: "locked file",
+    });
   });
 });

@@ -27,6 +27,12 @@ export interface DiscordRpcSettings {
   showDownloadButton: boolean;
 }
 
+type BooleanSetting = {
+  [K in keyof DiscordRpcSettings]: DiscordRpcSettings[K] extends boolean
+    ? K
+    : never;
+}[keyof DiscordRpcSettings];
+
 export interface DiscordRpcTrackInfo {
   id: string;
   title: string;
@@ -232,7 +238,7 @@ export class DiscordRpcManager {
 
     const validatedPatch: Partial<DiscordRpcSettings> = {};
 
-    const booleanFields: (keyof DiscordRpcSettings)[] = [
+    const booleanFields: BooleanSetting[] = [
       "enabled",
       "showArtwork",
       "showArtistSmallImage",
@@ -242,9 +248,8 @@ export class DiscordRpcManager {
       "showDownloadButton",
     ];
     for (const key of booleanFields) {
-      if (typeof patch[key] === "boolean") {
-        (validatedPatch as any)[key] = patch[key];
-      }
+      const value = patch[key];
+      if (typeof value === "boolean") validatedPatch[key] = value;
     }
 
     const validStatusTypes: DiscordStatusDisplayType[] = [

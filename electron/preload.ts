@@ -7,6 +7,13 @@ import { startPoTokenWorker } from "./youtube/potoken-preload";
 import type { TvSession as YoutubeTvSession } from "./youtube/tv-session";
 import type { SolveResult as YoutubeSolveResult } from "./youtube/n-solver";
 import type { MainNetResult } from "./netdiag";
+import type { OverlaySettings } from "./overlay";
+import type { DiscordRpcSettings, DiscordRpcStatePayload } from "./discord";
+import type { TouchBarAction, TouchBarStateUpdate } from "./touchbar";
+import type {
+  OverlayAction,
+  OverlayStatePayload,
+} from "../src/features/overlay/contracts";
 import type { NetProbeOptions, NetProbeResult } from "./netprobe/types";
 import type {
   LocalImportResult,
@@ -144,31 +151,33 @@ export interface LinerElectronApi {
   ) => () => void;
   onUpdateDownloaded: (cb: (info: { version: string }) => void) => () => void;
   onUpdateError: (cb: (err: { message: string }) => void) => () => void;
-  touchbarUpdateState: (state: any) => void;
-  onTouchBarAction: (cb: (action: any) => void) => () => void;
-  sendTouchBarAction: (action: any) => void;
-  getTouchBarInitialState: () => Promise<any>;
+  touchbarUpdateState: (state: TouchBarStateUpdate) => void;
+  onTouchBarAction: (cb: (action: TouchBarAction) => void) => () => void;
+  sendTouchBarAction: (action: TouchBarAction) => void;
+  getTouchBarInitialState: () => Promise<TouchBarStateUpdate | null>;
   onTouchBarRequestSync: (cb: () => void) => () => void;
-  overlayUpdateState: (state: any) => void;
+  overlayUpdateState: (state: OverlayStatePayload) => void;
   overlayReady?: () => void;
-  onOverlayAction: (cb: (action: any) => void) => () => void;
-  sendOverlayAction: (action: any) => void;
+  onOverlayAction: (cb: (action: OverlayAction) => void) => () => void;
+  sendOverlayAction: (action: OverlayAction) => void;
   toggleOverlay: () => Promise<boolean>;
   isOverlayOpen: () => Promise<boolean>;
   closeOverlay: () => void;
-  onOverlayState: (cb: (state: any) => void) => () => void;
-  getOverlayInitialState: () => Promise<any>;
-  updateOverlaySettings: (settings: any) => void;
+  onOverlayState: (cb: (state: OverlayStatePayload) => void) => () => void;
+  getOverlayInitialState: () => Promise<OverlayStatePayload | null>;
+  updateOverlaySettings: (settings: Partial<OverlaySettings>) => void;
   pauseOverlayShortcuts: (paused: boolean) => void;
   getShortcutStatus?: () => Promise<Record<string, string>>;
   onShortcutStatus?: (
     cb: (status: Record<string, string>) => void,
   ) => () => void;
-  onOverlaySettingsChanged: (cb: (settings: any) => void) => () => void;
+  onOverlaySettingsChanged: (
+    cb: (settings: Partial<OverlaySettings>) => void,
+  ) => () => void;
   onOverlayVisibility: (cb: (visible: boolean) => void) => () => void;
   setOverlayAuthenticated?: (authenticated: boolean) => void;
-  discordUpdateState: (state: any) => void;
-  discordUpdateSettings: (settings: any) => void;
+  discordUpdateState: (state: DiscordRpcStatePayload) => void;
+  discordUpdateSettings: (settings: Partial<DiscordRpcSettings>) => void;
   getDiscordStatus: () => Promise<DiscordStatus>;
   mintPoToken: (identifier: string) => Promise<string>;
   youtubeTvSession: () => Promise<YoutubeTvSession>;
@@ -338,7 +347,7 @@ const api: LinerElectronApi = {
     ipcRenderer.send("touchbar:update-state", state);
   },
   onTouchBarAction: (cb) => {
-    const listener = (_event: unknown, action: any) => cb(action);
+    const listener = (_event: unknown, action: TouchBarAction) => cb(action);
     ipcRenderer.on("touchbar:action", listener);
     return () => {
       ipcRenderer.removeListener("touchbar:action", listener);
@@ -363,7 +372,7 @@ const api: LinerElectronApi = {
     ipcRenderer.send("overlay:update-state", state);
   },
   onOverlayAction: (cb) => {
-    const listener = (_event: unknown, action: any) => cb(action);
+    const listener = (_event: unknown, action: OverlayAction) => cb(action);
     ipcRenderer.on("overlay:action", listener);
     return () => {
       ipcRenderer.removeListener("overlay:action", listener);
@@ -378,7 +387,7 @@ const api: LinerElectronApi = {
     ipcRenderer.send("overlay:close");
   },
   onOverlayState: (cb) => {
-    const listener = (_event: unknown, state: any) => cb(state);
+    const listener = (_event: unknown, state: OverlayStatePayload) => cb(state);
     ipcRenderer.on("overlay:state", listener);
     return () => {
       ipcRenderer.removeListener("overlay:state", listener);
@@ -401,7 +410,8 @@ const api: LinerElectronApi = {
     };
   },
   onOverlaySettingsChanged: (cb) => {
-    const listener = (_event: unknown, settings: any) => cb(settings);
+    const listener = (_event: unknown, settings: Partial<OverlaySettings>) =>
+      cb(settings);
     ipcRenderer.on("overlay:settings-changed", listener);
     return () => {
       ipcRenderer.removeListener("overlay:settings-changed", listener);

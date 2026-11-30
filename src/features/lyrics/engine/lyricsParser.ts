@@ -21,23 +21,36 @@ export interface ParsedLyrics {
   plainLyrics: string | null;
 }
 
+/** a Musixmatch richsync line: start/end in seconds, `l` its word tokens */
+interface RichsyncLine {
+  ts?: unknown;
+  te?: unknown;
+  l?: unknown;
+}
+
+/** a richsync token: `c` the text, `o` its offset in seconds */
+interface RichsyncWord {
+  c?: unknown;
+  o?: unknown;
+}
+
 function tryParseRichsync(raw: string): Lyric[] | null {
   const trimmed = raw.trim();
   if (!trimmed.startsWith("[")) return null;
   try {
-    const lines = JSON.parse(trimmed);
+    const lines: unknown = JSON.parse(trimmed);
     if (
       !Array.isArray(lines) ||
       lines.length === 0 ||
-      typeof lines[0]?.ts !== "number"
+      typeof (lines[0] as RichsyncLine | null)?.ts !== "number"
     ) {
       return null;
     }
-    return lines.map((line: any): Lyric => {
-      const startMs = Math.round(line.ts * 1000);
-      const endMs = Math.round(line.te * 1000);
+    return (lines as RichsyncLine[]).map((line): Lyric => {
+      const startMs = Math.round(Number(line.ts) * 1000);
+      const endMs = Math.round(Number(line.te) * 1000);
       const durationMs = Math.max(0, endMs - startMs);
-      const wordsArray: { c: string; o?: number }[] = Array.isArray(line.l)
+      const wordsArray: (RichsyncWord | null)[] = Array.isArray(line.l)
         ? line.l
         : [];
 
@@ -46,6 +59,7 @@ function tryParseRichsync(raw: string): Lyric[] | null {
       const mergedWords: { c: string; o?: number }[] = [];
       for (const w of wordsArray) {
         if (!w || typeof w.c !== "string") continue;
+        const offset = typeof w.o === "number" ? w.o : undefined;
         if (w.c.trim().length === 0) {
           if (mergedWords.length > 0) {
             mergedWords[mergedWords.length - 1] = {
@@ -54,7 +68,7 @@ function tryParseRichsync(raw: string): Lyric[] | null {
             };
           }
         } else {
-          mergedWords.push(w);
+          mergedWords.push({ c: w.c, o: offset });
         }
       }
 
@@ -90,23 +104,29 @@ function tryParseRichsync(raw: string): Lyric[] | null {
   }
 }
 
+/** a Musixmatch subtitle line: its text and start time (`time.total`, seconds) */
+interface MxmSubtitleLine {
+  text?: unknown;
+  time?: { total?: unknown } | null;
+}
+
 function tryParseMxmSubtitles(raw: string): Lyric[] | null {
   const trimmed = raw.trim();
   if (!trimmed.startsWith("[")) return null;
   try {
-    const lines = JSON.parse(trimmed);
+    const lines: unknown = JSON.parse(trimmed);
     if (
       !Array.isArray(lines) ||
       lines.length === 0 ||
-      typeof lines[0]?.time?.total !== "number"
+      typeof (lines[0] as MxmSubtitleLine | null)?.time?.total !== "number"
     ) {
       return null;
     }
-    return lines
-      .map((line: any): Lyric | null => {
-        const text = typeof line.text === "string" ? line.text.trim() : "";
+    return (lines as (MxmSubtitleLine | null)[])
+      .map((line): Lyric | null => {
+        const text = typeof line?.text === "string" ? line.text.trim() : "";
         if (!text) return null;
-        const startMs = Math.round(Number(line.time?.total ?? 0) * 1000);
+        const startMs = Math.round(Number(line?.time?.total ?? 0) * 1000);
         return {
           startTimeMs: startMs,
           durationMs: 0,
@@ -197,7 +217,7 @@ export function parseRawLyrics(
       timeMs: line.startTimeMs,
       durationMs: line.durationMs,
       text: line.words,
-      isInstrumental: Boolean((line as any).isInstrumental),
+      isInstrumental: Boolean(line.isInstrumental),
       words: line.parts?.map((p) => ({
         timeMs: p.startTimeMs,
         endMs: p.startTimeMs + p.durationMs,

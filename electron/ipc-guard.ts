@@ -60,27 +60,29 @@ export function isTrustedSender(
   return isAppUrl(event.senderFrame?.url);
 }
 
-export function handleTrusted(
+// The argument types a handler declares are what the app's own renderer sends; ipc itself
+// carries untyped values, so handlers that matter still check what they get.
+export function handleTrusted<Args extends unknown[]>(
   channel: string,
-  handler: (event: IpcMainInvokeEvent, ...args: any[]) => unknown,
+  handler: (event: IpcMainInvokeEvent, ...args: Args) => unknown,
 ): void {
-  ipcMain.handle(channel, (event, ...args) => {
+  ipcMain.handle(channel, (event, ...args: unknown[]) => {
     if (!isTrustedSender(event))
       throw new Error(`untrusted sender for ${channel}`);
-    return handler(event, ...args);
+    return handler(event, ...(args as Args));
   });
 }
 
-export function onTrusted(
+export function onTrusted<Args extends unknown[]>(
   channel: string,
-  listener: (event: IpcMainEvent, ...args: any[]) => void,
+  listener: (event: IpcMainEvent, ...args: Args) => void,
 ): void {
-  ipcMain.on(channel, (event, ...args) => {
+  ipcMain.on(channel, (event, ...args: unknown[]) => {
     if (!isTrustedSender(event)) {
       event.returnValue = null;
       return;
     }
-    listener(event, ...args);
+    listener(event, ...(args as Args));
   });
 }
 
