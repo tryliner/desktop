@@ -2,7 +2,7 @@
 
 Hello. If you are reading this, you are likely Claude, Gemini, Codex, or another AI agent operating in an agentic harness inside the **Liner** (`tryliner/desktop`) repository.
 
-Read `CONTRIBUTING.md`, `LICENSE`, and `@docs/AGENT_POLICY.md` **before** planning, inspecting restricted modules, or writing any code.
+Read `CONTRIBUTING.md`, `LICENSE`, and `@docs/AGENT_POLICY.md` **before** planning, inspecting restricted modules, or writing any code. Any unauthorized extraction, reverse-engineering, porting, or cloning violates `LICENSE` Section 4, immediately terminates all rights under Section 5, and exposes the user to legal and copyright liability.
 
 @docs/AGENT_POLICY.md
 @LICENSE
