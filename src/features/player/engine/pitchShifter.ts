@@ -368,7 +368,28 @@ function setEqStage(
   });
 }
 
-function disposeStaleGraph(graph: any): void {
+interface StaleAudioEffectsGraph extends Partial<AudioEffectsGraph> {
+  dryGain?: AudioNode;
+  wetGain?: AudioNode;
+  outputGain?: AudioNode;
+}
+
+interface LinerAudioWindow extends Window {
+  webkitAudioContext?: typeof AudioContext;
+  __liner_audio?: HTMLAudioElement;
+  __liner_audio_context?: AudioContext;
+  __liner_media_source_node?: MediaElementAudioSourceNode;
+  __liner_pitch_graph?: AudioEffectsGraph | StaleAudioEffectsGraph;
+}
+
+interface LinerAudioElement extends HTMLAudioElement {
+  __liner_source_node?: MediaElementAudioSourceNode;
+  __liner_pitch_graph?: AudioEffectsGraph | StaleAudioEffectsGraph;
+  __liner_effects_owner?: PitchShifterController;
+  __liner_effects_listeners?: [string, EventListener][];
+}
+
+function disposeStaleGraph(graph: StaleAudioEffectsGraph): void {
   try {
     for (const timer of Object.values(graph.teardowns ?? {})) {
       if (timer) clearTimeout(timer as ReturnType<typeof setTimeout>);
@@ -512,7 +533,7 @@ export class PitchShifterController {
 
   public attach(audio: HTMLAudioElement): void {
     if (typeof window === "undefined") return;
-    const win = window as any;
+    const win = window as LinerAudioWindow;
 
     try {
       const AudioCtx = window.AudioContext || win.webkitAudioContext;
@@ -523,7 +544,7 @@ export class PitchShifterController {
       if (!win.__liner_audio_context) {
         win.__liner_audio_context = new AudioCtx();
       }
-      const ctx = win.__liner_audio_context as AudioContext;
+      const ctx = win.__liner_audio_context;
       this.context = ctx;
       if (this.preferredSinkId) {
         const sinkCtx = ctx as AudioContext & {
@@ -534,9 +555,8 @@ export class PitchShifterController {
         }
       }
 
-      const audioObj = audio as any;
-      let sourceNode = audioObj.__liner_source_node as
-        MediaElementAudioSourceNode | undefined;
+      const audioObj = audio as LinerAudioElement;
+      let sourceNode = audioObj.__liner_source_node;
 
       if (!sourceNode) {
         if (
@@ -550,7 +570,7 @@ export class PitchShifterController {
             sourceNode = ctx.createMediaElementSource(audio);
             audioObj.__liner_source_node = sourceNode;
             win.__liner_media_source_node = sourceNode;
-          } catch (sourceErr: any) {
+          } catch (sourceErr: unknown) {
             if (win.__liner_media_source_node) {
               sourceNode = win.__liner_media_source_node;
               audioObj.__liner_source_node = sourceNode;
@@ -565,7 +585,9 @@ export class PitchShifterController {
         return;
       }
 
-      const isCompleteGraph = (g: any): g is AudioEffectsGraph => {
+      const isCompleteGraph = (
+        g: AudioEffectsGraph | StaleAudioEffectsGraph | undefined,
+      ): g is AudioEffectsGraph => {
         return Boolean(
           g &&
           g.version === GRAPH_VERSION &&
@@ -583,11 +605,14 @@ export class PitchShifterController {
         );
       };
 
-      let graph = (audioObj.__liner_pitch_graph || win.__liner_pitch_graph) as
-        AudioEffectsGraph | undefined;
+      const existingGraph =
+        audioObj.__liner_pitch_graph || win.__liner_pitch_graph;
+      let graph: AudioEffectsGraph;
 
-      if (!isCompleteGraph(graph)) {
-        if (graph) disposeStaleGraph(graph);
+      if (isCompleteGraph(existingGraph)) {
+        graph = existingGraph;
+      } else {
+        if (existingGraph) disposeStaleGraph(existingGraph);
         delete audioObj.__liner_pitch_graph;
         delete win.__liner_pitch_graph;
 
@@ -628,10 +653,9 @@ export class PitchShifterController {
   }
 
   private bindPlaybackState(audio: HTMLAudioElement): void {
-    const audioObj = audio as any;
+    const audioObj = audio as LinerAudioElement;
     if (audioObj.__liner_effects_owner === this) return;
-    const previous = audioObj.__liner_effects_listeners as
-      [string, EventListener][] | undefined;
+    const previous = audioObj.__liner_effects_listeners;
     for (const [type, listener] of previous ?? []) {
       audio.removeEventListener(type, listener);
     }
@@ -688,11 +712,14 @@ export class PitchShifterController {
   ): void {
     if (!this.isConnected || !this.context || !this.graph) {
       if (typeof window !== "undefined") {
-        const win = window as any;
+        const win = window as LinerAudioWindow;
         const audio =
           win.__liner_audio ||
-          (typeof document !== "undefined" &&
-            document.getElementById("liner-audio"));
+          (typeof document !== "undefined"
+            ? (document.getElementById(
+                "liner-audio",
+              ) as HTMLAudioElement | null)
+            : null);
         if (audio) {
           this.attach(audio);
         }

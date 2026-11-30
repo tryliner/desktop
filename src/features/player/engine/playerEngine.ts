@@ -413,7 +413,8 @@ class PlayerEngine {
     }
 
     if (typeof window !== "undefined") {
-      const g = window as any;
+      // a hot reload builds a new engine: drop the old one's store subscription first
+      const g = window as Window & { __playerEngineUnsub?: () => void };
       if (g.__playerEngineUnsub) {
         g.__playerEngineUnsub();
       }
@@ -1908,8 +1909,11 @@ class PlayerEngine {
         ],
       });
 
+      // the memory cache stamps `timestamp`, the database record `lastCheckedAt`
       const lastChecked =
-        (cached as any).lastCheckedAt || (cached as any).timestamp || 0;
+        ("lastCheckedAt" in cached ? cached.lastCheckedAt : cached.timestamp) ||
+        0;
+      const userLocked = "userLocked" in cached && Boolean(cached.userLocked);
       log(
         "cyan",
         "lyrics",
@@ -1919,7 +1923,7 @@ class PlayerEngine {
         Date.now() - lastChecked >= lyricsTtlMs(cached.candidate.syncLevel);
       const needsRefresh =
         isStale || isProvisionalLyricsCandidate(cached.candidate);
-      if (!needsRefresh || (cached as any).userLocked) {
+      if (!needsRefresh || userLocked) {
         return;
       }
 

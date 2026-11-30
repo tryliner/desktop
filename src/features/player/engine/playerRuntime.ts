@@ -125,10 +125,15 @@ export class PlayerRuntime {
   public onError?: (info: { trackId: string; message: string }) => void;
 
   constructor() {
-    const win = typeof window !== "undefined" ? (window as any) : null;
-    let audio = (win?.__liner_audio ||
-      (typeof document !== "undefined" &&
-        document.getElementById("liner-audio"))) as HTMLAudioElement | null;
+    const win =
+      typeof window !== "undefined"
+        ? (window as Window & { __liner_audio?: HTMLAudioElement })
+        : null;
+    let audio =
+      win?.__liner_audio ||
+      (typeof document !== "undefined"
+        ? (document.getElementById("liner-audio") as HTMLAudioElement | null)
+        : null);
     if (!audio) {
       audio = new Audio();
       audio.id = "liner-audio";
@@ -566,8 +571,6 @@ export class PlayerRuntime {
       this.audio.playbackRate = targetRate;
       this.audio.defaultPlaybackRate = targetRate;
       this.audio.preservesPitch = targetPreserves;
-      (this.audio as any).mozPreservesPitch = targetPreserves;
-      (this.audio as any).webkitPreservesPitch = targetPreserves;
     } catch {
       // Audio element not initialized or properties unsupported
     }
