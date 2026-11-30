@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const electron = vi.hoisted(() => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>();
@@ -23,6 +23,8 @@ const electron = vi.hoisted(() => {
 
 vi.mock("electron", () => electron.module);
 
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   confineToApp,
   handleTrusted,
@@ -32,8 +34,17 @@ import {
 } from "./ipc-guard";
 
 const DEV = "http://localhost:5173/";
+const ROOT = path.resolve("liner-test-app");
+const APP_DIR = path.join(ROOT, "dist");
+const appPage = (hash = "") =>
+  pathToFileURL(path.join(APP_DIR, "index.html")).href + hash;
+const foreignFile = pathToFileURL(path.resolve("Downloads", "evil.html")).href;
 const fromFrame = (url: string | undefined) =>
   ({ senderFrame: url === undefined ? null : { url } }) as never;
+
+beforeEach(() => {
+  vi.stubEnv("APP_ROOT", ROOT);
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -43,17 +54,32 @@ afterEach(() => {
 });
 
 describe("isAppUrl", () => {
-  it("trusts only file urls when packaged", () => {
-    expect(isAppUrl("file:///C:/app/dist/index.html#/overlay", "")).toBe(true);
+  it("trusts only files inside the built renderer when packaged", () => {
+    expect(isAppUrl(appPage("#/overlay"), "")).toBe(true);
     expect(isAppUrl("http://localhost:5173/", "")).toBe(false);
     expect(isAppUrl("https://evil.example/", "")).toBe(false);
+  });
+
+  it("does not trust other local files, look-alike folders or traversal", () => {
+    expect(isAppUrl(foreignFile, "")).toBe(false);
+    expect(
+      isAppUrl(pathToFileURL(path.join(ROOT, "dist-evil", "x.html")).href, ""),
+    ).toBe(false);
+    expect(isAppUrl(pathToFileURL(APP_DIR).href + "/../../evil.html", "")).toBe(
+      false,
+    );
+  });
+
+  it("trusts no file at all when the app folder is unknown", () => {
+    vi.stubEnv("APP_ROOT", "");
+    expect(isAppUrl(appPage(), "")).toBe(false);
   });
 
   it("trusts only the dev server origin in development", () => {
     expect(isAppUrl("http://localhost:5173/#/overlay", DEV)).toBe(true);
     expect(isAppUrl("http://localhost:5174/", DEV)).toBe(false);
     expect(isAppUrl("http://localhost.evil.example:5173/", DEV)).toBe(false);
-    expect(isAppUrl("file:///C:/app/dist/index.html", DEV)).toBe(false);
+    expect(isAppUrl(appPage(), DEV)).toBe(false);
   });
 
   it("rejects missing or malformed urls", () => {
@@ -67,7 +93,8 @@ describe("isAppUrl", () => {
 describe("isTrustedSender", () => {
   it("needs a live sender frame on the app origin", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
-    expect(isTrustedSender(fromFrame("file:///app/index.html"))).toBe(true);
+    expect(isTrustedSender(fromFrame(appPage()))).toBe(true);
+    expect(isTrustedSender(fromFrame(foreignFile))).toBe(false);
     expect(isTrustedSender(fromFrame("https://www.youtube.com/"))).toBe(false);
     expect(isTrustedSender(fromFrame(undefined))).toBe(false);
   });
@@ -102,7 +129,7 @@ describe("guarded ipc", () => {
     expect(listener).not.toHaveBeenCalled();
     expect(foreign.returnValue).toBeNull();
 
-    const own = { senderFrame: { url: "file:///app/index.html" } } as {
+    const own = { senderFrame: { url: appPage() } } as {
       returnValue?: unknown;
     };
     registered(own);
@@ -136,9 +163,8 @@ describe("confineToApp", () => {
     const page = fakeContents();
     confineToApp(page.contents as never);
 
-    expect(
-      page.emit("will-navigate", "file:///app/index.html"),
-    ).not.toBeCalled();
+    expect(page.emit("will-navigate", appPage())).not.toBeCalled();
+    expect(page.emit("will-navigate", foreignFile)).toBeCalled();
     expect(page.emit("will-navigate", "https://evil.example/")).toBeCalled();
     expect(electron.openExternal).toHaveBeenCalledWith("https://evil.example/");
 
