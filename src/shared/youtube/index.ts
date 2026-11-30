@@ -74,6 +74,7 @@ export {
 } from "./auth/youtubeAccount";
 export {
   prefersAccountPlayback,
+  prefersHistoryReporting,
   prefersSignInPrompt,
   prefersSignOutWithLiner,
   useYoutubePreferences,
@@ -97,3 +98,14 @@ export {
   type YoutubeAccountPlaylist,
 } from "./account/accountPlaylists";
 export { isAlbumPlaylistId } from "@liner/ytmusic";
+export {
+  connectYoutubeWebSession,
+  disconnectYoutubeWebSession,
+  isYoutubeWebConnected,
+  useYoutubeWebConnected,
+} from "./history/youtubeWebSession";
+export {
+  openYoutubeHistory,
+  type WatchtimeSegment,
+  type YoutubeHistorySession,
+} from "./history/youtubeHistory";
