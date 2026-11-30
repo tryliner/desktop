@@ -10,7 +10,7 @@
 
 <br/>
 
-<img src="./.github/assets/album.png" alt="Liner Album Page" width="100%" />
+<img src="./.github/assets/home.png" alt="Liner Home with My Wave" width="100%" />
 
 </div>
 
@@ -22,9 +22,9 @@
   <table>
     <tr>
       <td align="center" width="50%">
-        <img src="./.github/assets/library.png" alt="Liner Library" />
+        <img src="./.github/assets/album.png" alt="Liner Album Page" />
         <br/>
-        <sub><b>Library</b></sub>
+        <sub><b>Album</b></sub>
       </td>
       <td align="center" width="50%">
         <img src="./.github/assets/lyrics.png" alt="Liner Fullscreen Lyrics" />
