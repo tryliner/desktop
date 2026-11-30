@@ -361,7 +361,7 @@ describe("OverlayManager", () => {
     expect(stateSends()).toHaveLength(0);
     expect(
       await electron.handlers.get("overlay:get-initial-state")?.(),
-    ).toEqual({ status: "playing", track, positionMs: 13_000 });
+    ).toEqual({ status: "playing", track, positionMs: 13_000, visible: false });
   });
 
   it("stays closed on minimize and shortcut while nothing is playing", async () => {

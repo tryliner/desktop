@@ -6,9 +6,8 @@ import {
   setAuthSession,
   refreshAuthSession,
   runSignOutTasks,
+  type AuthTokens,
   type AuthUser,
-  type PublicUser,
-  type UpdateProfileInput,
 } from "@/shared/api";
 import { playerEngine } from "@/features/player";
 import { queryCache } from "@/shared/cache/queryCache";
@@ -31,8 +30,13 @@ export type AuthState = {
     username: string,
     displayName: string,
   ) => Promise<void>;
-  updateProfile: (patch: UpdateProfileInput) => Promise<PublicUser>;
+  /** merges fields the api just answered into the signed-in user (and the stored session) */
+  patchUser: (patch: Partial<AuthUser>) => void;
+  /** reads `GET /v1/me` again, e.g. after the avatar changed */
+  refreshUser: () => Promise<AuthUser>;
   logout: () => Promise<void>;
+  setUser: (user: AuthUser) => void;
+  acceptTokens: (tokens: AuthTokens) => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -109,6 +113,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   login: async (email, password) => {
     const result = await api.login(email, password);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
@@ -116,21 +123,44 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   register: async (email, password, username, displayName) => {
     const result = await api.register(email, password, username, displayName);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("library:changed"));
     }
   },
-  updateProfile: async (patch) => {
-    const updated = await api.updateProfile(patch);
+  patchUser: (patch) => {
     const current = getAuthSession();
     if (current) {
-      setAuthSession({ ...current, user: { ...current.user, ...updated } });
+      setAuthSession({ ...current, user: { ...current.user, ...patch } });
     }
     set((prev) => ({
-      user: prev.user ? { ...prev.user, ...updated } : updated,
+      user: prev.user ? { ...prev.user, ...patch } : prev.user,
     }));
-    return updated;
+  },
+  refreshUser: async () => {
+    const user = await api.getMe();
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
+    return user;
+  },
+  acceptTokens: (tokens) => {
+    setAuthSession(tokens);
+    queryCache.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
+    set({ status: "authenticated", user: tokens.user });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("library:changed"));
+    }
+  },
+  setUser: (user) => {
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
   },
   logout: async () => {
     await clearPlayback();

@@ -1,10 +1,23 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { getTranslationsForAllLocales } from "@/languages";
 import { cn } from "@/shared/lib/utils";
 import { PANEL_FILL_CLASS } from "@/shared/ui";
 
 const rowSurface = "px-[16px]";
+const SETTLE_MS = 1200;
+
+function useChangeVersion(value: string | undefined): number {
+  const mountedAt = useRef(Date.now());
+  const previous = useRef(value);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (previous.current === value) return;
+    previous.current = value;
+    if (Date.now() - mountedAt.current > SETTLE_MS) setVersion((v) => v + 1);
+  }, [value]);
+  return version;
+}
 
 interface SearchableProps {
   title: string;
@@ -30,6 +43,7 @@ function matchesSearch({
 }
 
 function RowText({ title, description }: SearchableProps) {
+  const version = useChangeVersion(description);
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
       <span className="text-pretty text-text-primary text-label font-[500] leading-[18px] tracking-[-0.005em]">
@@ -39,7 +53,7 @@ function RowText({ title, description }: SearchableProps) {
         <span className="relative block max-w-[420px] text-pretty text-text-tertiary text-caption leading-[17px]">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
-              key={description}
+              key={version}
               className="block"
               initial={{ y: 30, opacity: 0, filter: "blur(3px)" }}
               animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
@@ -125,4 +139,4 @@ export function SettingSection({
   );
 }
 
-export { SegmentedControl } from "./SegmentedControl";
+export { SegmentedControl } from "@/shared/ui";

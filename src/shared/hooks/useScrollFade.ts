@@ -64,10 +64,11 @@ export function useScrollFade<T extends HTMLElement>(): ScrollFade<T> {
     };
   }, [node, update]);
 
-  const mask = maskFor(edges.top, edges.bottom);
+  const mask =
+    edges.top || edges.bottom ? maskFor(edges.top, edges.bottom) : undefined;
   return {
     attach,
     onScroll: update,
-    style: { maskImage: mask, WebkitMaskImage: mask },
+    style: mask ? { maskImage: mask, WebkitMaskImage: mask } : {},
   };
 }

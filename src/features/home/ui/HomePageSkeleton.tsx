@@ -22,9 +22,9 @@ const ARTIST_WIDTHS = [
 function SectionSkeleton({
   headingMarginTop = "mt-[22px]",
   titleWidth = "w-[180px]",
-  titleHeight = "h-[24px]",
-  hasIcon = true,
-  iconClassName = "w-6 h-6 rounded-[5px]",
+  titleHeight = "h-[30px]",
+  hasIcon = false,
+  iconClassName = "w-6 h-6 rounded-[7px]",
   gapClassName = "gap-2.5",
   cardsCount = 7,
 }: {
@@ -39,7 +39,7 @@ function SectionSkeleton({
   return (
     <div className="flex flex-col select-none">
       <div
-        className={`${headingMarginTop} px-3 flex items-center justify-between`}
+        className={`${headingMarginTop} px-[24px] flex items-center justify-between`}
       >
         <div className={`flex items-center ${gapClassName}`}>
           {hasIcon && (
@@ -51,7 +51,7 @@ function SectionSkeleton({
         </div>
       </div>
 
-      <div className="flex gap-[28px] pl-3 pr-3 mt-[12px] overflow-hidden pb-[2px]">
+      <div className="flex gap-[28px] px-[24px] mt-[12px] overflow-hidden pb-[2px]">
         {Array.from({ length: cardsCount }).map((_, i) => (
           <div key={i} className="flex-shrink-0 w-[175px]">
             <div className="relative aspect-square w-full overflow-hidden rounded-control bg-border-alpha-14">

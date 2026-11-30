@@ -42,14 +42,21 @@ export interface LyricsSearchResult {
   candidate: LyricsCandidate;
 }
 
+// the lyrics answers have no response schema on the server (they stay
+// byte-identical for partners), so these stay hand-written
 export type LyricsStreamEvent =
+  // made by the client, not sent by the server: the ETag of the text that follows (or of the
+  // instrumental answer), to ask with If-None-Match next time
+  | { type: "validator"; etag: string }
+  // made by the client for a 304: the text it holds is still the current one
+  | { type: "unchanged" }
   | {
       type: "metadata";
       track: {
         id: string;
         title: string;
-        artists: { id: string; name: string }[];
-        durationMs: number;
+        artists: { id: string | null; name: string }[];
+        durationMs: number | null;
       };
     }
   | {

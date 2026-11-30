@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlayFill, Refresh2Line } from "@mingcute/react";
+import PlayIcon from "@/shared/ui/PlayIcon";
+import { Refresh2Line } from "@mingcute/react";
 import { LuShuffle, LuTrash2 } from "react-icons/lu";
 import { playerEngine } from "@/features/player";
 import { useTranslation } from "@/languages";
 import { usePageBackdrop } from "@/shared/lib";
-import cachedSongsCover from "@/assets/cached-songs-cover.svg";
+import { useCachedCover } from "../../hooks/useLikesCover";
 import {
   EntityHero,
   HERO_BUTTON_CLASS,
@@ -40,6 +41,7 @@ export default function CachedTracksPage() {
   const loaded = useCachedTracksStore((state) => state.loaded);
   const load = useCachedTracksStore((state) => state.load);
   const [clearing, setClearing] = useState(false);
+  const cachedSongsCover = useCachedCover();
   usePageBackdrop(cachedSongsCover);
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function CachedTracksPage() {
         data-no-window-drag
         className="relative z-10 box-border flex h-full w-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-(--page-inset-top) pb-(--page-inset-bottom)"
       >
-        <div className="shrink-0 pl-[16px] pr-[12px] pt-[8px]">
+        <div className="shrink-0 px-[24px] pt-[16px]">
           <EntityHero
             cover={<CachedSongsCover className="absolute inset-0" />}
             title={
@@ -123,7 +125,7 @@ export default function CachedTracksPage() {
                   disabled={empty}
                   className={`${HERO_BUTTON_CLASS} px-[22px]`}
                 >
-                  <PlayFill size={16} />
+                  <PlayIcon size={16} />
                   <span>{t("common.play_all")}</span>
                 </Button>
                 <Button

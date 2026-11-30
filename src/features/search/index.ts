@@ -20,6 +20,11 @@ export {
   type UseSearchPlaylistsResult,
 } from "./hooks/useSearchPlaylists";
 export {
+  useSearchProfiles,
+  type UseSearchProfilesOptions,
+  type UseSearchProfilesResult,
+} from "./hooks/useSearchProfiles";
+export {
   useSearchHistoryStore,
   type SearchHistoryItem,
   type SearchHistoryItemType,

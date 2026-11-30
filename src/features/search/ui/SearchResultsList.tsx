@@ -2,11 +2,13 @@ import { memo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import { useTranslation } from "@/languages";
+import { ProfileAvatar } from "./ProfileAvatar";
 
 export interface SearchResultsListProps {
   items: any[];
   isArtistSearchFilter: boolean;
   isPlaylistSearchFilter: boolean;
+  isUserSearchFilter?: boolean;
   onPlayFromSearch: (track: any) => void;
   onNavigateItem: (item: any) => void;
   onScroll?: () => void;
@@ -19,6 +21,7 @@ export const SearchResultsList = memo(function SearchResultsList({
   items,
   isArtistSearchFilter,
   isPlaylistSearchFilter,
+  isUserSearchFilter = false,
   onPlayFromSearch,
   onNavigateItem,
   onScroll,
@@ -57,23 +60,37 @@ export const SearchResultsList = memo(function SearchResultsList({
           const it = items[virtualRow.index];
           if (!it) return null;
 
+          const isProfile = isUserSearchFilter || it._type === "profile";
           const isArtist =
-            isArtistSearchFilter ||
-            it._type === "artist" ||
-            it.followers !== undefined;
+            !isProfile &&
+            (isArtistSearchFilter ||
+              it._type === "artist" ||
+              it.followers !== undefined);
           const isAlbumOrPlaylist =
-            isPlaylistSearchFilter ||
-            it._type === "playlist" ||
-            it._type === "album";
+            !isProfile &&
+            (isPlaylistSearchFilter ||
+              it._type === "playlist" ||
+              it._type === "album");
 
-          const subtitle =
-            isArtist && it.followers
+          const trackCount = it.totalTracks ?? it.total_tracks;
+          const subtitle = isProfile
+            ? it.username && it.displayName
+              ? `@${it.username}`
+              : it.bio || (it.username ? `@${it.username}` : "")
+            : isArtist && it.followers
               ? t("common.followers", { count: it.followers.toLocaleString() })
-              : isAlbumOrPlaylist &&
-                  (it.totalTracks !== undefined ||
-                    it.total_tracks !== undefined)
-                ? `${it.totalTracks ?? it.total_tracks} ${t("common.tracks")}`
-                : it.artists || it.artist || it.owner || "";
+              : it.isLinerPlaylist
+                ? [
+                    it.owner || "",
+                    trackCount !== undefined
+                      ? `${trackCount} ${t("common.tracks")}`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : isAlbumOrPlaylist && trackCount !== undefined
+                  ? `${trackCount} ${t("common.tracks")}`
+                  : it.artists || it.artist || it.owner || "";
 
           const durationMs = it.durationMs ?? it.duration_ms;
           const durationStr = durationMs
@@ -97,26 +114,52 @@ export const SearchResultsList = memo(function SearchResultsList({
                 transform: `translateY(${virtualRow.start}px)`,
               }}
             >
-              <SongCardWithMenu
-                id={it.id}
-                title={it.title || it.name || ""}
-                artistId={it.artistId ?? it.artist_id}
-                artistList={it.artistList}
-                artists={subtitle}
-                coverUrl={it.coverUrl || it.imageUrl || ""}
-                explicit={it.explicit}
-                imageShape={isArtist ? "circle" : "square"}
-                duration={durationStr}
-                durationMs={durationMs}
-                searchType={it._type}
-                totalTracks={it.totalTracks ?? it.total_tracks}
-                onPlay={
-                  it._type === "track"
-                    ? () => onPlayFromSearch(it)
-                    : () => onNavigateItem(it)
-                }
-                onNavigate={() => onNavigateItem(it)}
-              />
+              {isProfile ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateItem(it)}
+                  className="flex h-[64px] w-full cursor-pointer items-center gap-[12px] rounded-item border-0 bg-transparent px-[8px] text-left transition-colors duration-150 hover:bg-fill-subtle active:scale-[0.99]"
+                >
+                  <ProfileAvatar
+                    displayName={it.displayName}
+                    username={it.username}
+                    title={it.title || it.name}
+                    avatarUrl={it.coverUrl || it.imageUrl}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-[2px] leading-tight">
+                    <span className="truncate text-title font-[500] text-text-primary">
+                      {it.title || it.name || it.displayName || ""}
+                    </span>
+                    {subtitle ? (
+                      <span className="truncate text-body text-text-secondary">
+                        {subtitle}
+                      </span>
+                    ) : null}
+                  </div>
+                </button>
+              ) : (
+                <SongCardWithMenu
+                  id={it.id}
+                  title={it.title || it.name || ""}
+                  artistId={it.artistId ?? it.artist_id}
+                  artistList={it.artistList}
+                  artists={subtitle}
+                  coverUrl={it.coverUrl || it.imageUrl || ""}
+                  explicit={it.explicit}
+                  imageShape={isArtist ? "circle" : "square"}
+                  duration={durationStr}
+                  durationMs={durationMs}
+                  searchType={it._type}
+                  showSource={it._type === "track"}
+                  totalTracks={trackCount}
+                  onPlay={
+                    it._type === "track"
+                      ? () => onPlayFromSearch(it)
+                      : () => onNavigateItem(it)
+                  }
+                  onNavigate={() => onNavigateItem(it)}
+                />
+              )}
             </div>
           );
         })}

@@ -1,0 +1,80 @@
+/* the strip that holds them, like discord's: just a faint fill */
+.liner-badges {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.05);
+  vertical-align: middle;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badges {
+  background: rgb(255 255 255 / 0.07);
+}
+
+/*
+ * fitted to the text beside it: the strip carries that text's font and
+ * scales off its cap height. Put it in a row aligned to the baseline
+ * (items-baseline): its baseline is the bottom of the first badge, and
+ * `top` lifts it so the strip's middle meets the middle of the capitals.
+ */
+.liner-badges--fit {
+  --fit-badge: calc(1cap * 0.84);
+  position: relative;
+  top: calc(var(--fit-badge) / 2 - 1cap / 2);
+  box-sizing: border-box;
+  height: calc(1cap * 1.14);
+  gap: calc(1cap * 0.22);
+  padding: 0 calc(1cap * 0.2);
+  border-radius: calc(1cap * 0.32);
+}
+
+/*
+ * beside a name with nothing as tall as a capital ("veyonn"): the strip's middle meets the
+ * middle of the lowercase letters instead. Set on the name's row: data-badge-align="x"
+ * (badgeAlignOf).
+ */
+[data-badge-align="x"] .liner-badges--fit {
+  top: calc(var(--fit-badge) / 2 - 1ex / 2);
+}
+
+.liner-badges--fit .liner-badge {
+  --badge-size: var(--fit-badge);
+}
+
+/* a bare glyph, no tile */
+.liner-badge {
+  --badge-size: 22px;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--badge-size);
+  height: var(--badge-size);
+  user-select: none;
+}
+
+.liner-badge > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* the light variant by default, the original pastels in the dark theme */
+.liner-badge > .liner-badge__dark {
+  display: none;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badge
+  > .liner-badge__light {
+  display: none;
+}
+
+:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *)
+  .liner-badge
+  > .liner-badge__dark {
+  display: block;
+}

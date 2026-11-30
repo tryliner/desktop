@@ -1,9 +1,11 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useOverlaySettingsStore } from "@/features/overlay";
 import { motion } from "framer-motion";
 import {
   CloseLine,
   DiscordFill,
   KeyboardFill,
+  User3Fill,
   YoutubeFill,
 } from "@mingcute/react";
 import {
@@ -18,7 +20,9 @@ import { DialogHeader } from "@/shared/ui";
 import { useScrollFade } from "@/shared/hooks";
 import { useTranslation, getTranslationsForAllLocales } from "@/languages";
 import { useModalStore } from "@/features/library";
+import { useAuthStore } from "@/features/auth";
 import {
+  AccountTab,
   PlaybackTab,
   ShortcutsTab,
   AppearanceTab,
@@ -31,6 +35,7 @@ import {
 import { SettingsSidebar, type SettingsNavIconProps } from "./SettingsSidebar";
 
 type TabId =
+  | "Account"
   | "Playback"
   | "Shortcuts"
   | "Overlay"
@@ -41,6 +46,7 @@ type TabId =
   | "About";
 
 const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
+  Account: User3Fill,
   Playback: Play,
   Shortcuts: KeyboardFill,
   Overlay: Widget5,
@@ -51,9 +57,11 @@ const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
   About: InfoCircle,
 };
 
-type TabGroupKey = "player" | "interface" | "integrations" | "application";
+type TabGroupKey =
+  "account" | "player" | "interface" | "integrations" | "application";
 
 const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
+  { labelKey: "account", ids: ["Account"] },
   { labelKey: "player", ids: ["Playback", "Shortcuts"] },
   { labelKey: "interface", ids: ["Appearance", "Overlay"] },
   { labelKey: "integrations", ids: ["Youtube", "Discord"] },
@@ -61,6 +69,27 @@ const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
 ];
 
 const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
+  { tabId: "Account", titleKey: "settings.account.email.title" },
+  { tabId: "Account", titleKey: "settings.account.password.title" },
+  { tabId: "Account", titleKey: "settings.account.devices.title" },
+  { tabId: "Appearance", titleKey: "settings.sidebar.title" },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.show_cached.title",
+    descKey: "settings.sidebar.show_cached.description",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.show_local.title",
+    descKey: "settings.sidebar.show_local.description",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.sidebar.pinned_only.title",
+    descKey: "settings.sidebar.pinned_only.description",
+  },
+  { tabId: "Account", titleKey: "settings.account.methods.title" },
+  { tabId: "Account", titleKey: "settings.account.delete.title" },
   // Playback
   {
     tabId: "Playback",
@@ -264,12 +293,18 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   { tabId: "About", titleKey: "settings.notifications.test_button" },
 ];
 
+const MASCOT_CLICKS = 5;
+const MASCOT_CLICK_GAP_MS = 600;
+
 export default function SettingsModal() {
   const { t } = useTranslation();
   const open = useModalStore((state) => state.settingsOpen);
   const close = useModalStore((state) => state.closeSettings);
 
-  const [activeTab, setActiveTab] = useState<TabId>("Playback");
+  const signedIn = useAuthStore((state) => state.status === "authenticated");
+  const [activeTab, setActiveTab] = useState<TabId>(
+    signedIn ? "Account" : "Playback",
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleClose = () => {
@@ -277,7 +312,26 @@ export default function SettingsModal() {
     close();
   };
 
+  // the easter egg: five quick clicks on the overlay tab reveal the pixel mascot's switch
+  const overlayClicks = useRef({ count: 0, at: 0 });
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    const clicks = overlayClicks.current;
+    if (id !== "Overlay") {
+      clicks.count = 0;
+      return;
+    }
+    const now = Date.now();
+    clicks.count = now - clicks.at < MASCOT_CLICK_GAP_MS ? clicks.count + 1 : 1;
+    clicks.at = now;
+    if (clicks.count >= MASCOT_CLICKS) {
+      clicks.count = 0;
+      useOverlaySettingsStore.getState().unlockMascot();
+    }
+  };
+
   const tabLabels: Record<TabId, string> = {
+    Account: t("settings.tabs.account"),
     Playback: t("settings.tabs.playback"),
     Shortcuts: t("settings.tabs.shortcuts") || "Shortcuts",
     Overlay: t("settings.tabs.overlay") || "Overlay",
@@ -289,6 +343,7 @@ export default function SettingsModal() {
   };
 
   const tabDescriptions: Record<TabId, string> = {
+    Account: t("settings.account.description"),
     Playback: t("settings.playback.description"),
     Shortcuts:
       t("settings.shortcuts.description") ||
@@ -313,6 +368,7 @@ export default function SettingsModal() {
     const set = new Set<TabId>();
 
     const TAB_LABEL_KEYS: Record<TabId, string> = {
+      Account: "settings.tabs.account",
       Playback: "settings.tabs.playback",
       Shortcuts: "settings.tabs.shortcuts",
       Overlay: "settings.tabs.overlay",
@@ -324,6 +380,7 @@ export default function SettingsModal() {
     };
 
     const TAB_DESC_KEYS: Record<TabId, string> = {
+      Account: "settings.account.description",
       Playback: "settings.playback.description",
       Shortcuts: "settings.shortcuts.description",
       Overlay: "settings.overlay.description",
@@ -393,12 +450,12 @@ export default function SettingsModal() {
       open={open}
       onOpenChange={(next) => (!next ? handleClose() : undefined)}
       maxWidth={940}
-      className="p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden"
+      className="p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden !bg-bg-canvas !backdrop-blur-none !backdrop-saturate-100"
     >
       <SettingsSidebar
         groups={filteredGroups}
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={selectTab}
         labels={tabLabels}
         icons={TAB_ICONS}
         searchQuery={searchQuery}
@@ -406,7 +463,8 @@ export default function SettingsModal() {
         onClose={handleClose}
       />
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* the sidebar sits on the black canvas, the page in its own card beside it */}
+      <div className="relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated">
         <DialogHeader
           className="shrink-0 px-[20px] pt-[20px] pb-[16px]"
           title={tabLabels[activeTab]}
@@ -437,6 +495,9 @@ export default function SettingsModal() {
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="flex-1 flex flex-col"
             >
+              {activeTab === "Account" && (
+                <AccountTab searchQuery={searchQuery} />
+              )}
               {activeTab === "Playback" && (
                 <PlaybackTab searchQuery={searchQuery} />
               )}

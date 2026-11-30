@@ -1,5 +1,3 @@
-const GATEWAY_STATUSES = new Set([502, 503, 504]);
-
 export function statusOf(err: unknown): number | undefined {
   const status = (err as { status?: unknown } | null)?.status;
   return typeof status === "number" ? status : undefined;
@@ -7,7 +5,7 @@ export function statusOf(err: unknown): number | undefined {
 
 export function isConnectivityFailure(err: unknown): boolean {
   const status = statusOf(err);
-  return status === 0 || (status !== undefined && GATEWAY_STATUSES.has(status));
+  return status === 0 || (status !== undefined && status >= 500);
 }
 
 // the api health check got an http 5xx back: liner's servers are down, the user's connection works
@@ -25,9 +23,7 @@ export function stripQuery(path: string): string {
 }
 
 export function isPlaybackPath(path: string): boolean {
-  const stripped = stripQuery(path);
-  return (
-    /^\/v1\/tracks\/[^/]+\/(?:playback|lyrics)(?:\/|$)/.test(stripped) ||
-    /^\/v1\/playback(?:\/|$)/.test(stripped)
+  return /^\/v1\/tracks\/[^/]+\/(?:playback|lyrics)(?:\/|$)/.test(
+    stripQuery(path),
   );
 }

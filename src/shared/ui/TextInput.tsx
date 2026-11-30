@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { cn } from "@/shared/lib";
 
 export interface TextInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -31,21 +32,28 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
     ref,
   ) => {
     const isTransparent = variant === "transparent";
-    const bgClass = className.includes("bg-")
-      ? ""
+    const bgClass = hasError
+      ? "!bg-red-500/[0.12]"
       : isTransparent
         ? "bg-transparent"
-        : "bg-bg-primary";
+        : "bg-fill";
 
     const borderClass = hasError
-      ? "border-accent-primary ring-1 ring-accent-primary"
+      ? "!border-red-500/50"
       : isTransparent
         ? "border-black/15 dark:border-white/20 hover:border-black/25 dark:hover:border-white/35 focus-within:border-black/25 dark:focus-within:border-white/30"
-        : "border-border-primary focus-within:border-border-alpha-33";
+        : "border-transparent";
 
     return (
       <div
-        className={`group flex items-center gap-[10px] rounded-control border ${bgClass} ${borderClass} transition-[border-color,box-shadow] duration-150 ${disabled ? "opacity-50 pointer-events-none" : ""} ${sizeClasses[size]} ${className}`.trim()}
+        className={cn(
+          "group flex items-center gap-[10px] rounded-item border transition-[background-color,border-color,box-shadow] duration-200",
+          bgClass,
+          borderClass,
+          disabled && "opacity-50 pointer-events-none",
+          sizeClasses[size],
+          className,
+        )}
       >
         {icon && <span className="shrink-0 text-text-secondary">{icon}</span>}
         <input

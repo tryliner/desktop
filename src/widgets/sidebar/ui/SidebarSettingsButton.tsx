@@ -21,13 +21,18 @@ export function SidebarSettingsButton() {
         type="button"
         aria-pressed={settingsOpen}
         onClick={toggleSettings}
-        className="group relative inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer active:scale-[0.96] transition-transform duration-100"
+        className={cn(
+          "group relative inline-flex h-[36px] w-[44px] items-center justify-center rounded-[9px] border-0 p-0 cursor-pointer active:scale-[0.96] transition-[background-color,transform] duration-150",
+          settingsOpen
+            ? "bg-white/[0.10]"
+            : "bg-transparent hover:bg-white/[0.06]",
+        )}
       >
         <Icon
           size={26}
           className={cn(
             "relative z-10 text-text-primary transition-opacity duration-150 ease-out",
-            settingsOpen ? "opacity-100" : "opacity-55 group-hover:opacity-90",
+            settingsOpen ? "opacity-100" : "opacity-65 group-hover:opacity-95",
           )}
         />
       </button>

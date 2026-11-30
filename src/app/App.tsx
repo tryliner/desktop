@@ -8,18 +8,21 @@ import {
   WindowAnimationContainer,
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
-import { useAppIconSync } from "@/features/player";
+import { useEffect } from "react";
+import { useAppIconSync, useHiddenStore } from "@/features/player";
 import { I18nProvider } from "@/languages";
-import { AuthLock } from "@/features/auth";
+import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
-import { usePresenceSync } from "@/shared/presence";
+import { useRealtimeSync } from "@/shared/realtime";
+import { NotificationToastBridge } from "@/features/notifications";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
-import { useDiscordSync } from "@/features/discord";
+import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
+import { HumanCheckNotice } from "@/features/human-check";
 import { useThemeCustomizationSync } from "@/features/settings";
 import "./globals.css";
 
@@ -28,8 +31,21 @@ function AppIconSync() {
   return null;
 }
 
-function PresenceSync() {
-  usePresenceSync();
+function HiddenSync() {
+  const userId = useAuthStore((state) =>
+    state.status === "authenticated" ? (state.user?.id ?? null) : null,
+  );
+  useEffect(() => {
+    void useHiddenStore
+      .getState()
+      .sync(userId)
+      .catch(() => undefined);
+  }, [userId]);
+  return null;
+}
+
+function RealtimeSync() {
+  useRealtimeSync();
   return null;
 }
 
@@ -50,6 +66,7 @@ function OverlaySync() {
 
 function DiscordSync() {
   useDiscordSync();
+  useDiscordLinkWarmup();
   return null;
 }
 
@@ -68,18 +85,21 @@ export default function App() {
         <GlobalTooltip />
         <ThemeSync />
         <AppIconSync />
-        <PresenceSync />
+        <HiddenSync />
         <TouchBarSync />
         <OverlaySync />
         <DiscordSync />
         <AppleEmojiProvider>
           <I18nProvider>
             <ToastProvider>
+              <RealtimeSync />
+              <NotificationToastBridge />
               <RootErrorBoundary>
                 <WindowAnimationContainer>
                   <DeeplinkHandler />
                   <EnvironmentWarning />
                   <ConnectionIssueModal />
+                  <HumanCheckNotice />
                   <AuthLock>
                     <AppRoutes />
                   </AuthLock>

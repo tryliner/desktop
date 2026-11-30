@@ -5,8 +5,25 @@ import { act } from "react";
 import LoginPage from "./LoginPage";
 
 const mockNavigate = vi.fn();
+const mockShowToast = vi.hoisted(() => vi.fn());
 const mockLogin = vi.fn();
+
+// form errors are shown as a toast, not inline
+vi.mock("@/shared/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/ui")>()),
+  showToast: mockShowToast,
+}));
+
+const lastToast = (): string | undefined =>
+  mockShowToast.mock.calls.at(-1)?.[0] as string | undefined;
 const mockRegister = vi.fn();
+const mockRequestResetLink = vi.fn();
+
+vi.mock("../lib/passwordReset", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/passwordReset")>()),
+  requestResetLink: (...args: unknown[]) => mockRequestResetLink(...args),
+}));
+
 const mockUsernameStatus = vi.fn(() => "idle");
 
 vi.mock("../hooks/useUsernameAvailability", () => ({
@@ -91,6 +108,17 @@ vi.mock("@/languages", () => {
       "This username is already taken. Please choose another.",
     "login.errors.display_name_required": "Display name is required.",
     "login.username_hint": "3-30 lowercase characters, numbers or underscores.",
+    "login.forgot_password": "Forgot password?",
+    "login.reset_title": "Reset your password",
+    "login.btn_send_link": "Send link",
+    "login.reset_sent_title": "Check your inbox",
+    "login.reset_sent_subtitle":
+      "If an account with this email exists, we sent a link. Check your inbox, it expires in {minutes} minutes.",
+    "login.btn_back_to_sign_in": "Back to sign in",
+    "login.reset_sent_card_title": "Email on its way",
+    "login.reset_sent_card_hint":
+      "Didn't get it? Check your spam folder or try again in a few minutes.",
+    "common.error_too_many": "Too many requests. Wait a bit and try again.",
     "login.username_checking": "Checking if this username is free...",
     "login.username_available": "This username is free.",
   };
@@ -188,9 +216,7 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
-      "Enter a valid email address",
-    );
+    expect(lastToast()).toContain("Enter a valid email address");
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
@@ -236,9 +262,7 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
-      "Enter a valid email address",
-    );
+    expect(lastToast()).toContain("Enter a valid email address");
     expect(container.textContent).toContain("Join Liner");
 
     // Enter valid email and mismatched passwords
@@ -271,9 +295,7 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
-      "Passwords do not match",
-    );
+    expect(lastToast()).toContain("Passwords do not match");
     expect(container.textContent).toContain("Join Liner");
 
     // Fix confirm password and submit Step 1
@@ -502,6 +524,122 @@ describe("LoginPage Multi-Step Registration Flow", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(displayNameInput?.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  describe("forgot password", () => {
+    const button = (label: string) =>
+      Array.from(container.querySelectorAll("button")).find(
+        (b) => b.textContent?.trim() === label,
+      );
+    const click = async (label: string) => {
+      await act(async () => {
+        button(label)?.dispatchEvent(
+          new MouseEvent("click", { bubbles: true }),
+        );
+      });
+    };
+    const typeEmail = async (value: string) => {
+      const input = container.querySelector("#auth-email") as HTMLInputElement;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          "value",
+        )?.set?.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    const submitForm = async () => {
+      await act(async () => {
+        container
+          .querySelector("form")
+          ?.dispatchEvent(
+            new Event("submit", { bubbles: true, cancelable: true }),
+          );
+      });
+    };
+
+    it("opens the request form from sign-in with only the email field", async () => {
+      await act(async () => {
+        root.render(<LoginPage />);
+      });
+      await click("Forgot password?");
+
+      expect(container.textContent).toContain("Reset your password");
+      expect(container.querySelector("#auth-email")).not.toBeNull();
+      expect(container.querySelector("#auth-password")).toBeNull();
+      expect(button("Send link")).toBeDefined();
+      expect(button("Forgot password?")).toBeUndefined();
+    });
+
+    it("validates the email before asking the api", async () => {
+      await act(async () => {
+        root.render(<LoginPage />);
+      });
+      await click("Forgot password?");
+      await typeEmail("nope");
+      await submitForm();
+
+      expect(lastToast()).toContain("Enter a valid email address");
+      expect(mockRequestResetLink).not.toHaveBeenCalled();
+    });
+
+    it("shows the neutral confirmation and goes back to sign-in with the email kept", async () => {
+      mockRequestResetLink.mockResolvedValueOnce({
+        kind: "sent",
+        expiresInMinutes: 30,
+      });
+      await act(async () => {
+        root.render(<LoginPage />);
+      });
+      await click("Forgot password?");
+      await typeEmail("alice@example.com");
+      await submitForm();
+
+      expect(mockRequestResetLink).toHaveBeenCalledWith("alice@example.com");
+      expect(container.textContent).toContain("Check your inbox");
+      expect(container.textContent).toContain(
+        "If an account with this email exists, we sent a link. Check your inbox, it expires in 30 minutes.",
+      );
+      expect(container.querySelector("#auth-email")).toBeNull();
+      expect(container.textContent).toContain("Email on its way");
+      expect(container.textContent).toContain("alice@example.com");
+      // a second submit sends nothing
+      await submitForm();
+      expect(mockRequestResetLink).toHaveBeenCalledTimes(1);
+
+      await click("Back to sign in");
+      expect(container.querySelector("#auth-password")).not.toBeNull();
+      expect(
+        (container.querySelector("#auth-email") as HTMLInputElement).value,
+      ).toBe("alice@example.com");
+    });
+
+    it("shows the rate limit message on 429 and stays on the form", async () => {
+      mockRequestResetLink.mockResolvedValueOnce({
+        kind: "error",
+        code: "rate_limited",
+        error: new Error("429"),
+      });
+      await act(async () => {
+        root.render(<LoginPage />);
+      });
+      await click("Forgot password?");
+      await typeEmail("alice@example.com");
+      await submitForm();
+
+      expect(lastToast()).toBe("Too many requests. Wait a bit and try again.");
+      expect(button("Send link")).toBeDefined();
+    });
+
+    it("goes back to sign-in with Back", async () => {
+      await act(async () => {
+        root.render(<LoginPage />);
+      });
+      await click("Forgot password?");
+      await click("Back");
+      expect(container.querySelector("#auth-password")).not.toBeNull();
+      expect(container.textContent).toContain("Your music, your way");
+    });
   });
 
   async function openProfileStep() {

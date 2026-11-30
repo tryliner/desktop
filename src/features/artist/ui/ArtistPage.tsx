@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useEffect,
   useState,
@@ -8,7 +9,6 @@ import {
   useMemo,
 } from "react";
 import {
-  PlayFill,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
@@ -16,7 +16,10 @@ import {
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import AlbumCard from "@/features/collection/ui/AlbumCard";
+import AlbumCard, {
+  type AlbumCardProps,
+} from "@/features/collection/ui/AlbumCard";
+import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
 import ReleaseCard from "@/features/collection/ui/ReleaseCard";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
@@ -29,16 +32,31 @@ import {
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
 } from "@/shared/ui";
-import { usePageBackdrop } from "@/shared/lib";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
 import { buildShareUrl } from "@/shared/utils/share";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "./ArtistAboutText";
+import ArtistLink from "./ArtistLink";
 import ArtistBanner from "./ArtistBanner";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
 import { useArtist } from "../hooks/useArtist";
+
+function ArtistAlbumCard({
+  artist,
+  ...album
+}: AlbumCardProps & { artist: string }) {
+  const menuItems = useSongMenuItems({
+    id: album.id,
+    title: album.title,
+    artists: artist,
+    coverUrl: album.coverUrl,
+    searchType: "album",
+    totalTracks: album.trackCount,
+  });
+  return <AlbumCard {...album} menuItems={menuItems} />;
+}
 
 function VerifiedBadge() {
   return (
@@ -58,6 +76,12 @@ function VerifiedBadge() {
   );
 }
 
+// play counts as youtube music writes them: 3.7M, 1.6B
+const PLAYS_FORMAT = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 function formatDuration(durationMs?: number): string | undefined {
   if (!durationMs) return undefined;
   const mins = Math.floor(durationMs / 60000);
@@ -68,12 +92,11 @@ function formatDuration(durationMs?: number): string | undefined {
 }
 
 function ArtistContent() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
   const { data, loading } = useArtist(id);
-  usePageBackdrop(data?.coverUrl);
   const [showAllTracks, setShowAllTracks] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [imagesLoaded, setImagesLoaded] = useState(() => !loading && !!data);
@@ -219,6 +242,51 @@ function ArtistContent() {
   const iconButtonClass = `${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`;
   const sectionTitleClass = "text-[22px] font-[500] text-text-primary m-0";
 
+  // the second line of a song on its artist's page: who else is on it and how often it was played
+  // ("with rizza, 3.7M plays"); the plain artists when the catalog shows neither
+  const trackSubtitle = (track: Track) => {
+    if (!data) return undefined;
+    const pageArtist = data.title.trim().toLowerCase();
+    const featured = (track.artistList ?? []).filter(
+      (artist) =>
+        artist.name.trim() &&
+        artist.id !== decodedId &&
+        artist.name.trim().toLowerCase() !== pageArtist,
+    );
+    const plays =
+      track.plays !== undefined
+        ? t("artist.plays", { count: PLAYS_FORMAT.format(track.plays) })
+        : undefined;
+    if (featured.length === 0 && !plays) return undefined;
+    return (
+      <>
+        {featured.length > 0 && (
+          <>
+            <span className="shrink-0 whitespace-pre">
+              {t("artist.featuring")}{" "}
+            </span>
+            <ArtistLink
+              name={featured.map((artist) => artist.name).join(", ")}
+              artistList={featured}
+              className="text-text-secondary"
+            />
+            {plays && <span className="shrink-0 whitespace-pre">, </span>}
+          </>
+        )}
+        {plays && (
+          <span
+            className="shrink-0 whitespace-nowrap"
+            title={t("artist.plays", {
+              count: new Intl.NumberFormat(locale).format(track.plays ?? 0),
+            })}
+          >
+            {plays}
+          </span>
+        )}
+      </>
+    );
+  };
+
   const renderTrack = (track: Track) =>
     data && (
       <SongCardWithMenu
@@ -231,6 +299,7 @@ function ArtistContent() {
         coverUrl={track.coverUrl || data.coverUrl}
         duration={formatDuration(track.durationMs)}
         durationMs={track.durationMs}
+        subtitle={trackSubtitle(track)}
         explicit={track.explicit}
         onPlay={() =>
           playerEngine.playTrack(track, data.tracks, data.title, data.coverUrl)
@@ -255,7 +324,8 @@ function ArtistContent() {
             >
               <div>
                 <ArtistBanner
-                  imageUrl={data.coverUrl || data.geniusImageUrl}
+                  scrollRef={scrollRef}
+                  imageUrl={data.coverUrl}
                   alt={data.title}
                   title={
                     <div className="flex items-center gap-[8px] min-w-0">
@@ -288,7 +358,7 @@ function ArtistContent() {
                         disabled={data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} px-[22px]`}
                       >
-                        <PlayFill size={16} />
+                        <PlayIcon size={16} />
                         <span>{t("artist.play")}</span>
                       </Button>
                       <Button
@@ -349,7 +419,7 @@ function ArtistContent() {
                 />
               </div>
 
-              <div className="relative z-10 pl-[16px] pr-[12px] pt-[28px]">
+              <div className="relative z-10 px-[24px] pt-[28px]">
                 <div className="flex flex-col gap-[40px]">
                   <section id="artist-tracks-section">
                     <div className="flex items-center justify-between mb-[16px]">
@@ -407,8 +477,9 @@ function ArtistContent() {
                         className="flex w-full gap-[16px] overflow-x-auto pb-[24px]"
                       >
                         {data.albums.map((album) => (
-                          <AlbumCard
+                          <ArtistAlbumCard
                             key={album.id}
+                            artist={data.title}
                             id={album.id}
                             title={album.title}
                             coverUrl={album.coverUrl}
@@ -472,10 +543,7 @@ function ArtistContent() {
           onClose={() => setIsProfileModalOpen(false)}
           name={data.title}
           verified={data.verified}
-          geniusImageUrl={data.geniusImageUrl}
           fallbackImageUrl={data.coverUrl}
-          geniusUsername={data.geniusUsername}
-          geniusAka={data.geniusAka}
           bio={data.description}
         />
       )}

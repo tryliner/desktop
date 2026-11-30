@@ -18,6 +18,7 @@ export {
   compareLyricsCandidates,
   isBetterLyricsCandidate,
   isWordLevelSync,
+  lyricsTtlMs,
   type CachedLyricsItem,
 } from "./store/lyricsCache";
 export {
@@ -25,7 +26,11 @@ export {
   type LyricsWord,
   type SyncedLine,
 } from "./hooks/useLyricsAnimator";
-export { LyricsProviderIsland } from "./ui/LyricsProviderIsland";
+export {
+  LyricsProviderIsland,
+  useOffsetControlVisible,
+} from "./ui/LyricsProviderIsland";
+export { LyricsNotchControls } from "./ui/LyricsNotchControls";
 export {
   LyricsCanvasRenderer,
   type LyricsClock,

@@ -29,6 +29,20 @@ export function isWordLevelSync(syncLevel: LyricsSyncLevel): boolean {
   return syncLevel === "word_level" || syncLevel === "syllable_level";
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// asking again is cheap: the server answers 304 while the text is the one we hold (ETag). A text with
+// timings by line or none can still be upgraded to words, so it is asked again every few hours; a text
+// timed by words or syllables is already the best there is and only changes when someone replaces it
+// by hand, so it is asked again after a week.
+const WORD_LEVEL_TTL_MS = 7 * DAY_MS;
+const UPGRADABLE_TTL_MS = 6 * 60 * 60 * 1000;
+
+/** How long a stored text of this sync level is used before the server is asked again. */
+export function lyricsTtlMs(syncLevel: LyricsSyncLevel): number {
+  return isWordLevelSync(syncLevel) ? WORD_LEVEL_TTL_MS : UPGRADABLE_TTL_MS;
+}
+
 export function isLyricsCandidate(value: unknown): value is LyricsCandidate {
   const lyrics = (value as { lyrics?: { content?: unknown } } | null)?.lyrics;
   return typeof lyrics?.content === "string" && lyrics.content.length > 0;

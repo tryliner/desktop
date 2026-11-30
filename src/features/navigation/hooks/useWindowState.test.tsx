@@ -84,6 +84,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
     expect(mockIsFullScreen).toHaveBeenCalled();
     expect(mockIsMaximized).toHaveBeenCalled();
@@ -102,6 +103,7 @@ describe("useWindowState", () => {
       isMaximized: true,
       isFullScreen: false,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
   });
 
@@ -118,6 +120,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: true,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
   });
 
@@ -135,6 +138,7 @@ describe("useWindowState", () => {
       isMaximized: true,
       isFullScreen: false,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
 
     // Restore window
@@ -146,6 +150,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
 
     // Fullscreen window
@@ -157,6 +162,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: true,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
   });
 
@@ -174,6 +180,7 @@ describe("useWindowState", () => {
       isMaximized: true,
       isFullScreen: false,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
   });
 
@@ -202,6 +209,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
   });
 
@@ -214,6 +222,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
 
     // Enter fullscreen
@@ -232,6 +241,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: true,
       isEdgeToEdge: true,
+      usesNativeControls: false,
     });
 
     // Exit fullscreen
@@ -249,6 +259,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
   });
 
@@ -262,6 +273,7 @@ describe("useWindowState", () => {
       isMaximized: false,
       isFullScreen: false,
       isEdgeToEdge: false,
+      usesNativeControls: false,
     });
   });
 

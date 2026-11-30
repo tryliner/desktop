@@ -1,8 +1,11 @@
-import { mediaUrl } from "./api";
+import { mediaUrl } from "./media";
 
+import type { Track as ContractTrack } from "../contracts";
 import type { Track } from "../types";
 
-export function toClientTrack(source: any): Track {
+// the view model the ui renders from an api / catalog Track: artists as one
+// string plus the list, the cover url, 0 for an unknown duration
+export function toClientTrack(source: ContractTrack | null | undefined): Track {
   if (!source) {
     return {
       id: "",
@@ -14,90 +17,80 @@ export function toClientTrack(source: any): Track {
     };
   }
 
-  let artistsList: { id?: string; name: string }[] = [];
+  const rawSourceArtists = source.artists as unknown;
+  const rawArtists = Array.isArray(rawSourceArtists)
+    ? rawSourceArtists
+    : typeof rawSourceArtists === "string" && rawSourceArtists.trim()
+      ? [rawSourceArtists]
+      : [];
 
-  if (Array.isArray(source.artistList) && source.artistList.length > 0) {
-    artistsList = source.artistList.map((artist: any) => ({
-      id: typeof artist === "string" ? "" : (artist?.id ?? ""),
-      name: typeof artist === "string" ? artist : (artist?.name ?? ""),
-    }));
-  } else if (Array.isArray(source.artists) && source.artists.length > 0) {
-    artistsList = source.artists.map((artist: any) => ({
-      id: typeof artist === "string" ? "" : (artist?.id ?? ""),
-      name: typeof artist === "string" ? artist : (artist?.name ?? ""),
-    }));
-  } else if (typeof source.artist === "object" && source.artist !== null) {
-    artistsList = [
-      {
-        id: source.artist.id ?? "",
-        name: source.artist.name ?? "",
-      },
-    ];
-  } else if (typeof source.artists === "string" && source.artists.trim()) {
-    const rawArtistId = source.artistId || source.artist_id || "";
-    const parts = source.artists
-      .split(",")
-      .map((p: string) => p.trim())
-      .filter(Boolean);
-    artistsList = parts.map((name: string, idx: number) => ({
-      id: idx === 0 ? rawArtistId : "",
-      name,
-    }));
-  } else if (typeof source.artist === "string" && source.artist.trim()) {
-    artistsList = [
-      {
-        id: source.artistId || source.artist_id || "",
-        name: source.artist.trim(),
-      },
-    ];
-  }
+  const artistList = rawArtists.map((artist) => {
+    if (typeof artist === "string") {
+      return { id: "", name: artist };
+    }
+    const item = artist as
+      { id?: string | null; name?: string } | null | undefined;
+    return {
+      id: item?.id ?? "",
+      name: item?.name ?? "",
+    };
+  });
 
   const artistsString =
-    typeof source.artists === "string"
-      ? source.artists
-      : typeof source.artist === "string"
-        ? source.artist
-        : artistsList
-            .map((artist) => artist.name)
-            .filter(Boolean)
-            .join(", ");
+    typeof rawSourceArtists === "string"
+      ? rawSourceArtists
+      : artistList
+          .map((artist) => artist.name)
+          .filter(Boolean)
+          .join(", ");
 
-  const primaryArtistId =
-    artistsList.find((artist) => Boolean(artist.id && artist.id !== "unknown"))
-      ?.id ||
-    (source.artistId && source.artistId !== "unknown"
-      ? source.artistId
-      : undefined) ||
-    (source.artist_id && source.artist_id !== "unknown"
-      ? source.artist_id
-      : undefined) ||
-    (artistsList[0]?.id && artistsList[0].id !== "unknown"
-      ? artistsList[0].id
-      : undefined);
-
-  const coverUrl = source.cover
-    ? mediaUrl(source.cover.url ?? source.cover)
-    : (source.coverUrl ?? source.cover_url ?? "");
-
-  const album =
-    source.album && typeof source.album === "object"
-      ? {
-          id: source.album.id ? String(source.album.id) : "",
-          title: source.album.title ? String(source.album.title) : "",
-        }
-      : undefined;
+  const rawCoverUrl = (source as Record<string, unknown>).coverUrl;
 
   return {
-    id: source.id,
-    title: source.title,
+    id: source.id ?? "",
+    title: source.title ?? "",
     artists: artistsString,
-    artistList: artistsList.length > 0 ? artistsList : undefined,
-    artistId: primaryArtistId,
-    coverUrl,
-    durationMs: source.durationMs ?? source.duration_ms ?? 0,
-    playCount: source.playCount ?? 0,
+    artistList: artistList.length > 0 ? artistList : undefined,
+    artistId: artistList.find((artist) => artist.id)?.id,
+    coverUrl: source.cover
+      ? mediaUrl(source.cover.url)
+      : typeof rawCoverUrl === "string"
+        ? rawCoverUrl
+        : "",
+    durationMs: source.durationMs ?? 0,
+    playCount: 0,
+    ...(source.plays !== undefined ? { plays: source.plays } : {}),
     explicit: source.explicit,
     ...(source.audioVariant ? { audioVariant: source.audioVariant } : {}),
-    album: album && (album.id || album.title) ? album : undefined,
+    ...(source.unavailable ? { unavailable: true } : {}),
+    album: source.album,
+  };
+}
+
+export function toContractTrack(track: Track): ContractTrack | undefined {
+  const title = track.title?.trim();
+  if (!track.id || !title) return undefined;
+  const artists =
+    track.artistList && track.artistList.length > 0
+      ? track.artistList
+          .filter((a) => a.name.trim())
+          .map((a) => ({ id: a.id || null, name: a.name.trim() }))
+      : track.artists
+          .split(",")
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((name) => ({ id: null, name }));
+  return {
+    id: track.id,
+    title,
+    artists: artists.length > 0 ? artists : [{ id: null, name: "Unknown" }],
+    durationMs: track.durationMs > 0 ? Math.round(track.durationMs) : null,
+    ...(track.album?.id && track.album?.title
+      ? { album: { id: track.album.id, title: track.album.title } }
+      : {}),
+    ...(track.coverUrl
+      ? { cover: { url: track.coverUrl, width: null, height: null } }
+      : {}),
+    ...(track.explicit !== undefined ? { explicit: track.explicit } : {}),
   };
 }

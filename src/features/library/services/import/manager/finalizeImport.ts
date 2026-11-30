@@ -1,11 +1,10 @@
-import { api, ApiError } from "@/shared/api";
+import { api } from "@/shared/api";
 import type { Track } from "@/shared/contracts";
-
-const FALLBACK_CONCURRENCY = 4;
 
 export interface FinalizedPlaylist {
   playlistId: string;
   saved: number;
+  overLimit: number;
 }
 
 function uniqueTracks(tracks: Track[]): Track[] {
@@ -16,47 +15,6 @@ function uniqueTracks(tracks: Track[]): Track[] {
         .map((track) => [track.id, track] as const),
     ).values(),
   ];
-}
-
-async function addOneByOne(
-  playlistId: string,
-  tracks: Track[],
-): Promise<number> {
-  let saved = 0;
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < tracks.length) {
-      const track = tracks[cursor++];
-      try {
-        await api.addPlaylistTrack(playlistId, track.id, track);
-        saved += 1;
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 409) saved += 1;
-      }
-    }
-  };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(FALLBACK_CONCURRENCY, tracks.length) },
-      worker,
-    ),
-  );
-  return saved;
-}
-
-async function addTracks(playlistId: string, tracks: Track[]): Promise<number> {
-  try {
-    const result = await api.addPlaylistTrackSnapshots(playlistId, tracks);
-    return result.added;
-  } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.status === 404 || error.status === 405)
-    ) {
-      return addOneByOne(playlistId, tracks);
-    }
-    throw error;
-  }
 }
 
 export async function finalizeImportedPlaylist(
@@ -71,6 +29,12 @@ export async function finalizeImportedPlaylist(
       : {}),
   });
   const unique = uniqueTracks(tracks);
-  const saved = unique.length > 0 ? await addTracks(playlist.id, unique) : 0;
-  return { playlistId: playlist.id, saved };
+  if (unique.length === 0) {
+    return { playlistId: playlist.id, saved: 0, overLimit: 0 };
+  }
+  const { added, overLimit } = await api.addPlaylistTracks(
+    playlist.id,
+    unique.map((track) => track.id),
+  );
+  return { playlistId: playlist.id, saved: added, overLimit };
 }

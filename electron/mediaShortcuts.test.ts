@@ -7,7 +7,7 @@ vi.mock("electron", () => ({
 const { globalShortcut } = await import("electron");
 const {
   MediaShortcuts,
-  createRepeatGate,
+  createHeldKeyFilter,
   mediaActionFromCompositor,
   sanitizeMediaBindings,
 } = await import("./mediaShortcuts");
@@ -105,14 +105,78 @@ describe("media shortcuts", () => {
   });
 });
 
-describe("held key repeat gate", () => {
-  it("lets taps through and drops os auto-repeat while a key is held", () => {
-    const allow = createRepeatGate(600);
-    expect(allow("volumeUp", 0)).toBe(true);
-    expect(allow("volumeUp", 500)).toBe(false);
-    expect(allow("volumeUp", 533)).toBe(false);
-    expect(allow("volumeUp", 566)).toBe(false);
-    expect(allow("volumeDown", 570)).toBe(true);
-    expect(allow("volumeUp", 1300)).toBe(true);
+describe("held key filter", () => {
+  function setup() {
+    const fired: Array<[string, number]> = [];
+    let clock = 0;
+    let queue: Array<{ at: number; run: () => void; id: number }> = [];
+    let ids = 0;
+    const timers = {
+      set: (run: () => void, ms: number) => {
+        ids += 1;
+        queue.push({ at: clock + ms, run, id: ids });
+        return ids;
+      },
+      clear: (handle: unknown) => {
+        queue = queue.filter((entry) => entry.id !== handle);
+      },
+    };
+    const filter = createHeldKeyFilter(
+      (key) => fired.push([key, clock]),
+      timers,
+    );
+    const at = (time: number, key = "volumeUp") => {
+      advance(time);
+      filter(key, time);
+    };
+    const advance = (time: number) => {
+      for (;;) {
+        const due = queue
+          .filter((entry) => entry.at <= time)
+          .sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        queue = queue.filter((entry) => entry !== due);
+        clock = due.at;
+        due.run();
+      }
+      clock = time;
+    };
+    return { fired, at, advance };
+  }
+
+  it("steps on every tap at any pace while the modifiers stay held", () => {
+    const { fired, at, advance } = setup();
+    for (const time of [0, 180, 420, 950, 1500, 1720]) at(time);
+    advance(5000);
+    expect(fired.map(([, time]) => time)).toEqual([
+      0, 280, 520, 1050, 1600, 1820,
+    ]);
+  });
+
+  it("gives one step for a held key, whatever the os repeat delay", () => {
+    for (const delay of [250, 500, 1000]) {
+      const { fired, at, advance } = setup();
+      at(0);
+      for (let time = delay; time < delay + 600; time += 33) at(time);
+      advance(5000);
+      expect(fired).toEqual([["volumeUp", 0]]);
+    }
+  });
+
+  it("steps again on a tap after a hold", () => {
+    const { fired, at, advance } = setup();
+    at(0);
+    for (let time = 500; time < 900; time += 33) at(time);
+    at(1100);
+    advance(5000);
+    expect(fired.map(([, time]) => time)).toEqual([0, 1200]);
+  });
+
+  it("keeps volume up and down apart", () => {
+    const { fired, at, advance } = setup();
+    at(0, "volumeUp");
+    at(20, "volumeDown");
+    advance(5000);
+    expect(fired.map(([key]) => key)).toEqual(["volumeUp", "volumeDown"]);
   });
 });

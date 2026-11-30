@@ -8,6 +8,7 @@ import { useTranslation } from "@/languages";
 
 import type { TrackArtist } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
+import { cn } from "@/shared/lib";
 
 export interface SongCardWithMenuProps {
   id?: string;
@@ -21,6 +22,8 @@ export interface SongCardWithMenuProps {
   duration?: string;
   durationMs?: number;
   releaseDate?: string;
+  /** replaces the artists of the second line (artist pages) */
+  subtitle?: React.ReactNode;
   explicit?: boolean;
   hideArtists?: boolean;
   imageShape?: "square" | "circle";
@@ -41,6 +44,13 @@ export interface SongCardWithMenuProps {
   /** play queue rows: adds "Remove from queue" to the card menu */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
+  /**
+   * listed but not playable yet (a track of an upcoming album): greyed out, as youtube music
+   * shows it, with "Not out yet" in the row where the length goes, and nothing on it reacts
+   * (no play, no menu)
+   */
+  unavailable?: boolean;
+  showSource?: boolean;
 }
 
 function SongCardWithMenu({
@@ -55,6 +65,7 @@ function SongCardWithMenu({
   duration,
   durationMs,
   releaseDate,
+  subtitle,
   explicit,
   hideArtists,
   imageShape,
@@ -74,6 +85,8 @@ function SongCardWithMenu({
   trailingAction,
   onRemoveFromQueue,
   onRemoveFromDevice,
+  unavailable,
+  showSource,
 }: SongCardWithMenuProps) {
   const resolvedDurationMs = useMemo(() => {
     if (durationMs !== undefined) return durationMs;
@@ -161,6 +174,35 @@ function SongCardWithMenu({
     if (!isOpen) setMenuPosition(null);
   }, []);
 
+  if (unavailable) {
+    return (
+      // no tooltip: the app's tooltip floated off the row, so the note sits in the row itself
+      <div aria-disabled className="cursor-default select-none">
+        <SongCard
+          id={id}
+          title={title}
+          highlight={highlight}
+          artists={artists}
+          artistId={artistId}
+          artistList={artistList}
+          artistsClickable={false}
+          coverUrl={coverUrl}
+          className={cn(className, "pointer-events-none opacity-40")}
+          duration={t("player.not_out_yet")}
+          releaseDate={releaseDate}
+          subtitle={subtitle}
+          explicit={explicit}
+          hideArtists={hideArtists}
+          imageShape={imageShape}
+          trackNumber={trackNumber}
+          compact={compact}
+          icon={icon}
+          menuItems={[]}
+        />
+      </div>
+    );
+  }
+
   return (
     <SongCard
       id={id}
@@ -176,6 +218,7 @@ function SongCardWithMenu({
       onDoubleClick={handleDoubleClick}
       duration={duration}
       releaseDate={releaseDate}
+      subtitle={subtitle}
       explicit={explicit}
       hideArtists={hideArtists}
       imageShape={imageShape}
@@ -192,6 +235,7 @@ function SongCardWithMenu({
       showReorderHandle={showReorderHandle}
       onGrabStart={onGrabStart}
       trailingAction={trailingAction}
+      showSource={showSource}
     />
   );
 }

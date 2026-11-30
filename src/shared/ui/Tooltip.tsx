@@ -1,12 +1,16 @@
 import { useState, useRef, useEffect, memo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { CursorFloat, FloatArrow } from "./CursorFloat";
 
 export interface TooltipProps {
   content: ReactNode;
   children: ReactNode;
+  /** @deprecated the tooltip follows the pointer, up and to its left; kept so callers need no change */
   side?: "right" | "left" | "top" | "bottom";
+  /** @deprecated the tooltip follows the pointer; kept so callers need no change */
   align?: "center" | "start" | "end";
+  /** @deprecated the tooltip follows the pointer; kept so callers need no change */
   sideOffset?: number;
   delay?: number;
   className?: string;
@@ -15,12 +19,17 @@ export interface TooltipProps {
   wrapperClassName?: string;
 }
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * A tooltip that follows the pointer while it is over the element, up and to its left, trailing it
+ * smoothly. Opened by
+ * keyboard focus it stays next to the element instead. Rendered in a portal so overflow-hidden
+ * ancestors (dialogs) can't clip it.
+ */
 function Tooltip({
   content,
   children,
-  side = "right",
-  align = "center",
-  sideOffset = 8,
   delay = 200,
   className = "",
   disabled = false,
@@ -29,7 +38,10 @@ function Tooltip({
 }: TooltipProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  // set when focus opened it: the element's centre instead of the pointer
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number } | null>(
+    null,
+  );
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
 
@@ -44,71 +56,33 @@ function Tooltip({
     }
   };
 
-  // fixed coords from the anchor rect, clamped into the viewport.
-  // rendered in a portal so overflow-hidden ancestors (dialogs) can't clip it.
-  const open = () => {
-    const el = anchorRef.current;
-    if (!el || typeof window === "undefined") return;
-    const rect = el.getBoundingClientRect();
-    const margin = 8;
-    let top = 0;
-    let left = 0;
-
-    if (side === "top" || side === "bottom") {
-      left =
-        align === "start"
-          ? rect.left
-          : align === "end"
-            ? rect.right
-            : rect.left + rect.width / 2;
-      left = Math.min(
-        Math.max(left, 128 + margin),
-        window.innerWidth - 128 - margin,
-      );
-      const need = rect.height + sideOffset;
-      if (side === "top") {
-        top = rect.top - sideOffset;
-        // flip below if there is no room above
-        if (top - need < margin) {
-          top = rect.bottom + sideOffset;
-        }
-      } else {
-        top = rect.bottom + sideOffset;
-        if (top + need > window.innerHeight - margin) {
-          top = rect.top - sideOffset;
-        }
-      }
-    } else {
-      top = rect.top + rect.height / 2;
-      top = Math.min(Math.max(top, 24), window.innerHeight - 24);
-      left =
-        side === "right" ? rect.right + sideOffset : rect.left - sideOffset;
-    }
-
-    setPos({ top: Math.round(top), left: Math.round(left) });
-    setIsOpen(true);
-  };
-
-  const handleMouseEnter = () => {
+  const openLater = (byFocus: boolean) => {
     if (disabled || !content) return;
     clearTimer();
-    timerRef.current = setTimeout(open, delay);
+    timerRef.current = setTimeout(() => {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      setFocusPoint(
+        byFocus && rect
+          ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+          : null,
+      );
+      setIsOpen(true);
+    }, delay);
   };
 
-  const handleMouseLeave = () => {
+  const close = () => {
     clearTimer();
     setIsOpen(false);
   };
 
   useEffect(() => {
     if (!isOpen) return;
-    // anchor may move (scroll/resize) — just dismiss, it reopens on hover
-    const dismiss = () => setIsOpen(false);
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
+    // the element moves away under the pointer (scroll/resize): dismiss, it reopens on hover
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
     return () => {
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
     };
   }, [isOpen]);
 
@@ -118,35 +92,22 @@ function Tooltip({
     };
   }, []);
 
+  useEffect(() => {
+    if (!disabled) return;
+    close();
+  }, [disabled]);
+
   const show = isOpen && !disabled && content;
-
-  const transform =
-    side === "top"
-      ? "translate(-50%, -100%)"
-      : side === "bottom"
-        ? "translate(-50%, 0)"
-        : side === "right"
-          ? "translate(0, -50%)"
-          : "translate(-100%, -50%)";
-
-  const animOffset =
-    side === "top"
-      ? { y: 4 }
-      : side === "bottom"
-        ? { y: -4 }
-        : side === "right"
-          ? { x: -4 }
-          : { x: 4 };
 
   return (
     <div
       ref={anchorRef}
       data-no-tooltip="true"
       className={`relative inline-flex items-center justify-center ${wrapperClassName}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocus={handleMouseEnter}
-      onBlur={handleMouseLeave}
+      onMouseEnter={() => openLater(false)}
+      onMouseLeave={close}
+      onFocus={() => openLater(true)}
+      onBlur={close}
     >
       {children}
       {mounted &&
@@ -154,17 +115,14 @@ function Tooltip({
         createPortal(
           <AnimatePresence>
             {show && (
-              <div
-                className="pointer-events-none fixed left-0 top-0 z-[300]"
-                style={{ top: pos.top, left: pos.left, transform }}
-              >
+              <CursorFloat point={focusPoint} className="z-[300]">
                 <motion.div
                   role="tooltip"
-                  initial={{ opacity: 0, ...animOffset }}
-                  animate={{ opacity: 1, x: 0, y: 0 }}
-                  exit={{ opacity: 0, ...animOffset }}
-                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  className={`rounded-control border border-border-primary bg-bg-elevated px-3 text-body font-medium text-text-primary select-none [[data-cover-glow=on]_&]:border-0 [[data-cover-glow=on]_&]:bg-white/60 dark:[[data-cover-glow=on]_&]:bg-black/45 [[data-cover-glow=on]_&]:backdrop-blur-[24px] [[data-cover-glow=on]_&]:backdrop-saturate-150 ${
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.14, ease: EASE }}
+                  className={`relative rounded-[4px] border border-border-primary bg-bg-elevated px-3 text-body font-medium text-text-primary select-none [[data-cover-glow=on]_&]:border-0 [[data-cover-glow=on]_&]:bg-white/60 dark:[[data-cover-glow=on]_&]:bg-black/45 [[data-cover-glow=on]_&]:backdrop-blur-[24px] [[data-cover-glow=on]_&]:backdrop-saturate-150 ${
                     multiline
                       ? "py-2 whitespace-normal min-w-[180px] max-w-[240px] leading-snug"
                       : "flex h-[30px] items-center whitespace-nowrap leading-none"
@@ -174,8 +132,12 @@ function Tooltip({
                   }}
                 >
                   {content}
+                  <FloatArrow
+                    fillClassName="fill-bg-elevated [[data-cover-glow=on]_&]:fill-white/60 dark:[[data-cover-glow=on]_&]:fill-black/45"
+                    strokeClassName="stroke-border-primary [[data-cover-glow=on]_&]:stroke-transparent"
+                  />
                 </motion.div>
-              </div>
+              </CursorFloat>
             )}
           </AnimatePresence>,
           document.body,

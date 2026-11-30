@@ -47,6 +47,8 @@ export interface CachedLyricsRecord {
   rawFormat: string;
   candidate: LyricsCandidate;
   providers?: Record<string, LyricsCandidate>;
+  /** the server's ETag of the text, to revalidate it with If-None-Match */
+  etag?: string;
   lastCheckedAt: number;
   updatedAt: number;
   userLocked?: boolean;

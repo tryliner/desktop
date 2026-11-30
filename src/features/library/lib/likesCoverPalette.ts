@@ -1,4 +1,6 @@
 import likesCoverSvg from "@/assets/likes-cover.svg?raw";
+import cachedCoverSvg from "@/assets/cached-songs-cover.svg?raw";
+import localFilesCoverSvg from "@/assets/local-files-cover.svg?raw";
 import { rgbToHsl, hslToRgb } from "@/shared/lib/color";
 import type { FluidColors } from "@/features/home/lib/extractFluidColors";
 import { DARK_TONE, vividness, type ImageTone } from "@/shared/lib/imageTone";
@@ -118,6 +120,31 @@ export function buildAccentBackdropSvg({ color2 }: FluidColors): string {
     const [h, sat, l] = rgbToHsl(...hexToRgb(stock));
     return svg.replaceAll(stock, toHex(h + shift, sat * saturationScale, l));
   }, likesCoverSvg);
+}
+
+export function buildLightCachedCoverSvg(): string {
+  return cachedCoverSvg
+    .replace(SHADE, LIGHT_SHADE)
+    .replaceAll(
+      'stroke="white" stroke-opacity="0.7"',
+      'stroke="white" stroke-opacity="0.92"',
+    )
+    .replaceAll("#1E110A", "#FFE4D1")
+    .replaceAll("#94441A", "#FFA770")
+    .replaceAll("#FF7A33", "#FF8642")
+    .replaceAll("#FFA640", "#FFB35C")
+    .replaceAll("#FF5A2E", "#FF6E47");
+}
+
+export function buildLightLocalFilesCoverSvg(): string {
+  return localFilesCoverSvg
+    .replace(SHADE, LIGHT_SHADE)
+    .replace(HEART, LIGHT_HEART)
+    .replaceAll("#0E1C1F", "#D6F3EE")
+    .replaceAll("#1F5C5A", "#7DD4C8")
+    .replaceAll("#2EC4B6", "#35CFC0")
+    .replaceAll("#3DDC97", "#4FE3A4")
+    .replaceAll("#2E8BC4", "#4AA8E0");
 }
 
 export function svgToDataUrl(svg: string): string {

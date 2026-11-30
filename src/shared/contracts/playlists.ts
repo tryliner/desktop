@@ -1,59 +1,30 @@
-import type { Cover } from "./cover";
-import type { Track, ApiTrack } from "./track";
+import type {
+  AddItemsResult,
+  LikedTracksPage,
+  Playlist,
+  PlaylistDetails,
+  PlaylistItem,
+  PlaylistOwner,
+} from "./api.generated";
 
-export interface PlaylistSummary {
-  id: string;
-  title: string;
-  description?: string;
-  revision: number;
-  trackCount: number;
-  durationMs: number;
-  cover?: Cover;
-  createdAt: Date | string;
-  updatedAt: Date | string;
+export type { AddItemsResult, LikedTracksPage, PlaylistOwner };
+
+/** A user playlist: the same object in the list, create, update, move, add and details. */
+export type UserPlaylist = Playlist;
+
+/** One track of a user playlist; `id` is the item id (remove / move). */
+export type UserPlaylistItem = PlaylistItem;
+
+/**
+ * `GET /v1/playlists/:id` (the owner's view with a valid token of the owner,
+ * else public playlists only): the playlist, its owner and a page of items.
+ */
+export type UserPlaylistDetails = PlaylistDetails;
+
+const USER_PLAYLIST_ID =
+  /^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/;
+
+// user playlists are uuids, catalog ones are VLPL…/PL…
+export function isUserPlaylistId(id: string): boolean {
+  return USER_PLAYLIST_ID.test(id);
 }
-
-export type ApiPlaylistSummary = PlaylistSummary;
-
-export interface PlaylistDetails extends PlaylistSummary {
-  tracks: Track[];
-}
-
-export type ApiPlaylistDetails = PlaylistDetails;
-
-export interface UserPlaylist {
-  id: string;
-  title: string;
-  description?: string;
-  isPublic: boolean;
-  createdAt: string;
-  updatedAt: string;
-  revision: number;
-  trackCount?: number;
-  coverUrls?: string[];
-  ownerId?: string;
-  owner?: {
-    id: string;
-    username?: string | null;
-    displayName?: string | null;
-    avatarUrl?: string | null;
-  };
-}
-
-export type ApiUserPlaylist = UserPlaylist;
-
-export interface UserPlaylistItem {
-  id: string;
-  track: ApiTrack;
-  position: number;
-  addedAt: string;
-}
-
-export type ApiUserPlaylistItem = UserPlaylistItem;
-
-export interface LikedTracksPage {
-  items: { track: ApiTrack; likedAt: string }[];
-  nextCursor: string | null;
-}
-
-export type ApiLikedTracksPage = LikedTracksPage;

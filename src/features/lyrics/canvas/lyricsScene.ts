@@ -75,6 +75,11 @@ export class LyricsScene {
     return maxScrollFor(this.layouts, this.height);
   }
 
+  contentBottom(): number {
+    const last = this.layouts[this.layouts.length - 1];
+    return last ? last.top + last.height : 0;
+  }
+
   lineAt(y: number, scroll: number): number | null {
     const contentY = y + scroll;
     const index = this.layouts.findIndex(

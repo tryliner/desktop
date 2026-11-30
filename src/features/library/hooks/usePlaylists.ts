@@ -4,32 +4,41 @@ import {
   getAuthSession,
   mediaUrl,
   toClientTrack,
-  type ApiUserPlaylist,
+  type ApiUserPlaylistDetails,
   type ApiUserPlaylistItem,
 } from "@/shared/api";
+import type { UserPlaylist } from "@/shared/contracts";
+import { statusOf } from "@/features/connectivity";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
 
 export interface LibraryPlaylistSummary {
   id: string;
   title: string;
-  description?: string;
+  description: string | null;
   trackCount: number;
   coverUrl: string;
   coverUrls: string[];
   updatedAt: string;
   createdAt: string;
   revision: number;
+  isPublic: boolean;
+  author?: UserPlaylist["author"];
+  sourcePlaylistId?: string | null;
 }
 
 export interface LibraryPlaylistDetail {
   id: string;
+  ownerId: string;
+  owner: ApiUserPlaylistDetails["owner"];
+  author: UserPlaylist["author"];
   title: string;
-  description?: string;
+  description: string | null;
   trackCount: number;
   coverUrl: string;
   coverUrls: string[];
   revision: number;
+  isPublic: boolean;
   tracks: Track[];
   durationMs?: number;
   partial?: boolean;
@@ -38,29 +47,6 @@ export interface LibraryPlaylistDetail {
 const FIRST_PAGE_SIZE = 100;
 
 type PlaylistList = { playlists: LibraryPlaylistSummary[]; total: number };
-
-const COVER_CACHE_KEY = "liner:playlist-covers-v2";
-type CoverCacheEntry = {
-  coverUrls: string[];
-  trackCount: number;
-  updatedAt: string;
-};
-type CoverCache = Record<string, CoverCacheEntry>;
-
-function readCoverCache(): CoverCache {
-  if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(localStorage.getItem(COVER_CACHE_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
-function writeCoverCache(c: CoverCache) {
-  try {
-    localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(c));
-  } catch {}
-}
 
 function extractCovers(items: ApiUserPlaylistItem[]): string[] {
   return items
@@ -74,8 +60,92 @@ const EMPTY: PlaylistList = { playlists: [], total: 0 };
 let cache = EMPTY;
 let loaded = false;
 let request: Promise<void> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryDelayMs = 0;
+
+const SAVED_LIST_KEY = "liner_playlists_list_v1";
+const RECHECK_AFTER_MS = 60_000;
+let hydrated = false;
+let lastCheckedAt = 0;
+
+function sessionUserId(): string | null {
+  return getAuthSession()?.user?.id ?? null;
+}
+
+function readSavedList(): PlaylistList | null {
+  try {
+    const raw = localStorage.getItem(SAVED_LIST_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { userId?: string; list?: PlaylistList };
+    const userId = sessionUserId();
+    return userId && saved.userId === userId && saved.list ? saved.list : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveList() {
+  try {
+    const userId = sessionUserId();
+    if (!userId) return;
+    localStorage.setItem(
+      SAVED_LIST_KEY,
+      JSON.stringify({ userId, list: cache }),
+    );
+  } catch {
+    return;
+  }
+}
+
+function forgetSavedList() {
+  try {
+    localStorage.removeItem(SAVED_LIST_KEY);
+  } catch {
+    return;
+  }
+}
+
+function hydrateOnce() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  const saved = readSavedList();
+  if (!saved) return;
+  cache = saved;
+  view = { data: cache, error: undefined, isLoading: false };
+}
+
+const FIRST_RETRY_MS = 5_000;
+const MAX_RETRY_MS = 60_000;
+
+function retryLater() {
+  if (retryTimer) return;
+  retryDelayMs = retryDelayMs
+    ? Math.min(retryDelayMs * 2, MAX_RETRY_MS)
+    : FIRST_RETRY_MS;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void load();
+  }, retryDelayMs);
+}
 const listeners = new Set<() => void>();
 let view = { data: cache, error: undefined as unknown, isLoading: true };
+
+function toSummary(playlist: UserPlaylist): LibraryPlaylistSummary {
+  const coverUrls = playlist.coverUrls
+    .map((url) => mediaUrl(url))
+    .filter(Boolean);
+  return { ...playlist, coverUrl: coverUrls[0] ?? "", coverUrls };
+}
+
+export function rememberCreatedPlaylist(playlist: UserPlaylist) {
+  if (cache.playlists.some((p) => p.id === playlist.id)) return;
+  cache = {
+    playlists: [toSummary(playlist), ...cache.playlists],
+    total: cache.total + 1,
+  };
+  saveList();
+  emit(view.error);
+}
 
 export function notifyLibraryChanged() {
   window.dispatchEvent(new Event("library:changed"));
@@ -89,7 +159,23 @@ export function evictPlaylistFromCache(id: string) {
   };
   queryCache.delete(`playlist:detail:${id}`);
   queryCache.delete(`playlist:etag:${id}`);
+  saveList();
   emit();
+}
+
+// the visibility shown in the list and the cached details before the server answers (or after it refused)
+export function applyPlaylistVisibility(id: string, isPublic: boolean) {
+  cache = {
+    ...cache,
+    playlists: cache.playlists.map((p) =>
+      p.id === id ? { ...p, isPublic } : p,
+    ),
+  };
+  const detailKey = `playlist:detail:${id}`;
+  const detail = queryCache.get<LibraryPlaylistDetail>(detailKey);
+  if (detail) queryCache.set(detailKey, { ...detail, isPublic });
+  saveList();
+  emit(view.error);
 }
 
 function emit(error?: unknown, isLoading = false) {
@@ -123,73 +209,26 @@ function load(force = false): Promise<void> {
   }
   if (loaded && !force) return Promise.resolve();
 
-  if (!loaded) emit(undefined, true);
+  hydrateOnce();
+  if (!loaded && cache === EMPTY) emit(undefined, true);
 
   let failure: unknown;
   request = (async () => {
-    const coverCache = readCoverCache();
     const response = await api.listPlaylists();
-
-    const playlists = await Promise.all(
-      response.items.map(async (playlist) => {
-        if (playlist.trackCount !== undefined && playlist.coverUrls) {
-          const coverUrls = playlist.coverUrls
-            .map((url) => mediaUrl(url))
-            .filter(Boolean);
-          coverCache[playlist.id] = {
-            coverUrls,
-            trackCount: playlist.trackCount,
-            updatedAt: playlist.updatedAt,
-          };
-          return {
-            ...playlist,
-            trackCount: playlist.trackCount,
-            coverUrl: coverUrls[0] ?? "",
-            coverUrls,
-          };
-        }
-
-        const cached = coverCache[playlist.id];
-
-        if (cached && cached.updatedAt === playlist.updatedAt) {
-          return {
-            ...playlist,
-            trackCount: cached.trackCount,
-            coverUrl: cached.coverUrls[0] ?? "",
-            coverUrls: cached.coverUrls,
-          };
-        }
-
-        const detail = await api.getUserPlaylist(playlist.id);
-        const covers = extractCovers(detail.items);
-        const entry: CoverCacheEntry = {
-          coverUrls: covers,
-          trackCount: detail.items.length,
-          updatedAt: playlist.updatedAt,
-        };
-        coverCache[playlist.id] = entry;
-        return {
-          ...playlist,
-          trackCount: detail.items.length,
-          coverUrl: covers[0] ?? "",
-          coverUrls: covers,
-        };
-      }),
-    );
-
-    const liveIds = new Set(response.items.map((p) => p.id));
-    for (const id of Object.keys(coverCache)) {
-      if (!liveIds.has(id)) delete coverCache[id];
-    }
-    writeCoverCache(coverCache);
+    const playlists = response.items.map(toSummary);
 
     cache = { playlists, total: playlists.length };
     loaded = true;
+    lastCheckedAt = Date.now();
+    retryDelayMs = 0;
+    saveList();
   })()
     .catch((err) => {
-      if (!loaded) cache = EMPTY;
-      loaded = true;
       failure = err;
+      if (!loaded) {
+        if (!readSavedList()) cache = EMPTY;
+        retryLater();
+      }
     })
     .finally(() => {
       request = null;
@@ -199,16 +238,27 @@ function load(force = false): Promise<void> {
 }
 
 if (typeof window !== "undefined") {
-  const handleRefresh = () => {
+  const handleRefresh = (event: Event) => {
     const session = getAuthSession();
     if (!session?.accessToken) {
       cache = EMPTY;
       loaded = false;
+      forgetSavedList();
       emit();
     } else {
+      if (event.type === "auth:changed") {
+        const saved = readSavedList();
+        cache = saved ?? EMPTY;
+        emit(undefined, !saved);
+      }
       void load(true);
     }
   };
+  const recheck = () => {
+    if (!loaded || Date.now() - lastCheckedAt < RECHECK_AFTER_MS) return;
+    void load(true);
+  };
+  window.addEventListener("focus", recheck);
   window.addEventListener("library:changed", handleRefresh);
   window.addEventListener("auth:changed", handleRefresh);
 }
@@ -223,6 +273,7 @@ function toTrack(item: ApiUserPlaylistItem): Track {
 }
 
 export function usePlaylistsList() {
+  hydrateOnce();
   const state = useSyncExternalStore(
     subscribe,
     snapshot,
@@ -234,40 +285,30 @@ export function usePlaylistsList() {
   return state;
 }
 
-function toDetail(
-  playlist: ApiUserPlaylist,
-  items: ApiUserPlaylistItem[],
-  trackCount: number,
-  durationMs: number,
-  partial: boolean,
-): LibraryPlaylistDetail {
+// `partial`: a first page, the rest of the items (nextCursor) is still loading
+function toDetail({
+  playlist,
+  owner,
+  items,
+  nextCursor,
+}: ApiUserPlaylistDetails): LibraryPlaylistDetail {
   const covers = extractCovers(items);
   return {
     id: playlist.id,
+    ownerId: playlist.ownerId,
+    owner,
+    author: playlist.author ?? null,
     title: playlist.title,
     description: playlist.description,
-    trackCount,
+    trackCount: playlist.trackCount,
     coverUrl: covers[0] ?? "",
     coverUrls: covers,
     revision: playlist.revision,
+    isPublic: playlist.isPublic,
     tracks: items.map(toTrack),
-    durationMs,
-    ...(partial ? { partial: true } : {}),
+    durationMs: playlist.durationMs,
+    ...(nextCursor !== null ? { partial: true } : {}),
   };
-}
-
-function rememberCovers(
-  id: string,
-  detail: LibraryPlaylistDetail,
-  updatedAt: string,
-) {
-  const coverCache = readCoverCache();
-  coverCache[id] = {
-    coverUrls: detail.coverUrls,
-    trackCount: detail.trackCount,
-    updatedAt,
-  };
-  writeCoverCache(coverCache);
 }
 
 export function usePlaylist(id: string | null) {
@@ -307,13 +348,7 @@ export function usePlaylist(id: string | null) {
           limit: FIRST_PAGE_SIZE,
         });
         if (!active || complete || response.notModified) return;
-        const detail = toDetail(
-          response.playlist,
-          response.items,
-          response.trackCount,
-          response.durationMs,
-          response.partial,
-        );
+        const detail = toDetail(response);
         setData(detail);
         setIsLoading(false);
       } catch {}
@@ -330,21 +365,21 @@ export function usePlaylist(id: string | null) {
         complete = true;
         if (response.notModified) return;
 
-        const detail = toDetail(
-          response.playlist,
-          response.items,
-          response.trackCount,
-          response.durationMs,
-          false,
-        );
-        rememberCovers(id, detail, response.playlist.updatedAt);
+        const detail = toDetail(response);
         queryCache.set(cacheKey, detail);
         if (response.etag) queryCache.set(etagKey, response.etag);
         else queryCache.delete(etagKey);
         setData(detail);
         setError(undefined);
       } catch (err) {
-        if (active) setError(err);
+        if (!active) return;
+        if (statusOf(err) === 404) {
+          complete = true;
+          queryCache.delete(cacheKey);
+          queryCache.delete(etagKey);
+          setData(null);
+        }
+        setError(err);
       } finally {
         if (active) setIsLoading(false);
       }

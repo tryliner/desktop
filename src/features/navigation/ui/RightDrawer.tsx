@@ -313,11 +313,7 @@ const QueueList = memo(function QueueList({
   );
 });
 
-export interface RightDrawerProps {
-  onClose?: () => void;
-}
-
-function RightDrawer({ onClose }: RightDrawerProps) {
+function RightDrawer() {
   const player = usePlayerState();
   const { t } = useTranslation();
   const queueScrollRef = useRef<HTMLDivElement>(null);
@@ -377,7 +373,7 @@ function RightDrawer({ onClose }: RightDrawerProps) {
   }, [player.currentTrack?.id, scrollQueueToCurrent]);
 
   return (
-    <div className="relative flex flex-col h-full w-full overflow-hidden rounded-[14px] select-none bg-bg-glass backdrop-blur-[48px]">
+    <div className="relative flex flex-col h-full w-full overflow-hidden rounded-[14px] select-none">
       <RightDrawerHeader
         trackCount={player.queue.length}
         shuffle={player.shuffle}
@@ -393,7 +389,6 @@ function RightDrawer({ onClose }: RightDrawerProps) {
           )
         }
         onClear={() => playerEngine.clearQueue()}
-        onClose={onClose}
       />
 
       <div className="flex-1 overflow-hidden relative z-10">

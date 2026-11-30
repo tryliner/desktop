@@ -9,6 +9,7 @@ import {
   VolumeCross,
   Widget5,
   MaximizeSquare,
+  UndoLeftRound,
 } from "@solar-icons/react";
 import {
   Search2Line,
@@ -58,6 +59,9 @@ function fromStepOption(option: VolumeStepOption): VolumeStep {
 type ScopeFilter = "mainApp" | "miniplayer" | "global";
 
 const LIST_RESIZE_TRANSITION = "height 260ms cubic-bezier(0.32, 0.72, 0, 1)";
+const TOOLBAR_GAP_PX = 12;
+const TOOLS_GAP_PX = 8;
+const SEARCH_MIN_WIDTH_PX = 170;
 
 const OPTIONAL_GLOBAL_ICONS: Record<
   OptionalGlobalAction,
@@ -126,6 +130,7 @@ export function ShortcutsTab({
   );
   const resetShortcut = useShortcutsStore((state) => state.resetShortcut);
   const resetAll = useShortcutsStore((state) => state.resetAll);
+  const restoreAll = useShortcutsStore((state) => state.restoreAll);
   const commitGlobalShortcut = useShortcutsStore(
     (state) => state.commitGlobalShortcut,
   );
@@ -159,12 +164,20 @@ export function ShortcutsTab({
   }, [rejectedGlobal, clearRejectedGlobal, t, toast]);
 
   const handleConfirmResetAll = useCallback(() => {
+    const { global, mainApp, miniplayer } = useShortcutsStore.getState();
+    const previous = { global, mainApp, miniplayer };
     resetAll();
     toast(
       isRu ? "Все горячие клавиши сброшены" : "All shortcuts have been reset",
       "info",
+      {
+        action: {
+          label: t("common.undo") || "Undo",
+          onClick: () => restoreAll(previous),
+        },
+      },
     );
-  }, [resetAll, toast, isRu]);
+  }, [resetAll, restoreAll, toast, isRu, t]);
 
   // Labels for Global Actions
   const globalLabels: Record<
@@ -811,11 +824,45 @@ export function ShortcutsTab({
     [t, allItems],
   );
 
+  const [resetSpins, setResetSpins] = useState(0);
+  const resetRestLabel =
+    t("settings.shortcuts.reset_all_button") || "Reset defaults";
+  const resetActionLabel =
+    t("settings.shortcuts.reset_all") || "Reset all shortcuts";
+
+  const toolbarSize = useElementSize<HTMLDivElement>();
+  const scopeTabsSize = useElementSize<HTMLDivElement>();
+  const resetLabelSize = useElementSize<HTMLSpanElement>();
+  const compactToolbar = useMemo(() => {
+    if (!toolbarSize.size || !scopeTabsSize.size || !resetLabelSize.size) {
+      return false;
+    }
+    const fullRowWidth =
+      scopeTabsSize.size.width +
+      TOOLBAR_GAP_PX +
+      SEARCH_MIN_WIDTH_PX +
+      TOOLS_GAP_PX +
+      resetLabelSize.size.width;
+    return fullRowWidth > toolbarSize.size.width;
+  }, [toolbarSize.size, scopeTabsSize.size, resetLabelSize.size]);
+
   return (
     <div className="flex flex-col">
       {/* ── Top Bar: Scope Tabs (Left) + Tiny Search Field (Right) ── */}
-      <div className="flex items-center justify-between gap-3 mt-[8px] mb-[6px] w-full min-w-0">
+      <div
+        ref={toolbarSize.attach}
+        className="relative flex flex-nowrap items-center justify-between gap-x-3 mt-[8px] mb-[6px] w-full min-w-0"
+      >
+        <span
+          ref={resetLabelSize.attach}
+          aria-hidden
+          className="invisible pointer-events-none absolute left-0 top-0 grid px-[12px] text-body font-[500] whitespace-nowrap"
+        >
+          <span className="col-start-1 row-start-1">{resetRestLabel}</span>
+          <span className="col-start-1 row-start-1">{resetActionLabel}</span>
+        </span>
         <div
+          ref={scopeTabsSize.attach}
           className="inline-flex h-[34px] items-center rounded-item bg-fill p-[3px] select-none shrink-0"
           role="tablist"
           aria-label="Shortcut filter scopes"
@@ -873,8 +920,12 @@ export function ShortcutsTab({
         </div>
 
         {/* Right Tools: Search Field + Small Reset Button */}
-        <div className="relative flex items-center justify-end flex-1 min-w-0 gap-2">
-          <div className="h-[34px] px-3 rounded-[10px] bg-fill flex items-center gap-2 transition-colors w-full max-w-[220px] min-w-[130px] border-none outline-none ring-0">
+        <div className="relative ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+          <div
+            className={`h-[34px] min-w-0 flex-1 overflow-hidden px-3 rounded-[10px] bg-fill flex items-center gap-2 transition-colors border-none outline-none ring-0 ${
+              compactToolbar ? "max-w-[260px]" : "max-w-[220px]"
+            }`}
+          >
             <Search2Line size={15} className="text-text-tertiary shrink-0" />
             <input
               type="text"
@@ -898,15 +949,35 @@ export function ShortcutsTab({
             )}
           </div>
 
-          <ConfirmPill
-            className="h-[34px]"
-            label={t("settings.shortcuts.reset_all_button") || "Reset defaults"}
-            actionLabel={
-              t("settings.shortcuts.reset_all") || "Reset all shortcuts"
-            }
-            confirmLabel={t("common.confirm") || "Confirm"}
-            onConfirm={handleConfirmResetAll}
-          />
+          {compactToolbar ? (
+            <button
+              type="button"
+              onClick={() => {
+                setResetSpins((spins) => spins + 1);
+                handleConfirmResetAll();
+              }}
+              aria-label={resetActionLabel}
+              title={resetActionLabel}
+              className="grid size-[34px] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-fill p-0 text-text-secondary transition-colors duration-150 hover:bg-fill-hover hover:text-text-primary active:scale-95"
+            >
+              <motion.span
+                className="grid place-items-center"
+                initial={false}
+                animate={{ rotate: resetSpins * -360 }}
+                transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}
+              >
+                <UndoLeftRound size={17} weight="Linear" />
+              </motion.span>
+            </button>
+          ) : (
+            <ConfirmPill
+              className="h-[34px]"
+              label={resetRestLabel}
+              actionLabel={resetActionLabel}
+              confirmLabel={t("common.confirm") || "Confirm"}
+              onConfirm={handleConfirmResetAll}
+            />
+          )}
         </div>
       </div>
 

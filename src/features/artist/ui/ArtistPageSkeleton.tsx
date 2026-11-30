@@ -55,7 +55,7 @@ function ArtistHeroSkeleton() {
             "linear-gradient(to bottom, black 0%, black 35%, transparent 100%)",
         }}
       />
-      <div className="relative flex flex-col pl-[16px] pr-[12px] pb-[20px]">
+      <div className="relative flex flex-col px-[24px] pb-[20px]">
         <div className="skeleton-shimmer h-[44px] w-[30%] rounded-control" />
         <div className="skeleton-shimmer mt-[10px] h-[18px] w-[16%] rounded-[6px]" />
         <div className="mt-[16px] flex items-center gap-[8px]">
@@ -80,7 +80,7 @@ function ArtistPageSkeleton({ className = "" }: ArtistPageSkeletonProps) {
     >
       <ArtistHeroSkeleton />
 
-      <div className="relative z-10 pl-[16px] pr-[12px] pt-[28px]">
+      <div className="relative z-10 px-[24px] pt-[28px]">
         <div className="flex flex-col gap-[40px]">
           <section>
             <div className="skeleton-shimmer h-[22px] w-[160px] rounded-[5px] mb-[16px]" />

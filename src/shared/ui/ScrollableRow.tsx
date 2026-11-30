@@ -44,7 +44,7 @@ export function ScrollableRow({
   }, [showLeftShadow, showRightShadow]);
 
   return (
-    <div className="relative group">
+    <div className="relative">
       <div
         ref={scrollRef}
         {...handlers}

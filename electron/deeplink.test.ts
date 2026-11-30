@@ -22,6 +22,28 @@ describe("parseDeeplink", () => {
     });
   });
 
+  it("accepts a profile by username and nothing else", () => {
+    expect(parseDeeplink("liner://profile?id=vlad_01")).toEqual({
+      type: "profile",
+      id: "vlad_01",
+    });
+    expect(parseDeeplink("liner://profile?id=Vlad")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=ab")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=a%20b")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=../etc")).toBeNull();
+    expect(parseDeeplink("liner://profile?id=vlad&id=nik")).toBeNull();
+  });
+
+  it("accepts soundcloud track ids", () => {
+    expect(parseDeeplink("liner://track?id=sc%3A123456")).toEqual({
+      type: "track",
+      id: "sc:123456",
+    });
+    expect(parseDeeplink("liner://track?id=sc:0123")).toBeNull();
+    expect(parseDeeplink("liner://track?id=sc:")).toBeNull();
+    expect(parseDeeplink("liner://track?id=yt:RGdkabupfPI")).toBeNull();
+  });
+
   it("accepts artist names used when a track has no channel id", () => {
     expect(parseDeeplink("liner://artist?id=LATIN%20MAFIA")).toEqual({
       type: "artist",

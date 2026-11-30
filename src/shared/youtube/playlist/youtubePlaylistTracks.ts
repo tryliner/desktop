@@ -1,6 +1,6 @@
 import type { ImportedTrack } from "@/shared/contracts";
 import { collectByKey } from "@/shared/utils/json";
-import { mapInnertubeTrack } from "../innertube/innertubeTrackMapper";
+import { mapInnertubeTrack } from "@liner/ytmusic";
 import { youtubeThumbnailUrl } from "./youtubeUrl";
 
 export interface YoutubePlaylistTrack extends ImportedTrack {
@@ -21,12 +21,10 @@ function mapRendererTrack(
     sourceId: mapped.id,
     title: mapped.title,
     artists: mapped.artists.map((artist) => artist.name),
-    artistIds: mapped.artists.map((artist) =>
-      artist.id !== "unknown" ? artist.id : undefined,
-    ),
+    artistIds: mapped.artists.map((artist) => artist.id ?? undefined),
     album: mapped.album?.title,
     albumId: mapped.album?.id,
-    durationMs: mapped.durationMs,
+    durationMs: mapped.durationMs ?? undefined,
     coverUrl: mapped.cover?.url ?? youtubeThumbnailUrl(mapped.id),
   };
 }

@@ -4,6 +4,7 @@ import { signApiRequest, syncServerTime } from "./requestSigner";
 export type { AuthTokens, AuthUser };
 
 import { getApiBaseUrl } from "./baseUrl";
+import { buildRoute } from "./route";
 
 const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
@@ -120,36 +121,14 @@ export function setAuthSession(next: AuthTokens | null): void {
   emit();
 }
 
-export function getAccessToken(): string | null {
-  return getAuthSession()?.accessToken ?? null;
-}
-
 /**
  * Returns the timestamp in milliseconds when the access token expires,
  * or null if unknown.
  */
 export function getSessionExpiryMs(s: AuthTokens | null): number | null {
-  if (!s) return null;
-  if (s.accessTokenExpiresAt) {
-    const t =
-      typeof s.accessTokenExpiresAt === "number"
-        ? s.accessTokenExpiresAt
-        : new Date(s.accessTokenExpiresAt).getTime();
-    if (!isNaN(t) && t > 0) {
-      // If t is in seconds (e.g. 10-digit unix timestamp), convert to ms
-      return t < 10_000_000_000 ? t * 1000 : t;
-    }
-  }
-  if (s.expiresAt) {
-    const t =
-      typeof s.expiresAt === "number"
-        ? s.expiresAt < 10_000_000_000
-          ? s.expiresAt * 1000
-          : s.expiresAt
-        : new Date(s.expiresAt).getTime();
-    if (!isNaN(t) && t > 0) return t;
-  }
-  return null;
+  // the server sends the access token's real exp as an iso string
+  const t = s ? new Date(s.accessTokenExpiresAt).getTime() : NaN;
+  return Number.isFinite(t) && t > 0 ? t : null;
 }
 
 /**
@@ -272,15 +251,22 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
 }
 
 async function postRefresh(refreshToken: string): Promise<Response> {
-  const body = JSON.stringify({ refreshToken });
-  const signedHeaders = await signApiRequest("POST", "/v1/auth/refresh", body);
-  const response = await fetch(`${getApiBaseUrl()}/v1/auth/refresh`, {
-    method: "POST",
+  const route = buildRoute("POST /v1/auth/refresh", {
+    body: { refreshToken },
+  });
+  const signedHeaders = await signApiRequest(
+    route.method,
+    route.path,
+    route.body,
+  );
+  const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
+    credentials: "include",
+    method: route.method,
     headers: {
       "Content-Type": "application/json",
       ...signedHeaders,
     },
-    body,
+    body: route.body,
   });
   const dateHeader = response.headers?.get?.("date");
   if (dateHeader) {
@@ -317,16 +303,23 @@ export async function clearAuthSession(): Promise<void> {
   }
   setAuthSession(null);
   if (!current?.refreshToken) return;
-  const body = JSON.stringify({ refreshToken: current.refreshToken });
-  const signedHeaders = await signApiRequest("POST", "/v1/auth/logout", body);
-  const response = await fetch(`${getApiBaseUrl()}/v1/auth/logout`, {
-    method: "POST",
+  const route = buildRoute("POST /v1/auth/logout", {
+    body: { refreshToken: current.refreshToken },
+  });
+  const signedHeaders = await signApiRequest(
+    route.method,
+    route.path,
+    route.body,
+  );
+  const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
+    credentials: "include",
+    method: route.method,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${current.accessToken}`,
       ...signedHeaders,
     },
-    body,
+    body: route.body,
   }).catch(() => undefined);
   if (response?.headers) {
     const logoutDate = response.headers?.get?.("date");

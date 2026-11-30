@@ -27,7 +27,8 @@ Use the theme tokens from `src/app/globals.css`. They switch with the theme.
 | Text                               | `text-text-primary`, `text-text-secondary`, `text-text-tertiary`      |
 | Raised surfaces (toasts, popovers) | `bg-bg-elevated`, `bg-bg-panel`                                       |
 | Hairlines and quiet fills          | `border-alpha-14`, `border-alpha-33` (as `bg-`, `text-` or `border-`) |
-| Accent                             | `accent-primary` (liked heart, active state)                          |
+| Brand accent (logo pistachio)      | `bg-accent-brand` fills, `text-accent-brand-text` (liked heart)       |
+| Errors and danger                  | `accent-primary`, `accent-secondary` (red)                            |
 
 Quiet fills for things sitting inside a surface (inputs, rows, segmented controls,
 secondary buttons, panels). One class covers both themes:
@@ -53,9 +54,9 @@ as one surface):
 ## Type
 
 - SF Pro everywhere (`--font-sf`, Tailwind `font-sans`), bundled as `src/assets/fonts/SF-Pro.woff2` (Latin + Cyrillic, weight and optical size axes). Montserrat only in the player.
-  Roboto Flex (wide) for the home feed's section headings (24px, Your Mixes 36px) and
+  Roboto Flex (wide) for the home feed's section headings (30px, same axes as Your Mixes 36px) and
   the generated daily mix covers.
-- Section heading icons on home are neutral (`text-text-tertiary`, 20px).
+- Home section headings carry no icon; the fluid square belongs to Your Mixes only.
 - Hero title: `HERO_TITLE_CLASS` (30px heading font). Hero subtitle: `HERO_SUBTITLE_CLASS` (18px).
 - Type scale: `text-caption` 12px, `text-body` 13px, `text-label` 14px (row and card titles, labels), `text-title` 15px, `text-heading`
   18px. Prefer these over `text-[Npx]`.

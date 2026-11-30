@@ -192,7 +192,17 @@
     "songs_other": "{count} şarkı",
     "songs_plural": "{count} şarkı",
     "env_warning": "Uygulama Electron içinde çalışmalı: derin bağlantılar, çevrimdışı kontroller ve paylaşım masaüstü köprüsünü gerektirir.",
-    "env_skip": "Atla"
+    "env_skip": "Atla",
+    "dont_recommend_song": "Önerme",
+    "dont_recommend_artist": "Bu sanatçıyı önerme",
+    "recommend_artist_again": "Bu sanatçıyı yeniden öner",
+    "hidden_artist": "Bu sanatçıyı artık önermeyeceğiz",
+    "recommend_song_again": "Yeniden öner",
+    "hidden_song": "Bu şarkıyı artık önermeyeceğiz",
+    "hidden_hint": "Radyo, Dalgam ve mixlerin bundan sonra onu atlayacak",
+    "recommended_again": "Önerilerine geri döndü",
+    "hide_failed": "Önerilerin güncellenemedi",
+    "users": "Kullanıcılar"
   },
   "home": {
     "speedDial": "Hızlı erişim",
@@ -210,7 +220,27 @@
     "popularArtists": "Trend Sanatçılar",
     "popularPlaylists": "Popüler Çalma Listeleri",
     "dailyMixes": "Günlük Mixler",
-    "dailyMixesSubtitle": "Sevdiğin sanatçılar ve türler etrafında hazırlanan taze çalma listeleri"
+    "dailyMixesSubtitle": "Sevdiğin sanatçılar ve türler etrafında hazırlanan taze çalma listeleri",
+    "myWave": "Dalgam",
+    "myWaveSubtitle": "Şu anki ruh haline göre",
+    "myWaveUnavailable": "Dalgam için biraz daha dinlemen gerekiyor",
+    "myWaveTune": "Dalgamı ayarla",
+    "myWaveTuneHint": "Neyin çalacağını seç. Dinledikçe sana uyum sağlamaya devam eder.",
+    "myWaveStyles": "Tarzların",
+    "myWaveEverything": "Hepsi",
+    "myWaveEverythingHint": "Ruh haline uyum sağlar",
+    "myWaveStyleShare": "Dinlediklerinin %{percent}'i",
+    "myWaveStyleCaption": "{artist} · %{percent}",
+    "myWaveStylesEmpty": "Biraz daha dinledikten sonra tarzların görünecek",
+    "myWaveStylesFailed": "Tarzların yüklenemedi",
+    "myWaveDiscovery": "Keşif",
+    "myWaveFamiliar": "Tanıdık",
+    "myWaveBalanced": "Dengeli",
+    "myWaveFresh": "Yeni",
+    "myWaveFamiliarHint": "Çoğunlukla zaten sevdiğin parçalar",
+    "myWaveBalancedHint": "Favoriler ve yeni keşiflerden oluşan alışık olduğun karışım",
+    "myWaveFreshHint": "Çoğunlukla henüz dinlemediğin parçalar",
+    "myWavePlay": "Çal"
   },
   "library": {
     "title": "Kitaplık",
@@ -316,6 +346,16 @@
     "select_language": "Dil seç",
     "show_password": "Şifreyi göster",
     "hide_password": "Şifreyi gizle",
+    "forgot_password": "Şifreni mi unuttun?",
+    "reset_title": "Şifreni sıfırla",
+    "reset_subtitle": "Hesabının e-posta adresini gir, yeni bir şifre belirlemen için sana bir bağlantı gönderelim.",
+    "btn_send_link": "Bağlantı gönder",
+    "btn_sending_link": "Gönderiliyor…",
+    "reset_sent_title": "Gelen kutunu kontrol et",
+    "reset_sent_subtitle": "Bu e-posta ile bir hesap varsa bir bağlantı gönderdik. Gelen kutunu kontrol et, bağlantının süresi {minutes} dakika içinde dolar.",
+    "btn_back_to_sign_in": "Girişe dön",
+    "reset_sent_card_title": "E-posta yolda",
+    "reset_sent_card_hint": "Gelmedi mi? Spam klasörünü kontrol et veya birkaç dakika sonra tekrar dene.",
     "errors": {
       "email_invalid": "Geçerli bir e-posta adresi gir.",
       "password_min_8": "Şifre en az 8 karakter içermeli.",
@@ -388,6 +428,7 @@
     "offset_hint": "Negatif değer sözleri öne, pozitif değer geriye alır",
     "track_unavailable": "\"{title}\" kullanılamıyor, atlanıyor...",
     "track_unavailable_title": "Parça kullanılamıyor",
+    "not_out_yet": "Henüz çıkmadı",
     "playback_stopped_too_many_errors": "Çalma durduruldu: çok fazla parça yüklenemedi.",
     "youtube_refused_title": "YouTube bu bağlantıyı reddediyor",
     "youtube_refused_description": "YouTube sesi bu ağda engelleniyor. VPN'i veya proxy'yi kapatın ya da başka bir bağlantı deneyin.",
@@ -408,29 +449,32 @@
     "reverb": "Yankı",
     "reverb_hint": "Atmosferik alan ve ortam derinliği",
     "reverb_amount": "Yankı",
-    "beta_visuals": {
-      "label": "Uyarı",
-      "ambient_title": "Ambient beta aşamasında",
-      "ambient_body": "Bu parçanın kendine ait animasyonlu bir arka planı var. Hâlâ beta aşamasında ve zayıf cihazları yorabilir; oynatıcı takılırsa daha hafif bir mod seç.",
-      "settings_title": "Görsel kalite",
-      "settings_body": "Tam ekran oynatıcının ne kadar hareketli olacağını seç. Hafif modlar pil tasarrufu sağlar ve zayıf cihazlarda daha akıcı çalışır.",
-      "modes": {
-        "full": {
-          "name": "Tüm efektler",
-          "hint": "Her şey açık, bulanık söz kenarları dahil"
-        },
-        "balanced": {
-          "name": "Dengeli",
-          "hint": "Hareketli arka planlar, söz bulanıklığı yok"
-        },
-        "lite": {
-          "name": "Hafif",
-          "hint": "Sabit kapak, sade sözler"
-        }
-      }
+    "report_lyrics": {
+      "title": "Sözleri bildir",
+      "wrong_song": "Yanlış şarkı",
+      "wrong_song_hint": "Bunlar başka bir şarkının sözleri",
+      "wrong_words": "Yanlış kelimeler",
+      "wrong_words_hint": "Bazı kelimeler yanlış veya eksik",
+      "out_of_sync": "Senkron değil",
+      "out_of_sync_hint": "Sözler erken veya geç geliyor",
+      "note": "Ayrıntı ekle (isteğe bağlı)",
+      "send": "Gönder",
+      "sent": "Teşekkürler, moderatörler sözleri kontrol edecek",
+      "error": "Gönderilemedi. Tekrar dene.",
+      "limit": "Çok fazla bildirim. Daha sonra dene."
     }
   },
   "playlist": {
+    "open_copy": "Kopyanı aç",
+    "originally_by": "Orijinali oluşturan",
+    "saved_to_library": "Kitaplığına kaydedildi",
+    "save_failed": "Çalma listesi kaydedilemedi",
+    "make_public": "Herkese açık yap",
+    "make_private": "Gizli yap",
+    "made_public": "Çalma listesi artık herkese açık",
+    "made_private": "Çalma listesi artık gizli",
+    "visibility_failed": "Çalma listesinin görünürlüğü değiştirilemedi",
+    "share_private": "Paylaşmak için çalma listesini herkese açık yap",
     "playlist": "Çalma listesi",
     "liked_songs": "Beğenilen şarkılar",
     "untitled_playlist": "Adsız Çalma Listesi",
@@ -690,6 +734,10 @@
       "dark": "Koyu",
       "system": "Sistem"
     },
+    "accent": {
+      "title": "Vurgu rengi",
+      "description": "Düğmeler, kaydırıcılar ve vurgular."
+    },
     "branding": {
       "title": "Marka",
       "description": "Logonun vurgu rengini seç.",
@@ -811,6 +859,18 @@
     },
     "connection": {
       "open_folder": "Kaydedilen konumu aç"
+    },
+    "hidden": {
+      "title": "Önerilerden gizlenenler",
+      "description": "Önerilmesini istemediğin şarkılar ve sanatçılar",
+      "manage": "Yönet",
+      "dialog_description": "Radyo, Dalgam ve mixlerin bunları atlar. Yine de istediğin yerde bulup çalabilirsin.",
+      "empty": "Gizlenen bir şey yok. Bir şarkıya sağ tıkla ve Önerme'yi seç.",
+      "song": "Şarkı",
+      "artist": "Sanatçı",
+      "restore": "Geri al",
+      "count_one": "{count} şarkı gizlendi",
+      "count_other": "{count} şarkı gizlendi"
     }
   },
   "toast": {
@@ -871,7 +931,8 @@
     "status_finalizing": "Çalma listesi oluşturuluyor…",
     "status_finalizing_sub": "Parçalar kitaplığa kaydediliyor",
     "status_completed": "Çalma listesi içe aktarıldı",
-    "status_completed_sub": "{count} parça eklendi",
+    "status_completed_sub": "{total} parçadan {count} tanesi içe aktarıldı",
+    "error_no_matches": "Bu parçalar YouTube Music'te bulunamadı",
     "status_completed_sub_empty": "Çalma listesi dinlemeye hazır",
     "status_failed": "İçe aktarma başarısız",
     "status_failed_sub": "Bir sorun oluştu",
@@ -904,7 +965,12 @@
     "stat_playing": "Dinliyor",
     "listening_to": "Dinliyor",
     "settings": "Ayarlar",
-    "sign_out": "Çıkış yap"
+    "sign_out": "Çıkış yap",
+    "now_playing_title": "Şimdi çalıyor",
+    "now_playing_idle": "Hiçbir şey çalmıyor",
+    "now_playing_offline": "Çevrimdışı",
+    "now_playing_connecting": "Bağlanıyor…",
+    "listen_along": "Birlikte dinle"
   },
   "connectivity": {
     "wall_title": "Bağlantı kurulamadı",
@@ -935,7 +1001,31 @@
     "check_trace": "Rota izleme",
     "check_platform": "Platform",
     "check_main": "Masaüstü testleri",
-    "support": "Destekle iletişime geç"
+    "support": "Destekle iletişime geç",
+    "issue_isp_blocked_all_title": "Connection blocked by your provider",
+    "issue_isp_blocked_all_desc": "Your internet is working, but your network is blocking access to Liner servers (Cloudflare) and YouTube. Enable a VPN or proxy to use Liner, or open a ticket in Discord if you need help.",
+    "issue_youtube_blocked_title": "YouTube is blocked on your network",
+    "issue_youtube_blocked_desc": "Liner servers are reachable, so your library and cached tracks work, but tracks streamed from YouTube cannot play because your provider blocks YouTube. Enable a VPN or proxy to restore playback.",
+    "issue_api_degraded_title": "Temporary service disruptions",
+    "issue_api_degraded_desc": "We are currently experiencing issues on our side. Some parts of the app (such as likes or library sync) may be temporarily unavailable. Follow our Telegram or Discord for updates.",
+    "issue_api_outage_title": "Liner servers are temporarily unavailable",
+    "issue_api_outage_desc": "We are experiencing an outage on our side and are working to restore service. Please follow our Telegram channel or Discord server for news.",
+    "issue_offline_desc": "Check your internet connection. Tracks already cached or saved on this device can still be played from your Library.",
+    "outage_local_playback_hint": "Library and likes are temporarily unavailable, but search and playback still work locally.",
+    "degraded_toast_title": "Service disruptions",
+    "degraded_toast_desc": "Some features may be temporarily unavailable on our side.",
+    "degraded_toast_action": "Details",
+    "open_discord_ticket": "Open ticket in Discord",
+    "news_telegram": "Telegram channel",
+    "news_discord": "Discord server",
+    "dismiss": "Close",
+    "badge_degraded": "Partial service disruption — click for details",
+    "badge_outage": "Liner servers unavailable — click for details",
+    "badge_isp_blocked": "Connection blocked by provider — click for details",
+    "badge_youtube_blocked": "YouTube blocked on your network — click for details",
+    "badge_offline": "No internet connection — click for details",
+    "playback_blocked_toast_title": "Can't stream right now",
+    "playback_blocked_toast_desc": "Only cached or saved tracks can play while the connection is blocked."
   },
   "updater": {
     "modal_title": "Yeni Güncelleme Var",
@@ -963,5 +1053,10 @@
     "title": "Başlığa göre (A–Z)",
     "duration": "Süreye göre",
     "popularity": "Popülerliğe göre"
+  },
+  "now_playing": {
+    "online": "Çevrimiçi",
+    "by": "{artist}",
+    "paused": "Duraklatıldı"
   }
 }

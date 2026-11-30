@@ -1,5 +1,5 @@
 import { runWorkerPool } from "@/shared/utils/workerPool";
-import { SoundCloudUnavailableError } from "./soundcloudTranscodings";
+import { SoundCloudUnavailableError } from "@liner/soundcloud";
 
 export interface HlsMediaPlaylist {
   initSegment?: string;

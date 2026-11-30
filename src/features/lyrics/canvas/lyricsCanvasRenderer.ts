@@ -14,6 +14,14 @@ export interface LyricsClock {
 }
 
 export type EdgesListener = (atTop: boolean, atBottom: boolean) => void;
+export type FooterPositionListener = (
+  y: number,
+  left: number,
+  visible: boolean,
+) => void;
+
+const FOOTER_GAP_PX = 40;
+const FOOTER_HEIGHT_PX = 34;
 
 export class LyricsCanvasRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -34,6 +42,7 @@ export class LyricsCanvasRenderer {
     liveCanvas: HTMLCanvasElement,
     private readonly clock: LyricsClock,
     private readonly onEdges: EdgesListener,
+    private readonly onFooterPosition?: FooterPositionListener,
   ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("2d canvas is not available");
@@ -116,7 +125,13 @@ export class LyricsCanvasRenderer {
 
   private snap() {
     this.signature = "";
-    this.motion.setMax(this.scene.maxScroll());
+    const footerSpace = this.onFooterPosition
+      ? FOOTER_GAP_PX + FOOTER_HEIGHT_PX + 24
+      : 0;
+    const max = this.scene.maxScroll();
+    // Keep the footer fully reachable below the last line.
+    const needed = this.scene.contentBottom() + footerSpace - this.scene.height;
+    this.motion.setMax(Math.max(max, needed));
     this.follower.reset();
     if (this.following) this.followScroll(null);
     this.loop.poke();
@@ -128,6 +143,15 @@ export class LyricsCanvasRenderer {
     const atTop = this.motion.atTop();
     const atBottom = this.motion.atBottom();
     if (this.fog.track(atTop, atBottom, now)) this.onEdges(atTop, atBottom);
+    if (this.onFooterPosition) {
+      const bottom = this.scene.contentBottom();
+      const lastIndex = this.scene.layouts.length - 1;
+      // Ride the same glide as the last line so the footer never gets ahead of the text.
+      const glide = this.motion.offsetFor(lastIndex, now);
+      const y = bottom + FOOTER_GAP_PX - this.motion.position + glide;
+      const visible = bottom > 0 && y > -80 && y < this.scene.height + 40;
+      this.onFooterPosition(y, this.scene.frame.left, visible);
+    }
     const { animating, fading, signature } = drawScene(
       {
         ctx: this.ctx,

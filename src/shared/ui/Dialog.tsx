@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { isWindowDraggingActive } from "@/shared/hooks";
 import { isEscapeGuarded } from "@/shared/utils/escapeGuard";
+import { cn } from "@/shared/lib";
 import { PANEL_GLASS_CLASS } from "./Panel";
 
 export interface DialogProps {
@@ -12,7 +13,10 @@ export interface DialogProps {
   maxWidth?: number | string;
   minHeight?: number | string;
   maxHeight?: number | string;
+  /** Smoothly animates height changes (e.g. skeleton -> loaded data, tab switches). */
+  animateHeight?: boolean;
   className?: string;
+  backdropClassName?: string;
   zIndex?: number;
 }
 
@@ -25,10 +29,14 @@ export default function Dialog({
   maxWidth = 360,
   minHeight,
   maxHeight,
+  animateHeight = false,
   className = "",
+  backdropClassName,
   zIndex,
 }: DialogProps) {
   const [mounted, setMounted] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [measuredHeight, setMeasuredHeight] = useState<number | "auto">("auto");
   const pointerStartRef = useRef<{
     x: number;
     y: number;
@@ -38,6 +46,23 @@ export default function Dialog({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!animateHeight || !open || !mounted) {
+      setMeasuredHeight("auto");
+      return;
+    }
+    const el = contentRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = el.offsetHeight;
+      if (next > 0) setMeasuredHeight(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [animateHeight, open, mounted]);
 
   useEffect(() => {
     if (!open) return;
@@ -110,7 +135,10 @@ export default function Dialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[199] bg-black/15 backdrop-blur-[2px] rounded-item overflow-hidden"
+          className={cn(
+            "fixed inset-0 z-[199] bg-black/15 backdrop-blur-[2px] rounded-item overflow-hidden",
+            backdropClassName,
+          )}
           style={zIndex ? { zIndex: zIndex - 1 } : undefined}
           onPointerDown={handlePointerDown}
           onClick={handleBackdropClick}
@@ -133,7 +161,19 @@ export default function Dialog({
             }`}
             style={{ maxWidth, minHeight, ...(maxHeight ? { maxHeight } : {}) }}
           >
-            {children}
+            {animateHeight ? (
+              <motion.div
+                animate={{ height: measuredHeight }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <div ref={contentRef} className="flex flex-col">
+                  {children}
+                </div>
+              </motion.div>
+            ) : (
+              children
+            )}
           </motion.div>
         </motion.div>
       )}

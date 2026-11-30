@@ -1,103 +1,116 @@
 import { describe, expect, it } from "vitest";
-import {
-  classifyConnection,
-  connectionIssue,
-  issueGroup,
-  issueResolved,
-  youtubeReach,
-  type ConnectionProbe,
-} from "./classify";
+import { classifyConnectionIssue, type ConnectionProbe } from "./classify";
 
-const base: ConnectionProbe = {
+const healthy: ConnectionProbe = {
   deviceOnline: true,
-  api: { ok: true, status: 200 },
+  api: { ok: true, status: 200, failure: null },
   internet: true,
+  cloudflare: true,
   youtube: true,
+  youtubeFailure: null,
   country: "DE",
+  remoteStatus: null,
 };
 
-describe("classifyConnection", () => {
-  it("is online whenever the api answers", () => {
-    expect(classifyConnection({ ...base, internet: false })).toBe("online");
+describe("classifyConnectionIssue", () => {
+  it("returns null when everything is reachable", () => {
+    expect(classifyConnectionIssue(healthy)).toBeNull();
   });
 
-  it("is offline when the os reports no network", () => {
+  it("Scenario 1: RF ISP blocks both Cloudflare/API and YouTube (ERR_CONNECTION_RESET / timeout)", () => {
     expect(
-      classifyConnection({ ...base, deviceOnline: false, api: { ok: false } }),
-    ).toBe("offline");
-  });
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: false, failure: "reset" },
+        cloudflare: false,
+        youtube: false,
+        youtubeFailure: "reset",
+        remoteStatus: { status: "operational" },
+      }),
+    ).toBe("isp_blocked_all");
 
-  it("blames the server for 5xx answers", () => {
     expect(
-      classifyConnection({ ...base, api: { ok: false, status: 503 } }),
-    ).toBe("server_error");
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: false, failure: "timeout" },
+        cloudflare: false,
+        youtube: false,
+        youtubeFailure: "timeout",
+        remoteStatus: { status: "operational" },
+      }),
+    ).toBe("isp_blocked_all");
   });
 
-  it("calls the server unreachable when the rest of the internet works", () => {
-    expect(classifyConnection({ ...base, api: { ok: false } })).toBe(
-      "server_unreachable",
+  it("Scenario 2: API works, but YouTube is blocked (reset or DNS)", () => {
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        youtube: false,
+        youtubeFailure: "reset",
+      }),
+    ).toBe("youtube_blocked");
+
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        youtube: false,
+        youtubeFailure: "dns",
+      }),
+    ).toBe("youtube_blocked");
+  });
+
+  it("Scenario 3: API partially degraded (status.json=degraded or recent failures while /health OK)", () => {
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        remoteStatus: { status: "degraded" },
+      }),
+    ).toBe("api_degraded");
+
+    expect(
+      classifyConnectionIssue(healthy, { hasRecentApiFailures: true }),
+    ).toBe("api_degraded");
+  });
+
+  it("Scenario 4: global API outage (status.json=outage even if /health=200, or 5xx)", () => {
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: true, status: 200, failure: null },
+        remoteStatus: { status: "outage" },
+      }),
+    ).toBe("api_outage");
+
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: false, status: 503, failure: "failed" },
+      }),
+    ).toBe("api_outage");
+
+    expect(
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: false, failure: "timeout" },
+        cloudflare: true,
+        youtube: true,
+        remoteStatus: { status: "operational" },
+      }),
+    ).toBe("api_outage");
+  });
+
+  it("returns offline only when device is offline or neutral internet checks all fail", () => {
+    expect(classifyConnectionIssue({ ...healthy, deviceOnline: false })).toBe(
+      "offline",
     );
-  });
-
-  it("is offline when neither the api nor the controls answer", () => {
     expect(
-      classifyConnection({ ...base, api: { ok: false }, internet: false }),
+      classifyConnectionIssue({
+        ...healthy,
+        api: { ok: false, failure: "failed" },
+        internet: false,
+        cloudflare: false,
+        youtube: false,
+      }),
     ).toBe("offline");
-  });
-
-  it("falls back to offline without the desktop probe", () => {
-    expect(
-      classifyConnection({ ...base, api: { ok: false }, internet: null }),
-    ).toBe("offline");
-  });
-});
-
-describe("youtubeReach", () => {
-  it("flags youtube as blocked only when the internet works", () => {
-    expect(youtubeReach({ ...base, youtube: false })).toBe("blocked");
-    expect(youtubeReach({ ...base, youtube: false, internet: false })).toBe(
-      "unknown",
-    );
-    expect(youtubeReach(base)).toBe("ok");
-    expect(youtubeReach({ ...base, youtube: null })).toBe("unknown");
-  });
-});
-
-describe("youtubeReach failure kinds", () => {
-  it("tells a hung youtube from a blocked one", () => {
-    expect(
-      youtubeReach({ ...base, youtube: false, youtubeFailure: "timeout" }),
-    ).toBe("unreachable");
-    expect(
-      youtubeReach({ ...base, youtube: false, youtubeFailure: "blocked" }),
-    ).toBe("blocked");
-  });
-});
-
-describe("connectionIssue", () => {
-  it("puts device and server problems ahead of youtube", () => {
-    expect(connectionIssue("offline", "blocked")).toBe("offline");
-    expect(connectionIssue("server_unreachable", "blocked")).toBe("server");
-    expect(connectionIssue("server_error", "ok")).toBe("server");
-    expect(connectionIssue("online", "blocked")).toBe("youtube_blocked");
-    expect(connectionIssue("online", "unreachable")).toBe(
-      "youtube_unreachable",
-    );
-    expect(connectionIssue("online", "ok")).toBeNull();
-    expect(connectionIssue("online", "unknown")).toBeNull();
-  });
-
-  it("groups the three youtube issues together", () => {
-    expect(issueGroup("youtube_refused")).toBe("youtube");
-    expect(issueGroup("youtube_blocked")).toBe("youtube");
-    expect(issueGroup("server")).toBe("server");
-    expect(issueGroup("offline")).toBe("offline");
-  });
-
-  it("only clears a youtube issue once youtube answers", () => {
-    expect(issueResolved("youtube", "online", "blocked")).toBe(false);
-    expect(issueResolved("youtube", "online", "ok")).toBe(true);
-    expect(issueResolved("server", "online", "blocked")).toBe(true);
-    expect(issueResolved("offline", "server_unreachable", "ok")).toBe(false);
   });
 });

@@ -19,17 +19,15 @@ describe("connectivityStore trip logic", () => {
     vi.useFakeTimers();
   });
 
-  it("trips the wall on 3 failures inside a minute", () => {
+  it("trips the wall on 2 failures inside a minute", () => {
     const { recordFailure } = useConnectivityStore.getState();
-    recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
-    expect(useConnectivityStore.getState().tripped).toBe(false);
     recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
     expect(useConnectivityStore.getState().tripped).toBe(false);
     recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
     const state = useConnectivityStore.getState();
     expect(state.tripped).toBe(true);
     expect(state.visible).toBe(true);
-    expect(state.failures).toHaveLength(3);
+    expect(state.failures).toHaveLength(2);
   });
 
   it("ignores track playback and lyrics failures without tripping", () => {
@@ -54,11 +52,6 @@ describe("connectivityStore trip logic", () => {
       path: "/v1/tracks/trk_1/lyrics",
       latencyMs: 50,
     });
-    recordFailure({
-      method: "GET",
-      path: "/v1/playback/sess_123/media",
-      latencyMs: 50,
-    });
 
     const state = useConnectivityStore.getState();
     expect(state.tripped).toBe(false);
@@ -69,11 +62,7 @@ describe("connectivityStore trip logic", () => {
   it("lets old failures age out of the window", () => {
     const store = useConnectivityStore.getState();
     store.recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
-    store.recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
     vi.advanceTimersByTime(61_000);
-    useConnectivityStore
-      .getState()
-      .recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });
     useConnectivityStore
       .getState()
       .recordFailure({ method: "GET", path: "/v1/me", latencyMs: 5 });

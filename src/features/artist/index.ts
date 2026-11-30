@@ -6,4 +6,4 @@ export {
   type ArtistAvatarProps,
 } from "./ui/ArtistAvatar";
 export { useArtistAvatar } from "./hooks/useArtistAvatar";
-export { primaryArtistId } from "./lib/artistAvatar";
+export { primaryArtistId, sizedAvatarUrl } from "./lib/artistAvatar";

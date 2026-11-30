@@ -1,336 +1,181 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  parseNetSimulation,
-  simulatedFailureFor,
-  type NetSimulation,
-} from "../../../../electron/netsim/simulation";
+import type { NetProbeResult } from "../../../../electron/netprobe/types";
 
 const showToast = vi.fn();
 
 vi.mock("@/shared/ui/Toast", () => ({ showToast }));
 vi.mock("@/languages", () => ({
-  createTranslatorSync: () => (key: string) => key,
   getStoredLocale: () => "en",
+  createTranslatorSync: () => (key: string) => key,
 }));
 
-const PROBE_URLS = {
-  google: "https://www.google.com/generate_204",
-  cloudflare: "https://cloudflare.com/cdn-cgi/trace",
-  youtube: "https://www.youtube.com/generate_204",
-};
-
-function reaches(url: string, sim: NetSimulation | null): boolean {
-  return !sim || simulatedFailureFor(url, sim) === null;
-}
-
-function installNetwork(scenario: string, country = "DE") {
-  const sim = parseNetSimulation({
-    LINER_SIMULATE: scenario,
-    LINER_SIMULATE_COUNTRY: country,
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      const failure = sim ? simulatedFailureFor(url, sim) : null;
-      if (failure === "blocked") throw new TypeError("Failed to fetch");
-      if (failure === "timeout")
-        throw new DOMException("signal timed out", "TimeoutError");
-      return new Response("{}", { status: 200 });
-    }),
-  );
-  const probeNetwork = vi.fn(async () => {
-    const internet =
-      reaches(PROBE_URLS.google, sim) || reaches(PROBE_URLS.cloudflare, sim);
-    const youtubeFailure = sim
-      ? simulatedFailureFor(PROBE_URLS.youtube, sim)
-      : null;
-    return {
-      internet,
-      youtube: youtubeFailure === null,
-      youtubeFailure,
-      country: sim?.country ?? (internet ? country : null),
-    };
-  });
+function installProbe(result: NetProbeResult) {
+  const probeNetwork = vi.fn(async () => result);
   Object.assign(window, { linerElectron: { probeNetwork } });
   return probeNetwork;
 }
 
-function setDeviceOnline(online: boolean) {
-  Object.defineProperty(navigator, "onLine", {
-    configurable: true,
-    get: () => online,
-  });
-}
-
-async function loadFeature() {
-  const offline = await import("../store/offlineModeStore");
-  const connectivity = await import("../store/connectivityStore");
-  const controller = await import("./offlineController");
-  controller.initOfflineMode();
-  return { ...offline, ...connectivity, ...controller };
-}
-
-function failApiCalls(
-  recordFailure: (entry: {
-    method: string;
-    path: string;
-    status?: number;
-    latencyMs: number;
-  }) => void,
-) {
-  for (let i = 0; i < 3; i += 1)
-    recordFailure({ method: "GET", path: "/v1/me", status: 0, latencyMs: 5 });
-}
-
-beforeEach(() => {
+async function boot(probeResult: NetProbeResult) {
   vi.resetModules();
-  showToast.mockClear();
-  localStorage.clear();
-  setDeviceOnline(true);
-});
+  const probeNetwork = installProbe(probeResult);
+  const statusStore = await import("../store/connectionStatusStore");
+  const connectivity = await import("../store/connectivityStore");
+  const controller = await import("./connectionController");
+  controller.initConnectivity();
+  return { probeNetwork, statusStore, connectivity, controller };
+}
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  Reflect.deleteProperty(window, "linerElectron");
-});
-
-describe("youtube not responding", () => {
-  it("opens the not-responding modal once playback struggles", async () => {
-    installNetwork("youtube-timeout");
-    const { useOfflineModeStore, noteYoutubeTrouble } = await loadFeature();
-
-    noteYoutubeTrouble();
-    await vi.waitFor(() =>
-      expect(useOfflineModeStore.getState().issue).toBe("youtube_unreachable"),
-    );
-    const state = useOfflineModeStore.getState();
-    expect(state.verdict).toBe("online");
-    expect(state.offline).toBe(false);
+describe("connectivity scenarios", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    showToast.mockReset();
+    Object.defineProperty(navigator, "onLine", {
+      value: true,
+      configurable: true,
+    });
   });
 
-  it("does not re-probe for every failing track", async () => {
-    const probeNetwork = installNetwork("youtube-timeout");
-    const { useOfflineModeStore, noteYoutubeTrouble } = await loadFeature();
-
-    noteYoutubeTrouble();
-    await vi.waitFor(() =>
-      expect(useOfflineModeStore.getState().checkedAt).not.toBeNull(),
-    );
-    noteYoutubeTrouble();
-    noteYoutubeTrouble();
-    expect(probeNetwork).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("youtube blocked in the country", () => {
-  it("opens the blocked modal with the country", async () => {
-    installNetwork("youtube-blocked", "RU");
-    const { useOfflineModeStore, presentDetectedIssue } = await loadFeature();
-
-    expect(await useOfflineModeStore.getState().check()).toBe("online");
-    presentDetectedIssue();
-    const state = useOfflineModeStore.getState();
-    expect(state.issue).toBe("youtube_blocked");
-    expect(state.country).toBe("RU");
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (window as { linerElectron?: unknown }).linerElectron;
   });
 
-  it("try again closes the modal and announces youtube is back", async () => {
-    installNetwork("youtube-blocked", "RU");
-    const { useOfflineModeStore, presentDetectedIssue, retryConnection } =
-      await loadFeature();
-    await useOfflineModeStore.getState().check();
-    presentDetectedIssue();
-
-    expect(await retryConnection()).toBe(false);
-    expect(useOfflineModeStore.getState().issue).toBe("youtube_blocked");
-
-    installNetwork("");
-    expect(await retryConnection()).toBe(true);
-    expect(useOfflineModeStore.getState().issue).toBeNull();
-    expect(showToast).toHaveBeenLastCalledWith(
-      "offline.youtube_back_title",
-      "success",
-      expect.anything(),
-    );
-  });
-
-  it("don't show again hides every youtube modal for the session", async () => {
-    installNetwork("youtube-blocked", "RU");
-    const { useOfflineModeStore, presentDetectedIssue, noteYoutubeTrouble } =
-      await loadFeature();
-    await useOfflineModeStore.getState().check();
-    presentDetectedIssue();
-
-    useOfflineModeStore.getState().dismissIssue();
-    presentDetectedIssue();
-    noteYoutubeTrouble("refused");
-    expect(useOfflineModeStore.getState().issue).toBeNull();
-    expect(useOfflineModeStore.getState().openIssue("server")).toBe(true);
-  });
-
-  it("offline mode from the modal stays until youtube is back", async () => {
-    installNetwork("youtube-blocked", "RU");
-    const {
-      useOfflineModeStore,
-      presentDetectedIssue,
-      enterOfflineForIssue,
-      goOnline,
-    } = await loadFeature();
-    await useOfflineModeStore.getState().check();
-    presentDetectedIssue();
-
-    enterOfflineForIssue();
-    expect(useOfflineModeStore.getState()).toMatchObject({
-      offline: true,
-      source: "auto",
-      reason: "youtube",
-      issue: null,
+  it("Scenario 1: opens ISP-blocked modal once when Cloudflare/API and YouTube are reset", async () => {
+    const { statusStore } = await boot({
+      internet: true,
+      cloudflare: false,
+      api: { ok: false, failure: "reset" },
+      youtube: false,
+      youtubeFailure: "reset",
+      country: null,
+      remoteStatus: { status: "operational" },
     });
 
-    expect(await goOnline()).toBe(false);
-    expect(useOfflineModeStore.getState().offline).toBe(true);
-    expect(showToast).toHaveBeenLastCalledWith(
-      "offline.still_youtube_title",
-      "error",
-      expect.anything(),
+    await vi.advanceTimersByTimeAsync(8_500);
+    expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
+      "isp_blocked_all",
+    );
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
     );
 
-    installNetwork("");
-    expect(await goOnline()).toBe(true);
-    expect(useOfflineModeStore.getState().offline).toBe(false);
-  });
-});
-
-describe("youtube refuses the connection", () => {
-  it("opens the refused modal without probing", async () => {
-    const probeNetwork = installNetwork("");
-    const { useOfflineModeStore, noteYoutubeTrouble, retryConnection } =
-      await loadFeature();
-
-    noteYoutubeTrouble("refused");
-    expect(useOfflineModeStore.getState().issue).toBe("youtube_refused");
-    expect(probeNetwork).not.toHaveBeenCalled();
-
-    expect(await retryConnection()).toBe(true);
-    expect(useOfflineModeStore.getState().issue).toBeNull();
-  });
-});
-
-describe("liner servers unreachable", () => {
-  for (const scenario of ["liner-down", "liner-timeout"]) {
-    it(`${scenario}: failing api calls open the server modal`, async () => {
-      installNetwork(scenario);
-      const { useOfflineModeStore, useConnectivityStore } = await loadFeature();
-
-      failApiCalls(useConnectivityStore.getState().recordFailure);
-      await vi.waitFor(() =>
-        expect(useOfflineModeStore.getState().issue).toBe("server"),
-      );
-      expect(useOfflineModeStore.getState().verdict).toBe("server_unreachable");
-      expect(useOfflineModeStore.getState().offline).toBe(false);
-      expect(useConnectivityStore.getState().visible).toBe(false);
-    });
-  }
-
-  it("mutes network toasts while the server modal is open", async () => {
-    installNetwork("liner-down");
-    const { useOfflineModeStore, connectionToastsMuted } = await loadFeature();
-    expect(connectionToastsMuted()).toBe(false);
-    useOfflineModeStore.getState().openIssue("server");
-    expect(connectionToastsMuted()).toBe(true);
-    useOfflineModeStore.getState().closeIssue();
-    useOfflineModeStore.getState().openIssue("youtube_blocked");
-    expect(connectionToastsMuted()).toBe(false);
-  });
-
-  it("server modal wins over a youtube modal", async () => {
-    installNetwork("liner-down");
-    const { useOfflineModeStore } = await loadFeature();
-    useOfflineModeStore.getState().openIssue("youtube_unreachable");
-    expect(useOfflineModeStore.getState().openIssue("server")).toBe(true);
-    expect(useOfflineModeStore.getState().openIssue("youtube_blocked")).toBe(
+    // closing the modal keeps activeIssue set so sidebar badge stays and toasts stay muted
+    statusStore.useConnectionStatusStore.getState().closeModal();
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
       false,
     );
-    expect(useOfflineModeStore.getState().issue).toBe("server");
+    expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
+      "isp_blocked_all",
+    );
+    expect(statusStore.connectionToastsMuted()).toBe(true);
   });
 
-  it("use offline mode leaves on its own once liner answers", async () => {
-    installNetwork("liner-down");
-    const { useOfflineModeStore, enterOfflineForIssue, goOnline } =
-      await loadFeature();
-    useOfflineModeStore.getState().openIssue("server");
-    enterOfflineForIssue();
-    expect(useOfflineModeStore.getState().reason).toBe("server");
+  it("Scenario 2: opens YouTube-blocked modal once when API is healthy but YouTube DNS fails", async () => {
+    const { statusStore } = await boot({
+      internet: true,
+      cloudflare: true,
+      api: { ok: true, status: 200, failure: null },
+      youtube: false,
+      youtubeFailure: "dns",
+      country: "RU",
+      remoteStatus: null,
+    });
 
-    expect(await goOnline()).toBe(false);
-    expect(showToast).toHaveBeenLastCalledWith(
-      "offline.still_server_title",
-      "error",
-      expect.anything(),
+    await vi.advanceTimersByTimeAsync(8_500);
+    expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
+      "youtube_blocked",
+    );
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
+    );
+  });
+
+  it("Scenario 3: shows one calm toast + sidebar badge (without auto-opening modal) on partial API degradation", async () => {
+    const { statusStore, connectivity } = await boot({
+      internet: true,
+      cloudflare: true,
+      api: { ok: true, status: 200, failure: null },
+      youtube: true,
+      youtubeFailure: null,
+      country: "DE",
+      remoteStatus: { status: "operational" },
+    });
+
+    connectivity.recordConnectivityFailure({
+      method: "POST",
+      path: "/v1/me/likes",
+      status: 500,
+      latencyMs: 120,
+    });
+    connectivity.recordConnectivityFailure({
+      method: "POST",
+      path: "/v1/me/likes",
+      status: 500,
+      latencyMs: 140,
+    });
+
+    await vi.waitFor(() =>
+      expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
+        "api_degraded",
+      ),
+    );
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      false,
+    );
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(showToast.mock.calls[0]?.[0]).toBe(
+      "connectivity.degraded_toast_title",
     );
 
-    installNetwork("");
-    expect(await goOnline()).toBe(true);
-    expect(showToast).toHaveBeenLastCalledWith(
+    // clicking sidebar badge opens the modal
+    statusStore.useConnectionStatusStore.getState().openModal();
+    expect(statusStore.useConnectionStatusStore.getState().modalOpen).toBe(
+      true,
+    );
+  });
+
+  it("Scenario 4: honors status.json outage even when /health responds 200, and clears on recovery", async () => {
+    const { probeNetwork, statusStore, controller } = await boot({
+      internet: true,
+      cloudflare: true,
+      api: { ok: true, status: 200, failure: null },
+      youtube: true,
+      youtubeFailure: null,
+      country: "DE",
+      remoteStatus: {
+        status: "outage",
+        message: { ru: "Чиним базу" },
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(8_500);
+    const state = statusStore.useConnectionStatusStore.getState();
+    expect(state.activeIssue).toBe("api_outage");
+    expect(state.modalOpen).toBe(true);
+    expect(state.youtubeReachable).toBe(true);
+    expect(state.remoteMessage).toEqual({ ru: "Чиним базу" });
+
+    // recover
+    probeNetwork.mockResolvedValue({
+      internet: true,
+      cloudflare: true,
+      api: { ok: true, status: 200, failure: null },
+      youtube: true,
+      youtubeFailure: null,
+      country: "DE",
+      remoteStatus: { status: "operational" },
+    });
+
+    const recovered = await controller.retryConnection();
+    expect(recovered).toBe(true);
+    expect(
+      statusStore.useConnectionStatusStore.getState().activeIssue,
+    ).toBeNull();
+    expect(showToast).toHaveBeenCalledWith(
       "offline.back_online_title",
       "success",
-      expect.anything(),
+      expect.any(Object),
     );
-  });
-
-  it("does not trip on lyrics or playback failures alone", async () => {
-    installNetwork("liner-down");
-    const { useConnectivityStore, useOfflineModeStore } = await loadFeature();
-    for (let i = 0; i < 5; i += 1)
-      useConnectivityStore.getState().recordFailure({
-        method: "GET",
-        path: `/v1/tracks/trk_${i}/lyrics`,
-        status: 0,
-        latencyMs: 5,
-      });
-    expect(useConnectivityStore.getState().tripped).toBe(false);
-    expect(useOfflineModeStore.getState().issue).toBeNull();
-  });
-});
-
-describe("device offline", () => {
-  it("shows the offline modal instead of silently switching", async () => {
-    installNetwork("");
-    const { useOfflineModeStore } = await loadFeature();
-
-    window.dispatchEvent(new Event("offline"));
-    const state = useOfflineModeStore.getState();
-    expect(state.issue).toBe("offline");
-    expect(state.offline).toBe(false);
-  });
-
-  it("opens the offline modal at startup without a network", async () => {
-    setDeviceOnline(false);
-    installNetwork("");
-    const { useOfflineModeStore } = await loadFeature();
-    expect(useOfflineModeStore.getState().issue).toBe("offline");
-  });
-
-  it("never shows a modal while offline mode is already on", async () => {
-    installNetwork("");
-    const { useOfflineModeStore, enterOfflineMode } = await loadFeature();
-    enterOfflineMode("manual");
-    window.dispatchEvent(new Event("offline"));
-    expect(useOfflineModeStore.getState().issue).toBeNull();
-  });
-});
-
-describe("liner and youtube both down, internet fine", () => {
-  it("reports the server problem first", async () => {
-    installNetwork("liner-down,youtube-blocked", "RU");
-    const { useOfflineModeStore, presentDetectedIssue } = await loadFeature();
-
-    expect(await useOfflineModeStore.getState().check()).toBe(
-      "server_unreachable",
-    );
-    presentDetectedIssue();
-    expect(useOfflineModeStore.getState().issue).toBe("server");
-    expect(useOfflineModeStore.getState().youtube).toBe("blocked");
   });
 });

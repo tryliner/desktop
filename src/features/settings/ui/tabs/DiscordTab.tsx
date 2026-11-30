@@ -13,7 +13,6 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
   const [mounted, setMounted] = useState(false);
 
   const enabled = useDiscordSettingsStore((s) => s.enabled);
-  const setEnabled = useDiscordSettingsStore((s) => s.setEnabled);
 
   const statusDisplayType = useDiscordSettingsStore((s) => s.statusDisplayType);
   const setStatusDisplayType = useDiscordSettingsStore(
@@ -52,22 +51,14 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
 
   return (
     <div className="flex flex-col gap-[28px]">
-      {!searchQuery?.trim() && <DiscordAccountCard />}
-
-      {/* Main enable switch */}
-      <SettingSection>
-        <SettingRow
-          title={t("settings.discord.enable.title") || "Rich Presence"}
-          description={
-            t("settings.discord.enable.description") ||
-            "Broadcast your active music playback to your Discord profile."
-          }
-          titleKey="settings.discord.enable.title"
-          descKey="settings.discord.enable.description"
-          searchQuery={searchQuery}
-          control={<ToggleSwitch checked={enabled} onChange={setEnabled} />}
-        />
-      </SettingSection>
+      <div className="flex flex-col gap-[8px] empty:hidden">
+        <DiscordAccountCard searchQuery={searchQuery} />
+        {!searchQuery?.trim() ? (
+          <p className="m-0 px-[2px] text-caption leading-[17px] text-text-tertiary">
+            {t("settings.discord.link.note_account")}
+          </p>
+        ) : null}
+      </div>
 
       {/* Display Options */}
       <SettingSection

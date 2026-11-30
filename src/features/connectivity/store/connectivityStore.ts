@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { runAllChecks, type DiagnosticsResult } from "../lib/diagnostics";
 import { isPlaybackPath } from "../lib/failureKind";
 
-export const TRIP_COUNT = 3;
+export const TRIP_COUNT = 2;
 export const TRIP_WINDOW_MS = 60_000;
 export const MAX_FAILURES = 20;
 

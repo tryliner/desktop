@@ -189,7 +189,17 @@
     "tracks_plural": "{count} lagu",
     "songs_plural": "{count} lagu",
     "env_warning": "Aplikasi harus berjalan di dalam Electron — deeplink, pengecekan offline, dan fitur berbagi membutuhkan jembatan desktop.",
-    "env_skip": "Lewati"
+    "env_skip": "Lewati",
+    "dont_recommend_song": "Jangan rekomendasikan",
+    "dont_recommend_artist": "Jangan rekomendasikan artis ini",
+    "recommend_artist_again": "Rekomendasikan artis ini lagi",
+    "hidden_artist": "Artis ini tidak akan direkomendasikan lagi",
+    "recommend_song_again": "Rekomendasikan lagi",
+    "hidden_song": "Kami tidak akan merekomendasikan lagu ini",
+    "hidden_hint": "Radio, Gelombangku, dan mix-mu akan melewatinya mulai sekarang",
+    "recommended_again": "Kembali ke rekomendasimu",
+    "hide_failed": "Gagal memperbarui rekomendasimu",
+    "users": "Pengguna"
   },
   "home": {
     "speedDial": "Akses cepat",
@@ -207,7 +217,27 @@
     "popularArtists": "Artis Tren",
     "popularPlaylists": "Playlist Populer",
     "dailyMixes": "Mix Untukmu",
-    "dailyMixesSubtitle": "Playlist segar yang dikurasi dari artis dan genre favoritmu"
+    "dailyMixesSubtitle": "Playlist segar yang dikurasi dari artis dan genre favoritmu",
+    "myWave": "Gelombangku",
+    "myWaveSubtitle": "Sesuai suasana hatimu saat ini",
+    "myWaveUnavailable": "Gelombangku butuh sedikit lebih banyak riwayat dengar",
+    "myWaveTune": "Atur Gelombangku",
+    "myWaveTuneHint": "Pilih apa yang diputar. Tetap menyesuaikan saat kamu mendengarkan.",
+    "myWaveStyles": "Gayamu",
+    "myWaveEverything": "Semua",
+    "myWaveEverythingHint": "Mengikuti suasana hatimu",
+    "myWaveStyleShare": "{percent}% dari yang kamu dengarkan",
+    "myWaveStyleCaption": "{artist} · {percent}%",
+    "myWaveStylesEmpty": "Gayamu akan muncul setelah kamu mendengarkan sedikit lagi",
+    "myWaveStylesFailed": "Gagal memuat gayamu",
+    "myWaveDiscovery": "Penemuan",
+    "myWaveFamiliar": "Akrab",
+    "myWaveBalanced": "Seimbang",
+    "myWaveFresh": "Baru",
+    "myWaveFamiliarHint": "Sebagian besar lagu yang sudah kamu sukai",
+    "myWaveBalancedHint": "Campuran biasa lagu favorit dan temuan baru",
+    "myWaveFreshHint": "Sebagian besar lagu yang belum pernah kamu dengar",
+    "myWavePlay": "Putar"
   },
   "library": {
     "title": "Pustaka",
@@ -313,6 +343,16 @@
     "select_language": "Pilih bahasa",
     "show_password": "Tampilkan kata sandi",
     "hide_password": "Sembunyikan kata sandi",
+    "forgot_password": "Lupa kata sandi?",
+    "reset_title": "Atur ulang kata sandi",
+    "reset_subtitle": "Masukkan email akunmu dan kami akan mengirim tautan untuk membuat kata sandi baru.",
+    "btn_send_link": "Kirim tautan",
+    "btn_sending_link": "Mengirim…",
+    "reset_sent_title": "Periksa kotak masuk",
+    "reset_sent_subtitle": "Jika ada akun dengan email ini, kami sudah mengirim tautan. Periksa kotak masukmu, tautan berlaku {minutes} menit.",
+    "btn_back_to_sign_in": "Kembali ke masuk",
+    "reset_sent_card_title": "Email sedang dikirim",
+    "reset_sent_card_hint": "Belum masuk? Cek folder spam atau coba lagi beberapa menit lagi.",
     "errors": {
       "email_invalid": "Masukkan alamat email yang valid.",
       "password_min_8": "Kata sandi harus memiliki minimal 8 karakter.",
@@ -390,6 +430,7 @@
     "offset_hint": "Negatif memajukan lirik, positif memundurkannya",
     "track_unavailable": "\"{title}\" tidak tersedia, dilewati...",
     "track_unavailable_title": "Lagu tidak tersedia",
+    "not_out_yet": "Belum dirilis",
     "playback_stopped_too_many_errors": "Pemutaran dihentikan — terlalu banyak lagu yang gagal dimuat.",
     "speed_pitch": "Kecepatan & Nada",
     "speed": "Kecepatan",
@@ -408,29 +449,32 @@
     "reverb": "Reverb",
     "reverb_hint": "Ruang atmosferik & kedalaman ambient",
     "reverb_amount": "Reverb",
-    "beta_visuals": {
-      "label": "Peringatan",
-      "ambient_title": "Ambient masih beta",
-      "ambient_body": "Lagu ini punya latar animasi sendiri. Masih beta dan bisa membebani perangkat yang lemah, jadi pilih mode yang lebih ringan kalau pemutar tersendat.",
-      "settings_title": "Kualitas visual",
-      "settings_body": "Atur seberapa hidup pemutar layar penuh. Mode yang lebih ringan menghemat baterai dan lebih lancar di perangkat yang lemah.",
-      "modes": {
-        "full": {
-          "name": "Semua efek",
-          "hint": "Semua aktif, termasuk tepi lirik yang diburamkan"
-        },
-        "balanced": {
-          "name": "Seimbang",
-          "hint": "Latar bergerak, tanpa blur lirik"
-        },
-        "lite": {
-          "name": "Ringan",
-          "hint": "Sampul diam, lirik polos"
-        }
-      }
+    "report_lyrics": {
+      "title": "Laporkan lirik",
+      "wrong_song": "Lagu salah",
+      "wrong_song_hint": "Ini lirik lagu lain",
+      "wrong_words": "Kata salah",
+      "wrong_words_hint": "Beberapa kata salah atau hilang",
+      "out_of_sync": "Tidak sinkron",
+      "out_of_sync_hint": "Lirik terlalu cepat atau lambat",
+      "note": "Tambahkan detail (opsional)",
+      "send": "Kirim",
+      "sent": "Terima kasih, moderator akan memeriksa lirik ini",
+      "error": "Gagal mengirim. Coba lagi.",
+      "limit": "Terlalu banyak laporan. Coba lagi nanti."
     }
   },
   "playlist": {
+    "open_copy": "Buka salinanmu",
+    "originally_by": "Aslinya oleh",
+    "saved_to_library": "Disimpan ke pustakamu",
+    "save_failed": "Playlist tidak dapat disimpan",
+    "make_public": "Jadikan publik",
+    "make_private": "Jadikan pribadi",
+    "made_public": "Playlist kini publik",
+    "made_private": "Playlist kini pribadi",
+    "visibility_failed": "Gagal mengubah visibilitas playlist",
+    "share_private": "Jadikan playlist publik untuk membagikannya",
     "playlist": "Playlist",
     "liked_songs": "Lagu yang disukai",
     "untitled_playlist": "Playlist Tanpa Judul",
@@ -763,6 +807,10 @@
       "dark": "Gelap",
       "system": "Sistem"
     },
+    "accent": {
+      "title": "Warna aksen",
+      "description": "Tombol, penggeser, dan sorotan."
+    },
     "branding": {
       "title": "Branding",
       "description": "Pilih warna aksen logo.",
@@ -884,6 +932,17 @@
     },
     "connection": {
       "open_folder": "Buka lokasi penyimpanan"
+    },
+    "hidden": {
+      "title": "Disembunyikan dari rekomendasi",
+      "description": "Lagu dan artis yang kamu minta untuk tidak direkomendasikan",
+      "manage": "Kelola",
+      "dialog_description": "Radio, Gelombangku, dan mix-mu melewatinya. Kamu tetap bisa mencari dan memutarnya.",
+      "empty": "Tidak ada yang disembunyikan. Klik kanan lagu dan pilih Jangan rekomendasikan.",
+      "song": "Lagu",
+      "artist": "Artis",
+      "restore": "Pulihkan",
+      "count_other": "{count} lagu disembunyikan"
     }
   },
   "toast": {
@@ -944,7 +1003,8 @@
     "status_finalizing": "Membuat playlist…",
     "status_finalizing_sub": "Menyimpan lagu ke pustaka",
     "status_completed": "Playlist diimpor",
-    "status_completed_sub": "{count} lagu ditambahkan",
+    "status_completed_sub": "{count} dari {total} lagu diimpor",
+    "error_no_matches": "Lagu-lagu ini tidak ditemukan di YouTube Music",
     "status_completed_sub_empty": "Playlist siap diputar",
     "status_failed": "Impor gagal",
     "status_failed_sub": "Terjadi kesalahan",
@@ -977,7 +1037,12 @@
     "stat_playing": "Mendengarkan",
     "listening_to": "Sedang mendengarkan",
     "settings": "Pengaturan",
-    "sign_out": "Keluar"
+    "sign_out": "Keluar",
+    "now_playing_title": "Sedang diputar",
+    "now_playing_idle": "Tidak ada yang diputar",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Menghubungkan…",
+    "listen_along": "Ikut dengarkan"
   },
   "connectivity": {
     "wall_title": "Koneksi gagal",
@@ -1008,7 +1073,31 @@
     "check_trace": "Pelacakan rute",
     "check_platform": "Platform",
     "check_main": "Pemeriksaan desktop",
-    "support": "Hubungi dukungan"
+    "support": "Hubungi dukungan",
+    "issue_isp_blocked_all_title": "Connection blocked by your provider",
+    "issue_isp_blocked_all_desc": "Your internet is working, but your network is blocking access to Liner servers (Cloudflare) and YouTube. Enable a VPN or proxy to use Liner, or open a ticket in Discord if you need help.",
+    "issue_youtube_blocked_title": "YouTube is blocked on your network",
+    "issue_youtube_blocked_desc": "Liner servers are reachable, so your library and cached tracks work, but tracks streamed from YouTube cannot play because your provider blocks YouTube. Enable a VPN or proxy to restore playback.",
+    "issue_api_degraded_title": "Temporary service disruptions",
+    "issue_api_degraded_desc": "We are currently experiencing issues on our side. Some parts of the app (such as likes or library sync) may be temporarily unavailable. Follow our Telegram or Discord for updates.",
+    "issue_api_outage_title": "Liner servers are temporarily unavailable",
+    "issue_api_outage_desc": "We are experiencing an outage on our side and are working to restore service. Please follow our Telegram channel or Discord server for news.",
+    "issue_offline_desc": "Check your internet connection. Tracks already cached or saved on this device can still be played from your Library.",
+    "outage_local_playback_hint": "Library and likes are temporarily unavailable, but search and playback still work locally.",
+    "degraded_toast_title": "Service disruptions",
+    "degraded_toast_desc": "Some features may be temporarily unavailable on our side.",
+    "degraded_toast_action": "Details",
+    "open_discord_ticket": "Open ticket in Discord",
+    "news_telegram": "Telegram channel",
+    "news_discord": "Discord server",
+    "dismiss": "Close",
+    "badge_degraded": "Partial service disruption — click for details",
+    "badge_outage": "Liner servers unavailable — click for details",
+    "badge_isp_blocked": "Connection blocked by provider — click for details",
+    "badge_youtube_blocked": "YouTube blocked on your network — click for details",
+    "badge_offline": "No internet connection — click for details",
+    "playback_blocked_toast_title": "Can't stream right now",
+    "playback_blocked_toast_desc": "Only cached or saved tracks can play while the connection is blocked."
   },
   "updater": {
     "modal_title": "Pembaruan Baru Tersedia",
@@ -1046,5 +1135,10 @@
     "copy_code": "Salin kode",
     "connected": "YouTube terhubung",
     "qr_label": "Kode QR untuk masuk"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Dijeda"
   }
 }

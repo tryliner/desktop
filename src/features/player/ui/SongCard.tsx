@@ -6,6 +6,7 @@ import { useTranslation } from "@/languages";
 import { ArtistLink } from "@/features/artist";
 import HighlightedText from "@/shared/ui/HighlightedText";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
+import SourceBadge from "@/shared/ui/SourceBadge";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { isCoverReady } from "@/features/covers/lib/coverArt";
 import type { TrackArtist } from "@/shared/types";
@@ -23,6 +24,8 @@ export interface SongCardProps {
   onDoubleClick?: () => void;
   duration?: string;
   releaseDate?: string;
+  /** replaces the artists of the second line (artist pages: featured artists and plays) */
+  subtitle?: React.ReactNode;
   explicit?: boolean;
   imageShape?: "square" | "circle";
   trackNumber?: number;
@@ -41,9 +44,11 @@ export interface SongCardProps {
   highlight?: string;
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;
+  showSource?: boolean;
 }
 
 function SongCard({
+  id,
   title,
   artists,
   artistId,
@@ -55,6 +60,7 @@ function SongCard({
   onDoubleClick,
   duration,
   releaseDate,
+  subtitle,
   explicit = false,
   imageShape = "square",
   trackNumber,
@@ -71,6 +77,7 @@ function SongCard({
   highlight,
   hideArtists = false,
   trailingAction,
+  showSource = false,
 }: SongCardProps) {
   const { t } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
@@ -212,6 +219,7 @@ function SongCard({
                 title
               )}
             </h3>
+            {showSource && <SourceBadge trackId={id} />}
             {repostedBy && (
               <div
                 className="flex items-center gap-[4px] text-text-tertiary text-body"
@@ -232,7 +240,11 @@ function SongCard({
               {explicit && (
                 <ExplicitBadge size="md" className="mr-[6px] shrink-0" />
               )}
-              {artistsClickable ? (
+              {subtitle ? (
+                <span className="flex min-w-0 items-center truncate">
+                  {subtitle}
+                </span>
+              ) : artistsClickable ? (
                 <ArtistLink
                   name={artists}
                   artistId={artistId}
@@ -275,9 +287,9 @@ function SongCard({
               <button
                 type="button"
                 aria-label={t("common.more_options")}
-                className="rounded-control bg-transparent border-0 p-0 text-text-primary transition-all duration-200 active:scale-[0.96] flex items-center justify-center cursor-pointer"
+                className="flex cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-tertiary transition-colors duration-150 ease-out hover:text-text-primary active:scale-[0.96]"
               >
-                <More2Fill size={22} />
+                <More2Fill size={20} />
               </button>
             }
             items={menuItems}

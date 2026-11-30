@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toVideoId } from "@/shared/youtube/innertube/innertubeAudio";
-import { toSoundCloudTrackId } from "@/shared/media/soundcloud/soundcloudTrack";
+import { toSoundCloudTrackId } from "@/shared/media/soundcloud";
 import {
   isLocalTrackId,
   localRecordToTrack,

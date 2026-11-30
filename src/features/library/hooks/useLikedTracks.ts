@@ -1,5 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { api, getAuthSession, toClientTrack } from "@/shared/api";
+import {
+  api,
+  getAuthSession,
+  toClientTrack,
+  toContractTrack,
+} from "@/shared/api";
+import { usePlayerStore } from "@/features/player/store/playerStore";
 import { notifyLibraryChanged } from "./usePlaylists";
 import type { Track } from "@/shared/types";
 
@@ -150,6 +156,14 @@ function settleLikeWaiters(trackId: string, error?: unknown) {
   }
 }
 
+function findKnownTrack(trackId: string): Track | undefined {
+  const player = usePlayerStore.getState();
+  if (player.currentTrack?.id === trackId) return player.currentTrack;
+  const fromQueue = player.queue.find((item) => item.id === trackId);
+  if (fromQueue) return fromQueue;
+  return cache.tracks.find((item) => item.id === trackId);
+}
+
 async function syncTrackLike(trackId: string, confirmed: boolean) {
   syncingLikes.add(trackId);
   let serverLiked = confirmed;
@@ -160,8 +174,15 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
       const wanted = desiredLikes.get(trackId);
       if (wanted === undefined || wanted === serverLiked) break;
       sent = true;
-      if (wanted) await api.likeTrack(trackId);
-      else await api.unlikeTrack(trackId);
+      if (wanted) {
+        const known = findKnownTrack(trackId);
+        await api.likeTrack(
+          trackId,
+          known ? toContractTrack(known) : undefined,
+        );
+      } else {
+        await api.unlikeTrack(trackId);
+      }
       serverLiked = wanted;
     }
   } catch (error) {

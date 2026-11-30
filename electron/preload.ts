@@ -7,7 +7,7 @@ import { startPoTokenWorker } from "./youtube/potoken-preload";
 import type { TvSession as YoutubeTvSession } from "./youtube/tv-session";
 import type { SolveResult as YoutubeSolveResult } from "./youtube/n-solver";
 import type { MainNetResult } from "./netdiag";
-import type { NetProbeResult } from "./netprobe/types";
+import type { NetProbeOptions, NetProbeResult } from "./netprobe/types";
 import type {
   LocalImportResult,
   LocalLibraryUsage,
@@ -29,7 +29,7 @@ export interface DiscordStatus {
 }
 
 export interface DeeplinkTarget {
-  type: "artist" | "album" | "playlist" | "track";
+  type: "artist" | "album" | "playlist" | "track" | "profile";
   id: string;
 }
 
@@ -127,7 +127,7 @@ export interface LinerElectronApi {
   };
   onDeeplink: (cb: (target: DeeplinkTarget) => void) => () => void;
   diagnoseNetwork: (hosts: string[]) => Promise<MainNetResult>;
-  probeNetwork: () => Promise<NetProbeResult>;
+  probeNetwork: (options?: NetProbeOptions) => Promise<NetProbeResult>;
   openDownloads: (customPath?: string) => Promise<boolean>;
   openExportFolder: (customPath?: string) => Promise<boolean>;
   setAppIcon: (
@@ -317,7 +317,7 @@ const api: LinerElectronApi = {
     set: (next) => ipcRenderer.invoke("youtube-auth:set-session", next),
   },
   diagnoseNetwork: (hosts) => ipcRenderer.invoke("net:diagnose", hosts),
-  probeNetwork: () => ipcRenderer.invoke("net:probe"),
+  probeNetwork: (options) => ipcRenderer.invoke("net:probe", options),
   openDownloads: () => ipcRenderer.invoke("shell:open-downloads"),
   openExportFolder: () => ipcRenderer.invoke("shell:open-export-folder"),
   setAppIcon: (dataUrl, options) =>

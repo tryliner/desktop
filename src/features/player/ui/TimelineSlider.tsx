@@ -162,7 +162,7 @@ export const TimelineSlider = memo(function TimelineSlider({
       onMouseLeave={() => setIsHovered(false)}
     >
       {showTime && (
-        <span className="text-[11px] tabular-nums text-text-tertiary w-[36px] text-right shrink-0 pr-[8px]">
+        <span className="text-[11px] leading-none [text-box:trim-both_cap_alphabetic] tabular-nums text-text-tertiary w-[36px] text-right shrink-0 pr-[8px]">
           {formatPlaybackTime(currentPosition)}
         </span>
       )}
@@ -206,7 +206,7 @@ export const TimelineSlider = memo(function TimelineSlider({
       </div>
 
       {showTime && (
-        <span className="text-[11px] tabular-nums text-text-tertiary w-[36px] shrink-0 pl-[8px]">
+        <span className="text-[11px] leading-none [text-box:trim-both_cap_alphabetic] tabular-nums text-text-tertiary w-[36px] shrink-0 pl-[8px]">
           {formatPlaybackTime(duration)}
         </span>
       )}

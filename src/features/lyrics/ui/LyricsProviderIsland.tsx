@@ -1,15 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  LeftLine,
-  RightLine,
-  CheckFill,
-  DownLine,
-  TimeLine,
-  AddLine,
-  MinimizeLine,
-  Refresh1Line,
-} from "@mingcute/react";
+import { TimeLine, AddLine, MinimizeLine, Refresh1Line } from "@mingcute/react";
 import { useLyricsStore } from "../store/lyricsStore";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
@@ -24,12 +15,18 @@ function formatOffsetBadge(ms: number): string {
   return `${sign}${(ms / 1000).toFixed(2)}s`;
 }
 
+export function useOffsetControlVisible(): boolean {
+  const braccatoLyrics = useLyricsStore((s) => s.braccatoLyrics);
+  const rawFormat = useLyricsStore((s) => s.rawFormat);
+  if (braccatoLyrics.length === 0 || rawFormat === "plain") return false;
+  return !braccatoLyrics.every(
+    (l) => (l.startTimeMs ?? 0) === 0 && (l.durationMs ?? 0) === 0,
+  );
+}
+
 export function LyricsProviderIsland() {
   const { t } = useTranslation();
   const {
-    availableProviders,
-    activeProvider,
-    selectProvider,
     braccatoLyrics,
     rawFormat,
     offsetMs,
@@ -38,7 +35,6 @@ export function LyricsProviderIsland() {
     resetOffset,
   } = useLyricsStore();
 
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [offsetOpen, setOffsetOpen] = useState(false);
   const [unit, setUnit] = useState<"ms" | "s">("ms");
   const [inputValue, setInputValue] = useState(String(offsetMs));
@@ -57,19 +53,17 @@ export function LyricsProviderIsland() {
   }, [offsetMs, unit]);
 
   useEffect(() => {
-    if (!dropdownOpen && !offsetOpen) return;
+    if (!offsetOpen) return;
     const onMouseDown = (e: MouseEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
       ) {
-        setDropdownOpen(false);
         setOffsetOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setDropdownOpen(false);
         setOffsetOpen(false);
       }
     };
@@ -79,7 +73,7 @@ export function LyricsProviderIsland() {
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [dropdownOpen, offsetOpen]);
+  }, [offsetOpen]);
 
   const handleInputChange = useCallback(
     (val: string) => {
@@ -103,38 +97,9 @@ export function LyricsProviderIsland() {
         (l) => (l.startTimeMs ?? 0) === 0 && (l.durationMs ?? 0) === 0,
       ));
 
-  const minProviders = braccatoLyrics.length > 0 ? 1 : 2;
-  if (availableProviders.length < minProviders) {
+  if (braccatoLyrics.length === 0 || isCurrentPlain) {
     return null;
   }
-
-  const currentIndex = Math.max(
-    0,
-    availableProviders.findIndex((p) => p.provider === activeProvider),
-  );
-  const currentProvider =
-    availableProviders[currentIndex] ?? availableProviders[0];
-  const hasMultiple = availableProviders.length > 1;
-
-  const handlePrev = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget?.blur();
-    if (!hasMultiple) return;
-    const nextIdx =
-      (currentIndex - 1 + availableProviders.length) %
-      availableProviders.length;
-    selectProvider(availableProviders[nextIdx].provider);
-  };
-
-  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget?.blur();
-    if (!hasMultiple) return;
-    const nextIdx = (currentIndex + 1) % availableProviders.length;
-    selectProvider(availableProviders[nextIdx].provider);
-  };
 
   return (
     <div
@@ -146,151 +111,52 @@ export function LyricsProviderIsland() {
           "inline-flex items-center h-[26px] min-h-[26px] max-h-[26px] box-border gap-[2px] text-white",
         )}
       >
-        {hasMultiple && (
-          <button
-            type="button"
-            onClick={handlePrev}
-            aria-label="Previous provider"
-            className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
-          >
-            <LeftLine size={14} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            adjustOffset(-100);
+          }}
+          aria-label={`${t("player.earlier")} (-0.1s)`}
+          title={`${t("player.earlier")} (-0.1s)`}
+          className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
+        >
+          <MinimizeLine size={12} />
+        </button>
 
         <button
           type="button"
-          onClick={() => {
-            if (hasMultiple) {
-              setOffsetOpen(false);
-              setDropdownOpen((v) => !v);
-            }
-          }}
-          className={`flex items-center gap-[6px] h-[26px] min-h-[26px] max-h-[26px] px-[8px] rounded-control text-caption font-[500] text-white transition-all border-none bg-transparent ${
-            hasMultiple ? "hover:bg-white/10 cursor-pointer" : "cursor-default"
+          onClick={() => setOffsetOpen((v) => !v)}
+          className={`flex items-center gap-[4px] h-[26px] min-h-[26px] max-h-[26px] px-[6px] rounded-control text-caption font-mono transition-all border-none bg-transparent hover:bg-white/10 cursor-pointer ${
+            offsetMs !== 0
+              ? "text-white font-[600]"
+              : "text-white/80 font-[500]"
           }`}
+          title={t("player.lyrics_offset")}
         >
-          <span className="truncate max-w-[120px]">
-            {currentProvider.provider}
-          </span>
-          {hasMultiple && (
-            <span className="text-[10px] font-mono text-white/50">
-              {currentIndex + 1}/{availableProviders.length}
-            </span>
-          )}
-          {hasMultiple && (
-            <DownLine
-              size={12}
-              className={`text-white/50 transition-transform duration-150 ${
-                dropdownOpen ? "rotate-180" : ""
-              }`}
-            />
-          )}
+          <TimeLine
+            size={12}
+            className={offsetMs !== 0 ? "text-white" : "text-white/50"}
+          />
+          <span>{formatOffsetBadge(offsetMs)}</span>
         </button>
 
-        {hasMultiple && (
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label="Next provider"
-            className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
-          >
-            <RightLine size={14} />
-          </button>
-        )}
-
-        {!isCurrentPlain && (
-          <>
-            <div className="w-[1px] h-[14px] bg-white/15 mx-[1px]" />
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                adjustOffset(-100);
-              }}
-              aria-label={`${t("player.earlier")} (-0.1s)`}
-              title={`${t("player.earlier")} (-0.1s)`}
-              className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
-            >
-              <MinimizeLine size={12} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDropdownOpen(false);
-                setOffsetOpen((v) => !v);
-              }}
-              className={`flex items-center gap-[4px] h-[26px] min-h-[26px] max-h-[26px] px-[6px] rounded-control text-caption font-mono transition-all border-none bg-transparent hover:bg-white/10 cursor-pointer ${
-                offsetMs !== 0
-                  ? "text-white font-[600]"
-                  : "text-white/80 font-[500]"
-              }`}
-              title={t("player.lyrics_offset")}
-            >
-              <TimeLine
-                size={12}
-                className={offsetMs !== 0 ? "text-white" : "text-white/50"}
-              />
-              <span>{formatOffsetBadge(offsetMs)}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                adjustOffset(100);
-              }}
-              aria-label={`${t("player.later")} (+0.1s)`}
-              title={`${t("player.later")} (+0.1s)`}
-              className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
-            >
-              <AddLine size={12} />
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            adjustOffset(100);
+          }}
+          aria-label={`${t("player.later")} (+0.1s)`}
+          title={`${t("player.later")} (+0.1s)`}
+          className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] max-h-[26px] rounded-control flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all border-none bg-transparent cursor-pointer"
+        >
+          <AddLine size={12} />
+        </button>
       </div>
 
       <AnimatePresence>
-        {dropdownOpen && hasMultiple && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="absolute top-full left-0 mt-[6px] min-w-[140px] rounded-lg border border-white/10 bg-black/80 backdrop-blur-2xl p-[4px] z-50 flex flex-col gap-[2px] text-white"
-          >
-            {availableProviders.map((option, idx) => {
-              const isActive = option.provider === currentProvider.provider;
-              return (
-                <button
-                  key={option.provider}
-                  type="button"
-                  onClick={() => {
-                    selectProvider(option.provider);
-                    setDropdownOpen(false);
-                  }}
-                  className={`flex items-center justify-between gap-[8px] w-full px-[8px] py-[6px] rounded-control text-caption transition-colors border-none cursor-pointer text-left ${
-                    isActive
-                      ? "bg-white/15 text-white font-[500]"
-                      : "bg-transparent text-white/70 hover:bg-white/10 hover:text-white font-[400]"
-                  }`}
-                >
-                  <span className="truncate">{option.provider}</span>
-                  {isActive ? (
-                    <CheckFill size={14} className="text-white shrink-0" />
-                  ) : (
-                    <span className="text-[10px] font-mono text-white/40 shrink-0">
-                      {idx + 1}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </motion.div>
-        )}
-
-        {offsetOpen && !isCurrentPlain && (
+        {offsetOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

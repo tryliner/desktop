@@ -7,7 +7,6 @@ import {
 } from "react";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import type { TrackArtist } from "@/shared/types";
-import { useOfflineModeStore } from "@/features/connectivity/store/offlineModeStore";
 import {
   cachedArtistIdByName,
   isArtistId,
@@ -92,7 +91,6 @@ export default function ArtistLink({
   onNavigate,
   plain = false,
 }: ArtistLinkProps) {
-  const offline = useOfflineModeStore((state) => state.offline);
   const outerRef = useRef<HTMLSpanElement>(null);
   const innerRef = useRef<HTMLSpanElement>(null);
   const [delta, setDelta] = useState(0);
@@ -117,7 +115,7 @@ export default function ArtistLink({
 
   let innerContent: React.ReactNode = null;
 
-  if (plain || offline) {
+  if (plain) {
     const text =
       name ??
       artists ??
@@ -132,7 +130,7 @@ export default function ArtistLink({
           ? artistId
           : undefined;
       return (
-        <Fragment key={artist.id || `${artist.name}-${index}`}>
+        <Fragment key={`${index}:${artist.id}:${artist.name}`}>
           {index > 0 && (
             <span className="select-none whitespace-pre">{separator}</span>
           )}

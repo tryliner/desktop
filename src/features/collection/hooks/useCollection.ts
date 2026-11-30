@@ -9,7 +9,7 @@ export interface CollectionPageData {
   type?: "playlist" | "album";
   title: string;
   author?: string;
-  artists?: { id: string; name: string }[];
+  artists?: { id: string | null; name: string }[];
   description?: string;
   year?: number;
   coverUrl: string;
@@ -24,22 +24,14 @@ async function loadCollection(
   id: string,
 ): Promise<CollectionPageData> {
   const decodedId = id ? decodeURIComponent(id) : "";
-  const isDailyMix =
-    decodedId.startsWith("daily-mix") ||
-    decodedId.startsWith("mix-") ||
-    id.startsWith("daily-mix") ||
-    id.startsWith("mix-");
 
-  if (type === "playlist" && isDailyMix) {
+  if (type === "playlist" && id.startsWith("daily-mix-")) {
     const mixesRes = await api.getDailyMixes();
-    const found = mixesRes.items?.find(
-      (m) => m.id === id || m.id === decodedId,
-    );
+    const found = mixesRes.items.find((m) => m.id === id);
     if (found) {
-      const clientTracks = (found.tracks || []).map((t) => toClientTrack(t));
-      const primaryCover = found.cover?.url
-        ? mediaUrl(found.cover.url)
-        : clientTracks[0]?.coverUrl || clientTracks[1]?.coverUrl || "";
+      const clientTracks = found.tracks.map((t) => toClientTrack(t));
+      const primaryCover =
+        clientTracks.find((track) => track.coverUrl)?.coverUrl ?? "";
       const computedArtists = getDailyMixArtists(
         found.clusterArtists,
         clientTracks,
@@ -50,7 +42,6 @@ async function loadCollection(
         title: found.title,
         author:
           computedArtists.length > 0 ? computedArtists.join(", ") : "Daily Mix",
-        description: found.description,
         coverUrl: primaryCover,
         tracks: clientTracks,
         isDailyMix: true,
@@ -62,35 +53,10 @@ async function loadCollection(
   const collection =
     type === "playlist" ? await api.getPlaylist(id) : await api.getAlbum(id);
 
-  if (
-    (collection as any).playlist &&
-    Array.isArray((collection as any).items)
-  ) {
-    const userPlaylist = (collection as any).playlist;
-    const userItems = (collection as any).items as any[];
-    const covers = userItems
-      .map((i) => (i.track?.cover ? mediaUrl(i.track.cover.url) : ""))
-      .filter(Boolean)
-      .filter((url, idx, arr) => arr.indexOf(url) === idx)
-      .slice(0, 4);
-    const tracks: Track[] = userItems.map((item) => toClientTrack(item.track));
-    const ownerName =
-      userPlaylist.owner?.displayName || userPlaylist.owner?.username || "";
-    const formatted: CollectionPageData = {
-      type: "playlist",
-      title: userPlaylist.title,
-      author: ownerName || undefined,
-      description: userPlaylist.description || undefined,
-      coverUrl: covers[0] || "",
-      tracks,
-    };
-    return formatted;
-  }
-
   const collectionCoverUrl = collection.cover
     ? mediaUrl(collection.cover.url)
     : "";
-  const tracks = (collection.tracks || []).map((t: any) => {
+  const tracks = collection.tracks.map((t) => {
     const clientTrack = toClientTrack(t);
     let updated = clientTrack;
     if (collection.type === "album") {
@@ -117,12 +83,24 @@ async function loadCollection(
     title: collection.title,
     author: collection.type === "playlist" ? collection.author : undefined,
     artists: collection.type === "album" ? collection.artists : undefined,
-    description: (collection as any).description,
+    description:
+      collection.type === "playlist" ? collection.description : undefined,
     year: collection.year,
     coverUrl: collectionCoverUrl,
     tracks,
   };
   return formatted;
+}
+
+export function fetchCollection(
+  type: string,
+  id: string,
+): Promise<CollectionPageData> {
+  return queryCache
+    .fetchWithSwr(`collection:${type}:${id}`, () => loadCollection(type, id), {
+      staleTimeMs: COLLECTION_STALE_MS,
+    })
+    .then(({ data }) => data);
 }
 
 export function prefetchCollection(type: string, id: string): void {

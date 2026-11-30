@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { playerEngine } from "@/features/player";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import type { Track } from "@/shared/types";
@@ -6,7 +6,6 @@ import SectionHeading from "./SectionHeading";
 
 export interface ListeningNowSectionProps {
   title: string;
-  icon?: ReactNode;
   tracks: Track[];
   headingMarginTop?: string;
 }
@@ -20,15 +19,24 @@ function formatDuration(durationMs: number | undefined): string | undefined {
 
 function ListeningNowSection({
   title,
-  icon,
   tracks,
   headingMarginTop,
 }: ListeningNowSectionProps) {
+  const colCount = Math.min(3, Math.max(1, Math.ceil(tracks.length / 3)));
+  const gridColsClass =
+    colCount === 1
+      ? "grid-cols-1"
+      : colCount === 2
+        ? "grid-cols-2"
+        : "grid-cols-3";
+
   return (
     <section className="flex flex-col">
-      <SectionHeading title={title} icon={icon} marginTop={headingMarginTop} />
+      <SectionHeading title={title} marginTop={headingMarginTop} />
 
-      <div className="mx-3 mt-[12px] grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-[8px] rounded-item bg-fill-subtle p-[8px]">
+      <div
+        className={`mx-[16px] mt-[12px] grid grid-flow-col ${gridColsClass} grid-rows-3 gap-x-[8px] pb-[8px]`}
+      >
         {tracks.map((track) => (
           <SongCardWithMenu
             key={track.id}
@@ -41,9 +49,7 @@ function ListeningNowSection({
             duration={formatDuration(track.durationMs)}
             durationMs={track.durationMs}
             explicit={track.explicit}
-            onPlay={() =>
-              void playerEngine.playTrack(track, tracks, title, track.coverUrl)
-            }
+            onPlay={() => void playerEngine.startRadioStation(track)}
           />
         ))}
       </div>

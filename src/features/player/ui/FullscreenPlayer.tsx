@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
-import { useGlassBlur, useKawarpEnabled } from "../store/visualModeStore";
 import { cn } from "@/shared/lib";
 import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
-import { useLyricsStore, LyricsProviderIsland } from "@/features/lyrics";
+import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
 import { DownLine } from "@mingcute/react";
 import { preloadCoverArt, useCoverSrc } from "@/features/covers";
 import KawarpWrapper from "./KawarpWrapper";
-import AmbientLayer from "./AmbientLayer";
-import { BetaVisualsWarning } from "./BetaVisualsWarning";
 import { CanvasLyricsView } from "./CanvasLyricsView";
 import { useTranslation } from "@/languages";
 import { useSettledLyricsLayout } from "../hooks/useSettledLyricsLayout";
@@ -58,14 +55,7 @@ export function FullscreenPlayer({
     console.error("kawarp load error:", err);
   }, []);
 
-  const kawarpEnabled = useKawarpEnabled();
-  const glassBlur = useGlassBlur();
   const [kawarpShown, setKawarpShown] = useState(false);
-  const [kawarpWasEnabled, setKawarpWasEnabled] = useState(kawarpEnabled);
-  if (kawarpWasEnabled !== kawarpEnabled) {
-    setKawarpWasEnabled(kawarpEnabled);
-    setKawarpShown(false);
-  }
   const onKawarpLoad = useCallback(() => {
     setTimeout(() => setKawarpShown(true), KAWARP_FADE_IN_MS);
   }, []);
@@ -80,8 +70,6 @@ export function FullscreenPlayer({
     currentTrackId && currentLyricsTrackId === currentTrackId,
   );
   const hasLyrics = isMatchingTrack && braccatoLyrics.length > 0;
-  const showProviderIsland =
-    isMatchingTrack && availableProviders.length > (hasLyrics ? 0 : 1);
   const isInstrumental =
     isMatchingTrack &&
     !lyricsLoading &&
@@ -90,6 +78,12 @@ export function FullscreenPlayer({
     (instrumental || plainLyrics === "[INSTRUMENTAL]");
   const isLyricsLoading = !hasLyrics && lyricsLoading;
   const isLyricsMissing = isMatchingTrack && !hasLyrics && !lyricsLoading;
+  const hasTrackQuery = Boolean(currentTrack?.title || currentTrack?.artists);
+  const showLyricsControls =
+    isMatchingTrack &&
+    !isLyricsLoading &&
+    (hasTrackQuery || availableProviders.length > (hasLyrics ? 0 : 1));
+  const showTopNotch = showLyricsControls || isLyricsLoading || isLyricsMissing;
   const isCompactLayout = useSettledLyricsLayout({
     isMatchingTrack,
     lyricsLoading,
@@ -107,7 +101,7 @@ export function FullscreenPlayer({
           className="absolute inset-0"
           style={{ backgroundColor: "var(--color-bg-primary)" }}
         />
-        {(kawarpSrc || coverUrl) && (!kawarpShown || !kawarpEnabled) && (
+        {(kawarpSrc || coverUrl) && !kawarpShown && (
           <img
             src={kawarpSrc || coverUrl}
             alt=""
@@ -120,14 +114,13 @@ export function FullscreenPlayer({
             }}
           />
         )}
-        {effectsReady && kawarpEnabled ? (
+        {effectsReady ? (
           <KawarpWrapper
             src={kawarpSrc}
             onLoad={onKawarpLoad}
             onError={onError}
           />
         ) : null}
-        <AmbientLayer trackId={currentTrackId} />
       </div>
 
       <div className="absolute inset-0 z-[1] bg-black/40" />
@@ -173,20 +166,40 @@ export function FullscreenPlayer({
       </div>
 
       <div className="absolute top-1.5 left-1/2 z-30 flex -translate-x-1/2 justify-center pointer-events-none">
-        <FullscreenTopNotch>
-          <BetaVisualsWarning docked={false} />
-          {showProviderIsland && <LyricsProviderIsland />}
-          {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
-          {isLyricsMissing && (
-            <LyricsNotchStatus
-              kind={isInstrumental ? "instrumental" : "missing"}
-            />
+        <AnimatePresence>
+          {showTopNotch && (
+            <motion.div
+              key="top-notch"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] },
+              }}
+              exit={{
+                opacity: 0,
+                y: -12,
+                transition: { duration: 0.24, ease: [0.4, 0, 0.2, 1] },
+              }}
+            >
+              <FullscreenTopNotch>
+                {showLyricsControls && (
+                  <LyricsNotchControls hasLyrics={hasLyrics} />
+                )}
+                {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
+                {isLyricsMissing && (
+                  <LyricsNotchStatus
+                    kind={isInstrumental ? "instrumental" : "missing"}
+                  />
+                )}
+              </FullscreenTopNotch>
+            </motion.div>
           )}
-        </FullscreenTopNotch>
+        </AnimatePresence>
       </div>
 
       <div className="absolute top-1.5 left-1.5 z-30">
-        <Notch align="start" tone="glass" blur={glassBlur}>
+        <Notch align="start" tone="glass" blur>
           <button
             type="button"
             aria-label={t("player.close_fullscreen")}

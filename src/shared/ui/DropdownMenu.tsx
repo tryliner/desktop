@@ -7,6 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import ScrollableText from "./ScrollableText";
 
 export interface DropdownMenuItem {
   id: string;
@@ -27,6 +28,8 @@ export interface DropdownMenuProps {
   position?: { x: number; y: number } | null;
   side?: "top" | "bottom";
   align?: "start" | "end";
+  solid?: boolean;
+  matchTriggerWidth?: boolean;
 }
 
 function useFixedStyle(
@@ -84,12 +87,18 @@ export default function DropdownMenu({
   position,
   side = "bottom",
   align = "start",
+  solid = false,
+  matchTriggerWidth = false,
 }: DropdownMenuProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [triggerWidth, setTriggerWidth] = useState<number | undefined>(
+    undefined,
+  );
 
   const [computedPos, setComputedPos] = useState<{
     x: number;
@@ -102,8 +111,9 @@ export default function DropdownMenu({
       const x = align === "end" ? rect.right : rect.left;
       const y = side === "top" ? rect.top - 4 : rect.bottom + 4;
       setComputedPos({ x, y });
+      if (matchTriggerWidth) setTriggerWidth(rect.width);
     }
-  }, [open, position, side, align]);
+  }, [open, position, side, align, matchTriggerWidth]);
 
   const targetPos = position || computedPos;
   const isFixed = Boolean(targetPos);
@@ -152,14 +162,25 @@ export default function DropdownMenu({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: side === "top" ? 2 : -2 }}
           transition={{ duration: 0.1, ease: "easeOut" }}
-          className={`overflow-y-auto overscroll-contain rounded-[11px] p-[4px] min-w-[160px] border-0 bg-fill backdrop-blur-2xl backdrop-saturate-150 ${
+          className={`overflow-y-auto overscroll-contain rounded-[11px] p-[4px] ${
+            matchTriggerWidth ? "" : "min-w-[160px]"
+          } border-0 ${solid ? "bg-bg-panel" : "bg-bg-panel/90 backdrop-blur-2xl"} ${
             isFixed
               ? "fixed z-[99999]"
               : side === "top"
                 ? "absolute right-0 bottom-full mb-1 z-50"
                 : "absolute right-0 top-full mt-1 z-50"
           }`}
-          style={isFixed ? fixedStyle : {}}
+          style={
+            isFixed
+              ? {
+                  ...fixedStyle,
+                  ...(matchTriggerWidth && triggerWidth
+                    ? { width: triggerWidth }
+                    : {}),
+                }
+              : {}
+          }
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex flex-col gap-[1px]">
@@ -168,6 +189,10 @@ export default function DropdownMenu({
                 key={item.id}
                 type="button"
                 disabled={item.disabled}
+                onMouseEnter={() => setHoveredId(item.id)}
+                onMouseLeave={() =>
+                  setHoveredId((prev) => (prev === item.id ? null : prev))
+                }
                 onClick={async (e) => {
                   e.stopPropagation();
                   setOpen(false);
@@ -193,7 +218,15 @@ export default function DropdownMenu({
                     {item.icon}
                   </span>
                 )}
-                <span className="truncate flex-1">{item.label}</span>
+                {matchTriggerWidth ? (
+                  <ScrollableText
+                    text={item.label}
+                    isParentHovered={hoveredId === item.id}
+                    className="min-w-0 flex-1"
+                  />
+                ) : (
+                  <span className="truncate flex-1">{item.label}</span>
+                )}
               </button>
             ))}
           </div>

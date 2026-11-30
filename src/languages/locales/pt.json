@@ -198,7 +198,17 @@
     "songs_other": "{count} músicas",
     "songs_plural": "{count} músicas",
     "env_warning": "O app deve rodar dentro do Electron — deeplinks, verificações offline e compartilhamento precisam da ponte do desktop.",
-    "env_skip": "Pular"
+    "env_skip": "Pular",
+    "dont_recommend_song": "Não recomendar",
+    "dont_recommend_artist": "Não recomendar este artista",
+    "recommend_artist_again": "Recomendar este artista de novo",
+    "hidden_artist": "Não vamos mais recomendar este artista",
+    "recommend_song_again": "Recomendar de novo",
+    "hidden_song": "Não vamos mais recomendar esta música",
+    "hidden_hint": "O rádio, a Minha Onda e seus mixes vão pular isso a partir de agora",
+    "recommended_again": "De volta às suas recomendações",
+    "hide_failed": "Não foi possível atualizar suas recomendações",
+    "users": "Usuários"
   },
   "home": {
     "speedDial": "Acesso rápido",
@@ -216,7 +226,27 @@
     "popularArtists": "Artistas em alta",
     "popularPlaylists": "Playlists populares",
     "dailyMixes": "Mixes diários",
-    "dailyMixesSubtitle": "Playlists novas e atualizadas em torno dos seus artistas e gêneros favoritos"
+    "dailyMixesSubtitle": "Playlists novas e atualizadas em torno dos seus artistas e gêneros favoritos",
+    "myWave": "Minha Onda",
+    "myWaveSubtitle": "No clima do seu momento",
+    "myWaveUnavailable": "Minha Onda precisa de um pouco mais de escuta",
+    "myWaveTune": "Ajustar Minha Onda",
+    "myWaveTuneHint": "Escolha o que toca. Ela continua se adaptando enquanto você ouve.",
+    "myWaveStyles": "Seus estilos",
+    "myWaveEverything": "Tudo",
+    "myWaveEverythingHint": "Acompanha seu clima",
+    "myWaveStyleShare": "{percent}% do que você ouve",
+    "myWaveStyleCaption": "{artist} · {percent}%",
+    "myWaveStylesEmpty": "Seus estilos aparecem depois de ouvir um pouco mais",
+    "myWaveStylesFailed": "Não foi possível carregar seus estilos",
+    "myWaveDiscovery": "Descoberta",
+    "myWaveFamiliar": "Conhecido",
+    "myWaveBalanced": "Equilibrado",
+    "myWaveFresh": "Novo",
+    "myWaveFamiliarHint": "Principalmente faixas que você já ama",
+    "myWaveBalancedHint": "Sua mistura de sempre entre favoritas e novidades",
+    "myWaveFreshHint": "Principalmente faixas que você ainda não ouviu",
+    "myWavePlay": "Tocar"
   },
   "library": {
     "title": "Biblioteca",
@@ -322,6 +352,16 @@
     "select_language": "Selecionar idioma",
     "show_password": "Mostrar senha",
     "hide_password": "Ocultar senha",
+    "forgot_password": "Esqueceu a senha?",
+    "reset_title": "Redefina sua senha",
+    "reset_subtitle": "Digite o email da sua conta e enviaremos um link para escolher uma nova senha.",
+    "btn_send_link": "Enviar link",
+    "btn_sending_link": "Enviando…",
+    "reset_sent_title": "Confira seu email",
+    "reset_sent_subtitle": "Se existir uma conta com este email, enviamos um link. Confira sua caixa de entrada, ele expira em {minutes} minutos.",
+    "btn_back_to_sign_in": "Voltar para entrar",
+    "reset_sent_card_title": "O e-mail está a caminho",
+    "reset_sent_card_hint": "Não chegou? Verifique a pasta de spam ou tente novamente em alguns minutos.",
     "errors": {
       "email_invalid": "Informe um endereço de e-mail válido.",
       "password_min_8": "A senha deve conter pelo menos 8 caracteres.",
@@ -399,6 +439,7 @@
     "offset_hint": "Negativo adianta a letra, positivo atrasa",
     "track_unavailable": "«{title}» está indisponível, pulando...",
     "track_unavailable_title": "Faixa indisponível",
+    "not_out_yet": "Ainda não lançada",
     "playback_stopped_too_many_errors": "Reprodução interrompida — muitas faixas falharam ao carregar.",
     "youtube_refused_title": "O YouTube está recusando esta conexão",
     "youtube_refused_description": "O áudio do YouTube está bloqueado nesta rede. Desative sua VPN ou proxy, ou tente outra conexão.",
@@ -419,29 +460,32 @@
     "reverb": "Reverb",
     "reverb_hint": "Espaço atmosférico e profundidade ambiente",
     "reverb_amount": "Reverb",
-    "beta_visuals": {
-      "label": "Aviso",
-      "ambient_title": "Ambient está em beta",
-      "ambient_body": "Esta faixa tem um fundo animado próprio. Ainda está em beta e pode pesar em aparelhos mais fracos: se o player travar, escolha um modo mais leve.",
-      "settings_title": "Qualidade visual",
-      "settings_body": "Escolha o quanto o player em tela cheia se anima. Modos leves economizam bateria e rodam mais suave em aparelhos mais fracos.",
-      "modes": {
-        "full": {
-          "name": "Todos os efeitos",
-          "hint": "Tudo ligado, com bordas da letra desfocadas"
-        },
-        "balanced": {
-          "name": "Equilibrado",
-          "hint": "Fundos animados, sem desfoque na letra"
-        },
-        "lite": {
-          "name": "Leve",
-          "hint": "Capa parada, letra simples"
-        }
-      }
+    "report_lyrics": {
+      "title": "Reportar letra",
+      "wrong_song": "Música errada",
+      "wrong_song_hint": "Esta letra é de outra música",
+      "wrong_words": "Palavras erradas",
+      "wrong_words_hint": "Algumas palavras estão erradas ou faltam",
+      "out_of_sync": "Fora de sincronia",
+      "out_of_sync_hint": "A letra está adiantada ou atrasada",
+      "note": "Adicionar detalhe (opcional)",
+      "send": "Enviar",
+      "sent": "Obrigado, os moderadores vão verificar a letra",
+      "error": "Não foi possível enviar. Tenta novamente.",
+      "limit": "Demasiados reports. Tenta mais tarde."
     }
   },
   "playlist": {
+    "open_copy": "Abrir sua cópia",
+    "originally_by": "Originalmente de",
+    "saved_to_library": "Salva na sua biblioteca",
+    "save_failed": "Não foi possível salvar a playlist",
+    "make_public": "Tornar pública",
+    "make_private": "Tornar privada",
+    "made_public": "A playlist agora é pública",
+    "made_private": "A playlist agora é privada",
+    "visibility_failed": "Não foi possível alterar a visibilidade da playlist",
+    "share_private": "Torne a playlist pública para compartilhá-la",
     "playlist": "Playlist",
     "liked_songs": "Curtidas",
     "untitled_playlist": "Playlist sem título",
@@ -753,6 +797,10 @@
       "dark": "Escuro",
       "system": "Sistema"
     },
+    "accent": {
+      "title": "Cor de destaque",
+      "description": "Botões, controles deslizantes e destaques."
+    },
     "branding": {
       "title": "Marca",
       "description": "Escolha a cor de destaque da logo.",
@@ -874,6 +922,18 @@
     },
     "connection": {
       "open_folder": "Abrir local salvo"
+    },
+    "hidden": {
+      "title": "Ocultos das recomendações",
+      "description": "Músicas e artistas que você pediu para não recomendar",
+      "manage": "Gerenciar",
+      "dialog_description": "O rádio, a Minha Onda e seus mixes deixam isso de fora. Você ainda pode buscar e tocar normalmente.",
+      "empty": "Nada oculto. Clique com o botão direito numa música e escolha Não recomendar.",
+      "song": "Música",
+      "artist": "Artista",
+      "restore": "Restaurar",
+      "count_one": "{count} música oculta",
+      "count_other": "{count} músicas ocultas"
     }
   },
   "toast": {
@@ -936,7 +996,8 @@
     "status_finalizing": "Criando playlist…",
     "status_finalizing_sub": "Salvando faixas na biblioteca",
     "status_completed": "Playlist importada",
-    "status_completed_sub": "{count} faixas adicionadas",
+    "status_completed_sub": "{count} de {total} faixas importadas",
+    "error_no_matches": "Não foi possível encontrar estas faixas no YouTube Music",
     "status_completed_sub_empty": "A playlist está pronta para tocar",
     "status_failed": "Falha na importação",
     "status_failed_sub": "Algo deu errado",
@@ -969,7 +1030,12 @@
     "stat_playing": "Ouvindo",
     "listening_to": "Ouvindo",
     "settings": "Configurações",
-    "sign_out": "Sair"
+    "sign_out": "Sair",
+    "now_playing_title": "Tocando agora",
+    "now_playing_idle": "Nada tocando",
+    "now_playing_offline": "Offline",
+    "now_playing_connecting": "Conectando…",
+    "listen_along": "Ouvir junto"
   },
   "connectivity": {
     "wall_title": "Falha na conexão",
@@ -1000,7 +1066,31 @@
     "check_trace": "Rastreamento de rota",
     "check_platform": "Plataforma",
     "check_main": "Verificações do desktop",
-    "support": "Contatar o suporte"
+    "support": "Contatar o suporte",
+    "issue_isp_blocked_all_title": "Connection blocked by your provider",
+    "issue_isp_blocked_all_desc": "Your internet is working, but your network is blocking access to Liner servers (Cloudflare) and YouTube. Enable a VPN or proxy to use Liner, or open a ticket in Discord if you need help.",
+    "issue_youtube_blocked_title": "YouTube is blocked on your network",
+    "issue_youtube_blocked_desc": "Liner servers are reachable, so your library and cached tracks work, but tracks streamed from YouTube cannot play because your provider blocks YouTube. Enable a VPN or proxy to restore playback.",
+    "issue_api_degraded_title": "Temporary service disruptions",
+    "issue_api_degraded_desc": "We are currently experiencing issues on our side. Some parts of the app (such as likes or library sync) may be temporarily unavailable. Follow our Telegram or Discord for updates.",
+    "issue_api_outage_title": "Liner servers are temporarily unavailable",
+    "issue_api_outage_desc": "We are experiencing an outage on our side and are working to restore service. Please follow our Telegram channel or Discord server for news.",
+    "issue_offline_desc": "Check your internet connection. Tracks already cached or saved on this device can still be played from your Library.",
+    "outage_local_playback_hint": "Library and likes are temporarily unavailable, but search and playback still work locally.",
+    "degraded_toast_title": "Service disruptions",
+    "degraded_toast_desc": "Some features may be temporarily unavailable on our side.",
+    "degraded_toast_action": "Details",
+    "open_discord_ticket": "Open ticket in Discord",
+    "news_telegram": "Telegram channel",
+    "news_discord": "Discord server",
+    "dismiss": "Close",
+    "badge_degraded": "Partial service disruption — click for details",
+    "badge_outage": "Liner servers unavailable — click for details",
+    "badge_isp_blocked": "Connection blocked by provider — click for details",
+    "badge_youtube_blocked": "YouTube blocked on your network — click for details",
+    "badge_offline": "No internet connection — click for details",
+    "playback_blocked_toast_title": "Can't stream right now",
+    "playback_blocked_toast_desc": "Only cached or saved tracks can play while the connection is blocked."
   },
   "updater": {
     "modal_title": "Nova atualização disponível",
@@ -1028,5 +1118,10 @@
     "title": "Por título (A–Z)",
     "duration": "Por duração",
     "popularity": "Por popularidade"
+  },
+  "now_playing": {
+    "online": "Online",
+    "by": "{artist}",
+    "paused": "Pausado"
   }
 }

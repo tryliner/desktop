@@ -57,8 +57,20 @@ export default function CoverImage({
       return;
     }
 
+    // Some YouTube videos lack maxresdefault/sddefault and return 404; downgrade to hqdefault
+    if (/\/(?:maxresdefault|sddefault)\.jpg(?:\?|$)/i.test(effectiveSrc)) {
+      const hqUrl = effectiveSrc.replace(
+        /\/(?:maxresdefault|sddefault)\.jpg(\?|$)/i,
+        "/hqdefault.jpg$1",
+      );
+      if (hqUrl !== effectiveSrc && hqUrl !== localFallback) {
+        setLocalFallback(hqUrl);
+        return;
+      }
+    }
+
     void prepareCoverFallback(src).then((resolved) => {
-      if (resolved && resolved !== src) {
+      if (resolved && resolved !== src && resolved !== localFallback) {
         setLocalFallback(resolved);
         return;
       }

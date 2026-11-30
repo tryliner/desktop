@@ -1,5 +1,5 @@
 import { asArray, asRecord, type JsonRecord } from "@/shared/utils/json";
-import { getText } from "../innertube/innertubeJson";
+import { getText } from "@liner/ytmusic";
 
 const SEPARATOR = "•";
 const PLAYLIST_LABELS = new Set([

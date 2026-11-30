@@ -3,6 +3,7 @@ import {
   lyricsCache,
   shouldCacheLyricsCandidate,
   isProvisionalLyricsCandidate,
+  lyricsTtlMs,
 } from "./index";
 import type { LyricsCandidate } from "@/shared/contracts/lyrics";
 
@@ -224,5 +225,19 @@ describe("lyricsCache advanced caching logic", () => {
         "word_level",
       );
     });
+  });
+});
+
+describe("lyricsTtlMs", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("asks the server again every 6 hours for lines and plain text, which can still be upgraded", () => {
+    expect(lyricsTtlMs("plain")).toBe(6 * HOUR);
+    expect(lyricsTtlMs("line_level")).toBe(6 * HOUR);
+  });
+
+  it("asks again after a week for a text timed by words or syllables", () => {
+    expect(lyricsTtlMs("word_level")).toBe(7 * 24 * HOUR);
+    expect(lyricsTtlMs("syllable_level")).toBe(7 * 24 * HOUR);
   });
 });

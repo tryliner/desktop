@@ -1,10 +1,6 @@
 import type { Session } from "electron";
 
-export const EDGE_HOSTS = [
-  "api.tryliner.fun",
-  "beta.tryliner.fun",
-  "staging.tryliner.fun",
-];
+export const EDGE_HOSTS = ["api.tryliner.fun", "staging.tryliner.fun"];
 
 export const EDGE_REQUEST_URLS = EDGE_HOSTS.map((host) => `*://${host}/*`);
 
@@ -19,6 +15,39 @@ export interface EdgeState {
 }
 
 const state: EdgeState = { key: null, clearance: null };
+
+const MAX_TRACKED_ORIGINS = 512;
+const requestOrigins = new Map<number, string>();
+
+export function rememberOrigin(
+  id: number,
+  headers: Record<string, string>,
+): void {
+  const name = headerName(headers, "origin");
+  if (!name) return;
+  if (requestOrigins.size >= MAX_TRACKED_ORIGINS) {
+    const oldest = requestOrigins.keys().next().value;
+    if (oldest !== undefined) requestOrigins.delete(oldest);
+  }
+  requestOrigins.set(id, headers[name]);
+}
+
+export function takeOrigin(id: number, referrer?: string): string | undefined {
+  const origin = requestOrigins.get(id);
+  requestOrigins.delete(id);
+  return origin ?? originOfPage(referrer);
+}
+
+function originOfPage(referrer: string | undefined): string | undefined {
+  if (!referrer) return undefined;
+  try {
+    const url = new URL(referrer);
+    if (url.protocol === "file:") return "file://";
+    return url.origin === "null" ? undefined : url.origin;
+  } catch {
+    return undefined;
+  }
+}
 
 export function isEdgeUrl(url: string): boolean {
   try {
@@ -55,15 +84,13 @@ export function withEdgeHeaders(
   }
   if (current.clearance) {
     const cookieName = headerName(next, "cookie");
-    const existing = cookieName ? next[cookieName] : "";
-    const hasClearance = existing
+    const pair = `${CLEARANCE_COOKIE}=${current.clearance}`;
+    const others = (cookieName ? next[cookieName] : "")
       .split(";")
-      .some((part) => part.trim().startsWith(`${CLEARANCE_COOKIE}=`));
-    if (!hasClearance) {
-      const pair = `${CLEARANCE_COOKIE}=${current.clearance}`;
-      if (cookieName) delete next[cookieName];
-      next.Cookie = existing ? `${existing}; ${pair}` : pair;
-    }
+      .map((part) => part.trim())
+      .filter((part) => part && part !== pair);
+    if (cookieName) delete next[cookieName];
+    next.Cookie = [pair, ...others].join("; ");
   }
   return next;
 }
@@ -90,9 +117,10 @@ export function watchClearance(session: Session): void {
       })
       .catch(() => setClearance(null));
   void load();
-  session.cookies.on("changed", (_event, cookie) => {
-    if (cookie.name === CLEARANCE_COOKIE && isZoneCookie(cookie.domain)) {
-      void load();
-    }
+  session.cookies.on("changed", (_event, cookie, _cause, removed) => {
+    if (cookie.name !== CLEARANCE_COOKIE || !isZoneCookie(cookie.domain))
+      return;
+    if (removed) void load();
+    else setClearance(cookie.value);
   });
 }

@@ -17,6 +17,10 @@ interface PlaybackStreamFormat {
   contentLength?: number;
   source?: PlaybackSource;
   standIn?: boolean;
+  clientName?: string;
+  tvAuth?: boolean;
+  itag?: number;
+  resolvedVideoId?: string;
 }
 
 export interface UrlPlaybackStream extends PlaybackStreamFormat {
@@ -61,6 +65,9 @@ export function fromInnertubeStream(
     mimeType: direct.mimeType,
     codec: direct.codec,
     bitrate: direct.bitrate,
+    itag: direct.itag,
+    ...(direct.clientName ? { clientName: direct.clientName } : {}),
+    tvAuth: false,
     expiresAtMs: toTimestamp(direct.expiresAt),
     ...(direct.contentLength ? { contentLength: direct.contentLength } : {}),
   };
@@ -70,6 +77,8 @@ export function fromTvStream(stream: TvAudioStream): PlaybackStream {
   return {
     blob: stream.blob,
     source: "youtube-tv",
+    clientName: "TVHTML5",
+    tvAuth: true,
     mimeType: stream.mimeType,
     codec: stream.codec,
     bitrate: stream.bitrate,
@@ -84,6 +93,8 @@ export function fromTvProgressiveStream(
   return {
     url: stream.url,
     source: "youtube-tv",
+    clientName: "TVHTML5",
+    tvAuth: true,
     mimeType: stream.mimeType,
     codec: stream.codec,
     bitrate: stream.bitrate,

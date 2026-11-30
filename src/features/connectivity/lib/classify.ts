@@ -1,63 +1,114 @@
-export type ConnectionVerdict =
-  "online" | "offline" | "server_error" | "server_unreachable";
-
-export type YoutubeReach = "ok" | "blocked" | "unreachable" | "unknown";
+import type {
+  NetFailureKind,
+  RemoteStatusFeed,
+} from "../../../../electron/netprobe/types";
 
 export type ConnectionIssue =
+  | "isp_blocked_all"
   | "youtube_blocked"
-  | "youtube_unreachable"
   | "youtube_refused"
-  | "server"
+  | "api_degraded"
+  | "api_outage"
   | "offline";
 
-export type IssueGroup = "youtube" | "server" | "offline";
+export type IssueGroup =
+  "isp_blocked" | "youtube" | "api_degraded" | "api_outage" | "offline";
 
 export interface ConnectionProbe {
   deviceOnline: boolean;
-  api: { ok: boolean; status?: number };
+  api: {
+    ok: boolean;
+    status?: number;
+    failure?: NetFailureKind | null;
+  };
   internet: boolean | null;
+  cloudflare: boolean | null;
   youtube: boolean | null;
-  youtubeFailure?: "timeout" | "blocked" | null;
+  youtubeFailure?: NetFailureKind | null;
   country: string | null;
+  remoteStatus: RemoteStatusFeed | null;
 }
 
-export function classifyConnection(probe: ConnectionProbe): ConnectionVerdict {
-  if (probe.api.ok) return "online";
+export interface ClassifyOptions {
+  hasRecentApiFailures?: boolean;
+}
+
+function isDpiFailure(kind: NetFailureKind | null | undefined): boolean {
+  return kind === "reset" || kind === "dns";
+}
+
+export function classifyConnectionIssue(
+  probe: ConnectionProbe,
+  options: ClassifyOptions = {},
+): ConnectionIssue | null {
+  // 1. Confirmed global outage via status.json (including manual override when /health still responds 200)
+  if (probe.remoteStatus?.status === "outage") return "api_outage";
+
+  // 2. Device has no internet at all
   if (!probe.deviceOnline) return "offline";
-  if (probe.api.status !== undefined && probe.api.status >= 500)
-    return "server_error";
-  if (probe.internet === true) return "server_unreachable";
-  return "offline";
-}
+  if (!probe.api.ok && probe.internet === false) return "offline";
 
-export function youtubeReach(probe: ConnectionProbe): YoutubeReach {
-  if (probe.youtube === true) return "ok";
-  if (probe.youtube === false && probe.internet === true)
-    return probe.youtubeFailure === "timeout" ? "unreachable" : "blocked";
-  return "unknown";
-}
+  // 3. API itself is unreachable or returning 5xx while user has internet
+  if (!probe.api.ok) {
+    // Explicit 5xx from the API means packets reached the server — it's an outage on our side
+    if (probe.api.status !== undefined && probe.api.status >= 500) {
+      return "api_outage";
+    }
 
-export function connectionIssue(
-  verdict: ConnectionVerdict,
-  youtube: YoutubeReach,
-): Exclude<ConnectionIssue, "youtube_refused"> | null {
-  if (verdict === "offline") return "offline";
-  if (verdict !== "online") return "server";
-  if (youtube === "blocked") return "youtube_blocked";
-  if (youtube === "unreachable") return "youtube_unreachable";
+    // Network-level failure (reset / dns / timeout / failed) while neutral internet is up:
+    // distinguish ISP/DPI block (e.g. TSPU in RU blocking Cloudflare & YouTube) from a real global outage
+    const dpiSignal =
+      isDpiFailure(probe.api.failure) ||
+      probe.cloudflare === false ||
+      probe.youtube === false;
+
+    if (dpiSignal) {
+      return "isp_blocked_all";
+    }
+
+    return "api_outage";
+  }
+
+  // 4. API /health is OK, check for partial degradation (manual feed or recent 5xx/timeout bursts)
+  if (
+    probe.remoteStatus?.status === "degraded" ||
+    options.hasRecentApiFailures
+  ) {
+    return "api_degraded";
+  }
+
+  // 5. API is healthy, but YouTube is blocked/unreachable (reset / dns / timeout)
+  if (probe.youtube === false && probe.internet === true) {
+    return "youtube_blocked";
+  }
+
   return null;
 }
 
 export function issueGroup(issue: ConnectionIssue): IssueGroup {
-  if (issue === "server" || issue === "offline") return issue;
-  return "youtube";
+  switch (issue) {
+    case "isp_blocked_all":
+      return "isp_blocked";
+    case "youtube_blocked":
+    case "youtube_refused":
+      return "youtube";
+    case "api_degraded":
+      return "api_degraded";
+    case "api_outage":
+      return "api_outage";
+    case "offline":
+      return "offline";
+  }
 }
 
-export function issueResolved(
-  group: IssueGroup,
-  verdict: ConnectionVerdict,
-  youtube: YoutubeReach,
-): boolean {
-  if (verdict !== "online") return false;
-  return group !== "youtube" || youtube === "ok";
+export function isOurSideIssue(issue: ConnectionIssue): boolean {
+  return issue === "api_degraded" || issue === "api_outage";
+}
+
+export function isBlockIssue(issue: ConnectionIssue): boolean {
+  return (
+    issue === "isp_blocked_all" ||
+    issue === "youtube_blocked" ||
+    issue === "youtube_refused"
+  );
 }

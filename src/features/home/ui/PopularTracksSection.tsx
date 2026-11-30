@@ -22,7 +22,6 @@ import SectionHeading from "./SectionHeading";
 export interface PopularTracksSectionProps {
   title: string;
   subtitle?: string;
-  icon?: React.ReactNode;
   badge?: React.ReactNode;
   items: PopularItem[];
   showRanks?: boolean;
@@ -422,7 +421,6 @@ function PopularItemCard({
 function PopularTracksSection({
   title,
   subtitle,
-  icon,
   badge,
   items,
   showRanks = false,
@@ -434,13 +432,12 @@ function PopularTracksSection({
       <SectionHeading
         title={title}
         subtitle={subtitle}
-        icon={icon}
         badge={badge}
         marginTop={headingMarginTop}
       />
 
       <ScrollableRow
-        className={`flex gap-[28px] pl-3 pr-3 mt-[12px] overflow-x-auto pb-[2px] ${rowClassName}`}
+        className={`flex gap-[28px] px-[24px] mt-[12px] overflow-x-auto pb-[2px] ${rowClassName}`}
       >
         {items.map((item, index) => (
           <PopularItemCard

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
-import { useLyricsEdgeBlur, useLyricsEdgeFade } from "../store/visualModeStore";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -28,12 +27,10 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
     [],
   );
   const freeTimerRef = useRef<number | null>(null);
-  const edgeFade = useLyricsEdgeFade();
-  const edgeBlur = useLyricsEdgeBlur();
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
-    edgeFade,
+    true,
   );
 
   const clearFreeTimer = () => {
@@ -49,7 +46,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
 
   useEffect(() => clearFreeTimer, []);
 
-  const handleWheel = (event: React.WheelEvent<HTMLCanvasElement>) => {
+  const handleWheel = (event: React.WheelEvent) => {
     const scale = event.deltaMode === 1 ? LINE_DELTA_PX : 1;
     releasePin();
     rendererRef.current?.wheel(event.deltaY * scale);
@@ -98,24 +95,22 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
           className="pointer-events-none absolute top-0 left-0 w-full"
         />
       </div>
-      {edgeBlur && (
-        <>
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 h-[18%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_bottom,black,transparent)]",
-              edges.atTop ? "opacity-0" : "opacity-100",
-            )}
-          />
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 h-[26%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_top,black,transparent)]",
-              edges.atBottom ? "opacity-0" : "opacity-100",
-            )}
-          />
-        </>
-      )}
+      <>
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 h-[18%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_bottom,black,transparent)]",
+            edges.atTop ? "opacity-0" : "opacity-100",
+          )}
+        />
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-0 h-[26%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_top,black,transparent)]",
+            edges.atBottom ? "opacity-0" : "opacity-100",
+          )}
+        />
+      </>
     </div>
   );
 }

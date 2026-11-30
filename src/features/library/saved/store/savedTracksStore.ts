@@ -7,10 +7,6 @@ import {
 import type { Track } from "@/shared/types";
 import { getAuthSession, registerSignOutTask } from "@/shared/api";
 import { log } from "@/shared/utils/logger";
-import {
-  isOfflineMode,
-  useOfflineModeStore,
-} from "@/features/connectivity/store/offlineModeStore";
 import { usePlayerStore } from "@/features/player/store/playerStore";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import {
@@ -142,7 +138,7 @@ const withTracks = (records: SavedTrackRecord[], sharedCount = 0) => {
   };
 };
 
-const canDownload = () => navigator.onLine && !isOfflineMode();
+const canDownload = () => navigator.onLine;
 
 const waitForOnline = () =>
   new Promise<void>((resolve) => {
@@ -153,10 +149,8 @@ const waitForOnline = () =>
     const finish = () => {
       if (!canDownload()) return;
       window.removeEventListener("online", finish);
-      unsubscribe();
       resolve();
     };
-    const unsubscribe = useOfflineModeStore.subscribe(finish);
     window.addEventListener("online", finish);
   });
 

@@ -1,4 +1,6 @@
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { isUserPlaylistId } from "@/shared/contracts";
+import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useCallback,
   useEffect,
@@ -10,11 +12,9 @@ import {
 import CollectionPageSkeleton from "./CollectionPageSkeleton";
 import {
   AddLine,
-  PlayFill,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
-  PlaylistFill,
   CheckLine,
   More1Fill,
 } from "@mingcute/react";
@@ -23,14 +23,14 @@ import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
-import { DailyMixCover } from "@/features/home";
 import { playerEngine } from "@/features/player";
+import { ArtistAvatar } from "@/features/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useToast,
-  EntityHero,
+  CoverBanner,
+  BANNER_TITLE_CLASS,
   DropdownMenu,
-  HERO_TITLE_CLASS,
   HERO_SUBTITLE_CLASS,
   HeroSubtitle,
   HeroMeta,
@@ -39,7 +39,6 @@ import {
   HERO_GLASS_CLASS,
   ListPanel,
 } from "@/shared/ui";
-import { usePageBackdrop } from "@/shared/lib";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
@@ -66,11 +65,23 @@ function CollectionContent() {
   const location = useLocation();
   const preview = readCollectionPreview(location.state);
   const { data, loading } = useCollection(type, id);
-  usePageBackdrop(preview?.coverUrl || data?.coverUrl);
-  const isSingleArtistAlbum = useMemo(() => {
-    if (type === "playlist" || !data || data.tracks.length === 0) return false;
-    const first = data.tracks[0].artists;
-    return data.tracks.every((track) => track.artists === first);
+  // the album's own artist is the most common credit; tracks with exactly that
+  // credit get the compact row, features keep the two-line row with artists
+  const albumArtists = useMemo(() => {
+    if (type === "playlist" || !data || data.tracks.length === 0) return null;
+    const counts = new Map<string, number>();
+    for (const track of data.tracks) {
+      counts.set(track.artists, (counts.get(track.artists) ?? 0) + 1);
+    }
+    let best: string | null = null;
+    let bestCount = 0;
+    for (const [name, count] of counts) {
+      if (count > bestCount) {
+        best = name;
+        bestCount = count;
+      }
+    }
+    return best;
   }, [type, data]);
   const entityType = type === "playlist" ? "playlist" : "album";
   const decodedId = id ? decodeURIComponent(id) : "";
@@ -236,6 +247,8 @@ function CollectionContent() {
         title: data.title,
         coverUrl: data.coverUrl,
         type: entityType,
+        subtitle:
+          data.author ?? data.artists?.map((artist) => artist.name).join(", "),
         totalTracks: entityType === "playlist" ? data.tracks.length : undefined,
       });
     }
@@ -290,46 +303,38 @@ function CollectionContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
-              className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pt-(--page-inset-top) pb-(--page-inset-bottom)"
+              className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
-              <div
-                className="shrink-0 pl-[16px] pr-[12px] pt-[8px]"
-                data-no-window-drag
-              >
-                <EntityHero
-                  cover={
+              <div className="shrink-0" data-no-window-drag>
+                <CoverBanner
+                  colorSource={data.coverUrl}
+                  artwork={
                     data.coverUrl ? (
-                      isDailyMix ? (
-                        <DailyMixCover
-                          coverUrl={data.coverUrl}
-                          mixNumber={data.title.match(/\d+/)?.[0] ?? "1"}
-                          imageLoaded={imagesLoaded}
-                        />
-                      ) : (
-                        <CoverImage
-                          src={data.coverUrl}
-                          alt={data.title}
-                          fill
-                          sizes="180px"
-                          className="object-cover"
-                          draggable={false}
-                        />
-                      )
-                    ) : (
-                      <PlaylistFill
-                        size={48}
-                        className="text-border-alpha-33"
+                      <CoverImage
+                        src={data.coverUrl}
+                        alt={data.title}
+                        fill
+                        sizes="280px"
+                        className="object-cover object-center"
+                        draggable={false}
                       />
-                    )
+                    ) : undefined
                   }
-
-                  title={<h1 className={HERO_TITLE_CLASS}>{data.title}</h1>}
+                  title={<h1 className={BANNER_TITLE_CLASS}>{data.title}</h1>}
                   subtitle={
                     data.artists && data.artists.length > 0 ? (
                       <p
-                        className={`${HERO_SUBTITLE_CLASS} flex items-center flex-wrap gap-x-[4px]`}
+                        className={`${HERO_SUBTITLE_CLASS} flex items-center gap-x-[4px] overflow-hidden whitespace-nowrap`}
                       >
+                        <ArtistAvatar
+                          artistList={data.artists.map((artist) => ({
+                            id: artist.id ?? undefined,
+                            name: artist.name,
+                          }))}
+                          size={20}
+                          className="mr-[4px]"
+                        />
                         {data.artists.map((artist, i) => (
                           <span
                             key={artist.id || i}
@@ -389,7 +394,7 @@ function CollectionContent() {
                         disabled={!data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} px-[22px]`}
                       >
-                        <PlayFill size={16} />
+                        <PlayIcon size={16} />
                         <span>{t("common.play_all")}</span>
                       </Button>
                       <Button
@@ -434,7 +439,7 @@ function CollectionContent() {
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.5 }}
                               transition={{ duration: 0.08 }}
-                              className="flex items-center justify-center text-emerald-400 shrink-0"
+                              className="flex items-center justify-center text-accent-brand-text shrink-0"
                             >
                               <CheckLine size={16} />
                             </motion.span>
@@ -532,7 +537,10 @@ function CollectionContent() {
                           }
                           durationMs={track.durationMs}
                           explicit={track.explicit}
-                          hideArtists={isSingleArtistAlbum}
+                          hideArtists={
+                            albumArtists !== null &&
+                            track.artists === albumArtists
+                          }
                           onPlay={() =>
                             playerEngine.playTrack(
                               track,
@@ -574,6 +582,13 @@ function CollectionContent() {
 }
 
 export default function CollectionPage() {
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") ?? "";
+  if (searchParams.get("type") === "playlist" && isUserPlaylistId(id)) {
+    return (
+      <Navigate to={`/library/playlist?id=${encodeURIComponent(id)}`} replace />
+    );
+  }
   return (
     <Suspense fallback={<CollectionPageSkeleton />}>
       <CollectionContent />

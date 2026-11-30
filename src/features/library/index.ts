@@ -28,6 +28,7 @@ export * from "./hooks";
 // Store
 export * from "./store/modalStore";
 export * from "./store/importStore";
+export * from "./store/sidebarPrefsStore";
 
 export { LocalTracksPage, LocalFilesCard, LocalDropZone } from "./local";
 export { CachedTracksPage, CachedSongsCard } from "./cached";

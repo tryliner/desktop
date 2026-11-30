@@ -1,97 +1,31 @@
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { CursorFloat, FloatArrow } from "./CursorFloat";
 
 interface TooltipTargetData {
   text: string;
-  targetRect: {
-    top: number;
-    bottom: number;
-    left: number;
-    right: number;
-    width: number;
-    height: number;
-  };
-  side: "top" | "bottom";
 }
 
-function GlobalTooltipPortal({
-  text,
-  targetRect,
-  side: requestedSide,
-}: TooltipTargetData) {
-  const tooltipRef = useRef<HTMLDivElement>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number }>(() => {
-    const isTopTooClose = targetRect.top < 38;
-    const side =
-      requestedSide === "top" && isTopTooClose ? "bottom" : requestedSide;
-    const initialTop = Math.round(
-      side === "top" ? targetRect.top - 28 - 6 : targetRect.bottom + 6,
-    );
-    const initialLeft = Math.round(
-      targetRect.left + (targetRect.width - 80) / 2,
-    );
-    return { top: Math.max(8, initialTop), left: Math.max(8, initialLeft) };
-  });
-
-  useLayoutEffect(() => {
-    if (!tooltipRef.current || typeof window === "undefined") return;
-
-    const width = tooltipRef.current.offsetWidth || 80;
-    const height = tooltipRef.current.offsetHeight || 26;
-    const margin = 8;
-    const sideOffset = 6;
-
-    let side = requestedSide;
-    if (side === "top" && targetRect.top - height - sideOffset < margin) {
-      side = "bottom";
-    } else if (
-      side === "bottom" &&
-      targetRect.bottom + height + sideOffset > window.innerHeight - margin
-    ) {
-      side = "top";
-    }
-
-    // Precise integer coordinates snapped to whole pixels to prevent subpixel blur
-    const rawLeft = targetRect.left + (targetRect.width - width) / 2;
-    const clampedLeft = Math.min(
-      Math.max(rawLeft, margin),
-      window.innerWidth - width - margin,
-    );
-    const finalLeft = Math.round(clampedLeft);
-
-    const rawTop =
-      side === "top"
-        ? targetRect.top - height - sideOffset
-        : targetRect.bottom + sideOffset;
-    const finalTop = Math.round(rawTop);
-
-    setCoords({ top: finalTop, left: finalLeft });
-  }, [text, targetRect, requestedSide]);
-
+// follows the pointer over its element, up and to its left (CursorFloat), trailing it smoothly
+function GlobalTooltipPortal({ text }: TooltipTargetData) {
   return (
-    <div
-      ref={tooltipRef}
-      className="pointer-events-none fixed z-[9999]"
-      style={{
-        top: `${coords.top}px`,
-        left: `${coords.left}px`,
-      }}
-    >
+    <CursorFloat className="z-[9999]">
       <motion.div
         role="tooltip"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.08, ease: "easeOut" }}
-        className="rounded-lg border-0 bg-[#1c1c1f] px-2.5 py-1 text-caption font-medium text-white shadow-xl shadow-black/50 whitespace-nowrap leading-tight select-none subpixel-antialiased [[data-cover-glow=on]_&]:bg-black/45 [[data-cover-glow=on]_&]:backdrop-blur-[24px] [[data-cover-glow=on]_&]:backdrop-saturate-150 [[data-cover-glow=on]_&]:shadow-black/25"
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        className="relative rounded-[4px] border-0 bg-white px-2.5 py-1 text-caption font-medium text-[#18181b] shadow-lg shadow-black/12 whitespace-nowrap leading-tight select-none subpixel-antialiased dark:bg-[#1c1c1f] dark:text-white dark:shadow-xl dark:shadow-black/50 [[data-cover-glow=on]_&]:bg-white/60 dark:[[data-cover-glow=on]_&]:bg-black/45 [[data-cover-glow=on]_&]:backdrop-blur-[24px] [[data-cover-glow=on]_&]:backdrop-saturate-150 [[data-cover-glow=on]_&]:shadow-black/10 dark:[[data-cover-glow=on]_&]:shadow-black/25"
         style={{
           textRendering: "geometricPrecision",
         }}
       >
         {text}
+        <FloatArrow fillClassName="fill-white dark:fill-[#1c1c1f] [[data-cover-glow=on]_&]:fill-white/60 dark:[[data-cover-glow=on]_&]:fill-black/45" />
       </motion.div>
-    </div>
+    </CursorFloat>
   );
 }
 
@@ -222,23 +156,8 @@ export function GlobalTooltip() {
         const rect = target.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
 
-        const preferSide =
-          (target.getAttribute("data-tooltip-side") as "top" | "bottom") ||
-          (rect.top < 38 ? "bottom" : "top");
-
         isWarmRef.current = true;
-        setActiveTooltip({
-          text: tooltipText.trim(),
-          targetRect: {
-            top: rect.top,
-            bottom: rect.bottom,
-            left: rect.left,
-            right: rect.right,
-            width: rect.width,
-            height: rect.height,
-          },
-          side: preferSide,
-        });
+        setActiveTooltip({ text: tooltipText.trim() });
       };
 
       const delay = isWarmRef.current ? 40 : 250;

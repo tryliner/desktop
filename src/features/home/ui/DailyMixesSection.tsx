@@ -3,7 +3,6 @@ import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { useTranslation } from "@/languages";
 import type { DailyMix } from "../hooks/useDailyMixes";
 import DailyMixCard from "./DailyMixCard";
-import MixFluidSquare from "./MixFluidSquare";
 
 export interface DailyMixesSectionProps {
   mixes: DailyMix[];
@@ -11,40 +10,56 @@ export interface DailyMixesSectionProps {
   accentCoverUrl?: string;
 }
 
+// the brand pistachio, its deep shade on the light theme
+const BRAND_ACCENT = "var(--accent-brand-text)";
+
 const headingStyle: React.CSSProperties = {
   fontFamily: "var(--font-roboto-flex), sans-serif",
-  fontWeight: 564,
+  fontWeight: 515,
   fontVariationSettings:
-    "'wght' 564, 'GRAD' 105, 'XOPQ' 100, 'wdth' 134, 'opsz' 144",
+    "'wght' 515, 'GRAD' 55, 'XOPQ' 100, 'wdth' 134, 'opsz' 144",
+};
+
+const accentWordStyle: React.CSSProperties = {
+  fontVariationSettings:
+    "'wght' 580, 'GRAD' 65, 'XOPQ' 100, 'wdth' 134, 'opsz' 144",
 };
 
 function DailyMixesSection({
   mixes,
   headingMarginTop = "mt-[22px]",
-  accentCoverUrl,
 }: DailyMixesSectionProps) {
   const { t } = useTranslation();
+
   if (mixes.length === 0) return null;
 
-  const firstCoverUrl = accentCoverUrl ?? mixes[0]?.coverUrl;
+  const fullTitle = t("home.dailyMixes") || "Your Mixes";
+  const spaceIdx = fullTitle.indexOf(" ");
+  const leadWord = spaceIdx > 0 ? fullTitle.slice(0, spaceIdx) : fullTitle;
+  const accentWord = spaceIdx > 0 ? fullTitle.slice(spaceIdx + 1) : "";
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col pt-[22px]">
       <div
-        className={`${headingMarginTop} px-3 flex items-center justify-between`}
+        className={`${headingMarginTop} px-[24px] flex items-center justify-between`}
       >
-        <div className="group flex items-center gap-3">
-          <MixFluidSquare coverUrl={firstCoverUrl} />
-          <h2
-            className="font-roboto-flex-heading text-text-primary text-[36px] m-0 leading-none tracking-tight"
-            style={headingStyle}
-          >
-            {t("home.dailyMixes") || "Your Mixes"}
-          </h2>
-        </div>
+        <h2
+          className="font-roboto-flex-heading text-text-primary text-[34px] m-0 leading-none tracking-tight"
+          style={headingStyle}
+        >
+          <span>{leadWord}</span>
+          {accentWord ? (
+            <>
+              {" "}
+              <span style={{ ...accentWordStyle, color: BRAND_ACCENT }}>
+                {accentWord}
+              </span>
+            </>
+          ) : null}
+        </h2>
       </div>
 
-      <ScrollableRow className="flex gap-[28px] pl-3 pr-3 mt-[12px] overflow-x-auto pb-[2px]">
+      <ScrollableRow className="flex gap-[28px] px-[24px] mt-[22px] overflow-x-auto pb-[2px]">
         {mixes.map((mix, index) => (
           <DailyMixCard
             key={`daily-mix-${mix.id}-${index}`}
