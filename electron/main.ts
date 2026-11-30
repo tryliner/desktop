@@ -805,7 +805,15 @@ if (!gotTheLock) {
           const icon = nativeImage.createFromDataURL(dataUrl);
           if (!icon.isEmpty()) {
             mainWindow.setIcon(icon);
-            if (process.platform === "darwin" && app.dock) {
+            // macos: only override the dock for a non-stock icon. a runtime
+            // bitmap replaces the bundle icon, so the system can no longer
+            // apply its dark/tinted/clear icon styles (macOS 26+) and the dock
+            // tile falls back to the plain full-colour image.
+            if (
+              process.platform === "darwin" &&
+              app.dock &&
+              !options?.isDefault
+            ) {
               app.dock.setIcon(icon);
             }
             // linux: apply to the icon dash/taskbar actually shows. only in the
