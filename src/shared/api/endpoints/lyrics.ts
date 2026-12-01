@@ -1,6 +1,7 @@
 import { ApiError } from "../apiError";
 import { getValidAccessToken } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
+import { heldEdgeKey } from "../edgeKey";
 import { CLIENT_HEADERS } from "../http/clientHeaders";
 import { call } from "../call";
 import { signApiRequest, syncServerTime } from "../requestSigner";
@@ -41,6 +42,7 @@ async function connect(
   const accessToken = await getValidAccessToken();
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), LYRICS_CONNECT_TIMEOUT_MS);
+  const edgeKey = heldEdgeKey();
   try {
     return await fetch(`${getApiBaseUrl()}${path}`, {
       credentials: "include",
@@ -49,6 +51,7 @@ async function connect(
         : timeout.signal,
       headers: {
         ...CLIENT_HEADERS,
+        ...(edgeKey ? { "x-liner-edge": edgeKey } : {}),
         Accept: "application/json, text/event-stream",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(heldEtag ? { "If-None-Match": heldEtag } : {}),

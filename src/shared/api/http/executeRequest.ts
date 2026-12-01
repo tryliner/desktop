@@ -8,7 +8,7 @@ import { getApiBaseUrl } from "../baseUrl";
 import { CLIENT_HEADERS } from "./clientHeaders";
 import { signApiRequest, syncServerTime } from "../requestSigner";
 import { ApiError } from "../apiError";
-import { refreshEdgeKey } from "../edgeKey";
+import { heldEdgeKey, refreshEdgeKey } from "../edgeKey";
 import { runHumanCheck } from "../humanCheck";
 import { DEFAULT_TIMEOUT_MS, fetchWithTimeout } from "./fetchWithTimeout";
 import {
@@ -118,6 +118,7 @@ async function send(
   const body = requestBody(input.method, input.body);
   const signed = await signApiRequest(input.method, input.path, body ?? null);
   const { Authorization: _ignored, ...extra } = input.headers ?? {};
+  const edgeKey = heldEdgeKey();
   try {
     const res = await fetchWithTimeout(
       getApiBaseUrl() + input.path,
@@ -128,6 +129,7 @@ async function send(
         credentials: input.credentials ?? "include",
         headers: {
           ...CLIENT_HEADERS,
+          ...(edgeKey ? { "x-liner-edge": edgeKey } : {}),
           ...(body != null ? { "Content-Type": "application/json" } : {}),
           ...extra,
           ...signed,
