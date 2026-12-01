@@ -32,23 +32,23 @@ const LOOKUP_RETRY_MS = 1_500;
 
 function addItems(
   playlistId: string,
-  tracks: ApiBody<typeof ADD_ITEMS>["tracks"],
+  trackIds: ApiBody<typeof ADD_ITEMS>["trackIds"],
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<AddItemsResult> {
   return call(
     ADD_ITEMS,
-    { params: { playlistId }, body: { tracks } },
+    { params: { playlistId }, body: { trackIds } },
     { timeoutMs },
   );
 }
 
 async function addWithRetry(
   playlistId: string,
-  tracks: { id: string }[],
+  trackIds: string[],
 ): Promise<AddItemsResult> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await addItems(playlistId, tracks, 60_000);
+      return await addItems(playlistId, trackIds, 60_000);
     } catch (error) {
       const unavailable =
         error instanceof ApiError && error.code === "TRACK_LOOKUP_UNAVAILABLE";
@@ -142,7 +142,7 @@ export const playlistsApi = {
   ): Promise<AddItemsResult> {
     if (isLocalTrackId(trackId))
       throw new Error("Local tracks stay on this device");
-    return addItems(playlistId, [{ id: trackId }]);
+    return addItems(playlistId, [trackId]);
   },
 
   /**
@@ -155,9 +155,7 @@ export const playlistsApi = {
   ): Promise<AddItemsResult> {
     let total: AddItemsResult | undefined;
     for (let start = 0; start < trackIds.length; start += ADD_CHUNK) {
-      const chunk = trackIds
-        .slice(start, start + ADD_CHUNK)
-        .map((id) => ({ id }));
+      const chunk = trackIds.slice(start, start + ADD_CHUNK);
       const result = await addWithRetry(playlistId, chunk);
       total = total
         ? {

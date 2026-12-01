@@ -1,6 +1,7 @@
 import { ApiError } from "../apiError";
 import { getValidAccessToken } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
+import { CLIENT_HEADERS } from "../http/clientHeaders";
 import { call } from "../call";
 import { signApiRequest, syncServerTime } from "../requestSigner";
 import { buildRoute } from "../route";
@@ -47,6 +48,7 @@ async function connect(
         ? AbortSignal.any([signal, timeout.signal])
         : timeout.signal,
       headers: {
+        ...CLIENT_HEADERS,
         Accept: "application/json, text/event-stream",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(heldEtag ? { "If-None-Match": heldEtag } : {}),
@@ -107,14 +109,12 @@ export const lyricsApi = {
   async *streamLyrics(
     id: string,
     signal?: AbortSignal,
-    hint?: LyricsHint,
+    _hint?: LyricsHint,
     heldEtag?: string,
   ): AsyncGenerator<LyricsStreamEvent> {
-    const query =
-      hint?.title.trim() && hint.artist.trim() ? hintQuery(hint) : {};
     const { path } = buildRoute("GET /v1/tracks/:id/lyrics", {
       params: { id },
-      query,
+      query: {},
     });
     const res = await connect(path, signal, heldEtag);
     const date = res.headers?.get?.("date");

@@ -32,15 +32,6 @@ export type ArtistSnapshot = {
   cover?: Cover;
 };
 
-export type ArtistSnapshotInput = {
-  name: string;
-  cover?: {
-    url: string;
-    width?: number | null;
-    height?: number | null;
-  };
-};
-
 export type AuthTokens = {
   accessToken: string;
   refreshToken: string;
@@ -236,21 +227,6 @@ export type CollectionSnapshot = {
   trackCount?: number;
 };
 
-export type CollectionSnapshotInput = {
-  title: string;
-  author?: string;
-  cover?: {
-    url: string;
-    width?: number | null;
-    height?: number | null;
-  };
-  artists?: {
-    id: string;
-    name: string;
-  }[];
-  trackCount?: number;
-};
-
 export type Connection = {
   provider: Provider;
   available: boolean;
@@ -290,8 +266,8 @@ export type DiscordConnection = {
 };
 
 export type EdgeKeyResponse = {
-  key: string;
-  rotatesAt: string;
+  key: string | null;
+  rotatesAt: string | null;
 };
 
 export type ErrorResponse = {
@@ -333,23 +309,6 @@ export type Friendship = {
   status: "friends";
   /** ISO 8601 time */
   since: string;
-};
-
-export type Notification = {
-  id: string;
-  kind: NotificationKind;
-  actor: FriendUser;
-  readAt: string | null;
-  /** ISO 8601 time */
-  createdAt: string;
-};
-
-export type NotificationKind = "friend_request" | "friend_accepted";
-
-export type NotificationsPage = {
-  items: Notification[];
-  nextCursor: string | null;
-  unreadCount: number;
 };
 
 export type FriendsPage = {
@@ -413,7 +372,10 @@ export type HistoryItem = {
   skipped: boolean;
   loopCount: number;
   hasSeekBackward: boolean;
-  context: PlaybackContext | null;
+  context: {
+    type: string;
+    id?: string;
+  } | null;
   /** ISO 8601 time */
   listenedAt: string;
 };
@@ -461,11 +423,16 @@ export type LayoutModule = {
   };
 } | {
   id: string;
-  type: "saved_albums";
+  type: "saved";
   visibility: "everyone" | "friends";
   settings: {
     albumIds: string[];
   };
+} | {
+  id: string;
+  type: "now_playing";
+  visibility: "everyone" | "friends";
+  settings: Record<string, unknown>;
 };
 
 export type LikedTrack = {
@@ -478,6 +445,8 @@ export type LikedTracksPage = {
   items: LikedTrack[];
   nextCursor: string | null;
 };
+
+export type LyricsCandidateSchema = Record<string, unknown>;
 
 export type LyricsReportReason = "wrong_song" | "wrong_words" | "out_of_sync";
 
@@ -502,7 +471,7 @@ export type MediaUpload = {
   expiresAt: string;
 };
 
-export type ModuleType = "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "saved_albums";
+export type ModuleType = "top_tracks" | "top_artists" | "recent_tracks" | "pinned_playlists" | "saved" | "now_playing";
 
 export type MostSaved = {
   items: MostSavedItem[];
@@ -531,6 +500,23 @@ export type MyProfile = {
 
 export type NameFont = "medeo" | "medeo-pixel" | "pixelify" | "playfair" | "barcode" | "broken-fax" | "comic";
 
+export type Notification = {
+  id: string;
+  kind: NotificationKind;
+  actor: FriendUser;
+  readAt: string | null;
+  /** ISO 8601 time */
+  createdAt: string;
+};
+
+export type NotificationKind = "friend_request" | "friend_accepted";
+
+export type NotificationsPage = {
+  items: Notification[];
+  nextCursor: string | null;
+  unreadCount: number;
+};
+
 export type PlaybackContext = {
   type: string;
   id?: string;
@@ -541,7 +527,7 @@ export type PlaybackPlan = R2Plan | ClientPlan;
 export type Playlist = {
   id: string;
   ownerId: string;
-  author: PlaylistAuthor | null;
+  author: FriendUser | null;
   sourcePlaylistId: string | null;
   title: string;
   description: string | null;
@@ -554,13 +540,6 @@ export type Playlist = {
   createdAt: string;
   /** ISO 8601 time */
   updatedAt: string;
-};
-
-export type PlaylistAuthor = {
-  id: string;
-  username: string | null;
-  displayName: string | null;
-  avatarUrl: string | null;
 };
 
 export type PlaylistDetails = {
@@ -585,6 +564,10 @@ export type PlaylistOwner = {
   username: string | null;
   displayName: string | null;
   avatarUrl: string | null;
+};
+
+export type PlaylistSearchResult = {
+  items: PublicPlaylistSearchItem[];
 };
 
 export type PopularAlbum = {
@@ -723,7 +706,7 @@ export type ProfileModule = {
 } | {
   id: string;
   visibility?: "everyone" | "friends";
-  type: "saved_albums";
+  type: "saved";
   state: "ready";
   data: {
     total: number;
@@ -732,6 +715,12 @@ export type ProfileModule = {
       album: CollectionSnapshot;
     }[];
   };
+} | {
+  id: string;
+  visibility?: "everyone" | "friends";
+  type: "now_playing";
+  state: "ready";
+  data: Record<string, unknown>;
 } | {
   id: string;
   visibility?: "everyone" | "friends";
@@ -773,6 +762,18 @@ export type ProfileModuleInfo = {
   })[];
 };
 
+export type ProfileSearchItem = {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+};
+
+export type ProfileSearchResult = {
+  items: ProfileSearchItem[];
+};
+
 export type ProfileUser = {
   id: string;
   username: string | null;
@@ -796,6 +797,11 @@ export type ProfileView = {
 
 export type Provider = "discord" | "google";
 
+export type PublicPlaylistSearchItem = {
+  playlist: Playlist;
+  owner: PlaylistOwner;
+};
+
 export type R2Plan = {
   source: "r2";
   url: string;
@@ -816,6 +822,15 @@ export type RadioFallbackReport = {
 export type RadioStation = {
   stationId: string;
   items: Track[];
+};
+
+export type RecoveryLinkInfo = {
+  maskedEmail: string;
+  expiresAt: string;
+};
+
+export type RecoveryLinkPassword = {
+  password: string;
 };
 
 export type RecoveryRequestAccepted = {
@@ -945,7 +960,7 @@ export type WaveDiscovery = "familiar" | "balanced" | "fresh";
 
 export type WaveStyle = {
   id: string;
-  label: string | null;
+  label: string;
   artist: {
     id: string | null;
     name: string;
@@ -1126,6 +1141,33 @@ export interface ApiRoutes {
       503: ErrorResponse;
     };
   };
+  "GET /v1/auth/recovery-links/:token": {
+    params: {
+      token: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: RecoveryLinkInfo;
+      400: ErrorResponse;
+      410: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/auth/recovery-links/:token": {
+    params: {
+      token: string;
+    };
+    query: never;
+    body: RecoveryLinkPassword;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      410: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /reset": {
     params: never;
     query: {
@@ -1243,6 +1285,19 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/playlists": {
+    params: never;
+    query: {
+      q: string;
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: PlaylistSearchResult;
+      400: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /v1/playlists/:playlistId": {
     params: {
       playlistId: string;
@@ -1295,20 +1350,6 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
-  "DELETE /v1/playlists/:playlistId": {
-    params: {
-      playlistId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
   "POST /v1/playlists/:playlistId/copies": {
     params: {
       playlistId: string;
@@ -1325,13 +1366,27 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "DELETE /v1/playlists/:playlistId": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "POST /v1/playlists/:playlistId/items": {
     params: {
       playlistId: string;
     };
     query: never;
     body: {
-      tracks: unknown[];
+      trackIds: string[];
     };
     responses: {
       200: AddItemsResult;
@@ -1398,7 +1453,6 @@ export interface ApiRoutes {
     };
     query: never;
     body: {
-      track?: Track;
       waveBatchId?: string;
     } | null;
     responses: {
@@ -1438,14 +1492,14 @@ export interface ApiRoutes {
       albumId: string;
     };
     query: never;
-    body: {
-      snapshot: CollectionSnapshotInput;
-    };
+    body: never;
     responses: {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
+      404: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "DELETE /v1/me/saved/albums/:albumId": {
@@ -1476,14 +1530,14 @@ export interface ApiRoutes {
       artistId: string;
     };
     query: never;
-    body: {
-      snapshot: ArtistSnapshotInput;
-    };
+    body: never;
     responses: {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
+      404: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "DELETE /v1/me/saved/artists/:artistId": {
@@ -1514,75 +1568,19 @@ export interface ApiRoutes {
       playlistId: string;
     };
     query: never;
-    body: {
-      snapshot: CollectionSnapshotInput;
-    };
+    body: never;
     responses: {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
+      404: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "DELETE /v1/me/saved/playlists/:playlistId": {
     params: {
       playlistId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "GET /v1/me/notifications": {
-    params: never;
-    query: {
-      cursor?: string;
-      /** default 30 */
-      limit?: number;
-    };
-    body: never;
-    responses: {
-      200: NotificationsPage;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "PATCH /v1/me/notifications": {
-    params: never;
-    query: never;
-    body: {
-      read: true;
-    };
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "PATCH /v1/me/notifications/:notificationId": {
-    params: {
-      notificationId: string;
-    };
-    query: never;
-    body: {
-      read: true;
-    };
-    responses: {
-      204: null;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "DELETE /v1/me/notifications/:notificationId": {
-    params: {
-      notificationId: string;
     };
     query: never;
     body: never;
@@ -1703,8 +1701,6 @@ export interface ApiRoutes {
       listeningSessionId: string;
       /** youtube video id or sc:<soundcloud id> */
       trackId: string;
-      /** a Track; sanitized, unknown fields dropped */
-      track?: unknown;
       playedDurationMs: number;
       trackDurationMs?: number;
       completionRate: number;
@@ -1862,12 +1858,90 @@ export interface ApiRoutes {
       503: ErrorResponse;
     };
   };
+  "GET /v1/realtime/ws": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/notifications": {
+    params: never;
+    query: {
+      cursor?: string;
+      /** default 30 */
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: NotificationsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/me/notifications": {
+    params: never;
+    query: never;
+    body: {
+      read: true;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/me/notifications/:notificationId": {
+    params: {
+      notificationId: string;
+    };
+    query: never;
+    body: {
+      read: true;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/notifications/:notificationId": {
+    params: {
+      notificationId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "GET /v1/profile-modules": {
     params: never;
     query: never;
     body: never;
     responses: {
       200: ProfileModuleCatalogue;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/profiles": {
+    params: never;
+    query: {
+      q: string;
+      limit?: number;
+    };
+    body: never;
+    responses: {
+      200: ProfileSearchResult;
+      400: ErrorResponse;
       500: ErrorResponse;
     };
   };
@@ -1980,11 +2054,16 @@ export interface ApiRoutes {
         };
       } | {
         id?: string;
-        type: "saved_albums";
+        type: "saved";
         visibility?: "everyone" | "friends";
         settings?: {
           albumIds?: string[];
         };
+      } | {
+        id?: string;
+        type: "now_playing";
+        visibility?: "everyone" | "friends";
+        settings?: Record<string, unknown>;
       })[][];
       hidden: ({
         id?: string;
@@ -2018,11 +2097,16 @@ export interface ApiRoutes {
         };
       } | {
         id?: string;
-        type: "saved_albums";
+        type: "saved";
         visibility?: "everyone" | "friends";
         settings?: {
           albumIds?: string[];
         };
+      } | {
+        id?: string;
+        type: "now_playing";
+        visibility?: "everyone" | "friends";
+        settings?: Record<string, unknown>;
       })[][];
     };
     responses: {
@@ -2060,7 +2144,9 @@ export interface ApiRoutes {
       provider: Provider;
     };
     query: never;
-    body: never;
+    body: {
+      returnTo?: string;
+    };
     responses: {
       200: ConnectionAuthorize;
       400: ErrorResponse;
@@ -2099,6 +2185,28 @@ export interface ApiRoutes {
     body: never;
     responses: {
       200: string;
+      302: null;
+      400: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/auth/connections/:provider/callback": {
+    params: {
+      provider: Provider;
+    };
+    query: {
+      code?: string;
+      state?: string;
+      error?: string;
+      scope?: string;
+      authuser?: string;
+      prompt?: string;
+      hd?: string;
+    };
+    body: never;
+    responses: {
+      200: string;
+      302: null;
       400: ErrorResponse;
       500: ErrorResponse;
     };
@@ -2110,6 +2218,7 @@ export interface ApiRoutes {
     query: never;
     body: {
       secretHash: string;
+      returnTo?: string;
     };
     responses: {
       200: SignInStart;
@@ -2401,7 +2510,6 @@ export interface ApiRoutes {
       /** youtube video id or sc:<soundcloud id> */
       trackId: string;
       waveBatchId?: string;
-      track?: Track;
     };
     responses: {
       200: HiddenItem;
@@ -2433,7 +2541,6 @@ export interface ApiRoutes {
       401: ErrorResponse;
       429: ErrorResponse;
       500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "GET /v1/tracks/:id/lyrics": {
@@ -2441,28 +2548,32 @@ export interface ApiRoutes {
       /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
-    query: {
-      title?: string;
-      artist?: string;
-      duration?: string;
-      durationMs?: string;
-    };
+    query: Record<string, unknown>;
     body: never;
     responses: Record<number, unknown>;
   };
-  "GET /v1/tracks/:id/lyrics/resolve": {
-    params: {
-      /** youtube video id or sc:<soundcloud id> */
-      id: string;
-    };
+  "GET /v1/me/lyrics/search": {
+    params: never;
     query: {
       title?: string;
       artist?: string;
-      duration?: string;
       durationMs?: string;
     };
     body: never;
-    responses: Record<number, unknown>;
+    responses: {
+      200: {
+        provider: string;
+        cached: boolean;
+        candidate: LyricsCandidateSchema;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
   };
   "PUT /v1/me/lyrics/reports/:id": {
     params: {
@@ -2487,165 +2598,6 @@ export interface ApiRoutes {
       429: ErrorResponse;
       500: ErrorResponse;
     };
-  };
-  "GET /v1/me/lyrics/search": {
-    params: never;
-    query: {
-      title?: string;
-      artist?: string;
-      durationMs?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/lyrics/search": {
-    params: never;
-    query: {
-      q?: string;
-      source?: string;
-      title?: string;
-      artist?: string;
-      album?: string;
-      hasWordLevel?: string;
-      limit?: string;
-      offset?: string;
-      page?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/lyrics/match": {
-    params: never;
-    query: {
-      title?: string;
-      artist?: string;
-      source?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/lyrics/:id": {
-    params: {
-      id: string;
-    };
-    query: {
-      source?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/lyrics/:id/ttml": {
-    params: {
-      id: string;
-    };
-    query: {
-      source?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/:source/lyrics/search": {
-    params: {
-      source: string;
-    };
-    query: {
-      q?: string;
-      title?: string;
-      artist?: string;
-      album?: string;
-      limit?: string;
-      offset?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/:source/lyrics/:id": {
-    params: {
-      source: string;
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "POST /v1/admin/lyrics": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "POST /v1/admin/lyrics/batch": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/admin/lyrics": {
-    params: never;
-    query: {
-      source?: string;
-      q?: string;
-      page?: string;
-      limit?: string;
-    };
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/admin/lyrics/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "DELETE /v1/admin/lyrics/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "POST /v1/admin/lyrics/delete-batch": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "POST /v1/admin/api-keys": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/stats": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "GET /v1/admin/api-keys": {
-    params: never;
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "DELETE /v1/admin/api-keys/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
-  };
-  "POST /v1/admin/api-keys/:id/reset": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: Record<number, unknown>;
   };
   "GET /link/assets/:name": {
     params: {
@@ -2727,6 +2679,20 @@ export interface ApiRoutes {
     params: never;
     query: {
       /** youtube video id or sc:<soundcloud id> */
+      id: string;
+    };
+    body: never;
+    responses: {
+      200: string;
+      400: string;
+      404: string;
+      414: string;
+      500: string;
+    };
+  };
+  "GET /link/profile": {
+    params: never;
+    query: {
       id: string;
     };
     body: never;

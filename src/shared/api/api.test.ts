@@ -118,7 +118,7 @@ describe("api", () => {
     expect(sent()).toMatchObject({
       url: `https://api.test/v1/playlists/${playlist.id}/items`,
       method: "POST",
-      body: { tracks: [{ id: track.id }] },
+      body: { trackIds: [track.id] },
     });
     expect(result).toMatchObject({ added: 1, playlist: { revision: 3 } });
   });
@@ -229,13 +229,12 @@ describe("api", () => {
     ).rejects.toMatchObject({ code: "PLAYLIST_NOT_FOUND" });
   });
 
-  it("saves a collection with its typed snapshot", async () => {
+  it("saves a collection by id", async () => {
     reply(204);
-    await api.saveCollection("artists", "UC1", { name: "SZA" });
+    await api.saveCollection("artists", "UC1");
     expect(sent()).toMatchObject({
       url: "https://api.test/v1/me/saved/artists/UC1",
       method: "PUT",
-      body: { snapshot: { name: "SZA" } },
     });
   });
 });

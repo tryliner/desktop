@@ -5,6 +5,7 @@ import {
   refreshAuthSession,
 } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
+import { CLIENT_HEADERS } from "./clientHeaders";
 import { signApiRequest, syncServerTime } from "../requestSigner";
 import { ApiError } from "../apiError";
 import { refreshEdgeKey } from "../edgeKey";
@@ -126,6 +127,7 @@ async function send(
         signal: input.signal,
         credentials: input.credentials ?? "include",
         headers: {
+          ...CLIENT_HEADERS,
           ...(body != null ? { "Content-Type": "application/json" } : {}),
           ...extra,
           ...signed,
