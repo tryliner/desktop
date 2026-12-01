@@ -6,6 +6,10 @@ import { hiddenApi } from "./endpoints/hidden";
 import { historyApi } from "./endpoints/history";
 import { request } from "./http/request";
 import type { EdgeKeyAnswer } from "./edgeKey";
+import {
+  solveEdgeChallenge,
+  type EdgeChallengePayload,
+} from "./edgeChallengeSolver";
 import { importsApi } from "./endpoints/imports";
 import { libraryApi } from "./endpoints/library";
 import { notificationsApi } from "./endpoints/notifications";
@@ -101,11 +105,20 @@ export type {
 } from "../contracts";
 
 export const api = {
-  fetchEdgeKey(): Promise<EdgeKeyAnswer> {
-    return request({
+  async fetchEdgeKey(): Promise<EdgeKeyAnswer> {
+    const res = (await request({
       method: "GET",
-      path: "/v1/edge/key",
-    }) as Promise<EdgeKeyAnswer>;
+      path: "/v1/edge/challenge",
+      allowRefresh: false,
+    })) as {
+      challenge: EdgeChallengePayload | null;
+      rotatesAt: string | null;
+    };
+    if (!res.challenge || !res.rotatesAt) {
+      return { key: null as unknown as string, rotatesAt: "" };
+    }
+    const key = await solveEdgeChallenge(res.challenge);
+    return { key, rotatesAt: res.rotatesAt };
   },
   getProfileModule(ref: string, moduleId: string): Promise<ApiProfileModule> {
     return request({

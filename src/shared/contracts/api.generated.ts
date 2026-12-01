@@ -265,6 +265,33 @@ export type DiscordConnection = {
   avatarUrl: string | null;
 };
 
+export type EdgeChallengeResponse = {
+  challenge: EdgeChallengeSchema | null;
+  rotatesAt: string | null;
+};
+
+export type EdgeChallengeSchema = {
+  seed: string;
+  rounds: number;
+  ops: ({
+    op: "xor";
+    mask: number[];
+  } | {
+    op: "add";
+    delta: number;
+  } | {
+    op: "rotl";
+    bits: number;
+  } | {
+    op: "rev";
+  } | {
+    op: "swap";
+    i: number;
+    j: number;
+  })[];
+  payload: string;
+};
+
 export type EdgeKeyResponse = {
   key: string | null;
   rotatesAt: string | null;
@@ -2529,6 +2556,16 @@ export interface ApiRoutes {
       204: null;
       400: ErrorResponse;
       401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/edge/challenge": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: EdgeChallengeResponse;
+      429: ErrorResponse;
       500: ErrorResponse;
     };
   };
