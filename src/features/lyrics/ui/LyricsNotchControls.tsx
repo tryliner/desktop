@@ -402,12 +402,16 @@ function ReportButton() {
 
 interface LyricsNotchControlsProps {
   hasLyrics: boolean;
+  findLyrics?: ReactNode;
 }
 
 // The lyrics controls of the fullscreen top notch: source with its sync level, Genius, timing offset
 // and the report form.
 // Each group is a direct child of the notch so its corner rounding reaches the outer buttons.
-export function LyricsNotchControls({ hasLyrics }: LyricsNotchControlsProps) {
+export function LyricsNotchControls({
+  hasLyrics,
+  findLyrics,
+}: LyricsNotchControlsProps) {
   const providerCount = useLyricsStore((s) => s.availableProviders.length);
   const hasTrackQuery = usePlayerStore((s) =>
     Boolean(s.currentTrack?.title || s.currentTrack?.artists),
@@ -424,6 +428,9 @@ export function LyricsNotchControls({ hasLyrics }: LyricsNotchControlsProps) {
   }
   if (hasTrackQuery) {
     groups.push({ key: "genius", node: <GeniusButton /> });
+  }
+  if (findLyrics) {
+    groups.push({ key: "find", node: findLyrics });
   }
   if (hasLyrics && offsetVisible) {
     groups.push({ key: "offset", node: <LyricsProviderIsland /> });

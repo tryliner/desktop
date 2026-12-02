@@ -36,3 +36,18 @@ export {
   type LyricsClock,
   type EdgesListener,
 } from "./canvas/lyricsCanvasRenderer";
+export {
+  buildManualLyricsCandidate,
+  MANUAL_LYRICS_PROVIDER,
+} from "./engine/manualLyrics";
+export {
+  splitTapLines,
+  tapUnitCount,
+  nextTapPosition,
+  addTapEvent,
+  buildTapLrc,
+  formatLrcTime,
+  type TapSyncMode,
+  type TapEvent,
+  type TapPosition,
+} from "./engine/tapSync";
