@@ -64,6 +64,12 @@ import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
 import { readSavedLyrics } from "@/shared/media/saved";
+import {
+  lockLyrics,
+  lyricsOptionOf,
+  resolveTrackLyrics,
+  type ResolvedLyrics,
+} from "./lockedLyrics";
 import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
 import {
   noteYoutubeTrouble,
@@ -1707,6 +1713,7 @@ class PlayerEngine {
       try {
         const existing = await linerDb.getLyrics(trackId);
         if (existing) {
+          if (existing.userLocked) return;
           const lastChecked = existing.lastCheckedAt || 0;
           if (Date.now() - lastChecked < lyricsTtlMs(existing.syncLevel)) {
             return;
@@ -1807,6 +1814,64 @@ class PlayerEngine {
       activeProvider: candidate.provider,
       availableProviders,
     });
+  }
+
+  public async borrowLyrics(target: Track, source: Track): Promise<boolean> {
+    if (target.id === source.id) return false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    let resolved: ResolvedLyrics | null = null;
+    try {
+      resolved = await resolveTrackLyrics(
+        source,
+        lyricsHint(source),
+        controller.signal,
+      );
+    } catch (error) {
+      log(
+        "red",
+        "lyrics",
+        `borrow from "${source.title}" failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!resolved) return false;
+    await this.useLockedLyrics(target.id, resolved);
+    log(
+      "green",
+      "lyrics",
+      `borrowed ${resolved.candidate.provider} lyrics from "${source.title}" for "${target.title}"`,
+    );
+    return true;
+  }
+
+  public async saveLyricsForTrack(
+    target: Track,
+    candidate: LyricsCandidate,
+  ): Promise<void> {
+    await this.useLockedLyrics(target.id, {
+      candidate,
+      providers: [lyricsOptionOf(candidate)],
+    });
+    log(
+      "green",
+      "lyrics",
+      `using ${candidate.provider} lyrics picked by hand for "${target.title}"`,
+    );
+  }
+
+  private async useLockedLyrics(
+    trackId: string,
+    resolved: ResolvedLyrics,
+  ): Promise<void> {
+    await lockLyrics(trackId, resolved);
+    if (usePlayerStore.getState().currentTrack?.id !== trackId) return;
+    this.lyricsAbort?.abort();
+    this.lyricsAbort = null;
+    this.lyricsLoadToken += 1;
+    this.currentLyricsTrackId = trackId;
+    this.showLyricsCandidate(trackId, resolved.candidate, resolved.providers);
   }
 
   private showNoLyrics(trackId: string, lyricsError: string | null): void {
@@ -1925,6 +1990,11 @@ class PlayerEngine {
         isStale || isProvisionalLyricsCandidate(cached.candidate);
       if (!needsRefresh || userLocked) {
         return;
+      }
+      if (memoryCached) {
+        const stored = await linerDb.getLyrics(trackId).catch(() => null);
+        if (stored?.userLocked) return;
+        if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
       }
 
       void linerDb.updateLyricsChecked(trackId);
