@@ -26,6 +26,7 @@ import {
   sourceIndexOf,
   type PlaylistSource,
 } from "./playlistShuffle";
+import { YoutubeHistoryReporter } from "./youtubeHistoryReporter";
 import { pitchShifter } from "./pitchShifter";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
@@ -392,6 +393,7 @@ class PlayerEngine {
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
   private history = new PlaybackHistoryRecorder();
+  private youtubeHistory = new YoutubeHistoryReporter();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
@@ -421,6 +423,7 @@ class PlayerEngine {
 
       window.addEventListener("beforeunload", () => {
         this.history.flushCurrentTrack();
+        this.youtubeHistory.flush();
       });
 
       let prevTrackId: string | null =
@@ -438,6 +441,7 @@ class PlayerEngine {
           } else {
             this.history.flushCurrentTrack();
           }
+          this.youtubeHistory.startTrack(state.currentTrack);
           void this.fetchLyricsForTrack(state.currentTrack);
           this.preloadNextTrack(state);
         }
@@ -447,6 +451,10 @@ class PlayerEngine {
         } else {
           this.history.onTick(false);
         }
+        this.youtubeHistory.update(
+          state.status === "playing",
+          state.positionMs,
+        );
 
         if (state.status !== prevStatus || newTrack) {
           if (state.status === "playing") {
@@ -468,6 +476,7 @@ class PlayerEngine {
         const restoredTrack = state.currentTrack;
         if (restoredTrack) {
           prevTrackId = restoredTrack.id;
+          this.youtubeHistory.startTrack(restoredTrack);
           void this.fetchLyricsForTrack(restoredTrack);
           this.preloadNextTrack(state);
         }

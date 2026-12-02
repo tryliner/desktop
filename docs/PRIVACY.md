@@ -71,7 +71,18 @@ If you sign in with your YouTube account (TV device-code sign-in):
   keychain when it is available. If it is not, they are stored unencrypted, readable only
   by your user.
 - Your YouTube library is only read, to show it in Liner. It is not sent to the Liner
-  server. The app does not like, rate or report anything to YouTube.
+  server. The app does not like or rate anything on YouTube.
+- **YouTube history**, only when you turn on Settings → YouTube → "Add plays to YouTube
+  history" (off by default). After 3 seconds of a YouTube track, the app asks YouTube's
+  player for that track as your account and sends the same stats pings YouTube's own
+  players send: one that adds the track to your history, then the listened time every
+  30 seconds, on pause, on seek and when the track changes. The pings carry the video id,
+  a random playback id per play, the position, the track length and the time since the
+  track started. Local files and SoundCloud tracks are never reported.
+- **YouTube Music browser session**, only if you paste one in Settings → YouTube. The
+  cookies go into a separate cookie store in the main process (Chromium encrypts it on
+  disk) and are used only for the player request and the stats pings above, signed the
+  way music.youtube.com signs them. "Remove session" deletes that store.
 - Signing out revokes the token with Google.
 
 ## Other services

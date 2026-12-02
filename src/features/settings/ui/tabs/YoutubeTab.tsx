@@ -1,5 +1,6 @@
 import {
   ExitFill,
+  HistoryFill,
   PlayCircleFill,
   Playlist2Fill,
   UserQuestionFill,
@@ -9,6 +10,7 @@ import { ToggleSwitch } from "@/shared/ui";
 import { useYoutubePreferences } from "@/shared/youtube";
 import { YoutubeAccountCard } from "@/features/youtube-auth";
 import { SettingRow, SettingSection } from "../controls";
+import { YoutubeWebSessionBlock } from "./YoutubeWebSessionBlock";
 
 export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
   const { t } = useTranslation();
@@ -22,6 +24,8 @@ export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
   const setSignOutWithLiner = useYoutubePreferences(
     (s) => s.setSignOutWithLiner,
   );
+  const reportHistory = useYoutubePreferences((s) => s.reportHistory);
+  const setReportHistory = useYoutubePreferences((s) => s.setReportHistory);
 
   return (
     <div className="flex flex-col gap-[28px]">
@@ -79,6 +83,25 @@ export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
             <ToggleSwitch checked={syncLibrary} onChange={setSyncLibrary} />
           }
         />
+        <SettingRow
+          title={
+            t("settings.youtube.report_history.title") ||
+            "Add plays to YouTube history"
+          }
+          description={
+            t("settings.youtube.report_history.description") ||
+            "Tell YouTube Music what you listen to and for how long, so it shows up in your history, recommendations and Recap."
+          }
+          explained
+          icon={<HistoryFill size={20} />}
+          titleKey="settings.youtube.report_history.title"
+          descKey="settings.youtube.report_history.description"
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch checked={reportHistory} onChange={setReportHistory} />
+          }
+        />
+        <YoutubeWebSessionBlock searchQuery={searchQuery} />
       </SettingSection>
       <SettingSection
         label={t("settings.youtube.section_account") || "Account"}
