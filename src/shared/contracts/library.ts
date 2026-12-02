@@ -9,7 +9,11 @@ export type {
   SavedCollections,
 } from "./api.generated";
 
-type CoverInput = { url: string; width?: number | null; height?: number | null };
+type CoverInput = {
+  url: string;
+  width?: number | null;
+  height?: number | null;
+};
 
 /** Local UI snapshot shape for a saved album or catalog playlist before server sync. */
 export type CollectionSnapshotInput = Omit<CollectionSnapshot, "cover"> & {
