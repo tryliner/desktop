@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { AddLine, CheckLine, CloseLine } from "@mingcute/react";
+import { AddLine, CheckLine, CloseLine, Refresh1Line } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { usePlayerState } from "../hooks/usePlayerState";
@@ -182,6 +182,7 @@ export const EqualizerPicker = memo(function EqualizerPicker({
   };
 
   const canSaveMore = customPresets.length < EQ_MAX_CUSTOM_PRESETS;
+  const isFlat = eqGains.every((db) => Math.abs(db) <= 0.01);
 
   const presetsRef = useRef<HTMLDivElement>(null);
   const [presetsHeight, setPresetsHeight] = useState<number | null>(null);
@@ -398,6 +399,20 @@ export const EqualizerPicker = memo(function EqualizerPicker({
           />
         ))}
       </div>
+
+      <button
+        type="button"
+        disabled={isFlat}
+        onClick={() => playerEngine.setEqGains(FLAT_EQ)}
+        className={cn(
+          chipClass,
+          idleChipClass,
+          "gap-[4px] self-end disabled:opacity-40",
+        )}
+      >
+        <Refresh1Line size={12} />
+        {t("player.reset")}
+      </button>
     </div>
   );
 });
