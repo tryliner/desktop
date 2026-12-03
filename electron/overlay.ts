@@ -1203,8 +1203,11 @@ export class OverlayManager {
     }
 
     try {
+      // macos: without skipTransformProcessType electron turns the app into a
+      // UI element (app.dock.hide()) for visibleOnFullScreen, and the dock icon goes away
       this.overlayWindow.setVisibleOnAllWorkspaces(true, {
         visibleOnFullScreen: true,
+        skipTransformProcessType: true,
       });
     } catch {}
 

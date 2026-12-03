@@ -74,7 +74,7 @@ const electron = vi.hoisted(() => {
     moveTop = vi.fn(() => {
       this.visible = true;
     });
-    setVisibleOnAllWorkspaces() {}
+    setVisibleOnAllWorkspaces = vi.fn();
   }
 
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
@@ -290,6 +290,19 @@ describe("OverlayManager", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(overlay.moveTop).not.toHaveBeenCalled();
     expect(overlay.isVisible()).toBe(false);
+  });
+
+  it("pins the overlay to all workspaces without hiding the macOS dock icon", async () => {
+    const { manager, overlays, ready } = setup();
+    await warm();
+    const [overlay] = overlays();
+    ready(overlay);
+    await vi.advanceTimersByTimeAsync(1_000);
+    manager.showOverlay();
+    expect(overlay.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, {
+      visibleOnFullScreen: true,
+      skipTransformProcessType: true,
+    });
   });
 
   it("revealing always really shows the window, even if windows already reports it visible", async () => {
