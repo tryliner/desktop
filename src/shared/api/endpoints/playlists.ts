@@ -6,6 +6,7 @@ import { isLocalTrackId } from "@/shared/media/local";
 import type {
   AddItemsResult,
   ApiBody,
+  ApiResponse,
   ApiRoute,
   UserPlaylist,
   UserPlaylistDetails,
@@ -32,23 +33,23 @@ const LOOKUP_RETRY_MS = 1_500;
 
 function addItems(
   playlistId: string,
-  tracks: ApiBody<typeof ADD_ITEMS>["tracks"],
+  trackIds: ApiBody<typeof ADD_ITEMS>["trackIds"],
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<AddItemsResult> {
   return call(
     ADD_ITEMS,
-    { params: { playlistId }, body: { tracks } },
+    { params: { playlistId }, body: { trackIds } },
     { timeoutMs },
   );
 }
 
 async function addWithRetry(
   playlistId: string,
-  tracks: { id: string }[],
+  trackIds: string[],
 ): Promise<AddItemsResult> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await addItems(playlistId, tracks, 60_000);
+      return await addItems(playlistId, trackIds, 60_000);
     } catch (error) {
       const unavailable =
         error instanceof ApiError && error.code === "TRACK_LOOKUP_UNAVAILABLE";
@@ -67,7 +68,6 @@ export const playlistsApi = {
     return request({
       method: "GET",
       path: `/v1/playlists?${params.toString()}`,
-      allowRefresh: false,
     }) as Promise<{ items: PublicPlaylistSearchItem[] }>;
   },
 
@@ -97,6 +97,29 @@ export const playlistsApi = {
     );
     if (status === 304 || !body) return { notModified: true };
     return { notModified: false, etag, ...body };
+  },
+
+  createPlaylistCoverUpload(
+    id: string,
+    body: ApiBody<"POST /v1/playlists/:playlistId/cover/uploads">,
+  ): Promise<ApiResponse<"POST /v1/playlists/:playlistId/cover/uploads", 201>> {
+    return call("POST /v1/playlists/:playlistId/cover/uploads", {
+      params: { playlistId: id },
+      body,
+    });
+  },
+
+  finishPlaylistCover(id: string, uploadId: string): Promise<UserPlaylist> {
+    return call("PUT /v1/playlists/:playlistId/cover", {
+      params: { playlistId: id },
+      body: { uploadId },
+    });
+  },
+
+  removePlaylistCover(id: string): Promise<UserPlaylist> {
+    return call("DELETE /v1/playlists/:playlistId/cover", {
+      params: { playlistId: id },
+    });
   },
 
   copyPlaylist(id: string): Promise<UserPlaylist> {
@@ -142,7 +165,7 @@ export const playlistsApi = {
   ): Promise<AddItemsResult> {
     if (isLocalTrackId(trackId))
       throw new Error("Local tracks stay on this device");
-    return addItems(playlistId, [{ id: trackId }]);
+    return addItems(playlistId, [trackId]);
   },
 
   /**
@@ -155,9 +178,7 @@ export const playlistsApi = {
   ): Promise<AddItemsResult> {
     let total: AddItemsResult | undefined;
     for (let start = 0; start < trackIds.length; start += ADD_CHUNK) {
-      const chunk = trackIds
-        .slice(start, start + ADD_CHUNK)
-        .map((id) => ({ id }));
+      const chunk = trackIds.slice(start, start + ADD_CHUNK);
       const result = await addWithRetry(playlistId, chunk);
       total = total
         ? {

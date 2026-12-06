@@ -4,7 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import TextInput from "@/shared/ui/TextInput";
 import Tooltip from "@/shared/ui/Tooltip";
 import { CheckLine, InformationLine, LinkLine } from "@mingcute/react";
-import { useAddPlaylistTracks, useCreatePlaylist } from "../../hooks";
+import {
+  useAddPlaylistTrackList,
+  useAddPlaylistTracks,
+  useCreatePlaylist,
+} from "../../hooks";
 import { notifyLibraryChanged } from "../../hooks/usePlaylists";
 import Dialog from "@/shared/ui/Dialog";
 import {
@@ -93,6 +97,9 @@ export default function CreatePlaylistModal() {
   const pendingTrack = useModalStore(
     (state) => state.createPlaylistPendingTrack,
   );
+  const pendingAlbum = useModalStore(
+    (state) => state.createPlaylistPendingAlbum,
+  );
   const close = useModalStore((state) => state.closeCreatePlaylist);
 
   const [tab, setTab] = useState<Tab>("create");
@@ -109,6 +116,7 @@ export default function CreatePlaylistModal() {
   const linkRef = useRef<HTMLInputElement>(null);
   const createPlaylist = useCreatePlaylist();
   const addTrack = useAddPlaylistTracks();
+  const addTrackList = useAddPlaylistTrackList();
 
   const pillId = useId();
   const body = useHeightTween();
@@ -125,7 +133,7 @@ export default function CreatePlaylistModal() {
     setOpenedWith({ open, initialUrl });
     if (open) {
       setTab(initialUrl ? "import" : "create");
-      setTitle("");
+      setTitle(pendingAlbum?.title.slice(0, TITLE_MAX) ?? "");
       setDescription("");
       setShowDescription(false);
       setImportUrl(initialUrl || "");
@@ -177,6 +185,24 @@ export default function CreatePlaylistModal() {
           if (added === 0) throw new Error("track was rejected");
           toast(t("common.added_to_playlist"), "checkmark", {
             description: playlist.title || trimmed,
+          });
+        } catch {
+          toast(t("common.failed_add_playlist"), "error");
+        }
+      }
+
+      if (pendingAlbum) {
+        try {
+          const { added } = await addTrackList.mutateAsync({
+            playlistId: playlist.id,
+            trackIds: pendingAlbum.trackIds,
+          });
+          if (added === 0) throw new Error("album was rejected");
+          toast(t("common.added_to_playlist"), "checkmark", {
+            description: [
+              t("common.tracks", { count: added }),
+              playlist.title || trimmed,
+            ].join(" · "),
           });
         } catch {
           toast(t("common.failed_add_playlist"), "error");

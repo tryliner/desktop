@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LockLine, PlaylistLine, SearchLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
+import { usePlaylistVisibility } from "@/features/library/hooks/usePlaylistVisibility";
 import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
@@ -37,10 +38,6 @@ interface PlaylistPickerDialogProps {
   onPick: (playlistIds: string[]) => void;
 }
 
-/**
- * Picks up to four of the owner's playlists to pin, in the order they are ticked. Only public
- * playlists can be pinned; a private one is shown locked.
- */
 export default function PlaylistPickerDialog({
   open,
   selected,
@@ -51,6 +48,9 @@ export default function PlaylistPickerDialog({
   const [playlists, setPlaylists] = useState<PickablePlaylist[] | null>(null);
   const [picked, setPicked] = useState<string[]>(selected);
   const [filter, setFilter] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const { changeVisibility } = usePlaylistVisibility();
 
   // mounted per opening (see the caller), so the selection starts from `selected` each time
   useEffect(() => {
@@ -79,6 +79,34 @@ export default function PlaylistPickerDialog({
     );
 
   const isValidCount = picked.length === 2 || picked.length === 4;
+
+  const privatePicked = useMemo(
+    () =>
+      picked
+        .map((id) => playlists?.find((playlist) => playlist.id === id))
+        .filter(
+          (playlist): playlist is PickablePlaylist =>
+            playlist !== undefined && !playlist.isPublic,
+        ),
+    [picked, playlists],
+  );
+
+  const finish = () => {
+    onPick(picked);
+    onClose();
+  };
+
+  const publishAndFinish = async () => {
+    setPublishing(true);
+    const results = await Promise.all(
+      privatePicked.map((playlist) =>
+        changeVisibility(playlist.id, true, { quiet: true }),
+      ),
+    );
+    setPublishing(false);
+    setConfirming(false);
+    if (results.every(Boolean)) finish();
+  };
 
   return (
     <Dialog
@@ -142,11 +170,11 @@ export default function PlaylistPickerDialog({
             shown.map((playlist) => {
               const index = picked.indexOf(playlist.id);
               const full = index < 0 && picked.length >= MAX_PINNED;
-              const locked = !playlist.isPublic && index < 0;
+              const empty = index < 0 && playlist.trackCount === 0;
               return (
                 <PickerRow
                   key={playlist.id}
-                  disabled={locked || full}
+                  disabled={full || empty}
                   selected={index >= 0}
                   onClick={() => toggle(playlist.id)}
                   cover={
@@ -157,16 +185,19 @@ export default function PlaylistPickerDialog({
                   }
                   title={playlist.title}
                   subtitle={
-                    locked
-                      ? t("profile.picker.playlist_private")
-                      : t("profile.tracks", { count: playlist.trackCount ?? 0 })
+                    empty
+                      ? t("profile.picker.playlist_empty")
+                      : playlist.isPublic
+                        ? t("profile.tracks", {
+                            count: playlist.trackCount ?? 0,
+                          })
+                        : `${t("profile.picker.playlist_private")} · ${t("profile.tracks", { count: playlist.trackCount ?? 0 })}`
                   }
                   trailing={
-                    locked ? (
-                      <LockLine
-                        size={16}
-                        className="shrink-0 text-text-tertiary"
-                      />
+                    empty ? (
+                      <span className="flex size-6 shrink-0 items-center justify-center">
+                        <LockLine size={16} className="text-text-tertiary" />
+                      </span>
                     ) : index >= 0 ? (
                       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-btn-primary-bg text-[12px] font-[700] text-btn-primary-text">
                         {index + 1}
@@ -188,15 +219,75 @@ export default function PlaylistPickerDialog({
             type="button"
             variant="primary"
             disabled={!isValidCount}
-            onClick={() => {
-              onPick(picked);
-              onClose();
-            }}
+            onClick={() =>
+              privatePicked.length > 0 ? setConfirming(true) : finish()
+            }
           >
             {t("profile.picker.pin")}
           </DialogButton>
         </DialogActions>
       </AutoHeight>
+      <Dialog
+        open={confirming}
+        onOpenChange={(next) =>
+          !next && !publishing ? setConfirming(false) : undefined
+        }
+        maxWidth={400}
+        zIndex={270}
+      >
+        <div className="flex flex-col px-[20px] pb-[20px]" role="alertdialog">
+          <h2 className="m-0 text-[17px] font-[600] leading-[1.25] tracking-[-0.01em] text-text-primary">
+            {t("profile.picker.publish_title")}
+          </h2>
+          <p className="m-0 mt-[6px] text-[13px] leading-[1.45] text-text-tertiary">
+            {t("profile.picker.publish_body")}
+          </p>
+          <ul className="m-0 mt-[14px] flex list-none flex-col gap-1.5 p-0">
+            {privatePicked.map((playlist) => (
+              <li
+                key={playlist.id}
+                className="flex items-center gap-3 rounded-item bg-fill p-1.5"
+              >
+                <Cover
+                  url={playlist.coverUrls?.[0]}
+                  icon={<PlaylistLine size={18} />}
+                  size={48}
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+                  <span className="truncate text-label font-[600] text-text-primary">
+                    {playlist.title}
+                  </span>
+                  <span className="truncate text-caption font-[500] text-text-secondary">
+                    {t("profile.tracks", { count: playlist.trackCount ?? 0 })}
+                  </span>
+                </span>
+                <span className="flex size-12 shrink-0 items-center justify-center">
+                  <LockLine size={16} className="text-text-tertiary" />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <DialogActions className="mt-[20px] !flex-nowrap">
+            <DialogButton
+              type="button"
+              className="!min-w-0 !flex-auto !px-[10px]"
+              disabled={publishing}
+              onClick={() => setConfirming(false)}
+            >
+              {t("common.cancel")}
+            </DialogButton>
+            <DialogButton
+              type="button"
+              variant="primary"
+              className="!min-w-0 !flex-auto !px-[10px]"
+              disabled={publishing}
+              onClick={() => void publishAndFinish()}
+            >
+              {t("profile.picker.publish_confirm")}
+            </DialogButton>
+          </DialogActions>
+        </div>
+      </Dialog>
     </Dialog>
   );
 }

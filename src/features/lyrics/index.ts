@@ -22,6 +22,18 @@ export {
   type CachedLyricsItem,
 } from "./store/lyricsCache";
 export {
+  readHeldLyrics,
+  storeLyrics,
+  needsServerCheck,
+  conditionalEtag,
+  markLyricsChecked,
+  markLyricsStale,
+  markAllLyricsStale,
+  hasStoredLyrics,
+  removeStoredLyrics,
+  type HeldLyrics,
+} from "./store/lyricsLibrary";
+export {
   useLyricsAnimator,
   type LyricsWord,
   type SyncedLine,
@@ -36,3 +48,4 @@ export {
   type LyricsClock,
   type EdgesListener,
 } from "./canvas/lyricsCanvasRenderer";
+export { LyricsReportMenu } from "./ui/LyricsReportMenu";

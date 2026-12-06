@@ -414,6 +414,21 @@
     "open_player": "Abrir o player",
     "next": "Próxima",
     "repeat": "Repetir",
+    "report_lyrics": {
+      "menu": "Reportar letra",
+      "title": "Reportar letra",
+      "wrong_song": "Música errada",
+      "wrong_song_hint": "Esta letra é de outra música",
+      "wrong_words": "Palavras erradas",
+      "wrong_words_hint": "Algumas palavras estão erradas ou faltam",
+      "out_of_sync": "Fora de sincronia",
+      "out_of_sync_hint": "A letra está adiantada ou atrasada",
+      "note": "Adicionar detalhe (opcional)",
+      "send": "Enviar",
+      "sent": "Obrigado, os moderadores vão verificar a letra",
+      "error": "Não foi possível enviar. Tenta novamente.",
+      "limit": "Demasiados reports. Tenta mais tarde."
+    },
     "lyrics_upgraded": "Letras aprimoradas!",
     "playing_from": "Tocando de",
     "autoplay_radio": "Rádio automática",
@@ -440,6 +455,7 @@
     "track_unavailable": "«{title}» está indisponível, pulando...",
     "track_unavailable_title": "Faixa indisponível",
     "not_out_yet": "Ainda não lançada",
+    "premium_only": "Só com Premium",
     "playback_stopped_too_many_errors": "Reprodução interrompida — muitas faixas falharam ao carregar.",
     "youtube_refused_title": "O YouTube está recusando esta conexão",
     "youtube_refused_description": "O áudio do YouTube está bloqueado nesta rede. Desative sua VPN ou proxy, ou tente outra conexão.",
@@ -476,6 +492,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Abrir sua cópia",
     "originally_by": "Originalmente de",
     "saved_to_library": "Salva na sua biblioteca",
@@ -723,12 +756,6 @@
       "description": "Restaura a sua última fila ao iniciar ou começa vazia.",
       "resume": "Retomar a última fila",
       "empty": "Começar vazia"
-    },
-    "telemetry": {
-      "title": "Telemetria e diagnósticos anônimos",
-      "description": "Ajuda a identificar e corrigir erros de reprodução, travamentos de buffering e problemas de rede. Nunca coleta dados pessoais, tokens, senhas ou caminhos de arquivos locais.",
-      "enabled": "Telemetria anônima ativada",
-      "disabled": "Telemetria completamente desativada"
     },
     "cache": {
       "title": "Cache e armazenamento",

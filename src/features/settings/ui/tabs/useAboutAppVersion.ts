@@ -9,36 +9,17 @@ export function useAboutAppVersion() {
   const { toast } = useToast();
 
   const [appVersion, setAppVersion] = useState(APP_VERSION);
-  const [bundleInfo, setBundleInfo] = useState<{
-    bundleVersion: string;
-    isOta: boolean;
-    sha256: string | null;
-  } | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [lastCheckedTime, setLastCheckedTime] = useState<string | null>(null);
 
   useEffect(() => {
-    if (window.linerElectron) {
-      window.linerElectron
-        .getAppVersion?.()
-        .then((ver) => {
-          if (ver) setAppVersion(ver);
-        })
-        .catch(() => {});
-
-      window.linerElectron
-        .bundleGetStatus?.()
-        .then((status) => {
-          if (status) {
-            setBundleInfo({
-              bundleVersion: status.bundleVersion,
-              isOta: status.isOta,
-              sha256: status.sha256,
-            });
-          }
-        })
-        .catch(() => {});
-    }
+    // the built-in APP_VERSION already shows; main's answer only corrects it
+    window.linerElectron
+      ?.getAppVersion?.()
+      .then((ver) => {
+        if (ver) setAppVersion(ver);
+      })
+      .catch(() => {});
   }, []);
 
   const handleCheckUpdates = async () => {
@@ -74,7 +55,6 @@ export function useAboutAppVersion() {
 
   return {
     appVersion,
-    bundleInfo,
     checkingUpdate,
     lastCheckedTime,
     handleCheckUpdates,

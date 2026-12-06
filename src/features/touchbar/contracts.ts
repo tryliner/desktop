@@ -57,5 +57,17 @@ export interface TouchBarAction {
     | "toggleFullscreen"
     | "restoreMainWindow"
     | "closeOverlay";
-  payload?: any;
+  payload?: TouchBarActionPayload;
+}
+
+/** the fields touch bar actions carry; each handler reads the one its action uses (and checks it) */
+export interface TouchBarActionPayload {
+  /** seek */
+  positionMs?: number;
+  /** volume, 0..1 */
+  volume?: number;
+  /** adjustOffset */
+  deltaMs?: number;
+  /** navigate */
+  route?: string;
 }

@@ -13,9 +13,6 @@ vi.mock("./auth-session", () => ({
 }));
 vi.mock("./baseUrl", () => ({ getApiBaseUrl: () => "https://api.test" }));
 vi.mock("@/shared/ui/Toast", () => ({ showToast: () => undefined }));
-vi.mock("@/shared/telemetry", () => ({
-  telemetry: { trackNetwork: () => undefined },
-}));
 
 import { call } from "./call";
 import { ApiError } from "./apiError";
@@ -62,15 +59,15 @@ describe("call", () => {
   it("sends params and a json body, a 204 answers undefined", async () => {
     reply(204);
     await expect(
-      call("PUT /v1/me/saved/artists/:artistId", {
-        params: { artistId: "sc_user_42" },
-        body: { snapshot: { name: "A" } },
+      call("PUT /v1/me/likes/:trackId", {
+        params: { trackId: "dQw4w9WgXcQ" },
+        body: { waveBatchId: "00000000-0000-4000-8000-000000000000" },
       }),
     ).resolves.toBeUndefined();
-    expect(sent().url).toBe("https://api.test/v1/me/saved/artists/sc_user_42");
+    expect(sent().url).toBe("https://api.test/v1/me/likes/dQw4w9WgXcQ");
     expect(sent().init).toMatchObject({
       method: "PUT",
-      body: '{"snapshot":{"name":"A"}}',
+      body: '{"waveBatchId":"00000000-0000-4000-8000-000000000000"}',
       headers: { "Content-Type": "application/json" },
     });
   });

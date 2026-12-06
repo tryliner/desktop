@@ -7,6 +7,36 @@ const N_VALUE = /^[\w-]{1,64}$/;
 const MAX_N_VALUES = 32;
 const TV_SESSION_TIMEOUT_MS = 30_000;
 const SOLVE_TIMEOUT_MS = 45_000;
+const PLAYER_EVAL_TIMEOUT_MS = 20_000;
+
+const MAX_PLAYER_SCRIPT = 3_000_000;
+const MAX_ENV_VALUE = 4_096;
+
+function readEvalRequest(payload: unknown): {
+  script: string;
+  env: { n: string; sp: string; sig: string };
+} {
+  if (!payload || typeof payload !== "object")
+    throw new Error("invalid request");
+  const { script, env } = payload as Record<string, unknown>;
+  if (
+    typeof script !== "string" ||
+    !script ||
+    script.length > MAX_PLAYER_SCRIPT
+  )
+    throw new Error("invalid player script");
+  const raw = (env && typeof env === "object" ? env : {}) as Record<
+    string,
+    unknown
+  >;
+  const field = (name: string) => {
+    const value = raw[name] ?? "";
+    if (typeof value !== "string" || value.length > MAX_ENV_VALUE)
+      throw new Error(`invalid ${name}`);
+    return value;
+  };
+  return { script, env: { n: field("n"), sp: field("sp"), sig: field("sig") } };
+}
 
 function readSolveRequest(payload: unknown): {
   playerId: string;
@@ -38,5 +68,9 @@ export function registerYoutubeWorkerIpc(service: PoTokenService): void {
   handleTrusted("youtube:solve-n", (_event, payload: unknown) => {
     const { playerId, values } = readSolveRequest(payload);
     return service.solveN(playerId, values, SOLVE_TIMEOUT_MS);
+  });
+  handleTrusted("youtube:player-eval", (_event, payload: unknown) => {
+    const { script, env } = readEvalRequest(payload);
+    return service.evalPlayer(script, env, PLAYER_EVAL_TIMEOUT_MS);
   });
 }

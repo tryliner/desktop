@@ -53,6 +53,13 @@ export function useAddPlaylistTracks() {
   );
 }
 
+export function useAddPlaylistTrackList() {
+  return useMutation(
+    ({ playlistId, trackIds }: { playlistId: string; trackIds: string[] }) =>
+      api.addPlaylistTracks(playlistId, trackIds),
+  );
+}
+
 export function useRemovePlaylistTracks() {
   return useMutation(
     ({ playlistId, itemId }: { playlistId: string; itemId: string }) =>
@@ -100,8 +107,8 @@ export function useSaveExternalItem() {
     rememberSavedItem(input);
     try {
       return input.type === "artist"
-        ? await api.saveCollection("artists", input.id, input.snapshot)
-        : await api.saveCollection(`${input.type}s`, input.id, input.snapshot);
+        ? await api.saveCollection("artists", input.id)
+        : await api.saveCollection(`${input.type}s`, input.id);
     } catch (error) {
       reloadSavedItems(input.type);
       throw error;

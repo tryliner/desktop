@@ -10,23 +10,19 @@ import {
   BASE_COLUMN_WIDTH,
   fullscreenColumnScale,
 } from "../lib/fullscreenScale";
-import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 
 function useFullscreenColumnScale(): number {
-  const { isEdgeToEdge } = useWindowState();
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(() =>
+    fullscreenColumnScale(window.innerWidth, window.innerHeight),
+  );
 
   useEffect(() => {
-    if (!isEdgeToEdge) {
-      setScale(1);
-      return;
-    }
     const update = () =>
       setScale(fullscreenColumnScale(window.innerWidth, window.innerHeight));
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [isEdgeToEdge]);
+  }, []);
 
   return scale;
 }

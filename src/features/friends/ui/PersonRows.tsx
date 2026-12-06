@@ -9,6 +9,7 @@ import CheckIcon from "~icons/ph/check-bold";
 import XIcon from "~icons/ph/x-bold";
 import { userDisplayName } from "@/entities/user";
 import { useTranslation } from "@/languages";
+import { useNowPlaying } from "@/shared/realtime";
 import { cn } from "@/shared/lib";
 import { ScrollableText, UserAvatar } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
@@ -33,13 +34,31 @@ export function personName(person: FriendPerson): string {
   return userDisplayName(person) || person.username || "";
 }
 
-function PersonAvatar({ person }: { person: FriendPerson }) {
+function PersonAvatar({
+  person,
+  online,
+}: {
+  person: FriendPerson;
+  online?: boolean;
+}) {
+  const { t } = useTranslation();
   return (
-    <UserAvatar
-      user={person}
-      size={40}
-      className="shrink-0 border-0 bg-bg-panel"
-    />
+    <div className="relative shrink-0">
+      <UserAvatar
+        user={person}
+        size={40}
+        className="shrink-0 border-0 bg-bg-panel"
+      />
+      {online ? (
+        <span
+          role="img"
+          aria-label={t("now_playing.online")}
+          className="pointer-events-none absolute -right-[3px] -bottom-[3px] size-[14px] rounded-full bg-bg-primary p-[2.5px]"
+        >
+          <span className="block size-full rounded-full bg-[#34c759]" />
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -64,10 +83,17 @@ interface RowFrameProps {
   person: FriendPerson;
   onOpen?: (person: FriendPerson) => void;
   highlighted?: boolean;
+  online?: boolean;
   children: ReactNode;
 }
 
-function RowFrame({ person, onOpen, highlighted, children }: RowFrameProps) {
+function RowFrame({
+  person,
+  onOpen,
+  highlighted,
+  online,
+  children,
+}: RowFrameProps) {
   return (
     <motion.div
       {...ROW_MOTION}
@@ -79,7 +105,7 @@ function RowFrame({ person, onOpen, highlighted, children }: RowFrameProps) {
         highlighted ? "bg-fill-subtle" : "hover:bg-fill-subtle",
       )}
     >
-      <PersonAvatar person={person} />
+      <PersonAvatar person={person} online={online} />
       <PersonText person={person} />
       {children}
     </motion.div>
@@ -91,16 +117,30 @@ const stop = (event: { stopPropagation: () => void }) =>
 
 interface FriendRowProps {
   entry: FriendEntry;
+  live?: boolean;
   onRemove: (userId: string) => void;
   onOpen?: (person: FriendPerson) => void;
 }
 
-export function FriendRow({ entry, onRemove, onOpen }: FriendRowProps) {
+export function FriendRow({
+  entry,
+  live = true,
+  onRemove,
+  onOpen,
+}: FriendRowProps) {
   const { t, locale } = useTranslation();
+  const watched = useNowPlaying(live ? entry.user.id : null);
+  const online =
+    watched?.status === "ready" ? watched.online : Boolean(entry.online);
   const [menuOpen, setMenuOpen] = useState(false);
   const date = formatSinceMonth(entry.since, locale);
   return (
-    <RowFrame person={entry.user} onOpen={onOpen} highlighted={menuOpen}>
+    <RowFrame
+      person={entry.user}
+      onOpen={onOpen}
+      highlighted={menuOpen}
+      online={online}
+    >
       {date ? (
         <span
           className={cn(

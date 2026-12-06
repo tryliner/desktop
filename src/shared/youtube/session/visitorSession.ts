@@ -1,6 +1,5 @@
 import { createVisitorDataStore } from "@liner/ytmusic";
 
-// the visitor data of the user's own ip (@liner/ytmusic), fetched from sw.js_data and kept 5.5 h
 const store = createVisitorDataStore({
   userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
   log: (message, error) =>

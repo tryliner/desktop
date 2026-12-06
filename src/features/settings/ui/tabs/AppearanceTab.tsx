@@ -47,13 +47,24 @@ function SidebarSection({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
+let rememberBoundsCache: boolean | null = null;
+
 type ThemeMode = "system" | "light" | "dark";
 
 export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const { t, locale, setLocale } = useTranslation();
   const { theme, setTheme } = useTheme();
   const electron = typeof window !== "undefined" ? window.linerElectron : null;
-  const [rememberWindowBounds, setRememberWindowBounds] = useState(false);
+  const [rememberWindowBounds, setRememberWindowBoundsState] = useState(
+    rememberBoundsCache ?? false,
+  );
+  const [boundsLoaded, setBoundsLoaded] = useState(
+    rememberBoundsCache !== null,
+  );
+  const setRememberWindowBounds = (enabled: boolean) => {
+    rememberBoundsCache = enabled;
+    setRememberWindowBoundsState(enabled);
+  };
   const accent = useAccentStore((state) => state.accent);
   const setAccent = useAccentStore((state) => state.setAccent);
 
@@ -84,9 +95,12 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
     electron
       ?.getRememberWindowBounds?.()
       .then((enabled) => {
-        if (!cancelled) setRememberWindowBounds(enabled);
+        if (cancelled) return;
+        rememberBoundsCache = enabled;
+        setRememberWindowBoundsState(enabled);
+        setBoundsLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => setBoundsLoaded(true));
     return () => {
       cancelled = true;
     };
@@ -159,10 +173,14 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
             descKey="settings.remember_window_bounds.description"
             searchQuery={searchQuery}
             control={
-              <ToggleSwitch
-                checked={rememberWindowBounds}
-                onChange={changeRememberWindowBounds}
-              />
+              boundsLoaded ? (
+                <ToggleSwitch
+                  checked={rememberWindowBounds}
+                  onChange={changeRememberWindowBounds}
+                />
+              ) : (
+                <span aria-hidden className="block h-[22px] w-[38px]" />
+              )
             }
           />
         ) : null}

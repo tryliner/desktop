@@ -1,4 +1,5 @@
 import { BrowserWindow, TouchBar } from "electron";
+import type { TouchBarActionPayload } from "../src/features/touchbar/contracts";
 import { handleTrusted, onTrusted } from "./ipc-guard.js";
 
 export interface TouchBarTrackInfo {
@@ -37,6 +38,16 @@ export interface TouchBarStatePayload {
   activeIndex?: number;
 }
 
+/**
+ * What arrives on touchbar:update-state: the full state on macOS (the touch bar draws it); on
+ * the other platforms only status and track (main uses them for sleep blocking and the thumbar).
+ */
+export type TouchBarStateUpdate = Pick<
+  TouchBarStatePayload,
+  "status" | "track"
+> &
+  Partial<TouchBarStatePayload>;
+
 export interface TouchBarAction {
   type:
     | "togglePlay"
@@ -52,17 +63,17 @@ export interface TouchBarAction {
     | "toggleShuffle"
     | "toggleFullscreen"
     | "restoreMainWindow";
-  payload?: any;
+  payload?: TouchBarActionPayload;
 }
 
 export class TouchBarManager {
   private mainWindow: BrowserWindow | null = null;
-  private latestState: TouchBarStatePayload | null = null;
+  private latestState: TouchBarStateUpdate | null = null;
 
-  private nativeTouchBar: any = null;
-  private nativePlayBtn: any = null;
-  private nativeTrackLabel: any = null;
-  private nativeLyricsLabel: any = null;
+  private nativeTouchBar: TouchBar | null = null;
+  private nativePlayBtn: Electron.TouchBarButton | null = null;
+  private nativeTrackLabel: Electron.TouchBarLabel | null = null;
+  private nativeLyricsLabel: Electron.TouchBarLabel | null = null;
 
   constructor(_preloadPath?: string, _rendererDist?: string) {
     this.registerIpcHandlers();
@@ -126,26 +137,23 @@ export class TouchBarManager {
   }
 
   private registerIpcHandlers() {
-    onTrusted(
-      "touchbar:update-state",
-      (_event, state: TouchBarStatePayload) => {
-        this.latestState = state;
+    onTrusted("touchbar:update-state", (_event, state: TouchBarStateUpdate) => {
+      this.latestState = state;
 
-        if (process.platform === "darwin" && this.nativeTouchBar) {
-          if (this.nativePlayBtn) {
-            this.nativePlayBtn.label = state.status === "playing" ? "⏸" : "▶";
-          }
-          if (this.nativeTrackLabel) {
-            this.nativeTrackLabel.label = state.track
-              ? `${state.track.title} - ${state.track.artist}`
-              : "Liner";
-          }
-          if (this.nativeLyricsLabel) {
-            this.nativeLyricsLabel.label = state.activeLyricText || "";
-          }
+      if (process.platform === "darwin" && this.nativeTouchBar) {
+        if (this.nativePlayBtn) {
+          this.nativePlayBtn.label = state.status === "playing" ? "⏸" : "▶";
         }
-      },
-    );
+        if (this.nativeTrackLabel) {
+          this.nativeTrackLabel.label = state.track
+            ? `${state.track.title} - ${state.track.artist}`
+            : "Liner";
+        }
+        if (this.nativeLyricsLabel) {
+          this.nativeLyricsLabel.label = state.activeLyricText || "";
+        }
+      }
+    });
 
     onTrusted("touchbar:send-action", (_event, action: TouchBarAction) => {
       if (action.type === "restoreMainWindow") {

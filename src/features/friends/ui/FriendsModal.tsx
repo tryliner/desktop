@@ -19,6 +19,9 @@ interface FriendsModalProps {
   onOpenProfile: (person: FriendPerson) => void;
 }
 
+const PRESENCE_REFRESH_MS = 20_000;
+const WATCH_LIMIT = 20;
+
 const personOfEntry = (entry: { user: FriendPerson }) => entry.user;
 
 export function FriendsModal({
@@ -37,6 +40,14 @@ export function FriendsModal({
     setTab(initialTab);
     void useFriendsStore.getState().load();
   }, [open, initialTab]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = setInterval(() => {
+      void useFriendsStore.getState().refreshPresence();
+    }, PRESENCE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +83,7 @@ export function FriendsModal({
                 <FriendRow
                   key={entry.user.id}
                   entry={entry}
+                  live={state.friends.indexOf(entry) < WATCH_LIMIT}
                   onRemove={state.remove}
                   onOpen={onOpenProfile}
                 />

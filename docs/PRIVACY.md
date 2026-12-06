@@ -8,8 +8,8 @@ If you change what the app sends, update this file in the same pull request.
 
 ## Summary
 
-- **No telemetry, analytics or crash reporting.** The telemetry client is a stub that
-  sends nothing. The error screen's report is only copied to your clipboard when you
+- **No telemetry, analytics or crash reporting.** The app has no code that sends any.
+  The error screen's report is only copied to your clipboard when you
   click "Copy error details".
 - **Searches and the music catalog go to YouTube Music directly from your device.** The
   Liner server is asked only when that fails.
@@ -83,7 +83,7 @@ If you sign in with your YouTube account (TV device-code sign-in):
 | **Spotify, Apple Music, Deezer**                                                                                                        | The playlist link you paste, with an anonymous guest token                                                 | Importing a playlist                                                                                                                                  |
 | **Google Fonts**                                                                                                                        | Your IP and browser user agent                                                                             | At launch, to load the fonts                                                                                                                          |
 | **Image hosts** (YouTube, Google, SoundCloud, `covers.tryliner.fun`)                                                                    | Requests for cover images                                                                                  | Showing covers                                                                                                                                        |
-| **GitHub releases**, `updates.tryliner.fun`                                                                                             | Your IP and user agent                                                                                     | Update checks: 4 seconds after launch, then every 15 minutes                                                                                          |
+| **GitHub releases**                                                                                                                     | Your IP and user agent                                                                                     | Update check 4 seconds after launch, and when you press "Check for updates"                                                                           |
 | **Connectivity checks** (`api`, `covers` and `link.tryliner.fun`, `google.com/generate_204`, Cloudflare trace, a traceroute to the API) | Your IP                                                                                                    | When several requests fail in a row, or when you run the check. Results are shown only to you                                                         |
 
 ## Your own audio files

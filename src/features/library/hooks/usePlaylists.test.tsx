@@ -39,6 +39,7 @@ const playlist = {
   revision: 3,
   trackCount: 300,
   durationMs: 300000,
+  coverUrl: null,
   coverUrls: [],
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
@@ -240,6 +241,38 @@ describe("usePlaylistsList", () => {
       coverUrl: "https://img/a",
       coverUrls: ["https://img/a", "https://img/b"],
       isPublic: false,
+    });
+    act(() => root.unmount());
+  });
+
+  it("shows the owner's own cover instead of the track mosaic", async () => {
+    localStorage.clear();
+    vi.resetModules();
+    const fresh = await import("./usePlaylists");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi.listPlaylists as any).mockReset().mockResolvedValue({
+      items: [
+        {
+          ...playlist,
+          coverUrl: "https://covers/p/own.webp",
+          coverUrls: ["https://img/a", "https://img/b"],
+        },
+      ],
+    });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    let state: ReturnType<typeof fresh.usePlaylistsList> | undefined;
+    function Probe() {
+      state = fresh.usePlaylistsList();
+      return null;
+    }
+    act(() => root.render(<Probe />));
+    await flush();
+
+    expect(state?.data.playlists[0]).toMatchObject({
+      coverUrl: "https://covers/p/own.webp",
+      coverUrls: ["https://covers/p/own.webp"],
+      customCover: true,
     });
     act(() => root.unmount());
   });

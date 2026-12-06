@@ -165,7 +165,7 @@ describe("useOverlaySync ipc volume", () => {
 
   it("sends a newly picked accent to the overlay", () => {
     mount();
-    expect(sent.at(-1)).toMatchObject({ accent: DEFAULT_ACCENT });
+    expect(sent.at(-1)).toMatchObject({ accent: "#ffffff" });
     sent = [];
     act(() => useAccentStore.getState().setAccent("#FF4545"));
     expect(sent).toHaveLength(1);

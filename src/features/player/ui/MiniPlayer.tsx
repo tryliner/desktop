@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Sidebar,
   SkipNext,
@@ -54,6 +54,101 @@ export interface MiniPlayerProps {
 // layer as a hard-edged box when the button was hovered.
 const ICON_POP_CLASS =
   "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
+
+// the eq / speed popup opens like the search popup: its background grows out of the
+// toggle that opened it and shrinks back into it, the content fades in on top.
+// Critically damped (damping = 2 * sqrt(stiffness * mass)) so it doesn't overshoot.
+const POPUP_SPRING = {
+  type: "spring",
+  stiffness: 520,
+  damping: 41,
+  mass: 0.8,
+} as const;
+const POPUP_WIDTH = 300;
+// mirrors bottom-[76px] on the popup
+const POPUP_BOTTOM = 76;
+
+/** where the popup sits, and the toggle's rect relative to the popup's bottom left */
+interface PopupPlacement {
+  style: React.CSSProperties;
+  from: { left: number; bottom: number; width: number; height: number };
+}
+
+const NO_PLACEMENT: PopupPlacement = {
+  style: {},
+  from: { left: 0, bottom: 0, width: 0, height: 0 },
+};
+
+function PlayerPopup({
+  placement,
+  popupRef,
+  children,
+}: {
+  placement: PopupPlacement;
+  popupRef: React.Ref<HTMLDivElement>;
+  children: React.ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  const collapsed = { ...placement.from, borderRadius: 8, opacity: 0 };
+  return (
+    <motion.div
+      ref={popupRef}
+      initial={reduceMotion ? { opacity: 0 } : false}
+      animate={reduceMotion ? { opacity: 1 } : undefined}
+      exit={reduceMotion ? { opacity: 0 } : undefined}
+      transition={{ duration: 0.16 }}
+      className="absolute bottom-[76px] z-[92] prevent-seek"
+      style={{ ...placement.style, width: POPUP_WIDTH }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <motion.div
+        aria-hidden="true"
+        initial={reduceMotion ? false : collapsed}
+        animate={{
+          left: 0,
+          bottom: 0,
+          width: "100%",
+          height: "100%",
+          borderRadius: 14,
+          opacity: 1,
+        }}
+        exit={
+          reduceMotion
+            ? undefined
+            : {
+                ...collapsed,
+                transition: {
+                  ...POPUP_SPRING,
+                  opacity: { duration: 0.1, delay: 0.12 },
+                },
+              }
+        }
+        transition={{ ...POPUP_SPRING, opacity: { duration: 0.08 } }}
+        className="absolute bg-bg-panel border border-border-primary/50"
+      />
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }}
+        animate={{
+          opacity: 1,
+          filter: "blur(0px)",
+          transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
+        }}
+        exit={
+          reduceMotion
+            ? undefined
+            : {
+                opacity: 0,
+                filter: "blur(6px)",
+                transition: { duration: 0.08, ease: "easeIn" },
+              }
+        }
+        className="relative p-[16px]"
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
 
 const VOLUME_WHEEL_STEP = 0.04;
 const VOLUME_KEY_STEP = 0.05;
@@ -251,11 +346,11 @@ function MiniPlayer({
   const coverUrl = player.currentTrack?.coverUrl || "";
 
   const [speedOpen, setSpeedOpen] = useState(false);
-  const [speedPopupStyle, setSpeedPopupStyle] = useState<React.CSSProperties>(
-    {},
-  );
+  const [speedPopupPlacement, setSpeedPopupPlacement] =
+    useState<PopupPlacement>(NO_PLACEMENT);
   const [eqOpen, setEqOpen] = useState(false);
-  const [eqPopupStyle, setEqPopupStyle] = useState<React.CSSProperties>({});
+  const [eqPopupPlacement, setEqPopupPlacement] =
+    useState<PopupPlacement>(NO_PLACEMENT);
   const miniPlayerRootRef = useRef<HTMLDivElement>(null);
   const speedPopupRef = useRef<HTMLDivElement>(null);
   const speedToggleRef = useRef<HTMLButtonElement>(null);
@@ -267,6 +362,11 @@ function MiniPlayer({
   const isLocal = isLocalTrackId(currentTrack?.id);
   const isLiked = useIsTrackLiked(currentTrack?.id);
   const eqActive = isEqActive(player.isEqEnabled, player.eqGains);
+  const activeTrackOverride = player.currentTrack?.id
+    ? player.trackAudioOverrides?.[player.currentTrack.id]
+    : undefined;
+  const hasTrackEqOverride = Boolean(activeTrackOverride?.eq);
+  const hasTrackSpeedOverride = Boolean(activeTrackOverride?.speedPitch);
   const toggleLike = useToggleTrackLike();
 
   const handleLikeToggle = useCallback(() => {
@@ -337,15 +437,27 @@ function MiniPlayer({
   // measured in the click handler, before the popup mounts: positioning it in an
   // effect afterwards moved it on its first open, and framer flew the active
   // preset / tab pills in from the unpositioned spot outside the card
-  const popupStyleFor = (toggle: HTMLElement | null): React.CSSProperties => {
+  const popupPlacementFor = (toggle: HTMLElement | null): PopupPlacement => {
     const root = miniPlayerRootRef.current;
-    if (!toggle || !root) return {};
+    if (!toggle || !root) return NO_PLACEMENT;
     const toggleRect = toggle.getBoundingClientRect();
     const rootRect = root.getBoundingClientRect();
-    const popupW = 300;
     const btnW = toggleRect.width;
-    const right = rootRect.right - toggleRect.right + (btnW - popupW) / 2;
-    return { right: Math.max(8, right) };
+    const right = Math.max(
+      8,
+      rootRect.right - toggleRect.right + (btnW - POPUP_WIDTH) / 2,
+    );
+    const popupLeft = rootRect.right - right - POPUP_WIDTH;
+    const popupBottom = rootRect.bottom - POPUP_BOTTOM;
+    return {
+      style: { right },
+      from: {
+        left: toggleRect.left - popupLeft,
+        bottom: popupBottom - toggleRect.bottom,
+        width: toggleRect.width,
+        height: toggleRect.height,
+      },
+    };
   };
 
   useEffect(() => {
@@ -402,37 +514,25 @@ function MiniPlayer({
     >
       <AnimatePresence>
         {speedOpen && (
-          <motion.div
+          <PlayerPopup
             key="speed-popup"
-            ref={speedPopupRef}
-            initial={{ opacity: 0, y: 10, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.985 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute bottom-[76px] z-[92] w-[300px] rounded-[14px] p-[16px] bg-fill backdrop-blur-2xl backdrop-saturate-150 prevent-seek"
-            style={speedPopupStyle}
-            onPointerDown={(e) => e.stopPropagation()}
+            popupRef={speedPopupRef}
+            placement={speedPopupPlacement}
           >
             <SpeedPitchPicker onClose={() => setSpeedOpen(false)} />
-          </motion.div>
+          </PlayerPopup>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {eqOpen && (
-          <motion.div
+          <PlayerPopup
             key="eq-popup"
-            ref={eqPopupRef}
-            initial={{ opacity: 0, y: 10, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.985 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute bottom-[76px] z-[92] w-[300px] rounded-[14px] p-[16px] bg-fill backdrop-blur-2xl backdrop-saturate-150 prevent-seek"
-            style={eqPopupStyle}
-            onPointerDown={(e) => e.stopPropagation()}
+            popupRef={eqPopupRef}
+            placement={eqPopupPlacement}
           >
             <EqualizerPicker />
-          </motion.div>
+          </PlayerPopup>
         )}
       </AnimatePresence>
 
@@ -714,15 +814,18 @@ function MiniPlayer({
                   setSpeedOpen(false);
                   onQueueOpenChange?.(false);
                   if (!eqOpen)
-                    setEqPopupStyle(popupStyleFor(eqToggleRef.current));
+                    setEqPopupPlacement(popupPlacementFor(eqToggleRef.current));
                   setEqOpen((prev) => !prev);
                 }}
                 style={{ cursor: "pointer" }}
               >
                 <span
-                  className={`${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
+                  className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
                 >
                   <Tuning2 size={18} weight={eqActive ? "Bold" : "Outline"} />
+                  {hasTrackEqOverride && (
+                    <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
+                  )}
                 </span>
               </button>
               <button
@@ -742,13 +845,15 @@ function MiniPlayer({
                   setEqOpen(false);
                   onQueueOpenChange?.(false);
                   if (!speedOpen)
-                    setSpeedPopupStyle(popupStyleFor(speedToggleRef.current));
+                    setSpeedPopupPlacement(
+                      popupPlacementFor(speedToggleRef.current),
+                    );
                   setSpeedOpen((prev) => !prev);
                 }}
                 style={{ cursor: "pointer" }}
               >
                 <span
-                  className={`${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
+                  className={`relative ${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
                 >
                   <PlaybackSpeed
                     size={18}
@@ -759,6 +864,9 @@ function MiniPlayer({
                         : "Outline"
                     }
                   />
+                  {hasTrackSpeedOverride && (
+                    <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
+                  )}
                 </span>
               </button>
               <button

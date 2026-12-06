@@ -419,6 +419,12 @@ export function OverlayPlayer() {
     sendAction({ type: "dragStart" });
   };
 
+  const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (state.openMainOnDoubleClick === false) return;
+    if ((event.target as Element).closest("button")) return;
+    sendAction({ type: "focusMainWindow" });
+  };
+
   return (
     <div
       className="relative flex h-screen w-screen select-none flex-col justify-start bg-transparent antialiased overflow-hidden font-sans p-1 m-0 border-0"
@@ -438,6 +444,7 @@ export function OverlayPlayer() {
         transition={OVERLAY_CARD_TRANSITION}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
+        onDoubleClick={handleDoubleClick}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}

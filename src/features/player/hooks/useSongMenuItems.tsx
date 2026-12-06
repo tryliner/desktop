@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   LuRadio,
   LuStepForward,
@@ -27,6 +27,7 @@ import { buildShareUrl } from "@/shared/utils/share";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
 import { removeTrackFromCache } from "@/shared/utils/cacheManager";
+import { hasStoredLyrics } from "@/features/lyrics";
 import {
   firstArtist,
   isHiddenTrack,
@@ -86,7 +87,22 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   const liked = useIsTrackLiked(id);
 
   const isTrack = searchType === "track" || !searchType;
-  const cached = useIsTrackCached(isTrack ? id : undefined);
+  const audioCached = useIsTrackCached(isTrack ? id : undefined);
+  const [lyricsStored, setLyricsStored] = useState(false);
+  useEffect(() => {
+    if (!id || !isTrack) {
+      setLyricsStored(false);
+      return;
+    }
+    let live = true;
+    void hasStoredLyrics(id).then((stored) => {
+      if (live) setLyricsStored(stored);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id, isTrack]);
+  const cached = audioCached || lyricsStored;
   const signedIn = useHiddenStore((state) => state.userId !== null);
   const hiddenItems = useHiddenStore((state) => state.items);
   const artist = firstArtist(artists);
@@ -178,6 +194,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   const handleRemoveFromCache = useCallback(() => {
     if (!id) return;
     void removeTrackFromCache(id).then(() => {
+      setLyricsStored(false);
+      playerEngine.refreshLyricsOf(new Set([id]));
       showToast(t("common.removed_from_cache"), "checkmark", {
         description: artists ? `${title} — ${artists}` : title,
       });
@@ -272,6 +290,22 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               />
             ),
             onClick: handleLike,
+          },
+          {
+            id: "add-to-playlist",
+            label: t("common.add_to_playlist"),
+            icon: <LuPlus size={15} />,
+            onClick: () => {
+              if (!id) return;
+              useModalStore.getState().openAddToPlaylist({
+                id,
+                title,
+                artists,
+                coverUrl,
+                duration,
+                playlists: playlistsData?.playlists ?? [],
+              });
+            },
           },
           {
             id: "share",

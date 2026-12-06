@@ -21,6 +21,8 @@ export interface Track {
   audioVariant?: TrackAudioVariant;
   /** listed on its album but not playable yet (an upcoming album): shown greyed out, skipped */
   unavailable?: boolean;
+  /** why it is `unavailable`: "premium" for a Premium-only album; absent means not out yet */
+  unavailableReason?: "premium";
   releaseDate?: string;
   addedAt?: string;
   album?: {

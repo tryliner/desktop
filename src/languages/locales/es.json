@@ -462,6 +462,21 @@
     "open_player": "Abrir reproductor",
     "next": "Siguiente",
     "repeat": "Repetir",
+    "report_lyrics": {
+      "menu": "Informar sobre la letra",
+      "title": "Informar sobre la letra",
+      "wrong_song": "Canción equivocada",
+      "wrong_song_hint": "Esta letra es de otra canción",
+      "wrong_words": "Palabras incorrectas",
+      "wrong_words_hint": "Algunas palabras están mal o faltan",
+      "out_of_sync": "Desincronizada",
+      "out_of_sync_hint": "La letra va adelantada o atrasada",
+      "note": "Añade un detalle (opcional)",
+      "send": "Enviar",
+      "sent": "Gracias, los moderadores revisarán esta letra",
+      "error": "No se pudo enviar. Inténtalo de nuevo.",
+      "limit": "Demasiados avisos. Inténtalo más tarde."
+    },
     "lyrics_upgraded": "¡Letra mejorada!",
     "playing_from": "Reproduciendo desde",
     "autoplay_radio": "Radio automática",
@@ -488,6 +503,7 @@
     "track_unavailable": "\"{title}\" no está disponible, pasando a la siguiente...",
     "track_unavailable_title": "Canción no disponible",
     "not_out_yet": "Aún no ha salido",
+    "premium_only": "Solo con Premium",
     "playback_stopped_too_many_errors": "Reproducción detenida: demasiadas canciones fallaron al cargar.",
     "youtube_refused_title": "YouTube rechaza esta conexión",
     "youtube_refused_description": "El audio de YouTube está bloqueado en esta red. Desactiva tu VPN o proxy, o prueba otra conexión.",
@@ -583,6 +599,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Abrir tu copia",
     "originally_by": "Original de",
     "saved_to_library": "Guardada en tu biblioteca",
@@ -855,12 +888,6 @@
       "description": "Restaura tu última cola al abrir la app o inicia con la cola vacía.",
       "resume": "Reanudar última cola",
       "empty": "Iniciar vacío"
-    },
-    "telemetry": {
-      "title": "Telemetría y diagnósticos anónimos",
-      "description": "Ayuda a identificar y corregir errores de reproducción, cortes de buffer y problemas de red. Nunca recopila datos personales, tokens, contraseñas ni rutas de archivos locales.",
-      "enabled": "Telemetría anónima activada",
-      "disabled": "Telemetría completamente desactivada"
     },
     "cache": {
       "title": "Caché y Almacenamiento",

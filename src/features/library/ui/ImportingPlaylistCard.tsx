@@ -169,7 +169,7 @@ export default function ImportingPlaylistCard({
         )}
       </div>
 
-      <div className="flex flex-col gap-[4px] min-w-0">
+      <div className="flex flex-col min-w-0">
         <span className="truncate text-label font-[500] text-text-primary">
           {displayTitle}
         </span>

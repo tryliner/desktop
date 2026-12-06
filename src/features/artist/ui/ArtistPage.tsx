@@ -31,6 +31,7 @@ import {
   HERO_SUBTITLE_CLASS,
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
+  overlayScrollbar,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
@@ -41,6 +42,7 @@ import ArtistLink from "./ArtistLink";
 import ArtistBanner from "./ArtistBanner";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
+import LatestReleaseCard from "./LatestReleaseCard";
 import { useArtist } from "../hooks/useArtist";
 
 function ArtistAlbumCard({
@@ -89,6 +91,22 @@ function formatDuration(durationMs?: number): string | undefined {
     .toString()
     .padStart(2, "0");
   return `${mins}:${secs}`;
+}
+
+function releaseYear(release?: { releaseDate?: string }): number {
+  return Number(release?.releaseDate) || 0;
+}
+
+// the first release of the newest year: only the year is known, so within a year the
+// catalog's own order (newest first) decides; releases without a year are skipped
+function newestRelease<T extends { releaseDate?: string }>(
+  releases: T[],
+): T | undefined {
+  return releases.reduce<T | undefined>(
+    (best, release) =>
+      releaseYear(release) > releaseYear(best) ? release : best,
+    undefined,
+  );
 }
 
 function ArtistContent() {
@@ -151,6 +169,15 @@ function ArtistContent() {
       clearTimeout(timer);
     };
   }, [loading, data, urlsToPreload]);
+
+  // an album wins a tie with a single of the same year
+  const latestRelease = useMemo(() => {
+    if (!data) return null;
+    const album = newestRelease(data.albums);
+    const single = newestRelease(data.singles);
+    if (single && releaseYear(single) > releaseYear(album)) return single;
+    return album ? { ...album, releaseType: "album" as const } : null;
+  }, [data]);
 
   const isReady = !loading && !!data && imagesLoaded;
 
@@ -319,6 +346,7 @@ function ArtistContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(data.tracks.length)}
               className="relative z-10 h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
@@ -415,6 +443,20 @@ function ArtistContent() {
                         <ShareForwardLine size={18} />
                       </Button>
                     </>
+                  }
+                  aside={
+                    latestRelease && (
+                      <LatestReleaseCard
+                        id={latestRelease.id}
+                        title={latestRelease.title}
+                        artist={data.title}
+                        coverUrl={latestRelease.coverUrl}
+                        releaseType={latestRelease.releaseType}
+                        year={latestRelease.releaseDate}
+                        trackCount={latestRelease.totalTracks}
+                        explicit={latestRelease.explicit}
+                      />
+                    )
                   }
                 />
               </div>

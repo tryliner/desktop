@@ -25,15 +25,12 @@ export { USER_AGENT_HEADER_OVERRIDE };
 export type InnertubeEndpoint =
   "search" | "browse" | "next" | "player" | "account/accounts_list";
 
-/** The `user` context of a request that may act as the signed-in account's brand page. */
 export function buildUserContext(
   authorization: string | null,
 ): Record<string, unknown> {
   return userContext(authorization ? getYoutubePageId() : null);
 }
 
-// every InnerTube request of the app (@liner/ytmusic): visitor data of this ip, the signed-in
-// account's OAuth header for profiles that accept it, the user agent through electron's header
 const request = createInnertubeRequest({
   visitorData: getClientVisitorData,
   onSessionRejected: resetClientVisitorData,

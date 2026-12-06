@@ -20,6 +20,7 @@ export interface NotificationsState {
   receive: (notification: Notification, unreadCount: number) => void;
   /** the toast was closed or answered: it is read */
   close: (id: string) => Promise<void>;
+  closeForActor: (actorId: string) => Promise<void>;
   closeAll: () => Promise<void>;
   reset: () => void;
 }
@@ -79,6 +80,11 @@ export const useNotificationsStore = create<NotificationsState>()(
       }
       // the page ran out while the server holds more: bring the next ones
       if (items.length === 0 && unreadCount > 0) void get().load();
+    },
+
+    closeForActor: async (actorId) => {
+      const targets = get().items.filter((item) => item.actor.id === actorId);
+      await Promise.all(targets.map((item) => get().close(item.id)));
     },
 
     closeAll: async () => {

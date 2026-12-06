@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liner · билдер объявлений</title>
+    <style>
+      :root {
+        --bg: #09090b;
+        --panel: #131316;
+        --field: #1f1f23;
+        --hover: #2a2a2f;
+        --text: #f4f4f5;
+        --muted: #8f8f99;
+        --accent: #34d399;
+        --accent-ink: #04140d;
+      }
+      * {
+        box-sizing: border-box;
+        border: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.45 system-ui,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 14px;
+        align-items: start;
+      }
+      header {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      h1 {
+        margin: 0 auto 0 0;
+        font-size: 18px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      section {
+        background: var(--panel);
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .side {
+        position: sticky;
+        top: 14px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .row > .grow {
+        flex: 1 1 140px;
+        min-width: 0;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      input[type="text"],
+      select,
+      textarea {
+        width: 100%;
+        background: var(--field);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font: inherit;
+        outline: none;
+      }
+      textarea {
+        min-height: 190px;
+        resize: vertical;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 13px;
+      }
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+      }
+      button {
+        background: var(--field);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--hover);
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+        padding: 11px 14px;
+      }
+      button.small {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      .segmented {
+        display: flex;
+        gap: 4px;
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 3px;
+      }
+      .segmented button {
+        flex: 1;
+        background: transparent;
+        padding: 6px 10px;
+        white-space: nowrap;
+      }
+      .segmented button[aria-pressed="true"] {
+        background: var(--hover);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .status {
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: var(--field);
+        color: var(--muted);
+      }
+      .status[data-on="true"] {
+        color: var(--accent);
+      }
+      .check {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+      }
+      input[type="checkbox"] {
+        accent-color: var(--accent);
+      }
+      input[type="file"] {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      #log li {
+        background: var(--field);
+        border-radius: 8px;
+        padding: 6px 9px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        margin: 0;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 11.5px;
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .side {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Билдер объявлений</h1>
+        <span class="status" id="status">нет связи с сервером</span>
+      </header>
+
+      <div class="column">
+        <section>
+          <h2>Заготовки</h2>
+          <div class="row" id="presets"></div>
+        </section>
+
+        <section>
+          <h2>Вид</h2>
+          <div class="segmented" data-choice="kind"></div>
+          <div class="row">
+            <div class="grow">
+              <p class="hint">Макет</p>
+              <div class="segmented" data-choice="layout"></div>
+            </div>
+            <div class="grow">
+              <p class="hint">Размер</p>
+              <div class="segmented" data-choice="size"></div>
+            </div>
+            <div class="grow">
+              <p class="hint">Текст</p>
+              <div class="segmented" data-choice="align"></div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Шапка: картинка или видео</h2>
+          <div class="row">
+            <div class="segmented grow" data-choice="mediaType"></div>
+            <select id="ratio" class="grow" aria-label="Пропорции шапки">
+              <option value="16 / 9">16:9</option>
+              <option value="2 / 1">2:1</option>
+              <option value="3 / 1">3:1, узкий баннер</option>
+              <option value="4 / 5">4:5, вертикальная</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            id="mediaUrl"
+            aria-label="Ссылка на файл"
+            placeholder="https://… или выбери файл ниже"
+          />
+          <div class="row">
+            <input
+              type="file"
+              id="file"
+              aria-label="Файл с компьютера"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm"
+            />
+          </div>
+        </section>
+
+        <section>
+          <h2>Текст</h2>
+          <input
+            type="text"
+            id="title"
+            aria-label="Заголовок"
+            placeholder="Заголовок"
+          />
+          <div class="row" id="toolbar"></div>
+          <textarea id="body" aria-label="Текст объявления"></textarea>
+          <p class="hint">
+            Разметка как в Discord. Ссылка: [текст](https://…). Работают только
+            https-ссылки.
+          </p>
+        </section>
+
+        <section>
+          <h2>Кнопки: до двух, правая всегда в цвете акцента</h2>
+          <div class="column" id="buttons"></div>
+        </section>
+      </div>
+
+      <div class="column side">
+        <section>
+          <button class="primary" id="show">Показать в апке</button>
+          <button id="hide">Убрать из апки</button>
+          <label class="check">
+            <input type="checkbox" id="live" checked />
+            Обновлять на лету
+          </label>
+          <p class="hint">
+            Объявление видно в самой апке после входа. В фуллскрин-плеере оно
+            скрывается. Акцент берётся из настроек апки.
+          </p>
+        </section>
+        <section>
+          <h2>Что происходит в апке</h2>
+          <ul id="log"></ul>
+        </section>
+        <section>
+          <div class="row">
+            <h2 class="grow">JSON</h2>
+            <button class="small" id="copy">Скопировать</button>
+          </div>
+          <pre id="json"></pre>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const ORIGIN = "http://127.0.0.1:5199";
+      const STORAGE_KEY = "liner-announcement-builder";
+
+      const CHOICES = {
+        kind: [
+          ["modal", "Модалка"],
+          ["card", "Карточка в углу"],
+        ],
+        layout: [
+          ["stacked", "Под шапкой"],
+          ["overlay", "На шапке"],
+        ],
+        size: [
+          ["sm", "S"],
+          ["md", "M"],
+          ["lg", "L"],
+        ],
+        align: [
+          ["left", "Слева"],
+          ["center", "Центр"],
+        ],
+        mediaType: [
+          ["none", "Без шапки"],
+          ["image", "Картинка"],
+          ["video", "Видео"],
+        ],
+      };
+
+      const ACTIONS = [
+        ["link", "Открыть ссылку"],
+        ["page", "Экран в апке"],
+        ["settings", "Открыть настройки"],
+        ["close", "Закрыть"],
+      ];
+
+      const TARGET_HINTS = {
+        link: "https://…",
+        page: "/library/saved",
+      };
+
+      const TOOLBAR = [
+        ["Жирный", "**", "**"],
+        ["Курсив", "*", "*"],
+        ["Подчёркнутый", "__", "__"],
+        ["Зачёркнутый", "~~", "~~"],
+        ["Код", "`", "`"],
+        ["Спойлер", "||", "||"],
+        ["Ссылка", "[", "](https://)"],
+        ["Список", "- ", ""],
+        ["Цитата", "> ", ""],
+        ["Подзаголовок", "### ", ""],
+        ["Мелкий", "-# ", ""],
+      ];
+
+      const base = {
+        kind: "modal",
+        layout: "stacked",
+        size: "md",
+        align: "left",
+        mediaType: "image",
+        ratio: "16 / 9",
+      };
+
+      const empty = { label: "", action: "close", target: "" };
+
+      const PRESETS = {
+        Бета: {
+          ...base,
+          mediaUrl: `${ORIGIN}/samples/beta.svg`,
+          title: "Вышла бета Liner",
+          body: "Мы открыли бету с **новыми функциями**:\n- моя волна и дневные миксы\n- новые профили\n- импорт плейлистов\n\nНашёл баг? Напиши нам в [Telegram](https://t.me/liner_app).",
+          buttons: [
+            { label: "Позже", action: "close", target: "" },
+            {
+              label: "Попробовать",
+              action: "link",
+              target: "https://tryliner.fun",
+            },
+          ],
+        },
+        Patreon: {
+          ...base,
+          layout: "overlay",
+          mediaUrl: `${ORIGIN}/samples/support.svg`,
+          title: "Поддержи Liner",
+          body: "Мы делаем плеер своими силами. Подписка на **Patreon** помогает оплачивать серверы.\n-# Это по желанию: всё работает и без подписки.",
+          buttons: [
+            { label: "Не сейчас", action: "close", target: "" },
+            {
+              label: "Поддержать",
+              action: "link",
+              target: "https://www.patreon.com/",
+            },
+          ],
+        },
+        Telegram: {
+          ...base,
+          kind: "card",
+          ratio: "3 / 1",
+          mediaUrl: `${ORIGIN}/samples/community.svg`,
+          title: "Мы в Telegram",
+          body: "Новости, ранние версии и общение с командой.",
+          buttons: [
+            {
+              label: "Присоединиться",
+              action: "link",
+              target: "https://t.me/liner_app",
+            },
+            empty,
+          ],
+        },
+        "Что нового": {
+          ...base,
+          size: "sm",
+          mediaType: "none",
+          mediaUrl: "",
+          title: "Что нового",
+          body: "### Исправления\n1. Тексты песен грузятся быстрее\n2. Плеер не зависает после сна\n\n> Спасибо всем за репорты!\n\nСекрет следующей версии: ||тёмная тема для обложек||",
+          buttons: [{ label: "Понятно", action: "close", target: "" }, empty],
+        },
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const element = (tag, props = {}, children = []) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      };
+
+      const newId = () => `preview-${Date.now()}`;
+      const fromPreset = (name) => ({
+        ...structuredClone(PRESETS[name]),
+        id: newId(),
+      });
+
+      function restore() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          return saved?.buttons ? saved : null;
+        } catch {
+          return null;
+        }
+      }
+
+      let draft = restore() ?? fromPreset("Бета");
+      let onScreen = false;
+      let timer;
+
+      function announcement() {
+        const { mediaType, mediaUrl, ratio, buttons, ...rest } = draft;
+        return {
+          ...rest,
+          media:
+            mediaType !== "none" && mediaUrl.trim()
+              ? { type: mediaType, url: mediaUrl.trim(), ratio }
+              : null,
+          buttons: buttons.filter((button) => button.label.trim()),
+        };
+      }
+
+      function log(text) {
+        const time = new Date().toLocaleTimeString("ru-RU");
+        $("log").prepend(element("li", { textContent: `${time} · ${text}` }));
+        while ($("log").children.length > 30) $("log").lastChild.remove();
+      }
+
+      async function publish(message) {
+        const response = await fetch("/publish", {
+          method: "POST",
+          body: JSON.stringify(message),
+        }).catch(() => null);
+        if (!response?.ok) {
+          log("не удалось отправить: сервер билдера не отвечает");
+          return null;
+        }
+        return response.json();
+      }
+
+      const push = () =>
+        publish({ type: "show", announcement: announcement() });
+
+      function renderOutput() {
+        $("json").textContent = JSON.stringify(announcement(), null, 2);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+      }
+
+      function changed() {
+        renderOutput();
+        clearTimeout(timer);
+        if (onScreen && $("live").checked) timer = setTimeout(push, 120);
+      }
+
+      function renderChoices() {
+        document.querySelectorAll("[data-choice]").forEach((group) => {
+          const key = group.dataset.choice;
+          group.replaceChildren(
+            ...CHOICES[key].map(([value, label]) => {
+              const button = element("button", {
+                type: "button",
+                textContent: label,
+                onclick: () => {
+                  draft[key] = value;
+                  renderChoices();
+                  changed();
+                },
+              });
+              button.setAttribute("aria-pressed", String(draft[key] === value));
+              return button;
+            }),
+          );
+        });
+      }
+
+      function renderButtons() {
+        while (draft.buttons.length < 2) draft.buttons.push({ ...empty });
+        $("buttons").replaceChildren(
+          ...draft.buttons.map((button, index) => {
+            const name = `Кнопка ${index + 1}`;
+            const target = element("input", {
+              type: "text",
+              className: "grow",
+              value: button.target,
+              ariaLabel: `${name}: цель`,
+              placeholder: TARGET_HINTS[button.action] ?? "цель не нужна",
+              disabled: !TARGET_HINTS[button.action],
+              oninput: (event) => {
+                button.target = event.target.value;
+                changed();
+              },
+            });
+            const label = element("input", {
+              type: "text",
+              className: "grow",
+              value: button.label,
+              ariaLabel: `${name}: подпись`,
+              placeholder: `${name}: пусто — не показывать`,
+              oninput: (event) => {
+                button.label = event.target.value;
+                changed();
+              },
+            });
+            const action = element(
+              "select",
+              {
+                className: "grow",
+                ariaLabel: `${name}: действие`,
+                onchange: (event) => {
+                  button.action = event.target.value;
+                  button.target = "";
+                  renderButtons();
+                  changed();
+                },
+              },
+              ACTIONS.map(([value, text]) =>
+                element("option", { value, textContent: text }),
+              ),
+            );
+            action.value = button.action;
+            return element("div", { className: "row" }, [
+              label,
+              action,
+              target,
+            ]);
+          }),
+        );
+      }
+
+      function renderForm() {
+        renderChoices();
+        renderButtons();
+        $("ratio").value = draft.ratio;
+        $("mediaUrl").value = draft.mediaUrl;
+        $("title").value = draft.title;
+        $("body").value = draft.body;
+        renderOutput();
+      }
+
+      for (const key of ["ratio", "mediaUrl", "title", "body"]) {
+        $(key).addEventListener("input", (event) => {
+          draft[key] = event.target.value;
+          changed();
+        });
+      }
+
+      $("presets").replaceChildren(
+        ...Object.keys(PRESETS).map((name) =>
+          element("button", {
+            type: "button",
+            textContent: name,
+            onclick: () => {
+              draft = fromPreset(name);
+              renderForm();
+              changed();
+            },
+          }),
+        ),
+      );
+
+      $("toolbar").replaceChildren(
+        ...TOOLBAR.map(([name, before, after]) =>
+          element("button", {
+            type: "button",
+            className: "small",
+            textContent: name,
+            onclick: () => {
+              const area = $("body");
+              const { selectionStart: start, selectionEnd: end } = area;
+              const picked = area.value.slice(start, end) || "текст";
+              area.setRangeText(`${before}${picked}${after}`, start, end);
+              area.focus();
+              area.setSelectionRange(
+                start + before.length,
+                start + before.length + picked.length,
+              );
+              draft.body = area.value;
+              changed();
+            },
+          }),
+        ),
+      );
+
+      $("file").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const response = await fetch("/media", {
+          method: "POST",
+          headers: { "content-type": file.type },
+          body: file,
+        }).catch(() => null);
+        event.target.value = "";
+        if (!response?.ok) {
+          log(
+            "файл не загрузился: нужен png, jpg, webp, gif, mp4 или webm до 40 МБ",
+          );
+          return;
+        }
+        draft.mediaUrl = (await response.json()).url;
+        draft.mediaType = file.type.startsWith("video/") ? "video" : "image";
+        renderForm();
+        changed();
+      });
+
+      $("show").addEventListener("click", async () => {
+        const replay = onScreen;
+        onScreen = true;
+        draft.id = newId();
+        renderOutput();
+        if (replay) {
+          await publish({ type: "hide" });
+          await new Promise((resolve) => setTimeout(resolve, 280));
+        }
+        const result = await push();
+        if (result && !result.apps) {
+          log("апка не подключена: объявление появится, когда она подключится");
+        }
+      });
+
+      $("hide").addEventListener("click", () => {
+        onScreen = false;
+        clearTimeout(timer);
+        publish({ type: "hide" });
+      });
+
+      $("copy").addEventListener("click", async () => {
+        await navigator.clipboard.writeText($("json").textContent);
+        log("JSON скопирован");
+      });
+
+      const stream = new EventSource("/builder-events");
+      stream.onmessage = (message) => {
+        const data = JSON.parse(message.data);
+        if (data.type === "status") {
+          $("status").dataset.on = String(data.apps > 0);
+          $("status").textContent = data.apps
+            ? `апка подключена (${data.apps})`
+            : "апка не подключена";
+          return;
+        }
+        const { event } = data;
+        if (event.type === "shown") log("объявление показано");
+        if (event.type === "dismissed") {
+          if (event.id === draft.id) onScreen = false;
+          log("объявление закрыто");
+        }
+        if (event.type === "action") {
+          log(`нажато «${event.label}» → ${event.target}`);
+        }
+      };
+      stream.onerror = () => {
+        $("status").dataset.on = "false";
+        $("status").textContent = "нет связи с сервером";
+      };
+
+      renderForm();
+    </script>
+  </body>
+</html>

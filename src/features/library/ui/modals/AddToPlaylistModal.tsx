@@ -11,7 +11,11 @@ import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton } from "@/shared/ui";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useTranslation } from "@/languages";
-import { useAddPlaylistTracks, usePlaylistsList } from "../../hooks";
+import {
+  useAddPlaylistTrackList,
+  useAddPlaylistTracks,
+  usePlaylistsList,
+} from "../../hooks";
 import { useModalStore } from "../../store/modalStore";
 
 export default function AddToPlaylistModal() {
@@ -20,6 +24,7 @@ export default function AddToPlaylistModal() {
 
   const open = useModalStore((state) => state.addToPlaylistOpen);
   const track = useModalStore((state) => state.addToPlaylistTrack);
+  const album = useModalStore((state) => state.addToPlaylistAlbum);
   const close = useModalStore((state) => state.closeAddToPlaylist);
   const openCreatePlaylist = useModalStore((state) => state.openCreatePlaylist);
 
@@ -32,6 +37,26 @@ export default function AddToPlaylistModal() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { data: playlistData } = usePlaylistsList();
   const addTrack = useAddPlaylistTracks();
+  const addTrackList = useAddPlaylistTrackList();
+
+  const subject = track
+    ? {
+        title: track.title,
+        subtitle: track.artists,
+        coverUrl: track.coverUrl,
+      }
+    : album
+      ? {
+          title: album.title,
+          subtitle: [
+            album.artists,
+            t("common.tracks", { count: album.trackIds.length }),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          coverUrl: album.coverUrl,
+        }
+      : null;
 
   const rawPlaylists = useMemo(
     () => track?.playlists ?? playlistData?.playlists ?? [],
@@ -77,7 +102,44 @@ export default function AddToPlaylistModal() {
     }
   }, [open, rawPlaylists.length, playlists.length, updateScrollMask]);
 
+  const handleAddAlbumToPlaylist = async (playlistId: string) => {
+    if (!album) return;
+    const targetPlaylist = playlists.find((p) => p.id === playlistId);
+    setAddingTo(playlistId);
+    try {
+      const result = await addTrackList.mutateAsync({
+        playlistId,
+        trackIds: album.trackIds,
+      });
+      if (result.added > 0) {
+        toast(t("common.added_to_playlist"), "checkmark", {
+          description: [
+            t("common.tracks", { count: result.added }),
+            targetPlaylist?.title,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        });
+        close();
+      } else if (result.duplicates > 0) {
+        toast(t("common.album_already_in_playlist"), "error", {
+          description: targetPlaylist?.title || undefined,
+        });
+      } else {
+        toast(t("common.failed_add_playlist"), "error");
+      }
+    } catch {
+      toast(t("common.failed_add_playlist"), "error");
+    } finally {
+      setAddingTo(null);
+    }
+  };
+
   const handleAddToPlaylist = async (playlistId: string) => {
+    if (album) {
+      await handleAddAlbumToPlaylist(playlistId);
+      return;
+    }
     if (!track) return;
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
     setAddingTo(playlistId);
@@ -108,8 +170,9 @@ export default function AddToPlaylistModal() {
 
   const handleNewPlaylist = () => {
     const pendingTrack = track;
+    const pendingAlbum = album;
     close();
-    openCreatePlaylist(undefined, pendingTrack);
+    openCreatePlaylist(undefined, pendingTrack, pendingAlbum);
   };
 
   return (
@@ -126,29 +189,29 @@ export default function AddToPlaylistModal() {
           <h2 className="m-0 text-heading font-[600] tracking-[-0.01em] text-text-primary">
             {t("common.add_to_playlist")}
           </h2>
-          {track && (
+          {subject && (
             <div className="mt-[10px] flex items-center gap-[10px] rounded-control bg-bg-elevated/60 px-[10px] py-[8px]">
               <div className="relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control bg-bg-elevated flex items-center justify-center">
-                {track.coverUrl ? (
+                {subject.coverUrl ? (
                   <CoverImage
-                    src={track.coverUrl}
-                    alt={track.title}
+                    src={subject.coverUrl}
+                    alt={subject.title}
                     fill
                     sizes="40px"
                     className="object-cover"
                   />
                 ) : (
                   <span className="text-title font-[600] text-text-tertiary">
-                    {track.title.charAt(0).toUpperCase()}
+                    {subject.title.charAt(0).toUpperCase()}
                   </span>
                 )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-[1px]">
                 <span className="truncate text-body font-[500] text-text-primary">
-                  {track.title}
+                  {subject.title}
                 </span>
                 <span className="truncate text-caption text-text-tertiary">
-                  {track.artists}
+                  {subject.subtitle}
                 </span>
               </div>
             </div>

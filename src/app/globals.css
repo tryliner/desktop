@@ -79,7 +79,7 @@
   --btn-primary-bg: var(--accent-brand);
   --btn-primary-text: #10140d;
 
-  /* design tokens, see docs/DESIGN.md */
+  /* design tokens */
   --fill-subtle: rgba(0, 0, 0, 0.03);
   --fill: rgba(0, 0, 0, 0.05);
   --fill-hover: rgba(0, 0, 0, 0.08);
@@ -127,7 +127,7 @@
   --btn-primary-bg: var(--accent-brand);
   --btn-primary-text: #10140d;
 
-  /* design tokens, see docs/DESIGN.md */
+  /* design tokens */
   --fill-subtle: rgba(0, 0, 0, 0.03);
   --fill: rgba(0, 0, 0, 0.05);
   --fill-hover: rgba(0, 0, 0, 0.08);
@@ -382,7 +382,7 @@ img {
   -webkit-app-region: no-drag;
 }
 
-/* route change: a short rise and fade on the standard curve (docs/DESIGN.md).
+/* route change: a short rise and fade on the standard curve.
    No blur: a filter on the page would switch off the glass inside it while
    the animation runs. Kept pages replay it when Activity shows them again,
    since leaving display: none restarts CSS animations. */

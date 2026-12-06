@@ -12,7 +12,7 @@ const PREFLIGHT_STATUS_LINE = "HTTP/1.1 200 OK";
 // hosts the renderer calls cross-origin (fetch, <audio crossorigin>, cors images
 // for the webgl/canvas cover effects). each entry also matches its subdomains.
 const OPEN_CORS_DOMAINS = [
-  // liner api, covers proxy, telemetry
+  // liner api and covers proxy
   "tryliner.fun",
   // innertube, tv oauth, player js, audio streams, thumbnails and avatars
   "youtube.com",
@@ -94,6 +94,36 @@ const EDGE_EXPOSED_HEADERS = [
   "x-liner-instance",
 ];
 
+// what the renderer sends to the liner api beyond the cors-safelisted headers, used when the
+// server's answer does not echo the requested ones (an edge refusal of the preflight)
+const APP_REQUEST_HEADERS =
+  "authorization, content-type, x-liner-signature, x-liner-timestamp, x-liner-nonce, x-liner-user-agent";
+
+function credentialedPreflight(
+  headers: ResponseHeaders | undefined,
+  origin: string,
+): CorsResponse {
+  const responseHeaders: ResponseHeaders = {};
+  let allowedHeaders: string[] | undefined;
+  for (const [name, value] of Object.entries(headers ?? {})) {
+    const lower = name.toLowerCase();
+    if (lower === "access-control-allow-headers") allowedHeaders = value;
+    else if (!CORS_HEADERS.has(lower)) responseHeaders[name] = value;
+  }
+  responseHeaders["access-control-allow-origin"] = [origin];
+  responseHeaders["access-control-allow-credentials"] = ["true"];
+  responseHeaders["access-control-allow-headers"] = allowedHeaders?.some(
+    (entry) => entry.trim(),
+  )
+    ? allowedHeaders
+    : [APP_REQUEST_HEADERS];
+  responseHeaders["access-control-allow-methods"] = [
+    "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+  ];
+  responseHeaders["access-control-max-age"] = ["600"];
+  return { responseHeaders, statusLine: PREFLIGHT_STATUS_LINE };
+}
+
 export function withOpenCors(
   headers: ResponseHeaders | undefined,
   method: string,
@@ -120,6 +150,11 @@ export function withOpenCors(
   }
   if (ownCors && headers && allowsCredentials(headers))
     return { responseHeaders: headers };
+  // an api that does not grant credentials to the app's origin yet (production still lags
+  // staging here) would get the wildcard below, which a credentialed call refuses, so the
+  // preflight is answered for the app's own origin instead
+  if (ownCors && origin && method === "OPTIONS")
+    return credentialedPreflight(headers, origin);
   const responseHeaders: ResponseHeaders = {};
   for (const [name, value] of Object.entries(headers ?? {})) {
     if (!CORS_HEADERS.has(name.toLowerCase())) responseHeaders[name] = value;

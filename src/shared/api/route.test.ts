@@ -67,7 +67,7 @@ describe("buildRoute", () => {
       RouteAnswer<"DELETE /v1/me/likes/:trackId">
     >().toEqualTypeOf<undefined>();
     expectTypeOf<
-      RouteAnswer<"GET /v1/me/lyrics/search">
-    >().toEqualTypeOf<unknown>();
+      RouteAnswer<"PUT /v1/me/saved/artists/:artistId">
+    >().toEqualTypeOf<undefined>();
   });
 });

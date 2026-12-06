@@ -15,10 +15,6 @@ export const hiddenApi = {
     kind: HiddenKind,
     track: {
       id: string;
-      title: string;
-      artist: string;
-      durationMs?: number;
-      coverUrl?: string;
     },
   ): Promise<HiddenItem> {
     return call("POST /v1/me/hidden", {
@@ -28,18 +24,6 @@ export const hiddenApi = {
         ...(waveBatchOf(track.id)
           ? { waveBatchId: waveBatchOf(track.id) }
           : {}),
-        track: {
-          id: track.id,
-          title: track.title,
-          artists: [{ id: null, name: track.artist }],
-          durationMs:
-            track.durationMs && track.durationMs > 0
-              ? Math.round(track.durationMs)
-              : null,
-          ...(track.coverUrl
-            ? { cover: { url: track.coverUrl, width: null, height: null } }
-            : {}),
-        },
       },
     });
   },

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
+import { LyricsReportMenu } from "@/features/lyrics";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -27,6 +28,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
     [],
   );
   const freeTimerRef = useRef<number | null>(null);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
@@ -78,6 +80,11 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
   return (
     <div
       ref={hostRef}
+      onContextMenu={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
+        event.preventDefault();
+        setMenuAt({ x: event.clientX, y: event.clientY });
+      }}
       className="relative flex flex-col flex-1 w-full h-full min-h-0"
     >
       <div ref={stageRef} className="absolute top-0 left-0">
@@ -111,6 +118,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
           )}
         />
       </>
+      <LyricsReportMenu position={menuAt} onClose={() => setMenuAt(null)} />
     </div>
   );
 }

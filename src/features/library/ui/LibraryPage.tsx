@@ -127,12 +127,12 @@ function LikesPlaylistCard({
           className="h-full w-full object-cover select-none"
         />
       </div>
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col">
         <span className="truncate text-label font-[500] text-text-primary">
           {t("library.liked_songs")}
         </span>
         {isLoading || count === undefined ? (
-          <div className="h-[13px] w-[56%] animate-pulse rounded bg-border-alpha-14" />
+          <div className="my-[3px] h-[13px] w-[56%] animate-pulse rounded bg-border-alpha-14" />
         ) : (
           <span className="truncate text-body text-text-tertiary">
             {t("common.songs", { count })}
@@ -400,6 +400,7 @@ function OnlineLibraryPage() {
     <div className="relative h-full w-full overflow-hidden">
       <div
         ref={scrollContainerRef}
+        data-overlay-scrollbar
         className="h-full w-full overflow-y-auto bg-transparent pb-(--page-inset-bottom)"
       >
         <header className={`relative z-20 ${PAGE_HEADER_CLASS}`}>

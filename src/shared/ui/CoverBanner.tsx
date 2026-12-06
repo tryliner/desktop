@@ -1,5 +1,9 @@
-import type { ReactNode } from "react";
-import { useBannerColor } from "@/shared/hooks/useBannerColor";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import {
+  useBannerColor,
+  type BannerColors,
+} from "@/shared/hooks/useBannerColor";
 import { HERO_SUBTITLE_CLASS } from "./EntityHero";
 
 /** the big name of a banner page, the same as on an artist's page */
@@ -9,6 +13,8 @@ export const BANNER_TITLE_CLASS =
 // the color stays solid behind the cover and name, then fades out into the page
 const BANNER_FADE =
   "linear-gradient(to bottom, black 0%, black 55%, transparent 100%)";
+
+const BANNER_CROSSFADE_MS = 600;
 
 const ARTWORK_CLASS =
   "relative h-[140px] w-[140px] shrink-0 overflow-hidden rounded-[6px] bg-border-alpha-14";
@@ -26,33 +32,53 @@ function BannerGradient({
   placeholder?: ReactNode;
 }) {
   const colors = useBannerColor(colorSource);
-  const shown = colors ? "opacity-100" : "opacity-0";
+  const [layers, setLayers] = useState<{ id: number; colors: BannerColors }[]>(
+    [],
+  );
+  const counter = useRef(0);
+
+  useEffect(() => {
+    if (!colors) return;
+    setLayers((current) =>
+      current.at(-1)?.colors === colors
+        ? current
+        : [...current.slice(-1), { id: (counter.current += 1), colors }],
+    );
+    const timer = window.setTimeout(
+      () => setLayers((current) => current.slice(-1)),
+      BANNER_CROSSFADE_MS + 100,
+    );
+    return () => window.clearTimeout(timer);
+  }, [colors]);
+
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{ maskImage: BANNER_FADE, WebkitMaskImage: BANNER_FADE }}
     >
-      {!colors && placeholder}
-      <div
-        className={`absolute inset-0 transition-opacity duration-500 ease-out dark:hidden ${shown}`}
-        style={
-          colors
-            ? {
-                background: `linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.3) 100%), ${colors.light}`,
-              }
-            : undefined
-        }
-      />
-      <div
-        className={`absolute inset-0 hidden transition-opacity duration-500 ease-out dark:block ${shown}`}
-        style={
-          colors
-            ? {
-                background: `linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 100%), ${colors.dark}`,
-              }
-            : undefined
-        }
-      />
+      {layers.length === 0 && placeholder}
+      {layers.map((layer) => (
+        <motion.div
+          key={layer.id}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: BANNER_CROSSFADE_MS / 1000, ease: "easeOut" }}
+        >
+          <div
+            className="absolute inset-0 dark:hidden"
+            style={{
+              background: `linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.3) 100%), ${layer.colors.light}`,
+            }}
+          />
+          <div
+            className="absolute inset-0 hidden dark:block"
+            style={{
+              background: `linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 100%), ${layer.colors.dark}`,
+            }}
+          />
+        </motion.div>
+      ))}
     </div>
   );
 }

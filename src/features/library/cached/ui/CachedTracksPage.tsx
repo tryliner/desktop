@@ -15,6 +15,7 @@ import {
   HeroSubtitle,
   HERO_TITLE_CLASS,
   ListPanel,
+  overlayScrollbar,
 } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
 import {
@@ -100,6 +101,7 @@ export default function CachedTracksPage() {
       <div
         ref={scrollRef}
         data-no-window-drag
+        {...overlayScrollbar(tracks.length)}
         className="relative z-10 box-border flex h-full w-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-(--page-inset-top) pb-(--page-inset-bottom)"
       >
         <div className="shrink-0 px-[24px] pt-[16px]">

@@ -16,6 +16,8 @@ interface DiscordSettingsState extends DiscordRpcSettings {
   setShowPaused: (showPaused: boolean) => void;
   setShowButton: (showButton: boolean) => void;
   setShowDownloadButton: (showDownloadButton: boolean) => void;
+  setShowProfileLink: (showProfileLink: boolean) => void;
+  setShowIdle: (showIdle: boolean) => void;
 }
 
 function notifyElectron(patch: Partial<DiscordRpcSettings>) {
@@ -71,6 +73,14 @@ export const useDiscordSettingsStore = create<DiscordSettingsState>()(
         set({ showDownloadButton });
         notifyElectron({ showDownloadButton });
       },
+      setShowProfileLink: (showProfileLink) => {
+        set({ showProfileLink });
+        notifyElectron({ showProfileLink });
+      },
+      setShowIdle: (showIdle) => {
+        set({ showIdle });
+        notifyElectron({ showIdle });
+      },
     }),
     {
       name: "liner_discord_settings_v1",
@@ -84,6 +94,8 @@ export const useDiscordSettingsStore = create<DiscordSettingsState>()(
         showPaused: state.showPaused,
         showButton: state.showButton,
         showDownloadButton: state.showDownloadButton,
+        showProfileLink: state.showProfileLink,
+        showIdle: state.showIdle,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
@@ -116,6 +128,19 @@ export const useDiscordSettingsStore = create<DiscordSettingsState>()(
           state.setShowDownloadButton(
             DEFAULT_DISCORD_SETTINGS.showDownloadButton,
           );
+        }
+        if (typeof state.showProfileLink !== "boolean") {
+          state.setShowProfileLink(DEFAULT_DISCORD_SETTINGS.showProfileLink);
+        }
+        if (typeof state.showIdle !== "boolean") {
+          state.setShowIdle(DEFAULT_DISCORD_SETTINGS.showIdle);
+        }
+        if (
+          state.showButton &&
+          state.showProfileLink &&
+          state.showDownloadButton
+        ) {
+          state.setShowDownloadButton(false);
         }
       },
     },

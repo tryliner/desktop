@@ -151,6 +151,10 @@ export const EqualizerPicker = memo(function EqualizerPicker({
   const isEqEnabled = player.isEqEnabled ?? false;
   const eqGains = player.eqGains ?? FLAT_EQ;
   const customPresets = player.eqCustomPresets ?? [];
+  const currentTrackId = player.currentTrack?.id;
+  const isSavedForSong = Boolean(
+    currentTrackId && player.trackAudioOverrides?.[currentTrackId]?.eq,
+  );
   const activePreset = findEqPreset(eqGains);
   const activeCustom = activePreset
     ? null
@@ -397,6 +401,21 @@ export const EqualizerPicker = memo(function EqualizerPicker({
             onChange={(db) => setBand(i, db)}
           />
         ))}
+      </div>
+
+      <div className="pt-[12px]">
+        <OptionToggle
+          title={t("player.save_for_this_song")}
+          hint={
+            currentTrackId
+              ? t("player.save_eq_for_song_hint")
+              : t("player.save_for_song_no_track")
+          }
+          checked={isSavedForSong}
+          ariaLabel={t("player.save_for_this_song")}
+          disabled={!currentTrackId}
+          onChange={(saved) => playerEngine.setTrackEqSaved(saved)}
+        />
       </div>
     </div>
   );

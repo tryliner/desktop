@@ -1,6 +1,8 @@
 import { ApiError } from "../apiError";
 import { getValidAccessToken } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
+import { heldEdgeKey } from "../edgeKey";
+import { CLIENT_HEADERS } from "../http/clientHeaders";
 import { call } from "../call";
 import { signApiRequest, syncServerTime } from "../requestSigner";
 import { buildRoute } from "../route";
@@ -40,6 +42,7 @@ async function connect(
   const accessToken = await getValidAccessToken();
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), LYRICS_CONNECT_TIMEOUT_MS);
+  const edgeKey = heldEdgeKey();
   try {
     return await fetch(`${getApiBaseUrl()}${path}`, {
       credentials: "include",
@@ -47,6 +50,8 @@ async function connect(
         ? AbortSignal.any([signal, timeout.signal])
         : timeout.signal,
       headers: {
+        ...CLIENT_HEADERS,
+        ...(edgeKey ? { "x-liner-edge": edgeKey } : {}),
         Accept: "application/json, text/event-stream",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(heldEtag ? { "If-None-Match": heldEtag } : {}),
@@ -104,17 +109,22 @@ export const lyricsApi = {
     });
   },
 
+  async lyricsChangesSince(
+    since: string,
+    signal?: AbortSignal,
+  ): Promise<{ ids: string[]; now: string; reset: boolean }> {
+    return call("GET /v1/me/lyrics/changes", { query: { since } }, { signal });
+  },
+
   async *streamLyrics(
     id: string,
     signal?: AbortSignal,
-    hint?: LyricsHint,
+    _hint?: LyricsHint,
     heldEtag?: string,
   ): AsyncGenerator<LyricsStreamEvent> {
-    const query =
-      hint?.title.trim() && hint.artist.trim() ? hintQuery(hint) : {};
     const { path } = buildRoute("GET /v1/tracks/:id/lyrics", {
       params: { id },
-      query,
+      query: {},
     });
     const res = await connect(path, signal, heldEtag);
     const date = res.headers?.get?.("date");
