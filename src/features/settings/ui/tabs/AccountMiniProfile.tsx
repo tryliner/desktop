@@ -9,7 +9,7 @@ import { UserAvatar } from "@/shared/ui";
 import { RollText } from "./AccountTiles";
 import { formatMonth } from "./accountFormat";
 
-const PROFILE_NAME_FONT = "font-medeo-pixel font-[400] tracking-[-0.3px]";
+const PROFILE_NAME_FONT = "font-[600] tracking-[-0.4px]";
 const AVATAR_SIZE = 64;
 
 export function AccountMiniProfile() {

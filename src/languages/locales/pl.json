@@ -407,6 +407,21 @@
     "choose_track": "Wybierz utwór w wyszukiwarce",
     "queue": "Kolejka",
     "lyrics": "Tekst",
+    "report_lyrics": {
+      "menu": "Zgłoś tekst",
+      "title": "Zgłoś tekst",
+      "wrong_song": "Inny utwór",
+      "wrong_song_hint": "To tekst innego utworu",
+      "wrong_words": "Błędne słowa",
+      "wrong_words_hint": "Część słów jest błędna lub brakuje",
+      "out_of_sync": "Niezsynchronizowany",
+      "out_of_sync_hint": "Tekst się spieszy albo spóźnia",
+      "note": "Dodaj szczegóły (opcjonalnie)",
+      "send": "Wyślij",
+      "sent": "Dzięki, moderatorzy sprawdzą ten tekst",
+      "error": "Nie udało się wysłać. Spróbuj ponownie.",
+      "limit": "Za dużo zgłoszeń. Spróbuj później."
+    },
     "lyrics_upgraded": "Tekst zaktualizowany!",
     "playing_from": "Odtwarzanie z",
     "autoplay_radio": "Radio automatyczne",
@@ -470,6 +485,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Otwórz swoją kopię",
     "originally_by": "Pierwotnie od",
     "saved_to_library": "Zapisano w bibliotece",

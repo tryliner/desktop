@@ -111,3 +111,4 @@ export {
   SegmentBar,
   type UsageSegment,
 } from "./UsageOverview";
+export { OverlayScrollbar, overlayScrollbar } from "./OverlayScrollbar";

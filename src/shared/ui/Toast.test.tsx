@@ -490,6 +490,40 @@ describe("Toast Batches & Stacking", () => {
     expect(container.textContent).not.toContain("Kira");
   });
 
+  it("opens profile on toast click without dismissing the notification", async () => {
+    const openProfile = vi.fn();
+    const closed = vi.fn();
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+
+    await act(async () => {
+      showToast("Elden", {
+        id: "note-profile",
+        duration: TOAST_PERSISTENT,
+        description: "Sent you a friend request",
+        onClick: openProfile,
+        onDismiss: closed,
+      });
+    });
+
+    const profileButton = container.querySelector("button");
+    expect(profileButton?.textContent).toContain("Elden");
+
+    await act(async () => {
+      profileButton!.click();
+    });
+    expect(openProfile).toHaveBeenCalledTimes(1);
+    expect(closed).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Elden");
+  });
+
   it("expires stacked toasts within the single toast duration of the newest top toast", async () => {
     vi.useFakeTimers();
     try {

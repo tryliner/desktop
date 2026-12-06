@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "vite",
     "dev:staging": "vite --mode staging",
+    "announcements": "node tools/announcement-builder/server.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",

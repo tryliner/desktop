@@ -155,6 +155,8 @@
     "failed_to_get_playlist": "Failed to get playlist details",
     "track_already_in_playlist": "This song is already added to this playlist",
     "added_to_playlist": "Added to playlist",
+    "add_album_to_playlist": "Add album to playlist",
+    "album_already_in_playlist": "Every track from this album is already in the playlist",
     "removed_from_playlist": "Removed from playlist",
     "failed_to_remove_track": "Failed to remove track",
     "importing_progress": "Importing {name}: {done} / {total} songs",
@@ -517,6 +519,20 @@
     "open_player": "Open player",
     "next": "Next",
     "repeat": "Repeat",
+    "report_lyrics": {
+      "title": "Report lyrics",
+      "wrong_song": "Wrong song",
+      "wrong_song_hint": "These are the lyrics of another track",
+      "wrong_words": "Wrong words",
+      "wrong_words_hint": "Some words are wrong or missing",
+      "out_of_sync": "Out of sync",
+      "out_of_sync_hint": "The words run early or late",
+      "note": "Add a detail (optional)",
+      "send": "Send report",
+      "sent": "Thanks, moderators will check these lyrics",
+      "error": "Couldn't send the report. Try again.",
+      "limit": "Too many reports for now. Try again later."
+    },
     "lyrics_upgraded": "Lyrics upgraded!",
     "playing_from": "Playing from",
     "autoplay_radio": "Autoplay Radio",
@@ -564,6 +580,10 @@
     "reverb": "Reverb",
     "reverb_hint": "Atmospheric space & ambient depth",
     "reverb_amount": "Reverb",
+    "save_for_this_song": "Save for this song",
+    "save_speed_for_song_hint": "Uses these settings only on this track",
+    "save_eq_for_song_hint": "Uses this EQ only on this track",
+    "save_for_song_no_track": "Play a track to save for it",
     "equalizer": "Equalizer",
     "equalizer_hint": "Shape the sound band by band",
     "eq_tab_enhance": "Enhance",
@@ -622,23 +642,26 @@
     "eq_preset_smooth": "Smooth",
     "eq_preset_smooth_hint": "Softens harsh highs for long listening",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end",
-    "report_lyrics": {
-      "title": "Report lyrics",
-      "wrong_song": "Wrong song",
-      "wrong_song_hint": "These are the lyrics of another track",
-      "wrong_words": "Wrong words",
-      "wrong_words_hint": "Some words are wrong or missing",
-      "out_of_sync": "Out of sync",
-      "out_of_sync_hint": "The words run early or late",
-      "note": "Add a detail (optional)",
-      "send": "Send report",
-      "sent": "Thanks, moderators will check these lyrics",
-      "error": "Couldn't send the report. Try again.",
-      "limit": "Too many reports for now. Try again later."
-    }
+    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end"
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Open your copy",
     "originally_by": "Originally by",
     "saved_to_library": "Saved to your library",
@@ -814,6 +837,22 @@
         "title": "Auto-show on minimize",
         "description": "Automatically show the overlay when Liner is minimized."
       },
+      "auto_show_on_blur": {
+        "title": "Open when the app is not in focus",
+        "description": "Bring the overlay up whenever the main window loses focus."
+      },
+      "remember_position": {
+        "title": "Remember position",
+        "description": "Reopen the overlay where you last left it instead of the chosen corner."
+      },
+      "show_lyrics": {
+        "title": "Show lyrics",
+        "description": "Show the line being sung under the overlay."
+      },
+      "open_main_on_double_click": {
+        "title": "Open the app on double click",
+        "description": "Double click the overlay to bring up the main window."
+      },
       "always_on_top": {
         "title": "Always on top",
         "description": "Keep the overlay floating above other windows."
@@ -874,8 +913,8 @@
         "description": "Show track or album cover in the Discord activity card."
       },
       "show_artist_image": {
-        "title": "Artist photo badge",
-        "description": "Display the artist photo in a small circular badge on the bottom corner."
+        "title": "Artist photo",
+        "description": "Show the artist photo when track artwork is off, or as a small badge on the cover."
       },
       "show_paused": {
         "title": "Show when paused",
@@ -910,6 +949,14 @@
         "connected": "@{username} · badges on your profile",
         "note": "Rich Presence only needs the Discord app running. Linking your account is separate and only adds badges to your profile.",
         "note_account": "Rich Presence only needs the Discord app running. Connect your Discord account in Settings → Account to show your server roles as badges."
+      },
+      "show_profile_link": {
+        "title": "Profile link button",
+        "description": "Add a button linking to your Liner profile."
+      },
+      "show_idle": {
+        "title": "Show when idle",
+        "description": "Keep Rich Presence visible with a profile link when nothing is playing."
       }
     },
     "audio_data": {
@@ -943,7 +990,7 @@
     },
     "track_double_click": {
       "title": "Double-click on track",
-      "description": "Choose what happens when you double-click a song card.",
+      "description": "Action when double-clicking a song.",
       "play": "Play instantly",
       "queue": "Add to queue"
     },
@@ -1078,7 +1125,29 @@
       "sign_out_desc_keep": "The {songs} you downloaded ({size}) will stay on this device for the next sign-in.",
       "sign_out_keep_toggle": "Keep downloads",
       "sign_out_confirm": "Sign out",
-      "sign_out_dont_ask": "Don't ask again"
+      "sign_out_dont_ask": "Don't ask again",
+      "location": "Storage location",
+      "location_desc": "Where cached and downloaded songs are kept.",
+      "location_change": "Change",
+      "location_reset": "Reset",
+      "location_unwritable": "Couldn't write to that folder. Pick another one.",
+      "location_default": "Default",
+      "location_same": "That's already the current location.",
+      "location_nested": "Pick a folder outside the current storage folder.",
+      "location_no_space": "Not enough space there: {need} needed, {free} free.",
+      "location_unavailable": "Your storage folder isn't reachable. Using the default one until it's back.",
+      "location_moved": "Storage moved to {path}",
+      "location_moved_default": "Storage moved back to the default folder",
+      "location_move_failed": "Couldn't move storage. Everything stays where it was.",
+      "move_title": "Move storage here?",
+      "move_reset_title": "Move storage back to default?",
+      "move_desc": "{size} of cache and downloads will move to {path}. Liner restarts to finish.",
+      "move_desc_empty": "Liner restarts to switch to {path}.",
+      "move_existing": "Files with the same names in that folder will be replaced.",
+      "move_confirm": "Move and restart",
+      "move_cancel": "Cancel",
+      "moving_title": "Moving your files",
+      "moving_desc": "Liner restarts when it's done. This can take a minute."
     },
     "theme": {
       "title": "Theme",
@@ -1354,18 +1423,6 @@
         "title": "Only pinned playlists",
         "description": "Show only the playlists you pinned. Liked songs always stay."
       }
-    },
-    "hidden": {
-      "title": "Hidden from recommendations",
-      "description": "Songs and artists you asked us not to recommend",
-      "manage": "Manage",
-      "dialog_description": "Radio, My Wave and your mixes leave these out. You can still find and play them anywhere.",
-      "empty": "Nothing hidden. Right-click a song and choose Don't recommend.",
-      "song": "Song",
-      "artist": "Artist",
-      "restore": "Restore",
-      "count_one": "{count} song hidden",
-      "count_other": "{count} songs hidden"
     }
   },
   "toast": {
@@ -1743,7 +1800,11 @@
       "playlists_title": "Pin playlists",
       "playlists_hint": "2 or 4 playlists, in the order you pick them",
       "playlists_none": "You have no playlists yet",
-      "playlist_private": "Private — make it public to pin",
+      "playlist_private": "Private",
+      "playlist_empty": "Empty playlist",
+      "publish_title": "Make playlists public?",
+      "publish_body": "To pin them, these playlists will be made public: anyone will be able to see and open them.",
+      "publish_confirm": "Make public and pin",
       "pin": "Pin",
       "albums_title": "Saved Releases",
       "albums_hint": "From {min} to {count}, in the order you pick them",

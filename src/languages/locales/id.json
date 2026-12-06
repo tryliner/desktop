@@ -405,6 +405,21 @@
     "open_player": "Buka pemutar",
     "next": "Berikutnya",
     "repeat": "Ulangi",
+    "report_lyrics": {
+      "menu": "Laporkan lirik",
+      "title": "Laporkan lirik",
+      "wrong_song": "Lagu salah",
+      "wrong_song_hint": "Ini lirik lagu lain",
+      "wrong_words": "Kata salah",
+      "wrong_words_hint": "Beberapa kata salah atau hilang",
+      "out_of_sync": "Tidak sinkron",
+      "out_of_sync_hint": "Lirik terlalu cepat atau lambat",
+      "note": "Tambahkan detail (opsional)",
+      "send": "Kirim",
+      "sent": "Terima kasih, moderator akan memeriksa lirik ini",
+      "error": "Gagal mengirim. Coba lagi.",
+      "limit": "Terlalu banyak laporan. Coba lagi nanti."
+    },
     "lyrics_upgraded": "Lirik diperbarui!",
     "playing_from": "Diputar dari",
     "autoplay_radio": "Radio Otomatis",
@@ -466,6 +481,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Buka salinanmu",
     "originally_by": "Aslinya oleh",
     "saved_to_library": "Disimpan ke pustakamu",

@@ -6,6 +6,7 @@ import {
   RootErrorBoundary,
   GlobalTooltip,
   WindowAnimationContainer,
+  OverlayScrollbar,
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
@@ -93,6 +94,7 @@ export default function App() {
           <I18nProvider>
             <ToastProvider>
               <RealtimeSync />
+              <OverlayScrollbar />
               <NotificationToastBridge />
               <RootErrorBoundary>
                 <WindowAnimationContainer>

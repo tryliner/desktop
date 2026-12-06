@@ -459,6 +459,21 @@
     "choose_track": "Choisis un titre dans la recherche",
     "queue": "File d'attente",
     "lyrics": "Paroles",
+    "report_lyrics": {
+      "menu": "Signaler les paroles",
+      "title": "Signaler les paroles",
+      "wrong_song": "Mauvais titre",
+      "wrong_song_hint": "Ces paroles sont celles d'un autre titre",
+      "wrong_words": "Paroles erronées",
+      "wrong_words_hint": "Des mots sont faux ou manquants",
+      "out_of_sync": "Désynchronisées",
+      "out_of_sync_hint": "Les paroles sont en avance ou en retard",
+      "note": "Ajouter un détail (facultatif)",
+      "send": "Envoyer",
+      "sent": "Merci, les modérateurs vont vérifier ces paroles",
+      "error": "L'envoi a échoué. Réessaie.",
+      "limit": "Trop de signalements. Réessaie plus tard."
+    },
     "lyrics_upgraded": "Paroles améliorées !",
     "playing_from": "Lecture depuis",
     "autoplay_radio": "Radio automatique",
@@ -586,6 +601,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Ouvrir votre copie",
     "originally_by": "Créée à l’origine par",
     "saved_to_library": "Enregistrée dans votre bibliothèque",
