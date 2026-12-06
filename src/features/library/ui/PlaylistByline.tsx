@@ -26,7 +26,9 @@ export function PlaylistByline({
         type="button"
         disabled={!username}
         onClick={() => username && requestOpenProfile(username)}
-        className="flex min-w-0 items-center gap-[6px] border-0 bg-transparent p-0 font-[500] text-text-primary outline-none enabled:cursor-pointer"
+        className={`-my-[4px] flex h-[28px] min-w-0 items-center gap-[6px] rounded-full border-0 bg-transparent pr-[10px] pl-[4px] font-[500] text-text-primary outline-none transition-[background-color,scale] duration-200 ease-out enabled:cursor-pointer enabled:hover:bg-black/[0.07] enabled:focus-visible:bg-black/[0.07] enabled:active:scale-[0.97] dark:enabled:hover:bg-white/[0.12] dark:enabled:focus-visible:bg-white/[0.12] ${
+          prefix ? "-ml-[2px]" : "-ml-[4px]"
+        }`}
       >
         <UserAvatar
           user={{

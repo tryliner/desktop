@@ -20,7 +20,7 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
         <nav className="shrink-0 flex flex-col items-center gap-[8px] pt-[11px] pb-[14px]">
           <Link
             to="/"
-            title="Liner"
+            aria-label="Liner"
             draggable={false}
             className="mb-[9px] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
           >

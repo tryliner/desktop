@@ -53,6 +53,13 @@ export function useAddPlaylistTracks() {
   );
 }
 
+export function useAddPlaylistTrackList() {
+  return useMutation(
+    ({ playlistId, trackIds }: { playlistId: string; trackIds: string[] }) =>
+      api.addPlaylistTracks(playlistId, trackIds),
+  );
+}
+
 export function useRemovePlaylistTracks() {
   return useMutation(
     ({ playlistId, itemId }: { playlistId: string; itemId: string }) =>

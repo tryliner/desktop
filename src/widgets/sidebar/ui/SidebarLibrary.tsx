@@ -145,6 +145,7 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
       <div
         ref={fade.ref}
         style={fade.style}
+        data-overlay-scrollbar
         className="min-h-0 overflow-y-auto px-[6px] pt-[12px] pb-[6px]"
       >
         <div className="flex flex-col items-center gap-[6px]">

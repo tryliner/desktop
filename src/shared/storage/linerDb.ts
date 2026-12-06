@@ -52,6 +52,7 @@ export interface CachedLyricsRecord {
   lastCheckedAt: number;
   updatedAt: number;
   userLocked?: boolean;
+  stale?: boolean;
 }
 
 export interface CachedArtistRecord {
@@ -611,7 +612,27 @@ class LinerDb {
     const existing = await this.getLyrics(trackId);
     if (!existing) return;
     existing.lastCheckedAt = Date.now();
+    delete existing.stale;
     await this.putLyrics(existing);
+  }
+
+  async markLyricsStale(trackIds: string[]): Promise<void> {
+    for (const trackId of trackIds) {
+      const existing = await this.getLyrics(trackId);
+      if (!existing || existing.stale) continue;
+      await this.putLyrics({ ...existing, stale: true, lastCheckedAt: 1 });
+    }
+  }
+
+  async markAllLyricsStale(): Promise<void> {
+    const keys = await this.runTransaction("lyrics", "readonly", (store) => {
+      return new Promise<string[]>((resolve) => {
+        const req = store.getAllKeys();
+        req.onsuccess = () => resolve(req.result.map(String));
+        req.onerror = () => resolve([]);
+      });
+    });
+    await this.markLyricsStale(keys ?? Array.from(this.memLyrics.keys()));
   }
 
   async getTotalLyricsBytes(): Promise<number> {

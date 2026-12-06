@@ -31,6 +31,7 @@ import {
   HERO_SUBTITLE_CLASS,
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
+  overlayScrollbar,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
@@ -345,6 +346,7 @@ function ArtistContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(data.tracks.length)}
               className="relative z-10 h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >

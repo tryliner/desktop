@@ -17,6 +17,7 @@ import {
   ShareForwardLine,
   CheckLine,
   More1Fill,
+  PlaylistLine,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
@@ -38,6 +39,7 @@ import {
   HERO_GLASS_BUTTON_CLASS,
   HERO_GLASS_CLASS,
   ListPanel,
+  overlayScrollbar,
 } from "@/shared/ui";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
@@ -254,6 +256,20 @@ function CollectionContent() {
     }
   };
 
+  const handleAddToPlaylist = () => {
+    if (!data || data.tracks.length === 0) return;
+    useModalStore.getState().openAddAlbumToPlaylist({
+      id: decodedId,
+      title: data.title,
+      artists:
+        data.author ??
+        data.artists?.map((artist) => artist.name).join(", ") ??
+        "",
+      coverUrl: data.coverUrl,
+      trackIds: [...new Set(data.tracks.map((track) => track.id))],
+    });
+  };
+
   const handleShare = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard && decodedId) {
       navigator.clipboard.writeText(buildShareUrl(entityType, decodedId));
@@ -303,6 +319,7 @@ function CollectionContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(sortedTracks.length)}
               className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
@@ -429,7 +446,6 @@ function CollectionContent() {
                           // optical centring: with three icon buttons beside it the label reads 1px right
                           !isDailyMix ? "[&>*]:-translate-x-px" : ""
                         }`}
-                        title={t("common.add_to_queue")}
                       >
                         <AnimatePresence mode="wait">
                           {addedToQueue ? (
@@ -488,6 +504,16 @@ function CollectionContent() {
                                 : t("common.save_to_library"),
                               onClick: handleSaveToLibrary,
                             },
+                            ...(isAlbum && data.tracks.length > 0
+                              ? [
+                                  {
+                                    id: "add-to-playlist",
+                                    icon: <PlaylistLine size={16} />,
+                                    label: t("common.add_album_to_playlist"),
+                                    onClick: handleAddToPlaylist,
+                                  },
+                                ]
+                              : []),
                             {
                               id: "share",
                               icon: <ShareForwardLine size={16} />,
@@ -502,7 +528,8 @@ function CollectionContent() {
                 />
               </div>
 
-              <ListPanel>
+              {/* the banner's own 20px is the gap, the same as in the skeleton */}
+              <ListPanel className="mt-0">
                 <section>
                   {search.matches && search.matches.length === 0 ? (
                     <TrackSearchEmpty

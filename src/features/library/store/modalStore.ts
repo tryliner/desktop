@@ -28,6 +28,14 @@ export interface TrackDetail {
   playlists?: PlaylistOption[];
 }
 
+export interface AlbumDetail {
+  id: string;
+  title: string;
+  artists: string;
+  coverUrl: string;
+  trackIds: string[];
+}
+
 export interface RemoveLibraryDetail {
   id: string;
   title: string;
@@ -58,15 +66,19 @@ interface ModalState {
   addToPlaylistOpen: boolean;
   addToPlaylistTrack: TrackDetail | null;
   openAddToPlaylist: (track: TrackDetail) => void;
+  addToPlaylistAlbum: AlbumDetail | null;
+  openAddAlbumToPlaylist: (album: AlbumDetail) => void;
   closeAddToPlaylist: () => void;
 
   // Create playlist
   createPlaylistOpen: boolean;
   createPlaylistInitialUrl: string;
   createPlaylistPendingTrack: TrackDetail | null;
+  createPlaylistPendingAlbum: AlbumDetail | null;
   openCreatePlaylist: (
     initialUrl?: string,
     pendingTrack?: TrackDetail | null,
+    pendingAlbum?: AlbumDetail | null,
   ) => void;
   closeCreatePlaylist: () => void;
 
@@ -125,23 +137,41 @@ export const useModalStore = create<ModalState>((set) => ({
   addToPlaylistTrack: null,
   openAddToPlaylist: (track) =>
     set({ addToPlaylistOpen: true, addToPlaylistTrack: track }),
+  addToPlaylistAlbum: null,
+  openAddAlbumToPlaylist: (album) =>
+    set({
+      addToPlaylistOpen: true,
+      addToPlaylistTrack: null,
+      addToPlaylistAlbum: album,
+    }),
   closeAddToPlaylist: () =>
-    set({ addToPlaylistOpen: false, addToPlaylistTrack: null }),
+    set({
+      addToPlaylistOpen: false,
+      addToPlaylistTrack: null,
+      addToPlaylistAlbum: null,
+    }),
 
   createPlaylistOpen: false,
   createPlaylistInitialUrl: "",
   createPlaylistPendingTrack: null,
-  openCreatePlaylist: (initialUrl = "", pendingTrack = null) =>
+  createPlaylistPendingAlbum: null,
+  openCreatePlaylist: (
+    initialUrl = "",
+    pendingTrack = null,
+    pendingAlbum = null,
+  ) =>
     set({
       createPlaylistOpen: true,
       createPlaylistInitialUrl: initialUrl,
       createPlaylistPendingTrack: pendingTrack,
+      createPlaylistPendingAlbum: pendingAlbum,
     }),
   closeCreatePlaylist: () =>
     set({
       createPlaylistOpen: false,
       createPlaylistInitialUrl: "",
       createPlaylistPendingTrack: null,
+      createPlaylistPendingAlbum: null,
     }),
 
   removeFromLibraryOpen: false,

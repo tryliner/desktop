@@ -400,6 +400,7 @@ function OnlineLibraryPage() {
     <div className="relative h-full w-full overflow-hidden">
       <div
         ref={scrollContainerRef}
+        data-overlay-scrollbar
         className="h-full w-full overflow-y-auto bg-transparent pb-(--page-inset-bottom)"
       >
         <header className={`relative z-20 ${PAGE_HEADER_CLASS}`}>
