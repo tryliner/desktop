@@ -92,6 +92,8 @@ export interface ArtistBannerProps {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  /** shown at the bottom right, across from the title (the latest release) */
+  aside?: ReactNode;
   /** scroll container; the photo blurs in step with its scroll position */
   scrollRef?: RefObject<HTMLElement | null>;
 }
@@ -103,6 +105,7 @@ export default function ArtistBanner({
   title,
   subtitle,
   actions,
+  aside,
   scrollRef,
 }: ArtistBannerProps) {
   const photoRef = useRef<HTMLDivElement>(null);
@@ -212,11 +215,19 @@ export default function ArtistBanner({
         </>
       ) : null}
 
-      <div className="relative flex min-w-0 flex-col px-[24px] pb-[20px]">
-        <div className="min-w-0">{title}</div>
-        {subtitle && <div className="mt-[6px] min-w-0">{subtitle}</div>}
-        {actions && (
-          <div className="mt-[16px] flex items-center gap-[8px]">{actions}</div>
+      <div className="relative flex min-w-0 items-end gap-[32px] px-[24px] pb-[20px]">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-w-0">{title}</div>
+          {subtitle && <div className="mt-[6px] min-w-0">{subtitle}</div>}
+          {actions && (
+            <div className="mt-[16px] flex items-center gap-[8px]">
+              {actions}
+            </div>
+          )}
+        </div>
+        {/* gives way to the title in a narrow window */}
+        {aside && (
+          <div className="w-[320px] shrink-0 max-lg:hidden">{aside}</div>
         )}
       </div>
     </section>
