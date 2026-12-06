@@ -57,6 +57,7 @@ export function SidebarNavItems({
                 <button
                   type="button"
                   aria-pressed={searchOpen}
+                  data-search-trigger
                   onClick={onSearchToggle}
                   className={cn(
                     "group relative inline-flex h-[36px] w-[44px] items-center justify-center rounded-[9px] border-0 p-0 cursor-pointer active:scale-[0.96] transition-[background-color,transform] duration-150",
