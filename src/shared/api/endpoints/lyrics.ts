@@ -109,6 +109,13 @@ export const lyricsApi = {
     });
   },
 
+  async lyricsChangesSince(
+    since: string,
+    signal?: AbortSignal,
+  ): Promise<{ ids: string[]; now: string; reset: boolean }> {
+    return call("GET /v1/me/lyrics/changes", { query: { since } }, { signal });
+  },
+
   async *streamLyrics(
     id: string,
     signal?: AbortSignal,

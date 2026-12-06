@@ -30,7 +30,6 @@ export const profileApi = {
     return request({
       method: "GET",
       path: `/v1/profiles?${params.toString()}`,
-      allowRefresh: false,
     }) as Promise<{ items: PublicProfileSearchItem[] }>;
   },
   getProfile(ref: string): Promise<ProfileViewAnswer> {

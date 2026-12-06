@@ -74,19 +74,22 @@ export function useRealtimeSync(): void {
   useEffect(() => {
     const catchUp = async () => {
       if (!getAuthSession()?.user.id) return;
-      // what came while the app was closed, or while the socket was down
-      await useNotificationsStore.getState().load();
-      // the friends list decides which requests the toasts can still answer
-      void useFriendsStore.getState().load();
+      await Promise.all([
+        useFriendsStore.getState().load(),
+        useNotificationsStore.getState().load(),
+      ]);
     };
 
     const offOpen = realtimeClient.onOpen(() => void catchUp());
     const offNew = realtimeClient.on(
       "notification.new",
-      ({ notification, unreadCount }) => {
+      async ({ notification, unreadCount }) => {
+        if (notification.kind === "friend_request") {
+          await useFriendsStore.getState().load();
+        } else {
+          void useFriendsStore.getState().load();
+        }
         useNotificationsStore.getState().receive(notification, unreadCount);
-        // a request or an accepted request changes the lists the friends modal shows
-        void useFriendsStore.getState().load();
       },
     );
     return () => {

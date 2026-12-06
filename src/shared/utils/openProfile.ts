@@ -16,3 +16,14 @@ export function onOpenProfileRequest(
   window.addEventListener(OPEN_PROFILE_EVENT, listener);
   return () => window.removeEventListener(OPEN_PROFILE_EVENT, listener);
 }
+
+const OPEN_OWN_PROFILE_EVENT = "liner:open-own-profile";
+
+export function requestOpenOwnProfile(): void {
+  window.dispatchEvent(new Event(OPEN_OWN_PROFILE_EVENT));
+}
+
+export function onOpenOwnProfileRequest(handler: () => void): () => void {
+  window.addEventListener(OPEN_OWN_PROFILE_EVENT, handler);
+  return () => window.removeEventListener(OPEN_OWN_PROFILE_EVENT, handler);
+}

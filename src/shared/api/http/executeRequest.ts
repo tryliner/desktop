@@ -3,6 +3,7 @@ import {
   getSessionExpiryMs,
   getValidAccessToken,
   refreshAuthSession,
+  setAuthSession,
 } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
 import { CLIENT_HEADERS } from "./clientHeaders";
@@ -33,6 +34,35 @@ export interface RequestInput {
 }
 
 type EdgeRefusal = "challenge" | "blocked";
+
+const DEAD_SESSION_CODES = new Set([
+  "INVALID_TOKEN",
+  "UNAUTHORIZED",
+  "USER_NOT_FOUND",
+  "INVALID_REFRESH_TOKEN",
+  "REFRESH_SESSION_EXPIRED",
+]);
+
+async function rejectionCode(res: Response): Promise<string> {
+  try {
+    const data = (await res.clone().json()) as { code?: unknown } | null;
+    return typeof data?.code === "string" ? data.code : "";
+  } catch {
+    return "";
+  }
+}
+
+async function dropRejectedSession(
+  res: Response,
+  sentToken: string | null,
+): Promise<void> {
+  if (!DEAD_SESSION_CODES.has(await rejectionCode(res))) return;
+  const current = getAuthSession();
+  if (!current) return;
+  if (sentToken && current.accessToken !== sentToken) return;
+  console.warn("[Auth] signed out: the api rejected the session");
+  setAuthSession(null);
+}
 
 function edgeRefusal(res: Response): EdgeRefusal | null {
   if (res.status !== 403) return null;
@@ -156,14 +186,19 @@ export async function executeRequest(input: RequestInput): Promise<unknown> {
   };
   const token = await startToken(input, trace);
   let res = await send(input, trace, token);
+  let sentToken = token;
+  const sessionBound = input.allowRefresh !== false && !isAuthPath(input.path);
 
-  if (
-    res.status === 401 &&
-    input.allowRefresh !== false &&
-    !isAuthPath(input.path)
-  ) {
+  if (res.status === 401 && sessionBound) {
     const next = await retryToken(token);
-    if (next) res = await send(input, trace, next);
+    if (next) {
+      res = await send(input, trace, next);
+      sentToken = next;
+    }
+  }
+
+  if (res.status === 401 && sessionBound) {
+    await dropRejectedSession(res, sentToken);
   }
 
   const refusal = input.edgeRetry === false ? null : edgeRefusal(res);

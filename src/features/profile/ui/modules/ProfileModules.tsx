@@ -135,8 +135,9 @@ export function ProfileModules({
             : undefined
         }
         className={cn(
-          // a card with nothing to show marks itself; its slot goes too, so no gap is left
-          "group/card relative flex flex-col rounded-item has-[[data-module-empty]]:hidden",
+          // a card with nothing to show marks itself; its slot folds to zero, the negative margin
+          // takes the column gap with it, and both ease back out when the card turns up late
+          "group/card relative grid grid-rows-[1fr] rounded-item transition-[grid-template-rows,margin,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] has-[[data-module-empty]]:-mt-5 has-[[data-module-empty]]:grid-rows-[0fr] has-[[data-module-empty]]:opacity-0",
           canDrag && "touch-none cursor-grab active:cursor-grabbing",
           empty && "cursor-default",
           draggingKey === key &&
@@ -154,7 +155,7 @@ export function ProfileModules({
             delay: Math.min(entranceIndex * 0.035, 0.18),
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="flex flex-col"
+          className="flex min-h-0 flex-col overflow-hidden"
         >
           <ProfileModuleView
             module={module!}

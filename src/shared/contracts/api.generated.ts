@@ -312,6 +312,8 @@ export type Friend = {
   user: FriendUser;
   /** ISO 8601 time */
   since: string;
+  /** whether the friend has a desktop connected right now */
+  online: boolean;
 };
 
 export type FriendRequest = {
@@ -562,6 +564,7 @@ export type Playlist = {
   revision: number;
   trackCount: number;
   durationMs: number;
+  coverUrl: string | null;
   coverUrls: string[];
   /** ISO 8601 time */
   createdAt: string;
@@ -1375,6 +1378,58 @@ export interface ApiRoutes {
       401: ErrorResponse;
       404: ErrorResponse;
       500: ErrorResponse;
+    };
+  };
+  "POST /v1/playlists/:playlistId/cover/uploads": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: {
+      contentType: UploadContentType;
+      size: number;
+    };
+    responses: {
+      201: MediaUpload;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/playlists/:playlistId/cover": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: {
+      uploadId: string;
+    };
+    responses: {
+      200: Playlist;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "DELETE /v1/playlists/:playlistId/cover": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: Playlist;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "POST /v1/playlists/:playlistId/copies": {
@@ -2610,6 +2665,24 @@ export interface ApiRoutes {
       500: ErrorResponse;
       502: ErrorResponse;
       503: ErrorResponse;
+    };
+  };
+  "GET /v1/me/lyrics/changes": {
+    params: never;
+    query: {
+      since?: string;
+    };
+    body: never;
+    responses: {
+      200: {
+        ids: string[];
+        now: string;
+        reset: boolean;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
     };
   };
   "PUT /v1/me/lyrics/reports/:id": {

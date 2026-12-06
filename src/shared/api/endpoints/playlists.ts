@@ -6,6 +6,7 @@ import { isLocalTrackId } from "@/shared/media/local";
 import type {
   AddItemsResult,
   ApiBody,
+  ApiResponse,
   ApiRoute,
   UserPlaylist,
   UserPlaylistDetails,
@@ -67,7 +68,6 @@ export const playlistsApi = {
     return request({
       method: "GET",
       path: `/v1/playlists?${params.toString()}`,
-      allowRefresh: false,
     }) as Promise<{ items: PublicPlaylistSearchItem[] }>;
   },
 
@@ -97,6 +97,29 @@ export const playlistsApi = {
     );
     if (status === 304 || !body) return { notModified: true };
     return { notModified: false, etag, ...body };
+  },
+
+  createPlaylistCoverUpload(
+    id: string,
+    body: ApiBody<"POST /v1/playlists/:playlistId/cover/uploads">,
+  ): Promise<ApiResponse<"POST /v1/playlists/:playlistId/cover/uploads", 201>> {
+    return call("POST /v1/playlists/:playlistId/cover/uploads", {
+      params: { playlistId: id },
+      body,
+    });
+  },
+
+  finishPlaylistCover(id: string, uploadId: string): Promise<UserPlaylist> {
+    return call("PUT /v1/playlists/:playlistId/cover", {
+      params: { playlistId: id },
+      body: { uploadId },
+    });
+  },
+
+  removePlaylistCover(id: string): Promise<UserPlaylist> {
+    return call("DELETE /v1/playlists/:playlistId/cover", {
+      params: { playlistId: id },
+    });
   },
 
   copyPlaylist(id: string): Promise<UserPlaylist> {

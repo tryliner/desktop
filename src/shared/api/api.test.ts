@@ -6,13 +6,14 @@ vi.mock("./requestSigner", () => ({
 }));
 const session = { accessToken: "token", refreshToken: "refresh" };
 const refreshAuthSession = vi.fn(async () => null as unknown);
+const setAuthSession = vi.fn();
 
 vi.mock("./auth-session", () => ({
   getAuthSession: () => session,
   getSessionExpiryMs: () => Date.now() + 60_000,
   getValidAccessToken: async () => session.accessToken,
   refreshAuthSession: () => refreshAuthSession(),
-  setAuthSession: () => undefined,
+  setAuthSession: (next: unknown) => setAuthSession(next),
 }));
 vi.mock("./baseUrl", () => ({ getApiBaseUrl: () => "https://api.test" }));
 vi.mock("@/shared/ui/Toast", () => ({ showToast: () => undefined }));
@@ -82,6 +83,7 @@ describe("api", () => {
   beforeEach(() => {
     fetchMock.mockReset();
     refreshAuthSession.mockReset();
+    setAuthSession.mockReset();
     refreshAuthSession.mockResolvedValue(null);
     session.accessToken = "token";
     globalThis.fetch = fetchMock as typeof fetch;
@@ -192,6 +194,46 @@ describe("api", () => {
       url: `https://api.test/v1/playlists/${playlist.id}`,
       authorization: "Bearer fresh",
     });
+  });
+
+  it("signs out when a fresh token is still answered 401 for a dead session", async () => {
+    session.accessToken = "token";
+    refreshAuthSession.mockImplementation(async () => {
+      session.accessToken = "fresh";
+      return { accessToken: "fresh" };
+    });
+    const dead = {
+      statusCode: 401,
+      error: "Unauthorized",
+      code: "INVALID_TOKEN",
+      message: "Invalid or expired access token",
+    };
+    reply(401, dead);
+    reply(401, dead);
+    await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(setAuthSession).toHaveBeenCalledWith(null);
+  });
+
+  it("keeps the session when a 401 is not about the session", async () => {
+    session.accessToken = "token";
+    refreshAuthSession.mockImplementation(async () => {
+      session.accessToken = "fresh";
+      return { accessToken: "fresh" };
+    });
+    const other = {
+      statusCode: 401,
+      error: "Unauthorized",
+      code: "INVALID_SIGNATURE",
+      message: "The request signature is not valid.",
+    };
+    reply(401, other);
+    reply(401, other);
+    await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(setAuthSession).not.toHaveBeenCalled();
   });
 
   it("changes a playlist's visibility with { public } and answers the playlist", async () => {
