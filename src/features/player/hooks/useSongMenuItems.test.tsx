@@ -101,7 +101,7 @@ describe("useSongMenuItems", () => {
     });
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://link.tryliner.fun/track?id=track-123",
+      "https://liner.wtf/t/track-123",
     );
     expect(showToast).toHaveBeenCalledWith("Link copied", "checkmark", {
       description: "Tarde o temprano — Nsqk",
@@ -122,6 +122,7 @@ describe("useSongMenuItems", () => {
     const ids = items.map((i) => i.id);
     expect(ids).toContain("share");
     expect(ids).toContain("remove-from-playlist");
+    expect(ids).toContain("add-to-playlist");
 
     const shareItem = items.find((item) => item.id === "share");
     act(() => {
@@ -129,7 +130,7 @@ describe("useSongMenuItems", () => {
     });
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://link.tryliner.fun/track?id=track-456",
+      "https://liner.wtf/t/track-456",
     );
   });
 
@@ -153,7 +154,7 @@ describe("useSongMenuItems", () => {
     });
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://link.tryliner.fun/album?id=album-789",
+      "https://liner.wtf/al/album-789",
     );
   });
 

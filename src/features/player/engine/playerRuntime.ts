@@ -863,9 +863,7 @@ export class PlayerRuntime {
     this.backgroundCacheAbortController = bgCacheController;
 
     const store = usePlayerStore.getState();
-    if (!store.keepSpeedAcrossTracks && this.currentTrackId !== track.id) {
-      store.resetSpeedAndPitch();
-    }
+    store.applyTrackAudioSettings(track.id, this.currentTrackId !== track.id);
     this.currentTrackId = track.id;
     this.loadStartTime = performance.now();
     this.updateMediaSessionMetadata(track);

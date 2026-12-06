@@ -362,6 +362,11 @@ function MiniPlayer({
   const isLocal = isLocalTrackId(currentTrack?.id);
   const isLiked = useIsTrackLiked(currentTrack?.id);
   const eqActive = isEqActive(player.isEqEnabled, player.eqGains);
+  const activeTrackOverride = player.currentTrack?.id
+    ? player.trackAudioOverrides?.[player.currentTrack.id]
+    : undefined;
+  const hasTrackEqOverride = Boolean(activeTrackOverride?.eq);
+  const hasTrackSpeedOverride = Boolean(activeTrackOverride?.speedPitch);
   const toggleLike = useToggleTrackLike();
 
   const handleLikeToggle = useCallback(() => {
@@ -815,9 +820,12 @@ function MiniPlayer({
                 style={{ cursor: "pointer" }}
               >
                 <span
-                  className={`${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
+                  className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
                 >
                   <Tuning2 size={18} weight={eqActive ? "Bold" : "Outline"} />
+                  {hasTrackEqOverride && (
+                    <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
+                  )}
                 </span>
               </button>
               <button
@@ -845,7 +853,7 @@ function MiniPlayer({
                 style={{ cursor: "pointer" }}
               >
                 <span
-                  className={`${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
+                  className={`relative ${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
                 >
                   <PlaybackSpeed
                     size={18}
@@ -856,6 +864,9 @@ function MiniPlayer({
                         : "Outline"
                     }
                   />
+                  {hasTrackSpeedOverride && (
+                    <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
+                  )}
                 </span>
               </button>
               <button

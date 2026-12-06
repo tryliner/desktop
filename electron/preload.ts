@@ -104,6 +104,7 @@ export interface LinerElectronApi {
   setEdgeKey?: (key: string | null) => void;
   getServerTimeOffset: () => Promise<number>;
   signCoverUrl: (payload: string) => Promise<string>;
+  fetchCover?: (url: string) => Promise<string | null>;
   signRawPayload: (payload: number[] | Uint8Array) => Promise<string>;
   authSession?: {
     get: () => StoredAuthSession | null;
@@ -123,6 +124,7 @@ export interface LinerElectronApi {
     ) => Promise<StoredAuthSession | null>;
   };
   onDeeplink: (cb: (target: DeeplinkTarget) => void) => () => void;
+  takeDeeplink: () => Promise<DeeplinkTarget | null>;
   diagnoseNetwork: (hosts: string[]) => Promise<MainNetResult>;
   probeNetwork: (options?: NetProbeOptions) => Promise<NetProbeResult>;
   openDownloads: (customPath?: string) => Promise<boolean>;
@@ -134,6 +136,27 @@ export interface LinerElectronApi {
   getAppVersion: () => Promise<string>;
   getCacheStats: () => Promise<ElectronCacheStats>;
   openCacheFolder: () => Promise<boolean>;
+  getStorageLocation: () => Promise<{
+    custom: boolean;
+    dir: string;
+    unavailable: boolean;
+    result: { ok: boolean; to: string | null } | null;
+  }>;
+  pickStorageLocation: () => Promise<{
+    status: string;
+    target: string | null;
+    bytes: number;
+    freeBytes: number | null;
+    existing: boolean;
+  }>;
+  planStorageReset: () => Promise<{
+    status: string;
+    target: string | null;
+    bytes: number;
+    freeBytes: number | null;
+    existing: boolean;
+  }>;
+  applyStorageLocation: (target: string | null) => Promise<string>;
   clearCoversCache: () => Promise<boolean>;
   clearAudioCache: (clearEntireDb?: boolean) => Promise<boolean>;
   clearHttpCache: () => Promise<boolean>;
@@ -272,6 +295,7 @@ const api: LinerElectronApi = {
   getServerTimeOffset: () => ipcRenderer.invoke("signer:get-time-offset"),
   signCoverUrl: (payload) =>
     ipcRenderer.invoke("signer:sign-cover-url", payload),
+  fetchCover: (url) => ipcRenderer.invoke("covers:fetch-local", url),
   signRawPayload: (payload) =>
     ipcRenderer.invoke("signer:sign-raw-payload", payload),
   authSession: {
@@ -300,6 +324,11 @@ const api: LinerElectronApi = {
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
   getCacheStats: () => ipcRenderer.invoke("storage:get-cache-stats"),
   openCacheFolder: () => ipcRenderer.invoke("shell:open-cache-folder"),
+  getStorageLocation: () => ipcRenderer.invoke("storage:get-location"),
+  pickStorageLocation: () => ipcRenderer.invoke("storage:pick-location"),
+  planStorageReset: () => ipcRenderer.invoke("storage:plan-reset"),
+  applyStorageLocation: (target: string | null) =>
+    ipcRenderer.invoke("storage:apply-location", target),
   clearCoversCache: () => ipcRenderer.invoke("storage:clear-covers-cache"),
   clearAudioCache: (clearEntireDb?: boolean) =>
     ipcRenderer.invoke("storage:clear-audio-cache", clearEntireDb),
@@ -336,6 +365,7 @@ const api: LinerElectronApi = {
       ipcRenderer.removeListener("updater:error", listener);
     };
   },
+  takeDeeplink: () => ipcRenderer.invoke("deeplink:take"),
   onDeeplink: (cb) => {
     const listener = (_event: unknown, target: DeeplinkTarget) => cb(target);
     ipcRenderer.on("deeplink:open", listener);

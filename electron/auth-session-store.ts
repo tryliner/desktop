@@ -41,6 +41,8 @@ export type AuthSessionListener = (
 const DEAD_REFRESH_CODES = new Set([
   "INVALID_REFRESH_TOKEN",
   "REFRESH_SESSION_EXPIRED",
+  "BETA_REQUIRED",
+  "BETA_DISCORD_ONLY",
 ]);
 const REFRESH_PATH = "/v1/auth/refresh";
 const REFRESH_TIMEOUT_MS = 15_000;

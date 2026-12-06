@@ -62,6 +62,9 @@ export interface OverlaySettings {
   volumeHoldRepeats?: boolean;
   autoShowOnMinimize: boolean;
   alwaysOnTop: boolean;
+  autoShowOnBlur?: boolean;
+  rememberPosition?: boolean;
+  customPosition?: { x: number; y: number } | null;
 }
 
 const CYRILLIC_TO_QWERTY: Record<string, string> = {
@@ -199,6 +202,11 @@ export class OverlayManager {
     this.dispatchMediaShortcut(action as MediaShortcutAction),
   );
   private autoShowOnMinimize = true;
+  private autoShowOnBlur = false;
+  private autoOpenedOnBlur = false;
+  private blurTimer: NodeJS.Timeout | null = null;
+  private rememberPosition = false;
+  private customPosition: { x: number; y: number } | null = null;
   private alwaysOnTop = true;
   private wasAutoOpened = false;
   private isAuthenticated = false;
@@ -390,6 +398,21 @@ export class OverlayManager {
         if (typeof data.alwaysOnTop === "boolean") {
           this.alwaysOnTop = data.alwaysOnTop;
         }
+        if (typeof data.autoShowOnBlur === "boolean") {
+          this.autoShowOnBlur = data.autoShowOnBlur;
+        }
+        if (typeof data.rememberPosition === "boolean") {
+          this.rememberPosition = data.rememberPosition;
+        }
+        const saved = data.customPosition;
+        if (
+          this.rememberPosition &&
+          saved &&
+          Number.isFinite(saved.x) &&
+          Number.isFinite(saved.y)
+        ) {
+          this.customPosition = { x: saved.x, y: saved.y };
+        }
       }
     } catch (e) {
       console.warn("[overlay] Could not read overlay-settings.json:", e);
@@ -409,6 +432,9 @@ export class OverlayManager {
         volumeHoldRepeats: this.volumeHoldRepeats,
         autoShowOnMinimize: this.autoShowOnMinimize,
         alwaysOnTop: this.alwaysOnTop,
+        autoShowOnBlur: this.autoShowOnBlur,
+        rememberPosition: this.rememberPosition,
+        customPosition: this.customPosition,
       };
       fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
     } catch (e) {
@@ -446,11 +472,20 @@ export class OverlayManager {
         this.destroy();
       });
 
-      this.mainWindow.on("focus", () => this.noteMainPresence());
+      this.mainWindow.on("focus", () => {
+        this.noteMainPresence();
+        this.cancelBlurShow();
+        if (this.autoOpenedOnBlur) {
+          this.autoOpenedOnBlur = false;
+          this.closeOverlay();
+        }
+      });
+      this.mainWindow.on("blur", () => this.scheduleBlurShow());
     }
   }
 
   public destroy() {
+    this.cancelBlurShow();
     this.stopMoveAnimation();
     if (this.closeTimeout) {
       clearTimeout(this.closeTimeout);
@@ -672,9 +707,32 @@ export class OverlayManager {
       targetDisplay = screen.getPrimaryDisplay();
     }
 
+    const finalHeight = height ?? this.getTargetHeight();
+    const remembered = this.rememberPosition ? this.customPosition : null;
+    if (remembered) {
+      const display = screen.getDisplayMatching({
+        ...remembered,
+        width,
+        height: finalHeight,
+      });
+      const area = display.workArea;
+      return {
+        x: Math.round(
+          Math.min(Math.max(remembered.x, area.x), area.x + area.width - width),
+        ),
+        y: Math.round(
+          Math.min(
+            Math.max(remembered.y, area.y),
+            area.y + area.height - finalHeight,
+          ),
+        ),
+        width,
+        height: finalHeight,
+      };
+    }
+
     const { workArea } = targetDisplay;
     const padding = 20;
-    const finalHeight = height ?? this.getTargetHeight();
 
     let x: number;
     const y = Math.round(workArea.y + padding);
@@ -739,10 +797,37 @@ export class OverlayManager {
   }
 
   private stopPointerDrag() {
-    if (this.pointerDragTimer) {
-      clearInterval(this.pointerDragTimer);
-      this.pointerDragTimer = null;
-    }
+    if (!this.pointerDragTimer) return;
+    clearInterval(this.pointerDragTimer);
+    this.pointerDragTimer = null;
+    this.rememberDraggedPosition();
+  }
+
+  private rememberDraggedPosition() {
+    const win = this.overlayWindow;
+    if (!this.rememberPosition || !win || win.isDestroyed()) return;
+    const { x, y } = win.getBounds();
+    this.customPosition = { x, y };
+    this.savePersistedSettings();
+  }
+
+  private scheduleBlurShow() {
+    this.cancelBlurShow();
+    if (!this.autoShowOnBlur || !this.isAuthenticated || !this.enabled) return;
+    this.blurTimer = setTimeout(() => {
+      this.blurTimer = null;
+      const main = this.mainWindow;
+      if (!main || main.isDestroyed() || main.isFocused()) return;
+      if (main.isMinimized() || !main.isVisible() || this.isOnScreen()) return;
+      this.autoOpenedOnBlur = true;
+      this.showOverlay();
+    }, 150);
+  }
+
+  private cancelBlurShow() {
+    if (!this.blurTimer) return;
+    clearTimeout(this.blurTimer);
+    this.blurTimer = null;
   }
 
   private animateWindowBounds(
@@ -1156,6 +1241,7 @@ export class OverlayManager {
   public closeOverlay() {
     this.stopPointerDrag();
     this.wasAutoOpened = false;
+    this.autoOpenedOnBlur = false;
     this.pendingShow = false;
     this.wantVisible = false;
     if (this.revealFallbackTimer) {
@@ -1429,6 +1515,7 @@ export class OverlayManager {
         ) {
           const changed = this.position !== settings.position;
           this.position = settings.position;
+          if (changed) this.customPosition = null;
           if (
             changed &&
             this.overlayWindow &&
@@ -1489,6 +1576,14 @@ export class OverlayManager {
         if (typeof settings.autoShowOnMinimize === "boolean") {
           this.autoShowOnMinimize = settings.autoShowOnMinimize;
           if (!this.isOnScreen()) this.scheduleIdleDestroy();
+        }
+        if (typeof settings.autoShowOnBlur === "boolean") {
+          this.autoShowOnBlur = settings.autoShowOnBlur;
+          if (!this.autoShowOnBlur) this.cancelBlurShow();
+        }
+        if (typeof settings.rememberPosition === "boolean") {
+          this.rememberPosition = settings.rememberPosition;
+          if (!this.rememberPosition) this.customPosition = null;
         }
 
         if (typeof settings.alwaysOnTop === "boolean") {

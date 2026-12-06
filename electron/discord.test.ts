@@ -33,6 +33,7 @@ vi.mock("@xhayper/discord-rpc", () => {
 import {
   DiscordRpcManager,
   toDiscordImageUrl,
+  toProfileUrl,
   type DiscordRpcStatePayload,
 } from "./discord";
 
@@ -67,6 +68,16 @@ describe("toDiscordImageUrl", () => {
       toDiscordImageUrl(`https://example.com/${"a".repeat(260)}`),
     ).toBeUndefined();
     expect(toDiscordImageUrl(undefined)).toBeUndefined();
+  });
+});
+
+describe("toProfileUrl", () => {
+  it("builds a share link only for a valid username", () => {
+    expect(toProfileUrl("vlad_01")).toMatch(/\/u\/vlad_01$/);
+    expect(toProfileUrl("Vlad")).toBeUndefined();
+    expect(toProfileUrl("a b")).toBeUndefined();
+    expect(toProfileUrl("../x")).toBeUndefined();
+    expect(toProfileUrl(undefined)).toBeUndefined();
   });
 });
 
@@ -140,10 +151,96 @@ describe("DiscordRpcManager", () => {
     manager.updateState(playing("a", "blob:file:///cover"));
     await vi.advanceTimersByTimeAsync(5_000);
     const activity = mocks.setActivity.mock.calls[0][0];
-    expect(activity.largeImageKey).toBeUndefined();
-    expect(activity.smallImageKey).toBe(
+    expect(activity.largeImageKey).toBe(
       "https://lh3.googleusercontent.com/a.jpg",
     );
+    expect(activity.smallImageKey).toBeUndefined();
+    manager.destroy();
+  });
+
+  it("links the profile in the text and the second button when enabled", async () => {
+    const manager = new DiscordRpcManager();
+    await vi.advanceTimersByTimeAsync(5_000);
+    mocks.setActivity.mockClear();
+    manager.updateSettings({ showProfileLink: true });
+    manager.updateState({ ...playing("a"), profileUsername: "vlad_01" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const activity = mocks.setActivity.mock.calls[0][0] as {
+      detailsUrl: string;
+      buttons: { label: string; url: string }[];
+    };
+    expect(activity.detailsUrl).toMatch(/\/t\/a$/);
+    expect(activity.buttons[1].url).toMatch(/\/u\/vlad_01$/);
+    expect(activity.buttons).toHaveLength(2);
+    expect(activity.buttons[0].label).toBe("Listen on Liner");
+    expect(activity.buttons[1].label).toBe("My Liner profile");
+    manager.destroy();
+  });
+
+  it("leaves the profile out by default and without a username", async () => {
+    const manager = new DiscordRpcManager();
+    await vi.advanceTimersByTimeAsync(5_000);
+    mocks.setActivity.mockClear();
+    manager.updateState({ ...playing("a"), profileUsername: "vlad_01" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const first = mocks.setActivity.mock.calls[0][0] as {
+      buttons: { label: string }[];
+    };
+    expect(first.buttons.map((b) => b.label)).not.toContain("My Liner profile");
+    manager.updateSettings({ showProfileLink: true });
+    manager.updateState(playing("b"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    const activity = mocks.setActivity.mock.calls.at(-1)![0] as {
+      buttons: { label: string }[];
+    };
+    expect(activity.buttons.map((b) => b.label)).not.toContain(
+      "My Liner profile",
+    );
+    manager.destroy();
+  });
+
+  it("puts the artist photo in the large slot when the cover is off", async () => {
+    const manager = new DiscordRpcManager();
+    await vi.advanceTimersByTimeAsync(5_000);
+    mocks.setActivity.mockClear();
+    manager.updateSettings({ showArtwork: false, showArtistSmallImage: true });
+    manager.updateState(playing("a"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    const activity = mocks.setActivity.mock.calls[0][0];
+    expect(activity.largeImageKey).toBe(
+      "https://lh3.googleusercontent.com/a.jpg",
+    );
+    expect(activity.smallImageKey).toBeUndefined();
+    manager.destroy();
+  });
+
+  it("keeps an idle status with the profile when nothing plays unless it is turned off", async () => {
+    const manager = new DiscordRpcManager();
+    await vi.advanceTimersByTimeAsync(5_000);
+    mocks.setActivity.mockClear();
+    const idle = {
+      status: "idle" as const,
+      track: null,
+      positionMs: 0,
+      durationMs: 0,
+      profileUsername: "vlad_01",
+    };
+    manager.updateSettings({ showIdle: false });
+    manager.updateState(idle);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(mocks.setActivity).not.toHaveBeenCalled();
+    manager.updateSettings({ showIdle: true, showProfileLink: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const activity = mocks.setActivity.mock.calls.at(-1)![0] as {
+      details: string;
+      buttons: { label: string }[];
+    };
+    expect(activity.details).toBe("Not listening right now");
+    expect(activity.buttons[0].label).toBe("My Liner profile");
+    mocks.setActivity.mockClear();
+    manager.updateState({ ...idle, profileUsername: undefined });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(mocks.setActivity).not.toHaveBeenCalled();
     manager.destroy();
   });
 });

@@ -11,6 +11,20 @@ import {
   normalizeEqGains,
   type EqCustomPreset,
 } from "../engine/equalizer";
+import {
+  DEFAULT_EQ,
+  DEFAULT_SPEED_PITCH,
+  normalizeEqOverride,
+  normalizeSpeedPitchOverride,
+  normalizeTrackAudioOverrides,
+  removeTrackEqOverride,
+  removeTrackSpeedPitchOverride,
+  upsertTrackEqOverride,
+  upsertTrackSpeedPitchOverride,
+  type TrackAudioOverrides,
+  type TrackEqOverride,
+  type TrackSpeedPitchOverride,
+} from "../engine/trackAudioOverrides";
 
 export { debouncedStorage };
 
@@ -18,7 +32,7 @@ export type RepeatMode = "off" | "all" | "one";
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
 export type MiniPlayerStyle = "default" | "rounded";
 export type AudioQuality = "low" | "standard" | "high" | "lossless";
-export type TrackDoubleClickBehavior = "play" | "queue";
+export type TrackDoubleClickBehavior = "play" | "next" | "queue";
 export type DefaultPlaybackContext = "resume" | "empty";
 export type AccentVariant =
   | "default"
@@ -76,6 +90,9 @@ export interface SessionState {
   isEqEnabled: boolean;
   eqGains: number[];
   eqCustomPresets: EqCustomPreset[];
+  globalSpeedPitch: TrackSpeedPitchOverride;
+  globalEq: TrackEqOverride;
+  trackAudioOverrides: TrackAudioOverrides;
 }
 
 export type PlayerState = TransportState &
@@ -134,6 +151,9 @@ export interface PlayerStore extends PlayerState {
   setIsEqEnabled: (enabled: boolean) => void;
   setEqGains: (gains: number[]) => void;
   setEqCustomPresets: (presets: EqCustomPreset[]) => void;
+  setTrackSpeedPitchSaved: (saved: boolean) => void;
+  setTrackEqSaved: (saved: boolean) => void;
+  applyTrackAudioSettings: (trackId: string, isNewTrack: boolean) => void;
   resetSpeedAndPitch: () => void;
   clearQueue: () => void;
   resetPlayback: () => void;
@@ -207,6 +227,9 @@ export const usePlayerStore = create<PlayerStore>()(
       isEqEnabled: false,
       eqGains: FLAT_EQ,
       eqCustomPresets: [],
+      globalSpeedPitch: { ...DEFAULT_SPEED_PITCH },
+      globalEq: { ...DEFAULT_EQ, eqGains: [...FLAT_EQ] },
+      trackAudioOverrides: {},
 
       dispatch: () => {
         // Implementation injected by PlayerEngine
@@ -253,21 +276,259 @@ export const usePlayerStore = create<PlayerStore>()(
         if (get().fullscreen === fullscreen) return;
         set({ fullscreen });
       },
-      setPlaybackRate: (playbackRate: number) => set({ playbackRate }),
-      setPitchSemitones: (pitchSemitones: number) => set({ pitchSemitones }),
-      setIsPitchLinked: (isPitchLinked: boolean) => set({ isPitchLinked }),
+      setPlaybackRate: (playbackRate: number) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                playbackRate,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { playbackRate, globalSpeedPitch: next };
+        }),
+      setPitchSemitones: (pitchSemitones: number) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate: state.playbackRate,
+            pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                pitchSemitones,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { pitchSemitones, globalSpeedPitch: next };
+        }),
+      setIsPitchLinked: (isPitchLinked: boolean) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                isPitchLinked,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { isPitchLinked, globalSpeedPitch: next };
+        }),
       setKeepSpeedAcrossTracks: (keepSpeedAcrossTracks: boolean) =>
         set({ keepSpeedAcrossTracks }),
       setIsReverbEnabled: (isReverbEnabled: boolean) =>
-        set({ isReverbEnabled }),
-      setReverbLevel: (reverbLevel: number) =>
-        set({ reverbLevel: Math.max(0, Math.min(1, reverbLevel)) }),
-      setIsEqEnabled: (isEqEnabled: boolean) => set({ isEqEnabled }),
-      setEqGains: (eqGains: number[]) =>
-        set({ eqGains: normalizeEqGains(eqGains) }),
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                isReverbEnabled,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { isReverbEnabled, globalSpeedPitch: next };
+        }),
+      setReverbLevel: (rawLevel: number) =>
+        set((state) => {
+          const reverbLevel = Math.max(0, Math.min(1, rawLevel));
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                reverbLevel,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { reverbLevel, globalSpeedPitch: next };
+        }),
+      setIsEqEnabled: (isEqEnabled: boolean) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackEqOverride = {
+            isEqEnabled,
+            eqGains: state.eqGains,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.eq
+            ? {
+                isEqEnabled,
+                trackAudioOverrides: upsertTrackEqOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { isEqEnabled, globalEq: next };
+        }),
+      setEqGains: (rawGains: number[]) =>
+        set((state) => {
+          const eqGains = normalizeEqGains(rawGains);
+          const trackId = state.currentTrack?.id;
+          const next: TrackEqOverride = {
+            isEqEnabled: state.isEqEnabled,
+            eqGains,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.eq
+            ? {
+                eqGains,
+                trackAudioOverrides: upsertTrackEqOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : { eqGains, globalEq: next };
+        }),
       setEqCustomPresets: (eqCustomPresets: EqCustomPreset[]) =>
         set({ eqCustomPresets: normalizeEqCustomPresets(eqCustomPresets) }),
-      resetSpeedAndPitch: () => set({ playbackRate: 1, pitchSemitones: 0 }),
+      setTrackSpeedPitchSaved: (saved: boolean) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          if (!trackId) return {};
+          const current: TrackSpeedPitchOverride = {
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          if (saved) {
+            return {
+              trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                state.trackAudioOverrides,
+                trackId,
+                current,
+              ),
+            };
+          }
+          return {
+            globalSpeedPitch: current,
+            trackAudioOverrides: removeTrackSpeedPitchOverride(
+              state.trackAudioOverrides,
+              trackId,
+            ),
+          };
+        }),
+      setTrackEqSaved: (saved: boolean) =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          if (!trackId) return {};
+          const current: TrackEqOverride = {
+            isEqEnabled: state.isEqEnabled,
+            eqGains: state.eqGains,
+          };
+          if (saved) {
+            return {
+              trackAudioOverrides: upsertTrackEqOverride(
+                state.trackAudioOverrides,
+                trackId,
+                current,
+              ),
+            };
+          }
+          return {
+            globalEq: current,
+            trackAudioOverrides: removeTrackEqOverride(
+              state.trackAudioOverrides,
+              trackId,
+            ),
+          };
+        }),
+      applyTrackAudioSettings: (trackId: string, isNewTrack: boolean) =>
+        set((state) => {
+          const override = state.trackAudioOverrides[trackId];
+          const patch: Partial<PlayerState> = {};
+
+          if (override?.speedPitch) {
+            Object.assign(patch, override.speedPitch);
+          } else if (isNewTrack) {
+            if (state.keepSpeedAcrossTracks) {
+              Object.assign(patch, state.globalSpeedPitch);
+            } else {
+              const resetGlobal: TrackSpeedPitchOverride = {
+                ...state.globalSpeedPitch,
+                playbackRate: 1,
+                pitchSemitones: 0,
+              };
+              Object.assign(patch, resetGlobal);
+              patch.globalSpeedPitch = resetGlobal;
+            }
+          }
+
+          const resolvedEq = override?.eq ?? state.globalEq;
+          patch.isEqEnabled = resolvedEq.isEqEnabled;
+          patch.eqGains = resolvedEq.eqGains;
+
+          return patch;
+        }),
+      resetSpeedAndPitch: () =>
+        set((state) => {
+          const trackId = state.currentTrack?.id;
+          const next: TrackSpeedPitchOverride = {
+            playbackRate: 1,
+            pitchSemitones: 0,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          return trackId && state.trackAudioOverrides[trackId]?.speedPitch
+            ? {
+                playbackRate: 1,
+                pitchSemitones: 0,
+                trackAudioOverrides: upsertTrackSpeedPitchOverride(
+                  state.trackAudioOverrides,
+                  trackId,
+                  next,
+                ),
+              }
+            : {
+                playbackRate: 1,
+                pitchSemitones: 0,
+                globalSpeedPitch: next,
+              };
+        }),
       resetPlayback: () =>
         set({
           status: "idle",
@@ -377,6 +638,22 @@ export const usePlayerStore = create<PlayerStore>()(
           state.eqCustomPresets = normalizeEqCustomPresets(
             state.eqCustomPresets,
           );
+          state.globalSpeedPitch = normalizeSpeedPitchOverride(
+            state.globalSpeedPitch,
+          ) ?? {
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
+            isReverbEnabled: state.isReverbEnabled,
+            reverbLevel: state.reverbLevel,
+          };
+          state.globalEq = normalizeEqOverride(state.globalEq) ?? {
+            isEqEnabled: state.isEqEnabled,
+            eqGains: state.eqGains,
+          };
+          state.trackAudioOverrides = normalizeTrackAudioOverrides(
+            state.trackAudioOverrides,
+          );
         }
       },
       partialize: (state) => ({
@@ -411,6 +688,9 @@ export const usePlayerStore = create<PlayerStore>()(
         isEqEnabled: state.isEqEnabled,
         eqGains: state.eqGains,
         eqCustomPresets: state.eqCustomPresets,
+        globalSpeedPitch: state.globalSpeedPitch,
+        globalEq: state.globalEq,
+        trackAudioOverrides: state.trackAudioOverrides,
       }),
     },
   ),

@@ -90,6 +90,41 @@ describe("withOpenCors on an edge refusal", () => {
     expect(exposed).toContain("cf-mitigated");
   });
 
+  it("answers a preflight for the app's origin when the api grants no credentials", () => {
+    const { responseHeaders, statusLine } = withOpenCors(
+      {
+        "access-control-allow-origin": ["http://localhost:5173"],
+        "access-control-allow-headers": ["authorization,x-liner-signature"],
+      },
+      "OPTIONS",
+      true,
+      "http://localhost:5173",
+    );
+    expect(responseHeaders["access-control-allow-origin"]).toEqual([
+      "http://localhost:5173",
+    ]);
+    expect(responseHeaders["access-control-allow-credentials"]).toEqual([
+      "true",
+    ]);
+    expect(responseHeaders["access-control-allow-headers"]).toEqual([
+      "authorization,x-liner-signature",
+    ]);
+    expect(statusLine).toBe("HTTP/1.1 200 OK");
+  });
+
+  it("lists the app's own headers on a preflight the edge refused", () => {
+    const { responseHeaders } = withOpenCors(
+      { "content-type": ["text/html"] },
+      "OPTIONS",
+      true,
+      "file://",
+    );
+    expect(responseHeaders["access-control-allow-origin"]).toEqual(["file://"]);
+    expect(responseHeaders["access-control-allow-headers"]![0]).toContain(
+      "authorization",
+    );
+  });
+
   it("opens cors as before without an origin", () => {
     const { responseHeaders } = withOpenCors({}, "GET", true);
     expect(responseHeaders["access-control-allow-origin"]).toEqual(["*"]);

@@ -6,6 +6,10 @@ export interface OverlaySettings {
   shortcut: string;
   autoShowOnMinimize: boolean;
   alwaysOnTop: boolean;
+  /** also bring the overlay up whenever the main window loses focus */
+  autoShowOnBlur: boolean;
+  /** show the overlay where it was last dragged instead of at the chosen corner */
+  rememberPosition: boolean;
 }
 
 export interface OverlayTrackInfo {
@@ -34,6 +38,8 @@ export interface OverlayStatePayload {
   /** the pixel mascot easter egg dances on the lyrics tray */
   mascot?: boolean;
   accent?: string;
+  /** a double click on the card brings the main window up */
+  openMainOnDoubleClick?: boolean;
 }
 
 export interface OverlayLyricWord {

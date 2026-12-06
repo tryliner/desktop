@@ -1,6 +1,5 @@
 import {
   app,
-  BaseWindow,
   BrowserWindow,
   globalShortcut,
   shell,
@@ -8,7 +7,9 @@ import {
   session,
   nativeImage,
   powerSaveBlocker,
+  net as electronNet,
 } from "electron";
+import { fetchCoverData } from "./cover-fetch.js";
 import type { Display, Rectangle } from "electron";
 import { autoUpdater } from "electron-updater";
 import path from "node:path";
@@ -54,6 +55,10 @@ import { detectCompositor } from "./compositor/index.js";
 import { createSleepBlocker } from "./sleep-blocker.js";
 import { keepsOwnCors, needsOpenCors, withOpenCors } from "./cors.js";
 import { UPDATES_DISABLED, useChannelData } from "./channel.js";
+import {
+  applyStorageLocation,
+  setupStorageLocation,
+} from "./storage-location.js";
 import {
   EDGE_REQUEST_URLS,
   isEdgeUrl,
@@ -173,6 +178,12 @@ function getWindowStateStore() {
 
 function mainWindowSnapshot(): WindowSnapshot | null {
   if (!mainWindow || mainWindow.isDestroyed()) return null;
+  if (windowFullscreen) {
+    return {
+      bounds: windowFullscreen.normal,
+      maximized: windowFullscreen.maximized,
+    };
+  }
   return {
     bounds: mainWindow.getNormalBounds(),
     maximized: mainWindow.isMaximized(),
@@ -190,13 +201,83 @@ const execFile = ((...args: Parameters<typeof nodeExecFile>) => {
   return child;
 }) as typeof nodeExecFile;
 
-// translucent "drop to maximize" preview shown while dragging to the top edge
-let snapPreview: BaseWindow | null = null;
+let fullscreenReturn: { bounds: Rectangle; maximized: boolean } | null = null;
+let windowFullscreen: {
+  normal: Rectangle;
+  maximized: boolean;
+  onTop: boolean;
+} | null = null;
+let notifyWindowState: () => void = () => {};
+
+function isWindowFullscreen() {
+  if (windowFullscreen) return true;
+  return Boolean(
+    mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen(),
+  );
+}
+
+function enterWindowFullscreen() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  windowFullscreen = {
+    normal: mainWindow.getNormalBounds(),
+    maximized: mainWindow.isMaximized(),
+    onTop: mainWindow.isAlwaysOnTop(),
+  };
+  const display = screen.getDisplayMatching(mainWindow.getBounds());
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  mainWindow.setResizable(true);
+  mainWindow.setBounds(display.bounds);
+  mainWindow.setAlwaysOnTop(true, "screen-saver");
+  syncResizable();
+  notifyWindowState();
+}
+
+function leaveWindowFullscreen(bounds?: Rectangle) {
+  const saved = windowFullscreen;
+  windowFullscreen = null;
+  if (!saved || !mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.setAlwaysOnTop(saved.onTop);
+  mainWindow.setResizable(true);
+  mainWindow.setBounds(bounds ?? saved.normal);
+  if (!bounds && saved.maximized) maximizeWindow();
+  syncResizable();
+  notifyWindowState();
+}
+
+function toggleWindowFullscreen() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (process.platform === "win32") {
+    if (windowFullscreen) leaveWindowFullscreen();
+    else enterWindowFullscreen();
+    return;
+  }
+  if (mainWindow.isFullScreen()) {
+    mainWindow.setFullScreen(false);
+    return;
+  }
+  fullscreenReturn = {
+    bounds: mainWindow.getBounds(),
+    maximized: mainWindow.isMaximized(),
+  };
+  mainWindow.setFullScreen(true);
+}
+
+function restoreAfterFullscreen() {
+  const back = fullscreenReturn;
+  fullscreenReturn = null;
+  if (!back || process.platform === "darwin") return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (back.maximized) {
+    if (!mainWindow.isMaximized()) maximizeWindow();
+    return;
+  }
+  mainWindow.setBounds(back.bounds);
+}
 
 function syncResizable() {
   if (process.platform !== "win32" || !mainWindow || mainWindow.isDestroyed())
     return;
-  const locked = mainWindow.isMaximized() || mainWindow.isFullScreen();
+  const locked = mainWindow.isMaximized() || isWindowFullscreen();
   if (mainWindow.isResizable() === locked) mainWindow.setResizable(!locked);
 }
 
@@ -222,10 +303,6 @@ const shutdown = createShutdown({
       // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
       discordRpcManager = null;
-    },
-    () => {
-      if (snapPreview && !snapPreview.isDestroyed()) snapPreview.destroy();
-      snapPreview = null;
     },
     () => {
       poTokenService?.destroy();
@@ -262,19 +339,21 @@ let pendingDeeplink: DeeplinkTarget | null = findDeeplinkArg(process.argv)
 
 function deliverDeeplink(target: DeeplinkTarget | null) {
   if (!target) return;
-  if (mainWindow && !mainWindow.webContents.isLoading()) {
+  if (mainWindow && deeplinkRendererReady) {
     mainWindow.webContents.send("deeplink:open", target);
   } else {
     pendingDeeplink = target;
   }
 }
 
-function flushPendingDeeplink() {
-  if (pendingDeeplink && mainWindow) {
-    mainWindow.webContents.send("deeplink:open", pendingDeeplink);
-    pendingDeeplink = null;
-  }
-}
+let deeplinkRendererReady = false;
+
+handleTrusted("deeplink:take", () => {
+  deeplinkRendererReady = true;
+  const target = pendingDeeplink;
+  pendingDeeplink = null;
+  return target;
+});
 
 const DEFAULT_WINDOW_WIDTH = 1200;
 const DEFAULT_WINDOW_HEIGHT = 780;
@@ -305,6 +384,7 @@ function createWindow() {
     transparent: true,
     backgroundColor: "#00000000",
     hasShadow: false,
+    roundedCorners: false,
     fullscreenable: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
@@ -329,10 +409,12 @@ function createWindow() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:state-changed", {
       isMaximized: mainWindow.isMaximized(),
-      isFullScreen: mainWindow.isFullScreen(),
+      isFullScreen: isWindowFullscreen(),
       isVisible: mainWindow.isVisible() && !mainWindow.isMinimized(),
     });
   };
+
+  notifyWindowState = broadcastWindowState;
 
   // no edge resizing while maximized / fullscreen: the top edge would otherwise show the
   // resize cursor and grabbing it to drag the window down resizes it instead
@@ -344,6 +426,7 @@ function createWindow() {
   mainWindow.on("unmaximize", onMaximizeStateChanged);
   mainWindow.on("enter-full-screen", onMaximizeStateChanged);
   mainWindow.on("leave-full-screen", onMaximizeStateChanged);
+  mainWindow.on("leave-full-screen", restoreAfterFullscreen);
   if (process.platform === "darwin") {
     mainWindow.on("enter-full-screen", () =>
       mainWindow?.setWindowButtonVisibility(true),
@@ -373,7 +456,7 @@ function createWindow() {
       !mainWindow ||
       mainWindow.isDestroyed() ||
       mainWindow.isMaximized() ||
-      mainWindow.isFullScreen()
+      isWindowFullscreen()
     ) {
       return;
     }
@@ -463,20 +546,31 @@ function createWindow() {
     }
   });
 
-  // devtools are a development tool: a packaged build has them off (webPreferences above)
-  if (!app.isPackaged) {
-    mainWindow.webContents.on("before-input-event", (_event, input) => {
-      if (input.type !== "keyDown") return;
-      if (
-        input.key === "F12" ||
-        ((input.control || input.meta) &&
-          input.shift &&
-          input.key.toLowerCase() === "i")
-      ) {
-        mainWindow?.webContents.toggleDevTools();
-      }
-    });
-  }
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    if (
+      input.key === "F11" &&
+      process.platform !== "darwin" &&
+      !input.isAutoRepeat &&
+      !input.control &&
+      !input.alt &&
+      !input.shift &&
+      !input.meta
+    ) {
+      event.preventDefault();
+      toggleWindowFullscreen();
+      return;
+    }
+    if (app.isPackaged) return;
+    if (
+      input.key === "F12" ||
+      ((input.control || input.meta) &&
+        input.shift &&
+        input.key.toLowerCase() === "i")
+    ) {
+      mainWindow?.webContents.toggleDevTools();
+    }
+  });
   attachZoomControls(mainWindow, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -490,15 +584,11 @@ function createWindow() {
     mainWindow?.focus();
   });
 
-  // renderer ready, deliver any cold-start deeplink waiting in the queue
-  mainWindow.webContents.on("did-finish-load", () => {
-    flushPendingDeeplink();
+  mainWindow.webContents.on("did-start-loading", () => {
+    deeplinkRendererReady = false;
   });
 
   mainWindow.on("closed", () => {
-    // a hidden drag-snap preview would otherwise keep window-all-closed from firing
-    if (snapPreview && !snapPreview.isDestroyed()) snapPreview.destroy();
-    snapPreview = null;
     poTokenService?.destroy();
     mainWindow = null;
     if (process.platform === "darwin") {
@@ -517,6 +607,7 @@ function createWindow() {
 }
 
 useChannelData(app);
+applyStorageLocation();
 
 // Single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
@@ -572,6 +663,7 @@ if (!gotTheLock) {
     } else {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
     }
+    setupStorageLocation();
     const savedTracks = createSavedTrackLibrary();
     setupLocalTracks(savedTracks);
     setupSavedTracks(savedTracks);
@@ -642,8 +734,8 @@ if (!gotTheLock) {
       if (process.platform === "darwin") {
         mainWindow.setFullScreen(!mainWindow.isFullScreen());
       } else {
-        if (mainWindow.isFullScreen()) {
-          mainWindow.setFullScreen(false);
+        if (isWindowFullscreen()) {
+          toggleWindowFullscreen();
         } else if (mainWindow.isMaximized()) {
           unmaximizeWindow();
         } else {
@@ -653,8 +745,7 @@ if (!gotTheLock) {
     });
 
     handleTrusted("window:toggle-fullscreen", () => {
-      if (!mainWindow) return;
-      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+      toggleWindowFullscreen();
     });
 
     handleTrusted("window:close", () => {
@@ -666,7 +757,7 @@ if (!gotTheLock) {
     });
 
     handleTrusted("window:is-fullscreen", () => {
-      return mainWindow?.isFullScreen() ?? false;
+      return isWindowFullscreen();
     });
 
     handleTrusted("window:get-remember-bounds", () =>
@@ -952,7 +1043,7 @@ if (!gotTheLock) {
 
     // locates provider path where cache is collected
     const getCacheDirectory = () => {
-      const userData = app.getPath("userData");
+      const userData = app.getPath("sessionData");
       const subCache = path.join(userData, "Cache");
       if (fs.existsSync(subCache)) return subCache;
       return userData;
@@ -1020,7 +1111,7 @@ if (!gotTheLock) {
 
     handleTrusted("storage:get-cache-stats", async () => {
       try {
-        const userData = app.getPath("userData");
+        const userData = app.getPath("sessionData");
         const cachePath = getCacheDirectory();
 
         const [
@@ -1066,7 +1157,7 @@ if (!gotTheLock) {
           indexedDbSize: 0,
           localStorageSize: 0,
           blobStorageSize: 0,
-          cachePath: app.getPath("userData"),
+          cachePath: app.getPath("sessionData"),
         };
       }
     });
@@ -1090,7 +1181,7 @@ if (!gotTheLock) {
         await session.defaultSession.clearStorageData({
           storages: ["serviceworkers", "cachestorage"],
         });
-        const userData = app.getPath("userData");
+        const userData = app.getPath("sessionData");
         await clearDirectoryContentsSafe(path.join(userData, "Service Worker"));
         return true;
       } catch (err) {
@@ -1106,7 +1197,7 @@ if (!gotTheLock) {
       "storage:clear-audio-cache",
       async (_event, clearEntireDb?: boolean) => {
         try {
-          const userData = app.getPath("userData");
+          const userData = app.getPath("sessionData");
           if (clearEntireDb) {
             await session.defaultSession
               .clearStorageData({
@@ -1133,7 +1224,7 @@ if (!gotTheLock) {
       try {
         await session.defaultSession.clearCache();
         await session.defaultSession.clearCodeCaches({});
-        const userData = app.getPath("userData");
+        const userData = app.getPath("sessionData");
         await clearDirectoryContentsSafe(path.join(userData, "Cache"));
         await clearDirectoryContentsSafe(path.join(userData, "Code Cache"));
         return true;
@@ -1167,158 +1258,24 @@ if (!gotTheLock) {
     };
 
     // drag-to-top snap (windows only). the custom drag bypasses aero snap, so we
-    // mirror it: touching the top edge shows windows' own acrylic blur over the work
-    // area (over every other app, under ours); pulling away hides it; dropping
-    // maximizes instantly.
-    //
-    // why there is no js animation: a backdrop window resized from js can't be smooth
-    // (dwm recomputes the acrylic per resize and main-process timers aren't vsync), so
-    // the preview is placed at its final size once and shown / hidden; windows itself
-    // draws the transition. nothing runs per frame, so nothing can stutter.
-    // the drag never pays for it either: no screen capture, the preview is a bare
-    // native window created (and primed) in the background after startup, and per
-    // drag move only a couple of cheap checks run.
+    // mirror it: touching the top edge arms it, dropping there maximizes instantly.
     // a windows 11 exclusive (elsewhere dragging to the top just moves the window)
     const winBuild =
       process.platform === "win32"
         ? Number(os.release().split(".")[2] ?? 0)
         : 0;
     const snapEnabled = winBuild >= 22000;
-    // acrylic needs windows 11 22h2 (build 22621)+; older builds get a flat tint
-    const acrylicSupported = snapEnabled && winBuild >= 22621;
     const SNAP_RELEASE_PX = 24; // armed snap holds until the cursor is this far below the edge
-    const SNAP_INSET = 8; // gap between the preview and the work area edges
-
-    let snapReady = false;
     let snapArmed = false;
     let snapDisplay: Display | null = null;
-    let previewVisible = false;
-    let mainRaised = false;
-    let mainWasOnTop = false;
-    let previewHideTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const previewRectFor = (display: Display): Rectangle => {
-      const area = display.workArea;
-      return {
-        x: area.x + SNAP_INSET,
-        y: area.y + SNAP_INSET,
-        width: area.width - SNAP_INSET * 2,
-        height: area.height - SNAP_INSET * 2,
-      };
-    };
-
-    const createSnapPreview = () => {
-      if (snapPreview && !snapPreview.isDestroyed()) return;
-      // a bare native window (no web contents); the tint is its background colour
-      // (#AARRGGBB) over the acrylic. it is NOT always-on-top: shown, it lands at the
-      // top of the normal band (above every other app) while ours is raised above it,
-      // so it can never cover us, not even for a frame
-      const preview = new BaseWindow({
-        show: false,
-        frame: false,
-        resizable: false,
-        movable: false,
-        minimizable: false,
-        maximizable: false,
-        focusable: false,
-        skipTaskbar: true,
-        hasShadow: false,
-        ...(acrylicSupported
-          ? {
-              backgroundMaterial: "acrylic" as const,
-              backgroundColor: "#29808080",
-            }
-          : { transparent: true, backgroundColor: "#9a767676" }),
-      });
-      snapPreview = preview;
-      preview.setIgnoreMouseEvents(true);
-      preview.on("closed", () => {
-        snapReady = false;
-        previewVisible = false;
-      });
-      // prime: show it once off-screen at full size so dwm sets up the backdrop now,
-      // not on the first real snap
-      const primary = screen.getPrimaryDisplay();
-      const rect = previewRectFor(primary);
-      preview.setBounds({
-        x: -32000,
-        y: -32000,
-        width: rect.width,
-        height: rect.height,
-      });
-      preview.showInactive();
-      setTimeout(() => {
-        if (preview.isDestroyed()) return;
-        preview.hide();
-        snapReady = true;
-      }, 300);
-    };
-
-    // one-time cost (creating + priming the window), paid in the background, never in a drag
-    if (snapEnabled) {
-      const warmUp = () => {
-        if (dragStartCursor) {
-          setTimeout(warmUp, 1000);
-          return;
-        }
-        try {
-          createSnapPreview();
-        } catch {
-          // no preview: drop-to-maximize still works
-        }
-      };
-      app.whenReady().then(() => setTimeout(warmUp, 2500));
-    }
-
-    const raiseMain = () => {
-      if (!mainWindow || mainWindow.isDestroyed() || mainRaised) return;
-      mainRaised = true;
-      mainWasOnTop = mainWindow.isAlwaysOnTop();
-      mainWindow.setAlwaysOnTop(true, "pop-up-menu");
-    };
-
-    const lowerMain = () => {
-      if (!mainRaised) return;
-      mainRaised = false;
-      if (mainWindow && !mainWindow.isDestroyed())
-        mainWindow.setAlwaysOnTop(mainWasOnTop);
-    };
-
-    const hidePreview = () => {
-      if (previewHideTimer) {
-        clearTimeout(previewHideTimer);
-        previewHideTimer = null;
-      }
-      if (previewVisible && snapPreview && !snapPreview.isDestroyed())
-        snapPreview.hide();
-      previewVisible = false;
-      lowerMain();
-    };
-
     const armSnap = (display: Display) => {
       snapArmed = true;
       snapDisplay = display;
-      const preview = snapPreview;
-      // not ready yet: still armed for drop-to-maximize, just no preview this time
-      if (!snapReady || !preview || preview.isDestroyed()) return;
-      if (previewHideTimer) {
-        clearTimeout(previewHideTimer);
-        previewHideTimer = null;
-      }
-      raiseMain(); // first, so the preview can only ever appear below us
-      preview.setBounds(previewRectFor(display));
-      if (!previewVisible) {
-        preview.showInactive();
-        // top of the normal band: above every other app, still below our raised window
-        preview.moveTop();
-        previewVisible = true;
-      }
     };
 
     const disarmSnap = () => {
       snapArmed = false;
       snapDisplay = null;
-      hidePreview();
     };
 
     const settleSnap = () => {
@@ -1329,7 +1286,7 @@ if (!gotTheLock) {
         mainWindow.isDestroyed() ||
         mainWindow.isMaximized()
       ) {
-        if (snapArmed || previewVisible) disarmSnap();
+        if (snapArmed) disarmSnap();
         return;
       }
       snapArmed = false;
@@ -1353,8 +1310,6 @@ if (!gotTheLock) {
         mainWindow.setBounds(parked);
       mainWindow.maximize();
       syncResizable();
-      if (previewVisible) previewHideTimer = setTimeout(hidePreview, 120);
-      else lowerMain();
     };
 
     const trackSnap = (cursor: { x: number; y: number }) => {
@@ -1395,9 +1350,46 @@ if (!gotTheLock) {
       if (dragging) beginDrag();
     };
 
+    const exitFullscreenForDrag = () => {
+      if (!mainWindow) return;
+      const full = mainWindow.getBounds();
+      const size = fullscreenReturn?.bounds ?? full;
+      const target = restoreUnderCursor(
+        full,
+        { width: size.width, height: size.height },
+        screen.getCursorScreenPoint(),
+      );
+      fullscreenReturn = null;
+      mainWindow.once("leave-full-screen", () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        mainWindow.setBounds(target);
+        syncResizable();
+        if (dragging) beginDrag();
+      });
+      mainWindow.setFullScreen(false);
+    };
+
     onTrusted("window:drag-start", () => {
-      if (!mainWindow || mainWindow.isFullScreen()) return;
+      if (!mainWindow) return;
       dragging = true;
+      if (windowFullscreen) {
+        const full = mainWindow.getBounds();
+        const size = windowFullscreen.normal;
+        leaveWindowFullscreen(
+          restoreUnderCursor(
+            full,
+            { width: size.width, height: size.height },
+            screen.getCursorScreenPoint(),
+          ),
+        );
+        beginDrag();
+        return;
+      }
+      if (mainWindow.isFullScreen()) {
+        exitFullscreenForDrag();
+        return;
+      }
       if (mainWindow.isMaximized()) restoreForDrag();
       beginDrag();
     });
@@ -1410,7 +1402,7 @@ if (!gotTheLock) {
     });
 
     onTrusted("window:drag-move", () => {
-      if (!mainWindow || mainWindow.isFullScreen()) return;
+      if (!mainWindow || isWindowFullscreen()) return;
       if (mainWindow.isMaximized()) {
         restoreForDrag();
         beginDrag();
@@ -1441,6 +1433,10 @@ if (!gotTheLock) {
         return payload;
       }
     });
+
+    handleTrusted("covers:fetch-local", (_event, url: unknown) =>
+      fetchCoverData(url, (target, init) => electronNet.fetch(target, init)),
+    );
 
     onTrusted("edge:set-key", (_event, key: unknown) => setEdgeKey(key));
 

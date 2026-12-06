@@ -100,4 +100,18 @@ describe("notifications store", () => {
     expect(useNotificationsStore.getState().unreadCount).toBe(0);
     expect(api.markNotificationsRead).toHaveBeenCalledTimes(1);
   });
+
+  it("closes only notifications belonging to the given actor", async () => {
+    useNotificationsStore.setState({
+      items: [
+        note("a"),
+        { ...note("b"), actor: { ...note("b").actor, id: "other" } },
+      ],
+      unreadCount: 2,
+    });
+    await useNotificationsStore.getState().closeForActor("u-a");
+    expect(ids()).toEqual(["b"]);
+    expect(useNotificationsStore.getState().unreadCount).toBe(1);
+    expect(api.markNotificationRead).toHaveBeenCalledWith("a");
+  });
 });

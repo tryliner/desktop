@@ -13,8 +13,8 @@ export interface CachedLyricsItem {
   timestamp: number;
 }
 
-const STORAGE_INDEX_KEY = "liner_lyrics_v2_index";
-const STORAGE_PREFIX = "liner_lyrics_v2_item_";
+const LEGACY_ITEM_PREFIXES = ["liner_lyrics_v2_item_", "liner_lyrics_item_"];
+const LEGACY_KEYS = ["liner_lyrics_v2_index", "liner_lyrics_lru_index"];
 const MAX_ENTRIES = 250;
 
 const SYNC_RANK: Record<LyricsSyncLevel, number> = {
@@ -141,130 +141,35 @@ function normalizeProviderKey(provider: string): string {
   return provider.toLowerCase().trim();
 }
 
+function purgeLegacyStorage() {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const doomed: string[] = [...LEGACY_KEYS];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (
+        key &&
+        LEGACY_ITEM_PREFIXES.some((prefix) => key.startsWith(prefix))
+      ) {
+        doomed.push(key);
+      }
+    }
+    for (const key of doomed) localStorage.removeItem(key);
+  } catch {}
+}
+
 class LyricsCache {
-  private memCache = new Map<string, CachedLyricsItem>();
+  private items = new Map<string, CachedLyricsItem>();
 
   constructor() {
-    this.hydrateIndex();
-  }
-
-  private hydrateIndex() {
-    try {
-      if (typeof localStorage === "undefined") return;
-
-      // purge legacy v1 cache keys on startup
-      const legacyIndexRaw = localStorage.getItem("liner_lyrics_lru_index");
-      if (legacyIndexRaw) {
-        try {
-          const legacyIndex: string[] = JSON.parse(legacyIndexRaw);
-          if (Array.isArray(legacyIndex)) {
-            for (const id of legacyIndex) {
-              localStorage.removeItem("liner_lyrics_item_" + id);
-            }
-          }
-        } catch {}
-        localStorage.removeItem("liner_lyrics_lru_index");
-      }
-
-      const raw = localStorage.getItem(STORAGE_INDEX_KEY);
-      if (!raw) return;
-      const index: string[] = JSON.parse(raw);
-      if (Array.isArray(index)) {
-        for (const trackId of index.slice(-30)) {
-          this.loadFromStorage(trackId);
-        }
-      }
-    } catch {}
-  }
-
-  private getIndex(): string[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_INDEX_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private saveIndex(index: string[]) {
-    try {
-      localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(index));
-    } catch {}
-  }
-
-  private normalizeItem(parsed: CachedLyricsItem): CachedLyricsItem | null {
-    if (!parsed || !parsed.trackId) return null;
-
-    // hydrate provider map if missing from older storage schemas
-    const providers: Record<string, LyricsCandidate> = {
-      ...parsed.providers,
-    };
-    if (parsed.candidate && shouldCacheLyricsCandidate(parsed.candidate)) {
-      const key = normalizeProviderKey(parsed.candidate.provider);
-      if (!providers[key]) providers[key] = parsed.candidate;
-    }
-    if (parsed.availableProviders) {
-      for (const opt of parsed.availableProviders) {
-        if (opt.candidate && shouldCacheLyricsCandidate(opt.candidate)) {
-          const key = normalizeProviderKey(opt.provider);
-          if (!providers[key]) providers[key] = opt.candidate;
-        }
-      }
-    }
-
-    const validCandidates = Object.values(providers).filter(
-      shouldCacheLyricsCandidate,
-    );
-    if (validCandidates.length === 0) return null;
-
-    const availableProviders: LyricsProviderOption[] = validCandidates
-      .map((c) => ({
-        provider: c.provider,
-        syncLevel: c.syncLevel,
-        quality: c.quality.total,
-        candidate: c,
-      }))
-      .sort((a, b) => compareLyricsCandidates(a.candidate, b.candidate));
-
-    const candidate =
-      parsed.candidate && shouldCacheLyricsCandidate(parsed.candidate)
-        ? parsed.candidate
-        : availableProviders[0].candidate;
-
-    return {
-      trackId: parsed.trackId,
-      candidate,
-      providers,
-      availableProviders,
-      timestamp: parsed.timestamp || Date.now(),
-    };
-  }
-
-  private loadFromStorage(trackId: string): CachedLyricsItem | null {
-    try {
-      const raw = localStorage.getItem(STORAGE_PREFIX + trackId);
-      if (!raw) return null;
-      const parsed: CachedLyricsItem = JSON.parse(raw);
-      const normalized = this.normalizeItem(parsed);
-      if (normalized) {
-        this.memCache.set(trackId, normalized);
-        return normalized;
-      }
-      return null;
-    } catch {
-      return null;
-    }
+    purgeLegacyStorage();
   }
 
   get(trackId: string): CachedLyricsItem | null {
-    let item: CachedLyricsItem | null = null;
-    if (this.memCache.has(trackId)) {
-      item = this.memCache.get(trackId)!;
-    } else {
-      item = this.loadFromStorage(trackId);
-    }
+    const item = this.items.get(trackId);
     if (!item) return null;
-    this.touch(trackId);
+    this.items.delete(trackId);
+    this.items.set(trackId, item);
     return item;
   }
 
@@ -278,7 +183,7 @@ class LyricsCache {
     if (provider) {
       return Boolean(this.getProvider(trackId, provider));
     }
-    return Boolean(this.get(trackId));
+    return this.items.has(trackId);
   }
 
   setProvider(trackId: string, candidate: LyricsCandidate) {
@@ -317,9 +222,7 @@ class LyricsCache {
       timestamp: Date.now(),
     };
 
-    this.memCache.set(trackId, item);
-    this.saveToStorage(item);
-    this.touch(trackId);
+    this.remember(item);
   }
 
   set(
@@ -366,85 +269,29 @@ class LyricsCache {
       timestamp: Date.now(),
     };
 
-    this.memCache.set(trackId, item);
-    this.saveToStorage(item);
-    this.touch(trackId);
+    this.remember(item);
   }
 
-  private saveToStorage(item: CachedLyricsItem) {
-    try {
-      localStorage.setItem(STORAGE_PREFIX + item.trackId, JSON.stringify(item));
-    } catch {
-      this.evictOldest(20);
-      try {
-        localStorage.setItem(
-          STORAGE_PREFIX + item.trackId,
-          JSON.stringify(item),
-        );
-      } catch {}
+  private remember(item: CachedLyricsItem) {
+    this.items.delete(item.trackId);
+    this.items.set(item.trackId, item);
+    while (this.items.size > MAX_ENTRIES) {
+      const oldest = this.items.keys().next().value;
+      if (oldest === undefined) break;
+      this.items.delete(oldest);
     }
-  }
-
-  private touch(trackId: string) {
-    const index = this.getIndex().filter((id) => id !== trackId);
-    index.push(trackId);
-    if (index.length > MAX_ENTRIES) {
-      const toEvict = index.splice(0, index.length - MAX_ENTRIES);
-      for (const oldId of toEvict) {
-        this.memCache.delete(oldId);
-        try {
-          localStorage.removeItem(STORAGE_PREFIX + oldId);
-        } catch {}
-      }
-    }
-    this.saveIndex(index);
-  }
-
-  private evictOldest(count: number) {
-    const index = this.getIndex();
-    const toEvict = index.splice(0, count);
-    for (const oldId of toEvict) {
-      this.memCache.delete(oldId);
-      try {
-        localStorage.removeItem(STORAGE_PREFIX + oldId);
-      } catch {}
-    }
-    this.saveIndex(index);
   }
 
   delete(trackId: string) {
-    this.memCache.delete(trackId);
-    try {
-      localStorage.removeItem(STORAGE_PREFIX + trackId);
-    } catch {}
-    this.saveIndex(this.getIndex().filter((id) => id !== trackId));
+    this.items.delete(trackId);
   }
 
   clear() {
-    const index = this.getIndex();
-    for (const id of index) {
-      try {
-        localStorage.removeItem(STORAGE_PREFIX + id);
-      } catch {}
-    }
-    this.saveIndex([]);
-    this.memCache.clear();
+    this.items.clear();
   }
 
   getStats(): { count: number; bytes: number } {
-    let bytes = 0;
-    const index = this.getIndex();
-    for (const id of index) {
-      const raw = localStorage.getItem(STORAGE_PREFIX + id);
-      if (raw) {
-        bytes += (STORAGE_PREFIX.length + id.length + raw.length) * 2;
-      }
-    }
-    const idxRaw = localStorage.getItem(STORAGE_INDEX_KEY);
-    if (idxRaw) {
-      bytes += (STORAGE_INDEX_KEY.length + idxRaw.length) * 2;
-    }
-    return { count: index.length, bytes };
+    return { count: this.items.size, bytes: 0 };
   }
 }
 

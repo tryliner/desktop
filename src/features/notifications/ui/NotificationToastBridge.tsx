@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@/languages";
 import { TOAST_PERSISTENT, UserAvatar, useToast } from "@/shared/ui";
+import { requestOpenProfile } from "@/shared/utils/openProfile";
 import { personName, useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "../store/notificationsStore";
 
@@ -16,9 +17,11 @@ export function NotificationToastBridge() {
   const { toast, dismiss } = useToast();
   const items = useNotificationsStore((state) => state.items);
   const incoming = useFriendsStore((state) => state.incoming);
+  const requestsStatus = useFriendsStore((state) => state.requestsStatus);
   const shown = useRef(new Set<string>());
 
   useEffect(() => {
+    if (requestsStatus === "loading") return;
     const { close } = useNotificationsStore.getState();
     const { accept } = useFriendsStore.getState();
     const current = new Set(items.map((item) => item.id));
@@ -37,6 +40,8 @@ export function NotificationToastBridge() {
           (item) => item.entry.user.id === actor.id && !item.accepted,
         );
 
+      const profileRef = actor.username || actor.id;
+
       toast(personName(actor) || t("notifications.someone"), {
         id: toastId(notification.id),
         duration: TOAST_PERSISTENT,
@@ -45,7 +50,7 @@ export function NotificationToastBridge() {
           notification.kind === "friend_request"
             ? t("notifications.request_line")
             : t("notifications.accepted_line"),
-        // the answer closes the toast, and closing reads the notification
+        onClick: profileRef ? () => requestOpenProfile(profileRef) : undefined,
         action: pending
           ? {
               label: t("friends.accept"),
@@ -56,7 +61,7 @@ export function NotificationToastBridge() {
       });
       shown.current.add(notification.id);
     }
-  }, [items, incoming, t, toast, dismiss]);
+  }, [items, incoming, requestsStatus, t, toast, dismiss]);
 
   return null;
 }

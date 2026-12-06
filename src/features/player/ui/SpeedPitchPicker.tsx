@@ -33,6 +33,10 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
   const keepSpeedAcrossTracks = player.keepSpeedAcrossTracks ?? true;
   const isReverbEnabled = player.isReverbEnabled ?? false;
   const reverbLevel = player.reverbLevel ?? 0.35;
+  const currentTrackId = player.currentTrack?.id;
+  const isSavedForSong = Boolean(
+    currentTrackId && player.trackAudioOverrides?.[currentTrackId]?.speedPitch,
+  );
 
   const toggleReverb = (enabled: boolean) => {
     if (enabled && reverbLevel < MIN_REVERB_ON_ENABLE) {
@@ -128,6 +132,20 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
+        <div className="pt-[12px]">
+          <OptionToggle
+            title={t("player.save_for_this_song")}
+            hint={
+              currentTrackId
+                ? t("player.save_speed_for_song_hint")
+                : t("player.save_for_song_no_track")
+            }
+            checked={isSavedForSong}
+            ariaLabel={t("player.save_for_this_song")}
+            disabled={!currentTrackId}
+            onChange={(saved) => playerEngine.setTrackSpeedPitchSaved(saved)}
+          />
         </div>
       </div>
     </div>
