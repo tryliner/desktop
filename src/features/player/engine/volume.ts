@@ -1,4 +1,4 @@
-import { stepVolumeLevel } from "@/features/shortcuts/utils/volumeStep";
+import { stepVolumeLevel } from "@/features/shortcuts";
 
 const VOLUME_CURVE = 2;
 

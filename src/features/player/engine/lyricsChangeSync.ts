@@ -1,10 +1,7 @@
 import { api } from "@/shared/api";
 import { getValidAccessToken } from "@/shared/api/auth-session";
-import { lyricsCache } from "@/features/lyrics/store/lyricsCache";
-import {
-  markAllLyricsStale,
-  markLyricsStale,
-} from "@/features/lyrics/store/lyricsLibrary";
+import { lyricsCache } from "@/features/lyrics";
+import { markAllLyricsStale, markLyricsStale } from "@/features/lyrics";
 import { syncLyricsChanges } from "@/features/lyrics/engine/lyricsChanges";
 import { playerEngine } from "./playerEngine";
 

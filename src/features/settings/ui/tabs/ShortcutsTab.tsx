@@ -38,7 +38,7 @@ import {
   formatAcceleratorForDisplay,
   subscribeToGlobalShortcutStatus,
 } from "@/features/shortcuts";
-import { ShortcutRecorder } from "@/features/shortcuts/ui/ShortcutRecorder";
+import { ShortcutRecorder } from "@/features/shortcuts";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
 import { useElementSize } from "@/shared/hooks/useElementSize";
 

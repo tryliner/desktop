@@ -5,7 +5,7 @@ import { LuShuffle, LuTrash2 } from "react-icons/lu";
 import { playerEngine } from "@/features/player";
 import { useTranslation } from "@/languages";
 import { usePageBackdrop } from "@/shared/lib";
-import { useCachedCover } from "../../hooks/useLikesCover";
+import { useCachedCover } from "@/features/library/hooks/useLikesCover";
 import {
   EntityHero,
   HERO_BUTTON_CLASS,
@@ -26,11 +26,11 @@ import {
   TrackSearchEmpty,
   TrackSearchField,
   useTrackSearch,
-} from "../../ui/TrackSearch";
-import { TrackSortMenu, useTrackSort } from "../../ui/TrackSort";
-import { useCachedTracksStore } from "../store/cachedTracksStore";
-import CachedSongsCover from "./CachedSongsCover";
-import CachedTrackList from "./CachedTrackList";
+} from "@/features/library/ui/TrackSearch";
+import { TrackSortMenu, useTrackSort } from "@/features/library/ui/TrackSort";
+import { useCachedTracksStore } from "@/features/library/cached/store/cachedTracksStore";
+import CachedSongsCover from "@/features/library/cached/ui/CachedSongsCover";
+import CachedTrackList from "@/features/library/cached/ui/CachedTrackList";
 
 const PAGE_KEY = "cached";
 const SANS_FONT = { fontFamily: "var(--font-sf)" };

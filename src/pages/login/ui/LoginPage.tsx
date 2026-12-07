@@ -11,18 +11,18 @@ import {
   MailSendLine,
 } from "@mingcute/react";
 import WindowControls from "@/features/navigation/ui/WindowControls";
-import LoginBrandPanel from "./LoginBrandPanel";
-import { ProviderSignInButtons } from "./ProviderSignInButtons";
+import LoginBrandPanel from "@/features/auth/ui/LoginBrandPanel";
+import { ProviderSignInButtons } from "@/features/auth/ui/ProviderSignInButtons";
 import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 import {
   authErrorMessage,
   getAuthErrorCode,
   useAuthStore,
-} from "../store/authStore";
+} from "@/features/auth/store/authStore";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { EMAIL_RE, requestResetLink } from "../lib/passwordReset";
-import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
+import { EMAIL_RE, requestResetLink } from "@/features/auth/lib/passwordReset";
+import { useUsernameAvailability } from "@/features/auth";
 const USERNAME_RE = /^[a-z0-9_]{3,30}$/;
 
 export default function LoginPage() {

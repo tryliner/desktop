@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { openShare } from "@/features/share/store/shareStore";
+import { openShare } from "@/features/share";
 import { applyPlaylistVisibility, notifyLibraryChanged } from "./usePlaylists";
 
 // visibility of the user's own playlists: a private one has no share link, the server answers

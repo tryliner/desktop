@@ -38,7 +38,7 @@ vi.mock("@/features/player/engine/playerEngine", async () => {
 });
 
 import { usePlayerStore } from "@/features/player/store/playerStore";
-import { useLyricsStore } from "@/features/lyrics/store/lyricsStore";
+import { useLyricsStore } from "@/features/lyrics";
 import { useTouchBarSync } from "./useTouchBarSync";
 
 const TICK_MS = 250;

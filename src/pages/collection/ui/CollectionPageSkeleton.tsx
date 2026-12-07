@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { CoverBannerSkeleton } from "@/shared/ui";
 import CoverImage from "@/features/covers/ui/CoverImage";
-import type { CollectionPreview } from "../lib/collectionPreview";
+import type { CollectionPreview } from "@/features/collection/lib/collectionPreview";
 
 const TRACK_TITLE_WIDTHS = [
   "w-[38%]",

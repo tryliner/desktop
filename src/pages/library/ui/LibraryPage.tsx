@@ -1,29 +1,37 @@
 import { useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import LibraryControls from "./LibraryControls";
-import LibraryGrid, { LibraryGridSkeleton } from "./LibraryGrid";
-import LibraryTabs from "./LibraryTabs";
+import LibraryControls from "@/features/library/ui/LibraryControls";
+import LibraryGrid, {
+  LibraryGridSkeleton,
+} from "@/features/library/ui/LibraryGrid";
+import LibraryTabs from "@/features/library/ui/LibraryTabs";
 import type {
   LibraryItemViewModel,
   LibraryTab,
   LibraryViewMode,
-} from "../types";
+} from "@/features/library/types";
 import {
   usePlaylistsList,
   useExternalItems,
   useLikedTrackCount,
   useYoutubeLibraryItems,
-} from "../hooks";
-import { useLikesCover } from "../hooks/useLikesCover";
+} from "@/features/library/hooks";
+import { useLikesCover } from "@/features/library/hooks/useLikesCover";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../store/modalStore";
-import { useImportStore } from "../store/importStore";
-import ImportingPlaylistCard from "./ImportingPlaylistCard";
-import { LocalFilesCard } from "../local";
-import { CachedSongsCard, useCachedTracksStore } from "../cached";
-import { pinnedFirst, useSidebarPrefsStore } from "../store/sidebarPrefsStore";
-import { SidebarVisibilityMenu } from "./SidebarVisibilityMenu";
+import { useModalStore } from "@/features/library/store/modalStore";
+import { useImportStore } from "@/features/library/store/importStore";
+import ImportingPlaylistCard from "@/features/library/ui/ImportingPlaylistCard";
+import { LocalFilesCard } from "@/features/library/local";
+import {
+  CachedSongsCard,
+  useCachedTracksStore,
+} from "@/features/library/cached";
+import {
+  pinnedFirst,
+  useSidebarPrefsStore,
+} from "@/features/library/store/sidebarPrefsStore";
+import { SidebarVisibilityMenu } from "@/features/library/ui/SidebarVisibilityMenu";
 
 const PAGE_SIZE = 24;
 

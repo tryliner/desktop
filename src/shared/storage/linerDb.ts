@@ -3,7 +3,7 @@ import type {
   LyricsCandidate,
   LyricsSyncLevel,
 } from "@/shared/contracts/lyrics";
-import type { LyricsProviderOption } from "@/features/lyrics/store/lyricsStore";
+import type { LyricsProviderOption } from "@/features/lyrics";
 import {
   shouldCacheLyricsCandidate,
   compareLyricsCandidates,

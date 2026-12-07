@@ -7,7 +7,7 @@ import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
-import { openShare } from "@/features/share/store/shareStore";
+import { openShare } from "@/features/share";
 import {
   onOpenOwnProfileRequest,
   requestOpenProfile,

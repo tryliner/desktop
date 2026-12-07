@@ -32,11 +32,11 @@ import {
   TrackSearchEmpty,
   TrackSearchField,
   useTrackSearch,
-} from "../../ui/TrackSearch";
-import { TrackSortMenu, useTrackSort } from "../../ui/TrackSort";
-import { useLikesCover } from "../../hooks/useLikesCover";
-import { formatTrackDuration } from "../../local/lib/formatLocalDurations";
-import { useSavedTracks } from "../hooks/useSavedTracks";
+} from "@/features/library/ui/TrackSearch";
+import { TrackSortMenu, useTrackSort } from "@/features/library/ui/TrackSort";
+import { useLikesCover } from "@/features/library/hooks/useLikesCover";
+import { formatTrackDuration } from "@/features/library/local/lib/formatLocalDurations";
+import { useSavedTracks } from "@/features/library/saved/hooks/useSavedTracks";
 
 const PAGE_KEY = "saved-likes";
 const ROW_HEIGHT = 64;

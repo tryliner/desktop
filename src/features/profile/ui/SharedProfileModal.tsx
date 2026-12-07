@@ -3,7 +3,7 @@ import { LinerBadges } from "@/entities/badge";
 import { useTranslation } from "@/languages";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
-import { openShare } from "@/features/share/store/shareStore";
+import { openShare } from "@/features/share";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
 import { VisitorFriendsModal, useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";

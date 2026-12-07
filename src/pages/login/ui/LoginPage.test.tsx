@@ -19,14 +19,16 @@ const lastToast = (): string | undefined =>
 const mockRegister = vi.fn();
 const mockRequestResetLink = vi.fn();
 
-vi.mock("../lib/passwordReset", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/passwordReset")>()),
+vi.mock("@/features/auth/lib/passwordReset", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/auth/lib/passwordReset")
+  >()),
   requestResetLink: (...args: unknown[]) => mockRequestResetLink(...args),
 }));
 
 const mockUsernameStatus = vi.fn(() => "idle");
 
-vi.mock("../hooks/useUsernameAvailability", () => ({
+vi.mock("@/features/auth/hooks/useUsernameAvailability", () => ({
   useUsernameAvailability: () => mockUsernameStatus(),
 }));
 
@@ -50,7 +52,7 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("../store/authStore", () => ({
+vi.mock("@/features/auth/store/authStore", () => ({
   useAuthStore: (selector: any) =>
     selector({
       login: mockLogin,

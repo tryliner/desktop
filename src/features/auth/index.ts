@@ -1,4 +1,3 @@
-export { default as LoginPage } from "./ui/LoginPage";
 export {
   default as AuthLock,
   AuthLock as AuthLockComponent,

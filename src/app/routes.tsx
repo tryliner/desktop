@@ -1,16 +1,14 @@
 import { Activity, useContext, useRef, type ReactElement } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import HomePage from "@/features/home/ui/HomePage";
-import LibraryPage from "@/features/library/ui/LibraryPage";
-import PlaylistPage from "@/features/library/ui/PlaylistPage";
-import {
-  CachedTracksPage,
-  LocalTracksPage,
-  SavedLikesPage,
-} from "@/features/library";
-import ArtistPage from "@/features/artist/ui/ArtistPage";
-import CollectionPage from "@/features/collection/ui/CollectionPage";
-import LoginPage from "@/features/auth/ui/LoginPage";
+import { HomePage } from "@/pages/home";
+import { LibraryPage } from "@/pages/library";
+import { PlaylistPage } from "@/pages/playlist";
+import { CachedTracksPage } from "@/pages/cached-tracks";
+import { LocalTracksPage } from "@/pages/local-tracks";
+import { SavedLikesPage } from "@/pages/saved-likes";
+import { ArtistPage } from "@/pages/artist";
+import { CollectionPage } from "@/pages/collection";
+import { LoginPage } from "@/pages/login";
 import PlayerPage from "@/features/player/ui/FullscreenPlayer";
 import { FullscreenRouteContext } from "@/features/navigation/fullscreenRouteContext";
 import KeepAlivePage from "./KeepAlivePage";

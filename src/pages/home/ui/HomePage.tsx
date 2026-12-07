@@ -1,17 +1,20 @@
 import { useState, useEffect } from "react";
-import PopularTracksSection from "./PopularTracksSection";
-import DailyMixesSection from "./DailyMixesSection";
-import MyWaveHero, { MyWaveBackdrop } from "./MyWaveHero";
+import PopularTracksSection from "@/features/home/ui/PopularTracksSection";
+import DailyMixesSection from "@/features/home/ui/DailyMixesSection";
+import MyWaveHero, { MyWaveBackdrop } from "@/features/home/ui/MyWaveHero";
 import HomePageSkeleton, { MixesSectionSkeleton } from "./HomePageSkeleton";
-import { usePopularTracksAllTime } from "../hooks/usePopularTracks";
-import { useListeningNow } from "../hooks/useListeningNow";
-import ListeningNowSection from "./ListeningNowSection";
-import { useRecentlyPlayed } from "../hooks/useRecentlyPlayed";
-import { useDailyMixes } from "../hooks/useDailyMixes";
-import { useMostSaved, usePopularAlbums } from "../hooks/useExploreCollections";
+import { usePopularTracksAllTime } from "@/features/home/hooks/usePopularTracks";
+import { useListeningNow } from "@/features/home/hooks/useListeningNow";
+import ListeningNowSection from "@/features/home/ui/ListeningNowSection";
+import { useRecentlyPlayed } from "@/features/home/hooks/useRecentlyPlayed";
+import { useDailyMixes } from "@/features/home/hooks/useDailyMixes";
+import {
+  useMostSaved,
+  usePopularAlbums,
+} from "@/features/home/hooks/useExploreCollections";
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
-import { useHomeBackdrop } from "../hooks/useHomeBackdrop";
+import { useHomeBackdrop } from "@/features/home/hooks/useHomeBackdrop";
 
 export default function HomePage() {
   const [attempt, setAttempt] = useState(0);

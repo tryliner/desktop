@@ -44,10 +44,10 @@ import {
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { openShare } from "@/features/share/store/shareStore";
+import { openShare } from "@/features/share";
 import { useExternalItems } from "@/features/library/hooks";
-import { useCollection } from "../hooks/useCollection";
-import { readCollectionPreview } from "../lib/collectionPreview";
+import { useCollection } from "@/features/collection/hooks/useCollection";
+import { readCollectionPreview } from "@/features/collection/lib/collectionPreview";
 import {
   useTrackSearch,
   TrackSearchField,

@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
-import { PlaylistByline } from "./PlaylistByline";
+import { PlaylistByline } from "@/features/library/ui/PlaylistByline";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
 import {
@@ -29,8 +29,8 @@ import {
   ListPanel,
   overlayScrollbar,
 } from "@/shared/ui";
-import { useLikesCover } from "../hooks/useLikesCover";
-import { useSavedTracksStore } from "../saved";
+import { useLikesCover } from "@/features/library/hooks/useLikesCover";
+import { useSavedTracksStore } from "@/features/library/saved";
 import { isSavedTrack } from "@/shared/media/saved";
 import { useAuthStore } from "@/features/auth";
 import { userDisplayName } from "@/entities/user";
@@ -58,8 +58,8 @@ import Button from "@/shared/ui/Button";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/features/covers/ui/CoverImage";
-import { useModalStore } from "../store/modalStore";
-import { usePlaylistCover } from "../hooks/usePlaylistCover";
+import { useModalStore } from "@/features/library/store/modalStore";
+import { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
 import {
   usePlaylist,
   usePlaylistsList,
@@ -68,7 +68,7 @@ import {
   reloadLikedTracks,
   usePlaylistVisibility,
   useCopyPlaylist,
-} from "../hooks";
+} from "@/features/library/hooks";
 import { statusOf } from "@/features/connectivity";
 import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
@@ -79,8 +79,8 @@ import {
   useTrackSearch,
   TrackSearchField,
   TrackSearchEmpty,
-} from "./TrackSearch";
-import { useTrackSort, TrackSortMenu } from "./TrackSort";
+} from "@/features/library/ui/TrackSearch";
+import { useTrackSort, TrackSortMenu } from "@/features/library/ui/TrackSort";
 
 interface TrackItemProps {
   track: Track;

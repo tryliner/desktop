@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { getAuthSession } from "@/shared/api/auth-session";
 import { playerEngine } from "@/features/player/engine/playerEngine";
-import { useFriendsStore } from "@/features/friends/store/useFriendsStore";
-import { useNotificationsStore } from "@/features/notifications/store/notificationsStore";
+import { useFriendsStore } from "@/features/friends";
+import { useNotificationsStore } from "@/features/notifications";
 import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "./nowPlayingReporter";
 import { realtimeClient } from "./realtime";

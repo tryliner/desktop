@@ -9,13 +9,13 @@ import {
 import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
 import { useCoverSrc } from "@/features/covers";
 import { getAuthSession } from "@/shared/api";
-import { useAuthStore } from "@/features/auth/store/authStore";
+import { useAuthStore } from "@/features/auth";
 import { showToast } from "@/shared/ui/Toast";
 import { trackArtistNames } from "@/shared/lib/trackArtistNames";
 import type { OverlayAction, OverlayStatePayload } from "../contracts";
 import { useOverlaySettingsStore } from "../store/overlaySettingsStore";
-import { useShortcutsStore } from "@/features/shortcuts/store/shortcutsStore";
-import { useLyricsStore } from "@/features/lyrics/store/lyricsStore";
+import { useShortcutsStore } from "@/features/shortcuts";
+import { useLyricsStore } from "@/features/lyrics";
 import {
   accentTones,
   useAccentStore,

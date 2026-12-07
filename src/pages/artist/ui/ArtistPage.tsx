@@ -34,15 +34,15 @@ import {
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { openShare } from "@/features/share/store/shareStore";
+import { openShare } from "@/features/share";
 import { useExternalItems } from "@/features/library/hooks";
-import ArtistAboutText from "./ArtistAboutText";
-import ArtistLink from "./ArtistLink";
-import ArtistBanner from "./ArtistBanner";
-import ArtistProfileModal from "./ArtistProfileModal";
+import ArtistAboutText from "@/features/artist/ui/ArtistAboutText";
+import { ArtistLink } from "@/features/artist";
+import ArtistBanner from "@/features/artist/ui/ArtistBanner";
+import ArtistProfileModal from "@/features/artist/ui/ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
-import LatestReleaseCard from "./LatestReleaseCard";
-import { useArtist } from "../hooks/useArtist";
+import LatestReleaseCard from "@/features/artist/ui/LatestReleaseCard";
+import { useArtist } from "@/features/artist/hooks/useArtist";
 
 function ArtistAlbumCard({
   artist,
