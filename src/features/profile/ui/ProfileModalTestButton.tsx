@@ -7,7 +7,7 @@ import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import {
   onOpenOwnProfileRequest,
   requestOpenProfile,
@@ -84,14 +84,18 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const shareProfile = useMemo(
     () =>
       username && navigator.clipboard
-        ? () => {
-            void navigator.clipboard
-              .writeText(buildShareUrl("profile", username))
-              .then(() => showToast(t("common.link_copied"), "checkmark"))
-              .catch(() => showToast(t("profile.share_failed"), "error"));
-          }
+        ? () =>
+            openShare(
+              {
+                kind: "profile",
+                itemId: username,
+                title: profile.displayName || username,
+                subtitle: `@${username}`,
+              },
+              t("profile.share_failed"),
+            )
         : undefined,
-    [username, t],
+    [username, profile.displayName, t],
   );
 
   const connectDiscord = useCallback(() => {

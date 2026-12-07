@@ -1167,5 +1167,16 @@
     "online": "Online",
     "by": "{artist}",
     "paused": "Dijeda"
+  },
+  "share": {
+    "empty_text": "Tambahkan teman untuk mengirimi mereka musik",
+    "send": "Kirim",
+    "sent": "Terkirim",
+    "open": "Buka",
+    "kind_track": "Lagu",
+    "kind_album": "Album",
+    "kind_playlist": "Playlist",
+    "kind_artist": "Artis",
+    "kind_profile": "Profil"
   }
 }

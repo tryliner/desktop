@@ -1085,5 +1085,16 @@
     "online": "Çevrimiçi",
     "by": "{artist}",
     "paused": "Duraklatıldı"
+  },
+  "share": {
+    "empty_text": "Onlara müzik göndermek için arkadaş ekle",
+    "send": "Gönder",
+    "sent": "Gönderildi",
+    "open": "Aç",
+    "kind_track": "Parça",
+    "kind_album": "Albüm",
+    "kind_playlist": "Çalma listesi",
+    "kind_artist": "Sanatçı",
+    "kind_profile": "Profil"
   }
 }

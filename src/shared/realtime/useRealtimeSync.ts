@@ -3,6 +3,7 @@ import { getAuthSession } from "@/shared/api/auth-session";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends/store/useFriendsStore";
 import { useNotificationsStore } from "@/features/notifications/store/notificationsStore";
+import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "./nowPlayingReporter";
 import { realtimeClient } from "./realtime";
 
@@ -22,6 +23,7 @@ export function useRealtimeSync(): void {
       if (next !== userId) {
         userId = next;
         useNotificationsStore.getState().reset();
+        useSharesStore.getState().reset();
         realtimeClient.stop();
         if (next) realtimeClient.start();
         return;
@@ -77,6 +79,7 @@ export function useRealtimeSync(): void {
       await Promise.all([
         useFriendsStore.getState().load(),
         useNotificationsStore.getState().load(),
+        useSharesStore.getState().load(),
       ]);
     };
 
@@ -92,9 +95,13 @@ export function useRealtimeSync(): void {
         useNotificationsStore.getState().receive(notification, unreadCount);
       },
     );
+    const offShare = realtimeClient.on("share.new", ({ share }) =>
+      useSharesStore.getState().receive(share),
+    );
     return () => {
       offOpen();
       offNew();
+      offShare();
     };
   }, []);
 }

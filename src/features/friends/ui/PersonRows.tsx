@@ -185,6 +185,39 @@ export function FriendRow({
   );
 }
 
+export type SendState = "idle" | "sending" | "sent";
+
+interface SendRowProps {
+  entry: FriendEntry;
+  state: SendState;
+  onSend: (userId: string) => void;
+}
+
+export function SendRow({ entry, state, onSend }: SendRowProps) {
+  const { t } = useTranslation();
+  const sent = state === "sent";
+  return (
+    <RowFrame person={entry.user} online={entry.online}>
+      <button
+        type="button"
+        disabled={state !== "idle"}
+        onClick={() => onSend(entry.user.id)}
+        className={cn(
+          PILL_CLASS,
+          sent
+            ? "bg-emerald-500/12 text-emerald-600 disabled:opacity-100 dark:bg-emerald-400/12 dark:text-emerald-400"
+            : "bg-fill text-text-primary hover:bg-fill-strong",
+        )}
+      >
+        {sent ? (
+          <CheckIcon width={14} height={14} className="shrink-0" />
+        ) : null}
+        {t(sent ? "share.sent" : "share.send")}
+      </button>
+    </RowFrame>
+  );
+}
+
 interface IncomingRowProps {
   entry: RequestEntry;
   onAccept: (userId: string) => void;

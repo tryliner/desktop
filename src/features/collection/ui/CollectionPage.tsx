@@ -44,7 +44,7 @@ import {
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import { useCollection } from "../hooks/useCollection";
 import { readCollectionPreview } from "../lib/collectionPreview";
@@ -271,12 +271,15 @@ function CollectionContent() {
   };
 
   const handleShare = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && decodedId) {
-      navigator.clipboard.writeText(buildShareUrl(entityType, decodedId));
-      toast(t("common.link_copied"), "checkmark", {
-        description: data?.title || undefined,
-      });
-    }
+    if (!decodedId) return;
+    openShare({
+      kind: entityType,
+      itemId: decodedId,
+      title: data?.title ?? "",
+      subtitle:
+        data?.author ?? data?.artists?.map((artist) => artist.name).join(", "),
+      artworkUrl: data?.coverUrl,
+    });
   };
 
   const scrollRef = useRef<HTMLDivElement>(null);

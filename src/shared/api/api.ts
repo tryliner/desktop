@@ -13,6 +13,7 @@ import {
 import { importsApi } from "./endpoints/imports";
 import { libraryApi } from "./endpoints/library";
 import { notificationsApi } from "./endpoints/notifications";
+import { sharesApi } from "./endpoints/shares";
 import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
@@ -142,6 +143,7 @@ export const api = {
   ...historyApi,
   ...friendsApi,
   ...notificationsApi,
+  ...sharesApi,
   ...hiddenApi,
   ...waveApi,
   ...profileApi,

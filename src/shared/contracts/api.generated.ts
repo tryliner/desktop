@@ -934,6 +934,22 @@ export type SessionDevice = {
   browser: string | null;
 };
 
+export type Share = {
+  id: string;
+  kind: "track" | "album" | "playlist" | "artist" | "profile";
+  itemId: string;
+  title: string;
+  subtitle: string | null;
+  artworkUrl: string | null;
+  actor: FriendUser;
+  /** ISO 8601 time */
+  createdAt: string;
+};
+
+export type SharesList = {
+  items: Share[];
+};
+
 export type SignInAttempt = {
   status: "pending" | "signed_in" | "failed" | "link_required" | "email_required";
   reason: "cancelled" | "expired" | "failed" | null;
@@ -1750,6 +1766,48 @@ export interface ApiRoutes {
   "DELETE /v1/me/friends/:userId": {
     params: {
       userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/me/shares": {
+    params: never;
+    query: never;
+    body: {
+      userId: string;
+      kind: "track" | "album" | "playlist" | "artist" | "profile";
+      itemId: string;
+      title: string;
+      subtitle?: string;
+      artworkUrl?: string;
+    };
+    responses: {
+      204: null;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/me/shares": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: SharesList;
+      401: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/me/shares/:shareId": {
+    params: {
+      shareId: string;
     };
     query: never;
     body: never;

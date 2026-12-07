@@ -1091,5 +1091,16 @@
     "online": "Online",
     "by": "{artist}",
     "paused": "Wstrzymano"
+  },
+  "share": {
+    "empty_text": "Dodaj znajomych, aby wysyłać im muzykę",
+    "send": "Wyślij",
+    "sent": "Wysłano",
+    "open": "Otwórz",
+    "kind_track": "Utwór",
+    "kind_album": "Album",
+    "kind_playlist": "Playlista",
+    "kind_artist": "Artysta",
+    "kind_profile": "Profil"
   }
 }

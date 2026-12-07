@@ -23,7 +23,7 @@ import {
 } from "@/features/library";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
 import { removeTrackFromCache } from "@/shared/utils/cacheManager";
@@ -209,15 +209,14 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
 
   const handleShare = useCallback(() => {
     if (!id) return;
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      const type =
-        (searchType as "track" | "album" | "artist" | "playlist") || "track";
-      void navigator.clipboard.writeText(buildShareUrl(type, id));
-      showToast(t("common.link_copied"), "checkmark", {
-        description: artists ? `${title} — ${artists}` : title,
-      });
-    }
-  }, [id, searchType, title, artists, t]);
+    openShare({
+      kind: searchType || "track",
+      itemId: id,
+      title,
+      subtitle: artists,
+      artworkUrl: coverUrl,
+    });
+  }, [id, searchType, title, artists, coverUrl]);
 
   const buildMenu = useCallback((): DropdownMenuItem[] => {
     const isTrack = searchType === "track" || !searchType;

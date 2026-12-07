@@ -2091,5 +2091,16 @@
     "online": "У мережі",
     "by": "{artist}",
     "paused": "На паузі"
+  },
+  "share": {
+    "empty_text": "Додай друзів, щоб надсилати їм музику",
+    "send": "Надіслати",
+    "sent": "Надіслано",
+    "open": "Відкрити",
+    "kind_track": "Трек",
+    "kind_album": "Альбом",
+    "kind_playlist": "Плейлист",
+    "kind_artist": "Артист",
+    "kind_profile": "Профіль"
   }
 }

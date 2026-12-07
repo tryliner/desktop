@@ -8,6 +8,7 @@ import {
   onOpenProfileRequest,
   requestOpenOwnProfile,
 } from "@/shared/utils/openProfile";
+import { onOpenSharedRequest } from "@/shared/utils/openShared";
 
 interface DeeplinkTarget {
   type: "artist" | "album" | "playlist" | "track" | "profile";
@@ -77,10 +78,14 @@ export default function DeeplinkHandler() {
       })();
     };
     const off = window.linerElectron?.onDeeplink(open);
+    const offShared = onOpenSharedRequest(open);
     void window.linerElectron?.takeDeeplink().then((target) => {
       if (target) open(target);
     });
-    return off;
+    return () => {
+      off?.();
+      offShared();
+    };
   }, [navigate, openProfile]);
 
   useEffect(() => onOpenProfileRequest(openProfile), [openProfile]);

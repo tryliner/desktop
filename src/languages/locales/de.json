@@ -1029,5 +1029,16 @@
     "online": "Online",
     "by": "{artist}",
     "paused": "Pausiert"
+  },
+  "share": {
+    "empty_text": "Füge Freunde hinzu, um ihnen Musik zu senden",
+    "send": "Senden",
+    "sent": "Gesendet",
+    "open": "Öffnen",
+    "kind_track": "Titel",
+    "kind_album": "Album",
+    "kind_playlist": "Playlist",
+    "kind_artist": "Künstler",
+    "kind_profile": "Profil"
   }
 }

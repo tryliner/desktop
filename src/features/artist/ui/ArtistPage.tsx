@@ -27,7 +27,6 @@ import { playerEngine } from "@/features/player";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Track } from "@/shared/types";
 import {
-  useToast,
   HERO_SUBTITLE_CLASS,
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
@@ -35,7 +34,7 @@ import {
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "./ArtistAboutText";
 import ArtistLink from "./ArtistLink";
@@ -213,8 +212,6 @@ function ArtistContent() {
     void playerEngine.playShuffled(data.tracks, data.title, data.coverUrl);
   }, [data]);
 
-  const { toast } = useToast();
-
   const handleSaveToLibrary = () => {
     if (!data || !id) return;
     const decoded = decodeURIComponent(id);
@@ -236,12 +233,13 @@ function ArtistContent() {
   };
 
   const handleShare = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && decodedId) {
-      navigator.clipboard.writeText(buildShareUrl("artist", decodedId));
-      toast(t("common.link_copied"), "checkmark", {
-        description: data?.title || undefined,
-      });
-    }
+    if (!decodedId) return;
+    openShare({
+      kind: "artist",
+      itemId: decodedId,
+      title: data?.title ?? "",
+      artworkUrl: data?.coverUrl,
+    });
   };
 
   if (!loading && !data) {

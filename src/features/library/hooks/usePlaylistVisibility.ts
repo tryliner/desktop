@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { applyPlaylistVisibility, notifyLibraryChanged } from "./usePlaylists";
 
 // visibility of the user's own playlists: a private one has no share link, the server answers
@@ -46,14 +46,19 @@ export function usePlaylistVisibility() {
   );
 
   const sharePlaylist = useCallback(
-    (id: string, isPublic: boolean | undefined, title?: string) => {
-      if (typeof navigator === "undefined" || !navigator.clipboard) return;
-      const copy = () => {
-        void navigator.clipboard.writeText(buildShareUrl("playlist", id));
-        showToast(t("common.link_copied"), "checkmark", {
-          description: title || undefined,
+    (
+      id: string,
+      isPublic: boolean | undefined,
+      title?: string,
+      coverUrl?: string,
+    ) => {
+      const copy = () =>
+        openShare({
+          kind: "playlist",
+          itemId: id,
+          title: title ?? "",
+          artworkUrl: coverUrl,
         });
-      };
       if (isPublic) {
         copy();
         return;

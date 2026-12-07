@@ -2019,5 +2019,16 @@
     "online": "Online",
     "by": "{artist}",
     "paused": "Paused"
+  },
+  "share": {
+    "empty_text": "Add friends to send them music",
+    "send": "Send",
+    "sent": "Sent",
+    "open": "Open",
+    "kind_track": "Track",
+    "kind_album": "Album",
+    "kind_playlist": "Playlist",
+    "kind_artist": "Artist",
+    "kind_profile": "Profile"
   }
 }

@@ -3,7 +3,7 @@ import { LinerBadges } from "@/entities/badge";
 import { useTranslation } from "@/languages";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
 import { VisitorFriendsModal, useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
@@ -191,21 +191,22 @@ export default function SharedProfileModal({
   const profile = useMemo(() => (view ? cardFromView(view) : null), [view]);
 
   const shareUsername = view?.user.username;
+  const shareName = view?.user.displayName;
   const shareProfile = useMemo(
     () =>
       shareUsername && navigator.clipboard
-        ? () => {
-            void navigator.clipboard
-              .writeText(buildShareUrl("profile", shareUsername))
-              .then(() =>
-                showToast(latest.current.t("common.link_copied"), "checkmark"),
-              )
-              .catch(() =>
-                showToast(latest.current.t("profile.share_failed"), "error"),
-              );
-          }
+        ? () =>
+            openShare(
+              {
+                kind: "profile",
+                itemId: shareUsername,
+                title: shareName || shareUsername,
+                subtitle: `@${shareUsername}`,
+              },
+              latest.current.t("profile.share_failed"),
+            )
         : undefined,
-    [shareUsername],
+    [shareUsername, shareName],
   );
   const isOpen = Boolean(username);
   const isLoading = isOpen && (!view || !profile || loadedFor !== username);

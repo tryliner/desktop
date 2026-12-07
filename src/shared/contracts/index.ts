@@ -25,6 +25,7 @@ export type {
   NameFont,
   Notification,
   NotificationKind,
+  Share,
   PlaybackPlan,
   ProfileBadge,
   ProfileIdentity,
