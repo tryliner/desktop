@@ -3,15 +3,35 @@
 // LINER_API_DIR points at the api checkout and makes a difference fail (CI sets it);
 // without it ../api is read and a difference only warns, that checkout may be on another branch.
 // fix a difference with pnpm contract:sync
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const explicit = process.env.LINER_API_DIR?.trim();
 const apiDir = resolve(explicit || "../api");
-const theirs = resolve(apiDir, "contract/api.generated.ts");
+const contractPath = "contract/api.generated.ts";
 const ours = resolve("src/shared/contracts/api.generated.ts");
 
-if (!existsSync(theirs)) {
+function readFromOriginMain() {
+  try {
+    return execFileSync(
+      "git",
+      ["-C", apiDir, "show", `origin/main:${contractPath}`],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+  } catch {
+    return null;
+  }
+}
+
+let theirs = resolve(apiDir, contractPath);
+let theirsText = existsSync(theirs) ? readFileSync(theirs, "utf8") : null;
+if (theirsText === null && !explicit) {
+  theirsText = readFromOriginMain();
+  theirs = `${apiDir} origin/main:${contractPath}`;
+}
+
+if (theirsText === null) {
   if (explicit) {
     console.error(`No contract at ${theirs}`);
     process.exit(1);
@@ -23,7 +43,7 @@ if (!existsSync(theirs)) {
 }
 
 const a = readFileSync(ours, "utf8").replace(/\r\n/g, "\n").split("\n");
-const b = readFileSync(theirs, "utf8").replace(/\r\n/g, "\n").split("\n");
+const b = theirsText.replace(/\r\n/g, "\n").split("\n");
 if (a.join("\n") === b.join("\n")) {
   console.log(`Contract equals ${theirs}`);
   process.exit(0);
