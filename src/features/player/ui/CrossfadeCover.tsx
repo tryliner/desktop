@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { motion, type Transition } from "framer-motion";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { isCoverReady } from "@/features/covers/lib/coverArt";
+import CoverImage from "@/entities/cover/ui/CoverImage";
+import { isCoverReady } from "@/entities/cover/lib/coverArt";
 
 export const TRACK_SWAP_EASE = [0.22, 1, 0.36, 1] as const;
 export const COVER_FADE = { duration: 0.25, ease: TRACK_SWAP_EASE };

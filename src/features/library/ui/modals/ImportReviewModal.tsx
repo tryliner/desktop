@@ -11,7 +11,7 @@ import {
   TimeLine,
 } from "@mingcute/react";
 import Dialog from "@/shared/ui/Dialog";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "../../store/modalStore";
 import { useImportStore } from "../../store/importStore";

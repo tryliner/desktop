@@ -3,7 +3,7 @@ import { DownLine, User1Line } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { DropdownMenu, type DropdownMenuItem } from "@/shared/ui";
-import { AppImage } from "@/features/covers";
+import { AppImage } from "@/entities/cover";
 import { selectYoutubePageId, type YoutubeAccount } from "@/shared/youtube";
 
 interface YoutubeAccountSwitcherProps {

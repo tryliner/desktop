@@ -8,7 +8,7 @@ vi.mock("@/features/library/hooks", () => ({
   useToggleTrackLike: () => vi.fn(),
 }));
 
-vi.mock("@/features/covers", () => ({
+vi.mock("@/entities/cover", () => ({
   useCoverSrc: (url?: string | null) => url ?? null,
 }));
 

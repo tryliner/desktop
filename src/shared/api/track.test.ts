@@ -87,7 +87,7 @@ describe("toClientTrack", () => {
   it("renders ArtistLink and tests click behavior", async () => {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
-      await import("../../features/artist/ui/ArtistLink");
+      await import("@/entities/artist/ui/ArtistLink");
     const { MemoryRouter } = await import("react-router-dom");
     const { act } = await import("react");
 
@@ -138,7 +138,7 @@ describe("toClientTrack", () => {
   async function renderArtistLink(name: string) {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
-      await import("../../features/artist/ui/ArtistLink");
+      await import("@/entities/artist/ui/ArtistLink");
     const { MemoryRouter } = await import("react-router-dom");
     const { act } = await import("react");
 

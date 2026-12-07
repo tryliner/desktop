@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
-import { ArtistAvatar, ArtistLink } from "@/features/artist";
+import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useTranslation } from "@/languages";
 import { ScrollableText } from "@/shared/ui";

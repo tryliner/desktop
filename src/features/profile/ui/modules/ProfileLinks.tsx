@@ -7,7 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { ArtistLink } from "@/features/artist";
+import { ArtistLink } from "@/entities/artist";
 import { prefetchCollection } from "@/features/collection/hooks/useCollection";
 import { openRelease } from "@/features/collection/lib/openRelease";
 import {

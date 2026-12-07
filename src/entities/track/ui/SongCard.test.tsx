@@ -6,11 +6,11 @@ vi.mock("@/shared/ui/DropdownMenu", () => ({ default: () => null }));
 vi.mock("@/languages", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@/features/artist", () => ({
+vi.mock("@/entities/artist", () => ({
   ArtistLink: ({ name }: { name?: string }) => <span>{name}</span>,
 }));
-vi.mock("@/features/covers/ui/CoverImage", () => ({ default: () => null }));
-vi.mock("@/features/covers/lib/coverArt", () => ({ isCoverReady: () => true }));
+vi.mock("@/entities/cover/ui/CoverImage", () => ({ default: () => null }));
+vi.mock("@/entities/cover/lib/coverArt", () => ({ isCoverReady: () => true }));
 
 import SongCard from "./SongCard";
 

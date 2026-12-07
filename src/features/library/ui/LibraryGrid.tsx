@@ -8,7 +8,7 @@ import PlaylistCard from "./PlaylistCard";
 import SourceBadge from "./SourceBadge";
 import { PinFill, PinLine } from "@mingcute/react";
 import { useSidebarPrefsStore } from "../store/sidebarPrefsStore";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type {
   LibraryItemViewModel,

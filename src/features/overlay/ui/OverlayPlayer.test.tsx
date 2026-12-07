@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-vi.mock("@/features/covers/ui/CoverImage", () => ({ default: () => null }));
+vi.mock("@/entities/cover/ui/CoverImage", () => ({ default: () => null }));
 
 import { OverlayPlayer } from "./OverlayPlayer";
 

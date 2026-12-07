@@ -22,7 +22,7 @@ import AlbumCard, {
 import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
 import ReleaseCard from "@/features/collection/ui/ReleaseCard";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
-import { preloadCoverArt } from "@/features/covers/lib/coverArt";
+import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
 import { playerEngine } from "@/features/player";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Track } from "@/shared/types";
@@ -37,7 +37,7 @@ import { useModalStore } from "@/features/library";
 import { openShare } from "@/features/share";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "@/features/artist/ui/ArtistAboutText";
-import { ArtistLink } from "@/features/artist";
+import { ArtistLink } from "@/entities/artist";
 import ArtistBanner from "@/features/artist/ui/ArtistBanner";
 import ArtistProfileModal from "@/features/artist/ui/ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";

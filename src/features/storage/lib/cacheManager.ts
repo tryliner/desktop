@@ -13,7 +13,7 @@ import {
   clearScreenCache,
 } from "@/shared/cache/screenCache";
 import { lyricsCache, removeStoredLyrics } from "@/features/lyrics";
-import { clearCoverRegistry } from "@/features/covers";
+import { clearCoverRegistry } from "@/entities/cover";
 import { useSearchHistoryStore } from "@/features/search/store/searchHistoryStore";
 import { debouncedStorage } from "@/shared/utils/storage";
 

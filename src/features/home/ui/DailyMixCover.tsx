@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { loadCoverElement } from "@/features/covers/lib/coverArt";
+import CoverImage from "@/entities/cover/ui/CoverImage";
+import { loadCoverElement } from "@/entities/cover/lib/coverArt";
 import { useTranslation } from "@/languages";
 import { useCoverFluidColors } from "../hooks/useCoverFluidColors";
 

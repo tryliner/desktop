@@ -7,7 +7,7 @@ import {
   toVolumeLevel,
 } from "@/features/player/engine/volume";
 import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
-import { useCoverSrc } from "@/features/covers";
+import { useCoverSrc } from "@/entities/cover";
 import { getAuthSession } from "@/shared/api";
 import { useAuthStore } from "@/features/auth";
 import { showToast } from "@/shared/ui/Toast";

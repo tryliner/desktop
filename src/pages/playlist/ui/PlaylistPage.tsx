@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { PlaylistByline } from "@/features/library/ui/PlaylistByline";
 import PlayIcon from "@/shared/ui/PlayIcon";
-import { preloadCoverArt } from "@/features/covers/lib/coverArt";
+import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
 import {
   useCallback,
   useEffect,
@@ -55,7 +55,7 @@ import {
 import Button from "@/shared/ui/Button";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useModalStore } from "@/features/library/store/modalStore";
 import { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
 import {
@@ -75,7 +75,7 @@ import { useTranslation } from "@/languages";
 import {
   CoverBanner,
   BANNER_TITLE_CLASS,
-} from "@/features/covers/ui/CoverBanner";
+} from "@/entities/cover/ui/CoverBanner";
 import { api } from "@/shared/api";
 import {
   useTrackSearch,

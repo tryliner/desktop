@@ -3,12 +3,12 @@ import { More2Fill, RepeatFill } from "@mingcute/react";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { useTranslation } from "@/languages";
-import { ArtistLink } from "@/features/artist";
+import { ArtistLink } from "@/entities/artist";
 import HighlightedText from "@/shared/ui/HighlightedText";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import SourceBadge from "@/shared/ui/SourceBadge";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { isCoverReady } from "@/features/covers/lib/coverArt";
+import CoverImage from "@/entities/cover/ui/CoverImage";
+import { isCoverReady } from "@/entities/cover/lib/coverArt";
 import type { TrackArtist } from "@/shared/types";
 
 export interface SongCardProps {

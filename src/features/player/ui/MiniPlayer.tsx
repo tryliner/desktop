@@ -34,7 +34,7 @@ import { isEqActive } from "../engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
 import { useHasPageBackdrop } from "@/features/settings";
-import { ArtistAvatar, ArtistLink } from "@/features/artist";
+import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { ExplicitBadge, ScrollableText } from "@/shared/ui";

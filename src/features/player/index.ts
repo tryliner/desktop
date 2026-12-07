@@ -42,7 +42,6 @@ export {
 } from "./ui/FullscreenPlayer";
 export { PlayerUiElements } from "./ui/PlayerUiElements";
 export { KawarpWrapper } from "./ui/KawarpWrapper";
-export { default as SongCard, type SongCardProps } from "./ui/SongCard";
 export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,

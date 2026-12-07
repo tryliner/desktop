@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { usePlayerState } from "@/features/player/hooks/usePlayerState";
-import { useCoverSrc } from "@/features/covers";
+import { useCoverSrc } from "@/entities/cover";
 import {
   primaryArtistId as resolvePrimaryArtistId,
   useArtistAvatar,
-} from "@/features/artist";
+} from "@/entities/artist";
 import { api, mediaUrl, toMaxQualityAvatarUrl } from "@/shared/api";
 import { getAuthSession } from "@/shared/api/auth-session";
 import type { DiscordRpcStatePayload } from "../contracts";

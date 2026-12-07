@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { useTranslation } from "@/languages";
 import { playerEngine } from "@/features/player";

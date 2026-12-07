@@ -15,7 +15,7 @@ vi.mock("../engine/kawarpEngine", () => ({
     return engine;
   }),
 }));
-vi.mock("@/features/covers", () => ({
+vi.mock("@/entities/cover", () => ({
   getCoverElement: () => undefined,
   useCoverElement: () => undefined,
 }));

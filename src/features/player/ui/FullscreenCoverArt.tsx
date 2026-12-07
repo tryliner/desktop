@@ -1,6 +1,6 @@
 import { MusicNote } from "@solar-icons/react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useCoverReady, CoverImage } from "@/features/covers";
+import { useCoverReady, CoverImage } from "@/entities/cover";
 import { cn } from "@/shared/lib";
 import { usePlayerStore } from "../store/playerStore";
 

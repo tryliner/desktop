@@ -14,8 +14,8 @@ import { useToast } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { PopularItem } from "../hooks/usePopularTracks";
 
-import { ArtistLink } from "@/features/artist";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import { ArtistLink } from "@/entities/artist";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import { useTranslation } from "@/languages";
 import SectionHeading from "./SectionHeading";

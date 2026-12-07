@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { CoverBannerSkeleton } from "@/features/covers/ui/CoverBanner";
+import { CoverBannerSkeleton } from "@/entities/cover/ui/CoverBanner";
 
 const TRACK_TITLE_WIDTHS = [
   "w-[42%]",

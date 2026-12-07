@@ -1,4 +1,4 @@
-import { loadCoverElement, prepareCoverFallback } from "@/features/covers";
+import { loadCoverElement, prepareCoverFallback } from "@/entities/cover";
 import {
   isWindowVisible,
   onWindowVisibilityChange,

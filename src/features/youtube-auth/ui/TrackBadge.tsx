@@ -1,4 +1,4 @@
-import { CoverImage } from "@/features/covers";
+import { CoverImage } from "@/entities/cover";
 import { usePlayerStore } from "@/features/player";
 
 export default function TrackBadge() {

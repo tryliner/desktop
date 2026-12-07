@@ -22,10 +22,10 @@ import {
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { preloadCoverArt } from "@/features/covers/lib/coverArt";
+import CoverImage from "@/entities/cover/ui/CoverImage";
+import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
 import { playerEngine } from "@/features/player";
-import { ArtistAvatar } from "@/features/artist";
+import { ArtistAvatar } from "@/entities/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useToast,
@@ -44,7 +44,7 @@ import { useTranslation } from "@/languages";
 import {
   CoverBanner,
   BANNER_TITLE_CLASS,
-} from "@/features/covers/ui/CoverBanner";
+} from "@/entities/cover/ui/CoverBanner";
 import { useModalStore } from "@/features/library";
 import { openShare } from "@/features/share";
 import { useExternalItems } from "@/features/library/hooks";

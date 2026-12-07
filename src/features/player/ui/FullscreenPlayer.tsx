@@ -10,7 +10,7 @@ import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
 import { DownLine } from "@mingcute/react";
-import { preloadCoverArt, useCoverSrc } from "@/features/covers";
+import { preloadCoverArt, useCoverSrc } from "@/entities/cover";
 import KawarpWrapper from "./KawarpWrapper";
 import { CanvasLyricsView } from "./CanvasLyricsView";
 import { useTranslation } from "@/languages";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadCoverElement } from "@/features/covers/lib/coverArt";
+import { loadCoverElement } from "@/entities/cover/lib/coverArt";
 import { extractBannerRgb, lightBannerRgb } from "@/shared/lib/color";
 
 /** a header fill in both themes: a deep one for dark, a pale tint of the same hue for light */

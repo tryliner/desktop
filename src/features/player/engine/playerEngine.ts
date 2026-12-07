@@ -57,8 +57,8 @@ import {
   type CachedLyricsItem,
   type LyricsProviderOption,
 } from "@/features/lyrics";
-import { preloadCoverArt } from "@/features/covers";
-import { preloadArtistAvatars } from "@/features/artist/lib/artistAvatar";
+import { preloadCoverArt } from "@/entities/cover";
+import { preloadArtistAvatars } from "@/entities/artist/lib/artistAvatar";
 import { linerDb } from "@/shared/storage";
 import { debouncedStorage } from "@/shared/utils/storage";
 import { showToast } from "@/shared/ui";

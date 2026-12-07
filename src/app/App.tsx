@@ -14,7 +14,7 @@ import { I18nProvider } from "@/languages";
 import { useAuthStore } from "@/features/auth";
 import AuthLock from "./AuthLock";
 import RootErrorBoundary from "./RootErrorBoundary";
-import { CoverSwRegistrar } from "@/features/covers";
+import { CoverSwRegistrar } from "./CoverSwRegistrar";
 import { useRealtimeSync } from "./useRealtimeSync";
 import { NotificationToastBridge } from "@/features/notifications";
 import { ShareModal, ShareToastBridge } from "@/features/share";

@@ -9,7 +9,7 @@ import { useToast } from "@/shared/ui";
 import TextInput from "@/shared/ui/TextInput";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton } from "@/shared/ui";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useTranslation } from "@/languages";
 import {
   useAddPlaylistTrackList,
