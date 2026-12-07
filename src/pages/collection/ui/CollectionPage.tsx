@@ -29,8 +29,6 @@ import { ArtistAvatar } from "@/features/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useToast,
-  CoverBanner,
-  BANNER_TITLE_CLASS,
   DropdownMenu,
   HERO_SUBTITLE_CLASS,
   HeroSubtitle,
@@ -43,6 +41,10 @@ import {
 } from "@/shared/ui";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
+import {
+  CoverBanner,
+  BANNER_TITLE_CLASS,
+} from "@/features/covers/ui/CoverBanner";
 import { useModalStore } from "@/features/library";
 import { openShare } from "@/features/share";
 import { useExternalItems } from "@/features/library/hooks";

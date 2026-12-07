@@ -1,7 +1,7 @@
 import {
   forgetStorageAnalytics,
   initBackgroundStorageAnalytics,
-} from "@/shared/utils/cacheManager";
+} from "@/features/storage/lib/cacheManager";
 import { api, initEdgeKey, registerSignOutTask } from "@/shared/api";
 import { initClientVisitorSession } from "@/shared/youtube";
 import { initSavedTracks } from "@/features/library/saved";

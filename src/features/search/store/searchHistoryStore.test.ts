@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useSearchHistoryStore } from "./searchHistoryStore";
-import { clearSearchAndQueryCache } from "@/shared/utils/cacheManager";
+import { clearSearchAndQueryCache } from "@/features/storage/lib/cacheManager";
 import { debouncedStorage } from "@/shared/utils/storage";
 
 describe("searchHistoryStore", () => {

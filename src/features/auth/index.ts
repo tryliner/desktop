@@ -1,8 +1,4 @@
 export {
-  default as AuthLock,
-  AuthLock as AuthLockComponent,
-} from "./ui/AuthLock";
-export {
   useAuthStore,
   authErrorMessage,
   type AuthState,

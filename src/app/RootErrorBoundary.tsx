@@ -1,6 +1,6 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { log } from "@/shared/utils/logger";
-import RootErrorFallback from "./RootErrorFallback";
+import RootErrorFallback from "@/app/RootErrorFallback";
 
 export interface FallbackProps {
   error: Error;

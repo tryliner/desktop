@@ -26,7 +26,7 @@ import { showToast } from "@/shared/ui";
 import { openShare } from "@/features/share";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
-import { removeTrackFromCache } from "@/shared/utils/cacheManager";
+import { removeTrackFromCache } from "@/features/storage/lib/cacheManager";
 import { hasStoredLyrics } from "@/features/lyrics";
 import {
   firstArtist,

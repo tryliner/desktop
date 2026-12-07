@@ -21,7 +21,7 @@ import Button from "@/shared/ui/Button";
 import {
   clearStorageCategories,
   formatStorageBytes,
-} from "@/shared/utils/cacheManager";
+} from "@/features/storage/lib/cacheManager";
 import {
   TrackSearchEmpty,
   TrackSearchField,

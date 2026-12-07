@@ -3,7 +3,6 @@ import { ThemeProvider } from "next-themes";
 import {
   ToastProvider,
   AppleEmojiProvider,
-  RootErrorBoundary,
   GlobalTooltip,
   WindowAnimationContainer,
   OverlayScrollbar,
@@ -12,9 +11,11 @@ import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
 import { useAppIconSync, useHiddenStore } from "@/features/player";
 import { I18nProvider } from "@/languages";
-import { AuthLock, useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/features/auth";
+import AuthLock from "./AuthLock";
+import RootErrorBoundary from "./RootErrorBoundary";
 import { CoverSwRegistrar } from "@/features/covers";
-import { useRealtimeSync } from "@/shared/realtime";
+import { useRealtimeSync } from "./useRealtimeSync";
 import { NotificationToastBridge } from "@/features/notifications";
 import { ShareModal, ShareToastBridge } from "@/features/share";
 import { useTouchBarSync } from "@/features/touchbar";

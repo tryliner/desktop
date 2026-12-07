@@ -1,5 +1,5 @@
 import { ConfirmPill } from "@/shared/ui";
-import { formatStorageBytes } from "@/shared/utils/cacheManager";
+import { formatStorageBytes } from "@/features/storage/lib/cacheManager";
 import { useTweenedNumber } from "./StorageOverview";
 
 export function StorageSizeAction({

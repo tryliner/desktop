@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
-import { RootErrorBoundary } from "./index";
+import { RootErrorBoundary } from "./RootErrorBoundary";
 
 function ProblematicChild({ shouldThrow }: { shouldThrow: boolean }) {
   if (shouldThrow) {

@@ -25,18 +25,18 @@ import {
   AlbumFill,
   PlaylistFill,
 } from "@mingcute/react";
-import Header from "./Header";
-import Sidebar from "./Sidebar";
+import Header from "@/widgets/header";
+import Sidebar from "@/widgets/sidebar";
 import { cn } from "@/shared/lib";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
-import WindowControlsNotch from "./WindowControlsNotch";
-import RightDrawer from "./RightDrawer";
-import { FullscreenRouteContext } from "../fullscreenRouteContext";
-import DynamicBlurBackground from "./DynamicBlurBackground";
-import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
-import { useDisableButtonFocus } from "../hooks/useDisableButtonFocus";
-import { useWindowPresence } from "../hooks/useWindowPresence";
-import { useWindowState } from "../hooks/useWindowState";
+import WindowControlsNotch from "@/features/navigation/ui/WindowControlsNotch";
+import RightDrawer from "@/features/navigation/ui/RightDrawer";
+import { FullscreenRouteContext } from "@/features/navigation/fullscreenRouteContext";
+import DynamicBlurBackground from "@/features/navigation/ui/DynamicBlurBackground";
+import { useGlobalShortcuts } from "@/features/navigation/hooks/useGlobalShortcuts";
+import { useDisableButtonFocus } from "@/features/navigation/hooks/useDisableButtonFocus";
+import { useWindowPresence } from "@/features/navigation/hooks/useWindowPresence";
+import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 import {
   useSearchTracks,
   useSearchAll,

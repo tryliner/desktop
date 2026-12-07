@@ -4,8 +4,8 @@ import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
 import { useSharesStore } from "@/features/share/store/sharesStore";
-import { NowPlayingReporter } from "./nowPlayingReporter";
-import { realtimeClient } from "./realtime";
+import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
+import { realtimeClient } from "@/shared/realtime/realtime";
 
 /**
  * Keeps the realtime socket for the signed-in user (it also makes them online), sends what is

@@ -44,16 +44,6 @@ export {
 } from "./ScrollableText";
 export { default as Tooltip, type TooltipProps } from "./Tooltip";
 export {
-  default as RootErrorBoundary,
-  RootErrorBoundary as ErrorBoundary,
-  type RootErrorBoundaryProps,
-  type FallbackProps,
-} from "./RootErrorBoundary";
-export {
-  default as RootErrorFallback,
-  type RootErrorFallbackProps,
-} from "./RootErrorFallback";
-export {
   default as CircleDitherCanvas,
   type CircleDitherCanvasProps,
 } from "./CircleDitherCanvas";
@@ -77,12 +67,6 @@ export {
   type EntityHeroProps,
 } from "./EntityHero";
 export { default as EntityHeroSkeleton } from "./EntityHeroSkeleton";
-export {
-  default as CoverBanner,
-  CoverBannerSkeleton,
-  BANNER_TITLE_CLASS,
-  type CoverBannerProps,
-} from "./CoverBanner";
 export { default as Slider, type SliderProps } from "./Slider";
 export { default as GlobalTooltip } from "./GlobalTooltip";
 export {

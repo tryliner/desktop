@@ -3,8 +3,8 @@ import { motion } from "framer-motion";
 import {
   useBannerColor,
   type BannerColors,
-} from "@/shared/hooks/useBannerColor";
-import { HERO_SUBTITLE_CLASS } from "./EntityHero";
+} from "@/features/covers/hooks/useBannerColor";
+import { HERO_SUBTITLE_CLASS } from "@/shared/ui/EntityHero";
 
 /** the big name of a banner page, the same as on an artist's page */
 export const BANNER_TITLE_CLASS =

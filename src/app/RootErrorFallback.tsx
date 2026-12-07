@@ -10,7 +10,7 @@ import {
   LuChevronUp,
 } from "react-icons/lu";
 import WindowControls from "@/features/navigation/ui/WindowControls";
-import Button from "./Button";
+import Button from "@/shared/ui/Button";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { useWindowDrag } from "@/shared/hooks";
 import { APP_VERSION } from "@/shared/config/version";

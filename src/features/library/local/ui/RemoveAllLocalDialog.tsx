@@ -7,7 +7,7 @@ import {
 } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
 import { useTranslation } from "@/languages";
-import { formatStorageBytes } from "@/shared/utils/cacheManager";
+import { formatStorageBytes } from "@/features/storage/lib/cacheManager";
 import { useLocalLibraryStore } from "../store/localLibraryStore";
 
 interface RemoveAllLocalDialogProps {

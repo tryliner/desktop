@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "@/languages";
 import { DialogActions, DialogButton, ToggleSwitch } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
-import { formatStorageBytes } from "@/shared/utils/cacheManager";
+import { formatStorageBytes } from "@/features/storage/lib/cacheManager";
 
 const font = { fontFamily: "var(--font-inter), sans-serif" } as const;
 

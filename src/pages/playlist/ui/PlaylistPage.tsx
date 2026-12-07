@@ -19,8 +19,6 @@ import {
   useToast,
   ReorderDropPlaceholder,
   FloatingDragCard,
-  CoverBanner,
-  BANNER_TITLE_CLASS,
   HERO_SUBTITLE_CLASS,
   HeroMeta,
   HERO_BUTTON_CLASS,
@@ -74,6 +72,10 @@ import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
+import {
+  CoverBanner,
+  BANNER_TITLE_CLASS,
+} from "@/features/covers/ui/CoverBanner";
 import { api } from "@/shared/api";
 import {
   useTrackSearch,

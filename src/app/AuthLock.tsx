@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuthStore } from "../store/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { getAuthSession } from "@/shared/api";
-import AppFrame from "@/features/navigation/ui/AppFrame";
+import AppFrame from "@/app/layout/AppFrame";
 import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 
 export function AuthLock({ children }: { children: React.ReactNode }) {

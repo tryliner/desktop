@@ -13,7 +13,7 @@ import {
   formatStorageBytes,
   openDownloadsFolder,
   type StorageCategoryItem,
-} from "@/shared/utils/cacheManager";
+} from "@/features/storage/lib/cacheManager";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
 import { StorageSizeAction } from "./StorageSizeAction";
 import { StorageFolderButton } from "./StorageFolderButton";
