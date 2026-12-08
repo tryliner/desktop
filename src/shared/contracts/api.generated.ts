@@ -312,8 +312,6 @@ export type Friend = {
   user: FriendUser;
   /** ISO 8601 time */
   since: string;
-  /** whether the friend has a desktop connected right now */
-  online: boolean;
 };
 
 export type FriendRequest = {
@@ -946,6 +944,22 @@ export type Share = {
   createdAt: string;
 };
 
+export type ShareNowPlaying = {
+  visible: boolean;
+  online: boolean;
+  nowPlaying: null | {
+    track: {
+      id: string;
+      title: string;
+      artists: string;
+      cover?: string;
+      durationMs: number | null;
+    };
+    positionMs: number;
+    playing: boolean;
+  };
+};
+
 export type SharesList = {
   items: Share[];
 };
@@ -1396,6 +1410,22 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "POST /v1/playlists/:playlistId/copies": {
+    params: {
+      playlistId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: Playlist;
+      201: Playlist;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
   "POST /v1/playlists/:playlistId/cover/uploads": {
     params: {
       playlistId: string;
@@ -1446,22 +1476,6 @@ export interface ApiRoutes {
       404: ErrorResponse;
       500: ErrorResponse;
       503: ErrorResponse;
-    };
-  };
-  "POST /v1/playlists/:playlistId/copies": {
-    params: {
-      playlistId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: Playlist;
-      201: Playlist;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      409: ErrorResponse;
-      500: ErrorResponse;
     };
   };
   "DELETE /v1/playlists/:playlistId": {
@@ -2798,6 +2812,20 @@ export interface ApiRoutes {
     responses: {
       200: UpdaterHealth;
       414: string;
+      500: string;
+    };
+  };
+  "GET /link/profile/now-playing": {
+    params: never;
+    query: {
+      id: string;
+    };
+    body: never;
+    responses: {
+      200: ShareNowPlaying;
+      400: string;
+      414: string;
+      429: string;
       500: string;
     };
   };
