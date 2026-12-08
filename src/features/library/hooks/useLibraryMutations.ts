@@ -4,7 +4,7 @@ import {
   evictPlaylistFromCache,
   rememberCreatedPlaylist,
 } from "@/entities/playlist";
-import { notifyLibraryChanged } from "./notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import {
   forgetSavedItem,
   rememberSavedItem,
@@ -26,7 +26,7 @@ function useMutation<T, R = unknown>(action: (input: T) => Promise<R>) {
       setIsPending(true);
       try {
         const result = await action(input);
-        notifyLibraryChanged();
+        refreshLibrary();
         return result;
       } finally {
         setIsPending(false);

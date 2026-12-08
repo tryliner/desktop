@@ -9,6 +9,7 @@ import type {
   ArtistSnapshotInput,
   CollectionSnapshotInput,
 } from "@/shared/contracts";
+import { onLibraryChanged } from "@/shared/cache/libraryCache";
 import { readScreenCache, writeScreenCache } from "@/shared/cache/screenCache";
 import {
   freshFor,
@@ -149,12 +150,16 @@ export function useExternalItems(type: EntityType) {
     SAVED_ITEMS_POLICY,
   );
 
-  useEffect(() => {
-    const refresh = () =>
-      void revalidateResource(key, () => loadSavedItems(type), { force: true });
-    window.addEventListener("library:changed", refresh);
-    return () => window.removeEventListener("library:changed", refresh);
-  }, [key, type]);
+  useEffect(
+    () =>
+      onLibraryChanged(
+        () =>
+          void revalidateResource(key, () => loadSavedItems(type), {
+            force: true,
+          }),
+      ),
+    [key, type],
+  );
 
   return { data: data ?? EMPTY_ITEMS, isLoading };
 }

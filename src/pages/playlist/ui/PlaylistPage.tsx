@@ -60,7 +60,6 @@ import { useModalStore } from "@/features/library/store/modalStore";
 import { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
 import { usePlaylist, usePlaylistsList } from "@/entities/playlist";
 import {
-  notifyLibraryChanged,
   useLikedTracks,
   useReorderPlaylistTracks,
   reloadLikedTracks,
@@ -68,6 +67,7 @@ import {
   useCopyPlaylist,
 } from "@/features/library/hooks";
 import { statusOf } from "@/shared/api/http/failureKind";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
 import type { Track } from "@/shared/types";
@@ -741,7 +741,7 @@ function LibraryPlaylistContent() {
                         if (title && decodedId && title !== viewData.title) {
                           void api
                             .updatePlaylist(decodedId, { title })
-                            .then(notifyLibraryChanged);
+                            .then(refreshLibrary);
                         }
                         setIsEditingTitle(false);
                       }}
@@ -801,7 +801,7 @@ function LibraryPlaylistContent() {
                           if (decodedId && next !== viewData.bio) {
                             void api
                               .updatePlaylist(decodedId, { description: next })
-                              .then(notifyLibraryChanged);
+                              .then(refreshLibrary);
                           }
                           setIsEditingDescription(false);
                         }}

@@ -5,7 +5,7 @@ import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { usePlaylistVisibility } from "./usePlaylistVisibility";
 import { applyPlaylistVisibility } from "@/entities/playlist";
-import { notifyLibraryChanged } from "./notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 
@@ -32,8 +32,8 @@ vi.mock("@/entities/playlist", () => ({
   applyPlaylistVisibility: vi.fn(),
 }));
 
-vi.mock("./notifyLibraryChanged", () => ({
-  notifyLibraryChanged: vi.fn(),
+vi.mock("@/shared/cache/libraryCache", () => ({
+  refreshLibrary: vi.fn(),
 }));
 
 vi.mock("@/shared/ui", () => ({ showToast: vi.fn() }));
@@ -114,7 +114,7 @@ describe("usePlaylistVisibility", () => {
       [ID, true],
       [ID, true],
     ]);
-    expect(notifyLibraryChanged).toHaveBeenCalled();
+    expect(refreshLibrary).toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith("playlist.made_public", "checkmark");
   });
 
@@ -131,7 +131,7 @@ describe("usePlaylistVisibility", () => {
       [ID, false],
       [ID, true],
     ]);
-    expect(notifyLibraryChanged).not.toHaveBeenCalled();
+    expect(refreshLibrary).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(
       "playlist.visibility_failed",
       "error",

@@ -5,14 +5,19 @@ import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { useLikedTracks, applyOptimisticLike } from "./useLikedTracks";
 import { api } from "@/shared/api";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("@/shared/api/auth-session", () => ({
+  getAuthSession: () => ({ accessToken: "test-token", user: { id: "u1" } }),
+  subscribeAuthSession: () => () => undefined,
+}));
 
 vi.mock("@/shared/api", () => ({
   api: {
     listLikedTracks: vi.fn(),
   },
-  getAuthSession: () => ({ accessToken: "test-token", user: { id: "u1" } }),
   toClientTrack: (track: any) => ({
     id: track.id,
     title: track.title,
@@ -41,7 +46,7 @@ describe("useLikedTracks", () => {
     document.body.removeChild(container);
   });
 
-  it("does not flip isLoading to true when library:changed event is dispatched after initial load", async () => {
+  it("does not flip isLoading to true when the library is refreshed after initial load", async () => {
     (api.listLikedTracks as any).mockResolvedValue({
       items: [
         {
@@ -76,7 +81,6 @@ describe("useLikedTracks", () => {
     expect(hookResult?.data.tracks).toHaveLength(2);
     expect(hookResult?.isLoading).toBe(false);
 
-    // Dispatch library:changed event to simulate background update after liking
     let backgroundPromiseResolve: (value: any) => void;
     const backgroundPromise = new Promise((resolve) => {
       backgroundPromiseResolve = resolve;
@@ -85,7 +89,7 @@ describe("useLikedTracks", () => {
     (api.listLikedTracks as any).mockImplementation(() => backgroundPromise);
 
     await act(async () => {
-      window.dispatchEvent(new Event("library:changed"));
+      refreshLibrary();
     });
 
     // isLoading MUST REMAIN FALSE during background refetch

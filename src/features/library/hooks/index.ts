@@ -1,4 +1,3 @@
-export { notifyLibraryChanged } from "./notifyLibraryChanged";
 export { usePlaylistVisibility } from "./usePlaylistVisibility";
 export { useCopyPlaylist } from "./useCopyPlaylist";
 export { useExternalItems, type EntityType } from "./useExternalItems";

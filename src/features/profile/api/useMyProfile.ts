@@ -7,6 +7,7 @@ import {
   type ProfileLayout,
   type ProfileLayoutModule,
 } from "@/shared/api";
+import { onLibraryChanged } from "@/shared/cache/libraryCache";
 import { showToast } from "@/shared/ui";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileFriends, ProfileModule } from "../model/types";
@@ -144,9 +145,7 @@ export function useMyProfile(userId: string | null, active: boolean) {
   // showed empties and hides that module on the server (and moves the revision), so read it again
   useEffect(() => {
     if (!active) return;
-    const refresh = () => void reload();
-    window.addEventListener("library:changed", refresh);
-    return () => window.removeEventListener("library:changed", refresh);
+    return onLibraryChanged(() => void reload());
   }, [active, reload]);
 
   /** loads the profile again after it failed, showing the loading state meanwhile */

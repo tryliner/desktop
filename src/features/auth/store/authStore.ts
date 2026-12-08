@@ -12,6 +12,7 @@ import {
 import { playerEngine } from "@/features/player";
 import { queryCache } from "@/shared/cache/queryCache";
 import { queryClient } from "@/shared/cache/queryClient";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import {
   clearPersistedScreenCache,
   clearScreenCache,
@@ -169,9 +170,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("library:changed"));
-    }
+    refreshLibrary();
   },
   register: async (email, password, username, displayName) => {
     const result = await api.register(email, password, username, displayName);
@@ -181,9 +180,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("library:changed"));
-    }
+    refreshLibrary();
   },
   patchUser: (patch) => {
     const current = getAuthSession();
@@ -209,9 +206,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: tokens.user });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("library:changed"));
-    }
+    refreshLibrary();
   },
   setUser: (user) => {
     const current = getAuthSession();
@@ -240,9 +235,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     useSearchHistoryStore.getState().clearHistory();
     await runSignOutTasks(SIGN_OUT_TASKS_TIMEOUT_MS);
     set({ status: "anonymous", user: null });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("library:changed"));
-    }
+    refreshLibrary();
   },
 }));
 

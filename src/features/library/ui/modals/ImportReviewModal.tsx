@@ -32,7 +32,7 @@ import {
 } from "@/shared/ui";
 import { useTweenedNumber } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
-import { notifyLibraryChanged } from "../../hooks/notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 
 function formatDuration(ms?: number): string {
   if (!ms || ms <= 0) return "";
@@ -219,7 +219,7 @@ export default function ImportReviewModal() {
             reviewItems: null,
             approvedTracks: null,
           });
-          notifyLibraryChanged();
+          refreshLibrary();
           close();
         }
       }
@@ -281,7 +281,7 @@ export default function ImportReviewModal() {
         reviewItems: null,
         approvedTracks: null,
       });
-      if (res.finalized) notifyLibraryChanged();
+      if (res.finalized) refreshLibrary();
       close();
     } catch (err) {
       const msg = resolveApiErrorMessage(err, t, "import.status_failed");
@@ -317,7 +317,7 @@ export default function ImportReviewModal() {
         reviewItems: null,
         approvedTracks: null,
       });
-      if (res.finalized) notifyLibraryChanged();
+      if (res.finalized) refreshLibrary();
       close();
     } catch (err) {
       const msg = resolveApiErrorMessage(err, t, "import.status_failed");

@@ -4,7 +4,7 @@ import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { openShare } from "@/features/share";
 import { applyPlaylistVisibility } from "@/entities/playlist";
-import { notifyLibraryChanged } from "./notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 
 // visibility of the user's own playlists: a private one has no share link, the server answers
 // it to nobody but the owner
@@ -22,7 +22,7 @@ export function usePlaylistVisibility() {
         const playlist = await api.setPlaylistVisibility(id, isPublic);
         applyPlaylistVisibility(id, playlist.isPublic);
         // the revision moved: the details reload so reorders send the new one
-        notifyLibraryChanged();
+        refreshLibrary();
         if (!options.quiet) {
           showToast(
             t(

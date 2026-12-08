@@ -12,6 +12,11 @@ const server = new Set<string>();
 const calls: Call[] = [];
 let listGate: Promise<void> | null = null;
 
+vi.mock("@/shared/api/auth-session", () => ({
+  getAuthSession: () => ({ accessToken: "token", user: { id: "u1" } }),
+  subscribeAuthSession: () => () => undefined,
+}));
+
 vi.mock("@/shared/api", () => ({
   api: {
     likeTrack: vi.fn(
@@ -51,7 +56,6 @@ vi.mock("@/shared/api", () => ({
       };
     }),
   },
-  getAuthSession: () => ({ accessToken: "token", user: { id: "u1" } }),
   toClientTrack: (track: { id: string }) => ({
     id: track.id,
     title: "",

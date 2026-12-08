@@ -8,6 +8,7 @@ import {
 import { statusOf } from "@/shared/api/http/failureKind";
 import type { UserPlaylist } from "@/shared/contracts";
 import { queryClient } from "@/shared/cache/queryClient";
+import { LIBRARY_QUERY_ROOT } from "@/shared/cache/libraryCache";
 import { toDetail, toSummary } from "../model/mappers";
 import type { LibraryPlaylistDetail, PlaylistList } from "../model/types";
 import { forgetSavedList, readSavedList, saveList } from "./savedList";
@@ -21,10 +22,11 @@ const DETAIL_GC_MS = 30 * 60_000;
 const EMPTY: PlaylistList = { playlists: [], total: 0 };
 
 export const playlistKeys = {
-  all: ["playlists"] as const,
-  list: (userId: string) => ["playlists", userId, "list"] as const,
+  all: [LIBRARY_QUERY_ROOT, "playlists"] as const,
+  list: (userId: string) =>
+    [LIBRARY_QUERY_ROOT, "playlists", userId, "list"] as const,
   detail: (userId: string, id: string) =>
-    ["playlists", userId, "detail", id] as const,
+    [LIBRARY_QUERY_ROOT, "playlists", userId, "detail", id] as const,
 };
 
 interface DetailEntry {

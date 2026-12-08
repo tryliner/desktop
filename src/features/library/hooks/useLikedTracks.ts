@@ -1,24 +1,33 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { queryOptions } from "@tanstack/react-query";
+import { api, toClientTrack, toContractTrack } from "@/shared/api";
 import {
-  api,
   getAuthSession,
-  toClientTrack,
-  toContractTrack,
-} from "@/shared/api";
+  subscribeAuthSession,
+} from "@/shared/api/auth-session";
+import { queryClient } from "@/shared/cache/queryClient";
+import {
+  LIBRARY_QUERY_ROOT,
+  onLibraryChanged,
+  refreshLibrary,
+} from "@/shared/cache/libraryCache";
 import { usePlayerStore } from "@/features/player/store/playerStore";
-import { notifyLibraryChanged } from "./notifyLibraryChanged";
 import type { Track } from "@/shared/types";
 
 type LikedData = { tracks: Track[]; total: number };
+type LikedFetch = LikedData & { startEpoch: number };
+type LikedView = { data: LikedData; isLoading: boolean; error: boolean };
+
 const EMPTY: LikedData = { tracks: [], total: 0 };
-let cache: LikedData = EMPTY;
-let loaded = false;
-let fetchedFromServer = false;
-let loadFailed = false;
-let request: Promise<void> | null = null;
-let reloadQueued = false;
+
+export const likedTrackKeys = {
+  all: [LIBRARY_QUERY_ROOT, "likes"] as const,
+  list: (owner: string) => [LIBRARY_QUERY_ROOT, "likes", owner] as const,
+};
+
 const listeners = new Set<() => void>();
-let view = { data: cache, isLoading: true, error: false };
+let view: LikedView = { data: EMPTY, isLoading: true, error: false };
+let appliedFetch: LikedFetch | undefined;
 
 const optimisticOverrides = new Map<string, boolean>();
 const desiredLikes = new Map<string, boolean>();
@@ -30,15 +39,62 @@ const likeWaiters = new Map<
 const likeSettledEpoch = new Map<string, number>();
 let likeEpoch = 0;
 
-function buildView(isLoading: boolean): {
-  data: LikedData;
-  isLoading: boolean;
-  error: boolean;
-} {
-  const error = loadFailed;
-  if (optimisticOverrides.size === 0) return { data: cache, isLoading, error };
+function sessionOwner(): string | null {
+  const session = getAuthSession();
+  if (!session?.accessToken) return null;
+  return session.user?.id ?? "";
+}
 
-  let tracks = cache.tracks.filter(
+function likedQuery(owner: string) {
+  return queryOptions({
+    queryKey: likedTrackKeys.list(owner),
+    queryFn: async (): Promise<LikedFetch> => {
+      const startEpoch = likeEpoch;
+      const tracks: Track[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await api.listLikedTracks(100, cursor);
+        tracks.push(
+          ...page.items.map(({ track, likedAt }) => ({
+            ...toClientTrack(track),
+            addedAt: likedAt,
+          })),
+        );
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      return { tracks, total: tracks.length, startEpoch };
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+}
+
+function currentState() {
+  const owner = sessionOwner();
+  if (owner === null) return null;
+  return queryClient.getQueryState<LikedFetch>(likedTrackKeys.list(owner));
+}
+
+function serverData(): LikedData {
+  const data = currentState()?.data;
+  return data ? { tracks: data.tracks, total: data.total } : EMPTY;
+}
+
+function buildView(): LikedView {
+  const owner = sessionOwner();
+  const state = currentState();
+  const base = state?.data
+    ? { tracks: state.data.tracks, total: state.data.total }
+    : EMPTY;
+  const isLoading =
+    owner !== null &&
+    !state?.data &&
+    (!state || state.status === "pending" || state.fetchStatus === "fetching");
+  const error = owner !== null && state?.status === "error";
+  if (optimisticOverrides.size === 0) return { data: base, isLoading, error };
+
+  let tracks = base.tracks.filter(
     (t) => optimisticOverrides.get(t.id) !== false,
   );
   for (const [id, liked] of optimisticOverrides) {
@@ -60,8 +116,8 @@ function buildView(isLoading: boolean): {
   return { data: { tracks, total: tracks.length }, isLoading, error };
 }
 
-function emit(isLoading = false) {
-  view = buildView(isLoading);
+function emit() {
+  view = buildView();
   listeners.forEach((l) => l());
 }
 
@@ -74,62 +130,38 @@ function snapshot() {
   return view;
 }
 
-const SERVER_SNAPSHOT = { data: EMPTY, isLoading: true, error: false };
+const SERVER_SNAPSHOT: LikedView = {
+  data: EMPTY,
+  isLoading: true,
+  error: false,
+};
 
-function load(force = false): Promise<void> {
-  if (request) {
-    if (force) reloadQueued = true;
-    return request;
-  }
-  const session = getAuthSession();
-  if (!session?.accessToken) {
-    cache = EMPTY;
-    loaded = false;
-    fetchedFromServer = false;
-    emit(false);
+const ignore = () => undefined;
+
+function load(): Promise<void> {
+  const owner = sessionOwner();
+  if (owner === null) {
+    emit();
     return Promise.resolve();
   }
-  if (loaded && !force) return Promise.resolve();
+  return queryClient.fetchQuery(likedQuery(owner)).then(ignore, ignore);
+}
 
-  if (!loaded) emit(true);
-
-  const startEpoch = likeEpoch;
-  const owner = session.user?.id ?? null;
-  request = (async () => {
-    const tracks: Track[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await api.listLikedTracks(100, cursor);
-      tracks.push(
-        ...page.items.map(({ track, likedAt }) => ({
-          ...toClientTrack(track),
-          addedAt: likedAt,
-        })),
-      );
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    if ((getAuthSession()?.user?.id ?? null) !== owner) return;
-    cache = { tracks, total: tracks.length };
-    loaded = true;
-    fetchedFromServer = true;
-    loadFailed = false;
-    dropConfirmedOverrides(startEpoch);
-  })()
-    .catch(() => {
-      if ((getAuthSession()?.user?.id ?? null) !== owner) return;
-      if (!fetchedFromServer) cache = EMPTY;
-      loaded = fetchedFromServer;
-      loadFailed = true;
-    })
-    .finally(() => {
-      request = null;
-      emit(false);
-      if (reloadQueued) {
-        reloadQueued = false;
-        void load(true);
-      }
-    });
-  return request;
+async function reload(): Promise<void> {
+  const owner = sessionOwner();
+  if (owner === null) {
+    emit();
+    return;
+  }
+  const running = queryClient
+    .getQueryCache()
+    .find({ queryKey: likedTrackKeys.list(owner), exact: true });
+  if (running?.state.fetchStatus === "fetching") {
+    await running.fetch().catch(ignore);
+  }
+  await queryClient
+    .fetchQuery({ ...likedQuery(owner), staleTime: 0 })
+    .then(ignore, ignore);
 }
 
 function dropConfirmedOverrides(startEpoch: number) {
@@ -144,7 +176,7 @@ function dropConfirmedOverrides(startEpoch: number) {
 export function isTrackLikedNow(trackId: string): boolean {
   const override = optimisticOverrides.get(trackId);
   if (override !== undefined) return override;
-  return cache.tracks.some((t) => t.id === trackId);
+  return serverData().tracks.some((t) => t.id === trackId);
 }
 
 function settleLikeWaiters(trackId: string, error?: unknown) {
@@ -161,7 +193,7 @@ function findKnownTrack(trackId: string): Track | undefined {
   if (player.currentTrack?.id === trackId) return player.currentTrack;
   const fromQueue = player.queue.find((item) => item.id === trackId);
   if (fromQueue) return fromQueue;
-  return cache.tracks.find((item) => item.id === trackId);
+  return serverData().tracks.find((item) => item.id === trackId);
 }
 
 async function syncTrackLike(trackId: string, confirmed: boolean) {
@@ -193,9 +225,9 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
   likeEpoch += 1;
   likeSettledEpoch.set(trackId, likeEpoch);
   optimisticOverrides.set(trackId, serverLiked);
-  emit(false);
+  emit();
   settleLikeWaiters(trackId, failure);
-  if (sent) notifyLibraryChanged();
+  if (sent) refreshLibrary();
 }
 
 export function setTrackLiked(trackId: string, liked: boolean): Promise<void> {
@@ -207,7 +239,7 @@ export function setTrackLiked(trackId: string, liked: boolean): Promise<void> {
   const confirmed = isTrackLikedNow(trackId);
   desiredLikes.set(trackId, liked);
   optimisticOverrides.set(trackId, liked);
-  emit(false);
+  emit();
   if (!syncingLikes.has(trackId)) void syncTrackLike(trackId, confirmed);
   return settled;
 }
@@ -221,48 +253,65 @@ export function toggleTrackLike(trackId: string): {
 }
 
 export function reloadLikedTracks(): Promise<void> {
-  return load(true);
+  return reload();
 }
 
 export function applyOptimisticLike(trackId: string): () => void {
   const prev = optimisticOverrides.get(trackId);
   optimisticOverrides.set(trackId, true);
-  emit(false);
+  emit();
   return () => {
     if (prev === undefined) optimisticOverrides.delete(trackId);
     else optimisticOverrides.set(trackId, prev);
-    emit(false);
+    emit();
   };
 }
 
 export function applyOptimisticUnlike(trackId: string): () => void {
   const prev = optimisticOverrides.get(trackId);
   optimisticOverrides.set(trackId, false);
-  emit(false);
+  emit();
   return () => {
     if (prev === undefined) optimisticOverrides.delete(trackId);
     else optimisticOverrides.set(trackId, prev);
-    emit(false);
+    emit();
   };
 }
 
-if (typeof window !== "undefined") {
-  const handleRefresh = () => {
-    const session = getAuthSession();
-    if (!session?.accessToken) {
-      cache = EMPTY;
-      loaded = false;
-      fetchedFromServer = false;
-      optimisticOverrides.clear();
-      likeSettledEpoch.clear();
-      emit(false);
-    } else {
-      void load(true);
-    }
-  };
-  window.addEventListener("library:changed", handleRefresh);
-  window.addEventListener("auth:changed", handleRefresh);
+function forgetLikes() {
+  optimisticOverrides.clear();
+  likeSettledEpoch.clear();
+  appliedFetch = undefined;
+  queryClient.removeQueries({ queryKey: likedTrackKeys.all });
+  emit();
 }
+
+queryClient.getQueryCache().subscribe((event) => {
+  const key = event.query.queryKey;
+  if (key[0] !== LIBRARY_QUERY_ROOT || key[1] !== "likes") return;
+  if (key[2] !== sessionOwner()) return;
+  const data = event.query.state.data as LikedFetch | undefined;
+  if (data && data !== appliedFetch) {
+    appliedFetch = data;
+    dropConfirmedOverrides(data.startEpoch);
+  }
+  emit();
+});
+
+let lastOwner = sessionOwner();
+
+subscribeAuthSession(() => {
+  const owner = sessionOwner();
+  if (owner === lastOwner) return;
+  lastOwner = owner;
+  if (owner === null) forgetLikes();
+  else void reload();
+});
+
+onLibraryChanged(() => {
+  if (sessionOwner() === null) forgetLikes();
+  else void reload();
+});
 
 export const loadLikedTracks = load;
 export const subscribeLikedTracks = subscribe;
@@ -271,7 +320,10 @@ export function likedTracksSnapshot(): {
   tracks: Track[];
   fromServer: boolean;
 } {
-  return { tracks: view.data.tracks, fromServer: fetchedFromServer };
+  return {
+    tracks: view.data.tracks,
+    fromServer: Boolean(currentState()?.data),
+  };
 }
 
 export function useLikedTracks(_params?: { limit?: number; offset?: number }) {

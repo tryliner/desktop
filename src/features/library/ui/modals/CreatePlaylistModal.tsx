@@ -9,7 +9,7 @@ import {
   useAddPlaylistTracks,
   useCreatePlaylist,
 } from "../../hooks";
-import { notifyLibraryChanged } from "../../hooks/notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import Dialog from "@/shared/ui/Dialog";
 import {
   useToast,
@@ -174,7 +174,7 @@ export default function CreatePlaylistModal() {
         title: trimmed.slice(0, TITLE_MAX),
         description: description.trim() || undefined,
       });
-      notifyLibraryChanged();
+      refreshLibrary();
 
       if (pendingTrack) {
         try {

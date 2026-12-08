@@ -11,7 +11,7 @@ import {
   renderCover,
   uploadPlaylistCover,
 } from "../lib/playlistCover";
-import { notifyLibraryChanged } from "./notifyLibraryChanged";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 
 export function usePlaylistCover(playlistId: string | null) {
   const { t } = useTranslation();
@@ -38,7 +38,7 @@ export function usePlaylistCover(playlistId: string | null) {
         const blob = await renderCover(image, crop);
         const playlist = await uploadPlaylistCover(playlistId, blob);
         const ready = await preloadImage(mediaUrl(playlist.coverUrl ?? ""));
-        notifyLibraryChanged();
+        refreshLibrary();
         if (ready) showToast(t("playlist.cover.updated"), "success");
         else showToast(t("playlist.cover.unavailable"), "error");
       } catch (error) {
@@ -71,7 +71,7 @@ export function usePlaylistCover(playlistId: string | null) {
     if (!playlistId) return;
     try {
       await api.removePlaylistCover(playlistId);
-      notifyLibraryChanged();
+      refreshLibrary();
       showToast(t("playlist.cover.removed"), "success");
     } catch (error) {
       fail(error);
