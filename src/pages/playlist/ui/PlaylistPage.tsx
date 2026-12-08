@@ -58,9 +58,9 @@ import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useModalStore } from "@/features/library/store/modalStore";
 import { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
+import { usePlaylist, usePlaylistsList } from "@/entities/playlist";
 import {
-  usePlaylist,
-  usePlaylistsList,
+  notifyLibraryChanged,
   useLikedTracks,
   useReorderPlaylistTracks,
   reloadLikedTracks,
@@ -741,11 +741,7 @@ function LibraryPlaylistContent() {
                         if (title && decodedId && title !== viewData.title) {
                           void api
                             .updatePlaylist(decodedId, { title })
-                            .then(() =>
-                              window.dispatchEvent(
-                                new Event("library:changed"),
-                              ),
-                            );
+                            .then(notifyLibraryChanged);
                         }
                         setIsEditingTitle(false);
                       }}
@@ -805,11 +801,7 @@ function LibraryPlaylistContent() {
                           if (decodedId && next !== viewData.bio) {
                             void api
                               .updatePlaylist(decodedId, { description: next })
-                              .then(() =>
-                                window.dispatchEvent(
-                                  new Event("library:changed"),
-                                ),
-                              );
+                              .then(notifyLibraryChanged);
                           }
                           setIsEditingDescription(false);
                         }}

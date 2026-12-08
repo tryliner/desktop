@@ -3,7 +3,8 @@ import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { openShare } from "@/features/share";
-import { applyPlaylistVisibility, notifyLibraryChanged } from "./usePlaylists";
+import { applyPlaylistVisibility } from "@/entities/playlist";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 
 // visibility of the user's own playlists: a private one has no share link, the server answers
 // it to nobody but the owner

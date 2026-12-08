@@ -11,6 +11,7 @@ import {
 } from "@/shared/api";
 import { playerEngine } from "@/features/player";
 import { queryCache } from "@/shared/cache/queryCache";
+import { queryClient } from "@/shared/cache/queryClient";
 import {
   clearPersistedScreenCache,
   clearScreenCache,
@@ -82,6 +83,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       setAuthSession(null);
       clearSessionChannel();
       queryCache.clear();
+      queryClient.clear();
       clearScreenCache();
       clearPersistedScreenCache();
       set({ status: "anonymous", user: null });
@@ -163,6 +165,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const result = await api.login(email, password);
     markSessionChannel();
     queryCache.clear();
+    queryClient.clear();
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
@@ -174,6 +177,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const result = await api.register(email, password, username, displayName);
     markSessionChannel();
     queryCache.clear();
+    queryClient.clear();
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: result.user });
@@ -201,6 +205,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     setAuthSession(tokens);
     markSessionChannel();
     queryCache.clear();
+    queryClient.clear();
     clearScreenCache();
     clearPersistedScreenCache();
     set({ status: "authenticated", user: tokens.user });
@@ -229,6 +234,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     await clearAuthSession();
     if (prefersSignOutWithLiner()) void signOutYoutube().catch(() => {});
     queryCache.clear();
+    queryClient.clear();
     clearScreenCache();
     clearPersistedScreenCache();
     useSearchHistoryStore.getState().clearHistory();

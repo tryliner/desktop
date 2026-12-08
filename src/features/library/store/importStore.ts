@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { ImportJob, ImportReview } from "@/shared/api";
 import type { ImportSource, Track } from "@/shared/contracts";
-import { notifyLibraryChanged } from "../hooks/usePlaylists";
+import { notifyLibraryChanged } from "../hooks/notifyLibraryChanged";
 import { detectImportSource } from "../services/import";
 import {
   runClientImport,

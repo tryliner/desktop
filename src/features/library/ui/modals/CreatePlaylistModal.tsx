@@ -9,7 +9,7 @@ import {
   useAddPlaylistTracks,
   useCreatePlaylist,
 } from "../../hooks";
-import { notifyLibraryChanged } from "../../hooks/usePlaylists";
+import { notifyLibraryChanged } from "../../hooks/notifyLibraryChanged";
 import Dialog from "@/shared/ui/Dialog";
 import {
   useToast,

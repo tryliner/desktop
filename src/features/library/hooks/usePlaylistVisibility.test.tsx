@@ -4,7 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { usePlaylistVisibility } from "./usePlaylistVisibility";
-import { applyPlaylistVisibility, notifyLibraryChanged } from "./usePlaylists";
+import { applyPlaylistVisibility } from "@/entities/playlist";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 
@@ -27,8 +28,11 @@ vi.mock("@/shared/api", () => {
   return { ApiError, api: { setPlaylistVisibility: vi.fn() } };
 });
 
-vi.mock("./usePlaylists", () => ({
+vi.mock("@/entities/playlist", () => ({
   applyPlaylistVisibility: vi.fn(),
+}));
+
+vi.mock("./notifyLibraryChanged", () => ({
   notifyLibraryChanged: vi.fn(),
 }));
 

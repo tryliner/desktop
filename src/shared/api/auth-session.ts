@@ -45,7 +45,15 @@ function dropLocal(): void {
   } catch {}
 }
 
+const sessionListeners = new Set<() => void>();
+
+export function subscribeAuthSession(listener: () => void): () => void {
+  sessionListeners.add(listener);
+  return () => sessionListeners.delete(listener);
+}
+
 function emit() {
+  sessionListeners.forEach((listener) => listener());
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("auth:changed"));
   }

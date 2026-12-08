@@ -11,8 +11,8 @@ import type {
   LibraryTab,
   LibraryViewMode,
 } from "@/features/library/types";
+import { usePlaylistsList } from "@/entities/playlist";
 import {
-  usePlaylistsList,
   useExternalItems,
   useLikedTrackCount,
   useYoutubeLibraryItems,

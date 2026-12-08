@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { notifyLibraryChanged, rememberCreatedPlaylist } from "./usePlaylists";
+import { rememberCreatedPlaylist } from "@/entities/playlist";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 
 export function useCopyPlaylist() {
   const { t } = useTranslation();

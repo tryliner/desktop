@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { api } from "@/shared/api";
 import {
-  notifyLibraryChanged,
   evictPlaylistFromCache,
   rememberCreatedPlaylist,
-} from "./usePlaylists";
+} from "@/entities/playlist";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 import {
   forgetSavedItem,
   rememberSavedItem,

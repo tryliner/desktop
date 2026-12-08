@@ -2,7 +2,7 @@ import type { StoreApi, UseBoundStore } from "zustand";
 import { api } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
-import { notifyLibraryChanged } from "../hooks/usePlaylists";
+import { notifyLibraryChanged } from "../hooks/notifyLibraryChanged";
 import type { ActiveImportState } from "./importStore";
 
 export function watchPendingTrackAfterImport(

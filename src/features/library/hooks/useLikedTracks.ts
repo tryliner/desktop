@@ -6,7 +6,7 @@ import {
   toContractTrack,
 } from "@/shared/api";
 import { usePlayerStore } from "@/features/player/store/playerStore";
-import { notifyLibraryChanged } from "./usePlaylists";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 import type { Track } from "@/shared/types";
 
 type LikedData = { tracks: Track[]; total: number };

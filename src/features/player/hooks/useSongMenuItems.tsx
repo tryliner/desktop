@@ -15,8 +15,8 @@ import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
 import { playerEngine } from "../engine/playerEngine";
+import { usePlaylistsList } from "@/entities/playlist";
 import {
-  usePlaylistsList,
   useToggleTrackLike,
   useIsTrackLiked,
   useModalStore,

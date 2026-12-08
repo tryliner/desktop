@@ -32,7 +32,7 @@ import {
 } from "@/shared/ui";
 import { useTweenedNumber } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
-import { notifyLibraryChanged } from "../../hooks/usePlaylists";
+import { notifyLibraryChanged } from "../../hooks/notifyLibraryChanged";
 
 function formatDuration(ms?: number): string {
   if (!ms || ms <= 0) return "";

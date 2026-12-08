@@ -3,22 +3,38 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
+import { notifyManager } from "@tanstack/react-query";
 import {
   applyPlaylistVisibility,
+  playlistKeys,
+  refreshPlaylists,
   usePlaylist,
   usePlaylistsList,
-} from "./usePlaylists";
+} from "./playlistQueries";
 import { api } from "@/shared/api";
-import { queryCache } from "@/shared/cache/queryCache";
+import { queryClient } from "@/shared/cache/queryClient";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+notifyManager.setScheduler((callback) => callback());
+
+const auth = vi.hoisted(() => ({
+  session: null as unknown,
+  listeners: new Set<() => void>(),
+}));
+
+vi.mock("@/shared/api/auth-session", () => ({
+  getAuthSession: () => auth.session,
+  subscribeAuthSession: (listener: () => void) => {
+    auth.listeners.add(listener);
+    return () => auth.listeners.delete(listener);
+  },
+}));
 
 vi.mock("@/shared/api", () => ({
   api: {
     readUserPlaylist: vi.fn(),
     listPlaylists: vi.fn(),
   },
-  getAuthSession: () => ({ accessToken: "test-token", user: { id: "u1" } }),
   mediaUrl: (url: string) => url,
   toClientTrack: (track: any) => ({
     id: track.id,
@@ -79,6 +95,18 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const detailKey = playlistKeys.detail("u1", "pl1");
+
+function cachedDetail() {
+  return queryClient.getQueryData<{ detail: any; etag?: string }>(detailKey);
+}
+
+beforeEach(() => {
+  auth.session = { accessToken: "test-token", user: { id: "u1" } };
+  queryClient.clear();
+  localStorage.clear();
+});
+
 const flush = () =>
   act(async () => {
     await new Promise((r) => setTimeout(r, 0));
@@ -99,8 +127,6 @@ describe("usePlaylist", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     vi.clearAllMocks();
-    queryCache.delete("playlist:detail:pl1");
-    queryCache.delete("playlist:etag:pl1");
     result = undefined;
   });
 
@@ -141,7 +167,7 @@ describe("usePlaylist", () => {
       "https://img/2",
       "https://img/3",
     ]);
-    expect(queryCache.get("playlist:etag:pl1")).toBe('"pl-pl1-3"');
+    expect(cachedDetail()?.etag).toBe('"pl-pl1-3"');
   });
 
   it("ignores a first page that lands after the full list", async () => {
@@ -193,7 +219,6 @@ describe("usePlaylist of a playlist that turned private", () => {
       result = usePlaylist("pl1");
       return null;
     }
-    queryCache.delete("playlist:detail:pl1");
     (api.readUserPlaylist as any).mockResolvedValue(read(3, 3, '"pl-pl1-3"'));
     const container = document.createElement("div");
     let root = createRoot(container);
@@ -208,8 +233,8 @@ describe("usePlaylist of a playlist that turned private", () => {
     await flush();
 
     expect(result?.data).toBeNull();
-    expect(queryCache.get("playlist:detail:pl1")).toBeUndefined();
-    expect(queryCache.get("playlist:etag:pl1")).toBeUndefined();
+    expect(cachedDetail()?.detail).toBeNull();
+    expect(cachedDetail()?.etag).toBeUndefined();
     act(() => root.unmount());
   });
 });
@@ -246,10 +271,8 @@ describe("usePlaylistsList", () => {
   });
 
   it("shows the owner's own cover instead of the track mosaic", async () => {
-    localStorage.clear();
-    vi.resetModules();
-    const fresh = await import("./usePlaylists");
-    const { api: freshApi } = await import("@/shared/api");
+    const fresh = { usePlaylistsList };
+    const freshApi = api;
     (freshApi.listPlaylists as any).mockReset().mockResolvedValue({
       items: [
         {
@@ -279,7 +302,9 @@ describe("usePlaylistsList", () => {
 
   it("shows a visibility change in the list and the cached details at once", async () => {
     (api.listPlaylists as any).mockResolvedValue({ items: [playlist] });
-    queryCache.set("playlist:detail:pl1", { id: "pl1", isPublic: false });
+    queryClient.setQueryData(detailKey, {
+      detail: { id: "pl1", isPublic: false },
+    });
     const container = document.createElement("div");
     const root = createRoot(container);
     let state: ReturnType<typeof usePlaylistsList> | undefined;
@@ -293,9 +318,8 @@ describe("usePlaylistsList", () => {
     act(() => applyPlaylistVisibility("pl1", true));
 
     expect(state?.data.playlists[0]?.isPublic).toBe(true);
-    expect(queryCache.get<any>("playlist:detail:pl1")?.isPublic).toBe(true);
+    expect(cachedDetail()?.detail?.isPublic).toBe(true);
     act(() => root.unmount());
-    queryCache.delete("playlist:detail:pl1");
   });
 });
 
@@ -305,11 +329,9 @@ describe("usePlaylistsList after a failed first load", () => {
   });
 
   it("does not stay empty: it retries by itself and shows the playlists", async () => {
-    localStorage.clear();
-    vi.resetModules();
     vi.useFakeTimers();
-    const fresh = await import("./usePlaylists");
-    const { api: freshApi } = await import("@/shared/api");
+    const fresh = { usePlaylistsList };
+    const freshApi = api;
     (freshApi.listPlaylists as any)
       .mockReset()
       .mockRejectedValueOnce(new Error("edge challenge cancelled"))
@@ -332,6 +354,7 @@ describe("usePlaylistsList after a failed first load", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
     });
+
     expect(freshApi.listPlaylists).toHaveBeenCalledTimes(2);
     expect(state?.data.playlists).toHaveLength(1);
     act(() => root.unmount());
@@ -347,9 +370,8 @@ describe("usePlaylistsList with a saved copy", () => {
         list: { playlists: [{ ...playlist, title: "Saved" }], total: 1 },
       }),
     );
-    vi.resetModules();
-    const fresh = await import("./usePlaylists");
-    const { api: freshApi } = await import("@/shared/api");
+    const fresh = { usePlaylistsList };
+    const freshApi = api;
     (freshApi.listPlaylists as any)
       .mockReset()
       .mockResolvedValue({ items: [{ ...playlist, title: "From server" }] });
@@ -383,9 +405,8 @@ describe("usePlaylistsList with a saved copy", () => {
         list: { playlists: [{ ...playlist, title: "Not mine" }], total: 1 },
       }),
     );
-    vi.resetModules();
-    const fresh = await import("./usePlaylists");
-    const { api: freshApi } = await import("@/shared/api");
+    const fresh = { usePlaylistsList };
+    const freshApi = api;
     (freshApi.listPlaylists as any)
       .mockReset()
       .mockReturnValue(new Promise(() => undefined));
@@ -402,5 +423,55 @@ describe("usePlaylistsList with a saved copy", () => {
     expect(first).toHaveLength(0);
     act(() => root.unmount());
     localStorage.clear();
+  });
+});
+
+describe("usePlaylistsList and the session", () => {
+  it("asks the server again when the library changes", async () => {
+    (api.listPlaylists as any)
+      .mockReset()
+      .mockResolvedValue({ items: [playlist] });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    function Probe() {
+      usePlaylistsList();
+      return null;
+    }
+    act(() => root.render(<Probe />));
+    await flush();
+    expect(api.listPlaylists).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await refreshPlaylists();
+    });
+    expect(api.listPlaylists).toHaveBeenCalledTimes(2);
+    act(() => root.unmount());
+  });
+
+  it("forgets the saved playlists when the session ends", async () => {
+    (api.listPlaylists as any)
+      .mockReset()
+      .mockResolvedValue({ items: [playlist] });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    let state: ReturnType<typeof usePlaylistsList> | undefined;
+    function Probe() {
+      state = usePlaylistsList();
+      return null;
+    }
+    act(() => root.render(<Probe />));
+    await flush();
+    expect(state?.data.playlists).toHaveLength(1);
+    expect(localStorage.getItem("liner_playlists_list_v1")).not.toBeNull();
+
+    act(() => {
+      auth.session = null;
+      auth.listeners.forEach((listener) => listener());
+    });
+
+    expect(state?.data.playlists).toHaveLength(0);
+    expect(localStorage.getItem("liner_playlists_list_v1")).toBeNull();
+    expect(queryClient.getQueryData(playlistKeys.list("u1"))).toBeUndefined();
+    act(() => root.unmount());
   });
 });

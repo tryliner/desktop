@@ -11,11 +11,8 @@ import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton } from "@/shared/ui";
 import CoverImage from "@/entities/cover/ui/CoverImage";
 import { useTranslation } from "@/languages";
-import {
-  useAddPlaylistTrackList,
-  useAddPlaylistTracks,
-  usePlaylistsList,
-} from "../../hooks";
+import { usePlaylistsList } from "@/entities/playlist";
+import { useAddPlaylistTrackList, useAddPlaylistTracks } from "../../hooks";
 import { useModalStore } from "../../store/modalStore";
 
 export default function AddToPlaylistModal() {

@@ -5,9 +5,9 @@ import {
   CoverCollage,
   pinnedFirst,
   useExternalItems,
-  usePlaylistsList,
   useSidebarPrefsStore,
 } from "@/features/library";
+import { usePlaylistsList } from "@/entities/playlist";
 import { useCachedTracksStore } from "@/features/library/cached";
 import {
   useCachedCover,

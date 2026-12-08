@@ -11,7 +11,7 @@ import {
   renderCover,
   uploadPlaylistCover,
 } from "../lib/playlistCover";
-import { notifyLibraryChanged } from "./usePlaylists";
+import { notifyLibraryChanged } from "./notifyLibraryChanged";
 
 export function usePlaylistCover(playlistId: string | null) {
   const { t } = useTranslation();
