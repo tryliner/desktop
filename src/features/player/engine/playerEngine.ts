@@ -27,35 +27,28 @@ import {
   type PlaylistSource,
 } from "./playlistShuffle";
 import { pitchShifter } from "./pitchShifter";
+import { PlaybackHistoryRecorder } from "./playbackHistory";
+import {
+  restoreOriginalRelativeOrder,
+  shuffleArray,
+  withoutUnavailable,
+} from "./queueOrder";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
   api,
   ApiError,
   type ApiRadioTrack,
-  type LyricsCandidate,
-  type PlaybackContext,
-  type RecordPlaybackEventRequest,
   type WaveOptions,
 } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
 import type { RadioSource } from "@/shared/api/endpoints/catalog";
-import { radioPlayContext } from "@/shared/api/radioOrigin";
 import { isHiddenTrack } from "../store/hiddenStore";
 import { log } from "@/shared/utils/logger";
 import {
-  parseRawLyrics,
   useLyricsStore,
   lyricsCache,
-  shouldCacheLyricsCandidate,
-  compareLyricsCandidates,
-  isBetterLyricsCandidate,
-  readHeldLyrics,
-  storeLyrics,
-  needsServerCheck,
-  conditionalEtag,
-  markLyricsChecked,
-  type CachedLyricsItem,
-  type LyricsProviderOption,
+  lyricsHint,
+  TrackLyricsLoader,
 } from "@/features/lyrics";
 import { preloadCoverArt } from "@/entities/cover";
 import { preloadArtistAvatars } from "@/entities/artist/lib/artistAvatar";
@@ -75,61 +68,6 @@ const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
-function shuffleArray<T>(array: T[]): T[] {
-  const result = [...array];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function restoreOriginalRelativeOrder<T>(
-  currentUpcoming: T[],
-  referenceList: T[],
-): T[] {
-  if (referenceList.length === 0) return currentUpcoming;
-  const originalPosMap = new Map<unknown, number>();
-  referenceList.forEach((item: unknown, idx) => {
-    const key = (item as { id?: string })?.id ?? item;
-    if (!originalPosMap.has(key)) {
-      originalPosMap.set(key, idx);
-    }
-  });
-
-  return [...currentUpcoming].sort((a: unknown, b: unknown) => {
-    const keyA = (a as { id?: string })?.id ?? a;
-    const keyB = (b as { id?: string })?.id ?? b;
-    const posA = originalPosMap.has(keyA)
-      ? originalPosMap.get(keyA)!
-      : Number.MAX_SAFE_INTEGER;
-    const posB = originalPosMap.has(keyB)
-      ? originalPosMap.get(keyB)!
-      : Number.MAX_SAFE_INTEGER;
-    return posA - posB;
-  });
-}
-
-// "type:id" as the store keeps it; the api takes a type of 1-64 and an id of
-// 1-256 characters (400 otherwise)
-export function parsePlaybackContext(
-  context: string | null,
-): PlaybackContext | undefined {
-  if (!context) return undefined;
-  const [rawType = "", ...rest] = context.split(":");
-  const type = rawType.slice(0, 64);
-  if (!type) return undefined;
-  const id = rest.join(":").slice(0, 256);
-  return id ? { type, id } : { type };
-}
-
-// the api refuses a play longer than a day (400); no real event comes close
-const MAX_EVENT_DURATION_MS = 86_400_000;
-
-// tracks the server answered 404 TRACK_NOT_FOUND for (neither youtube music nor soundcloud
-// knows the id): another event for them would only fail the same way
-const unknownTrackIds = new Set<string>();
-
 function continuesWithSimilar(state: PlayerState): boolean {
   return (
     state.autoplaySimilar &&
@@ -138,267 +76,25 @@ function continuesWithSimilar(state: PlayerState): boolean {
   );
 }
 
-type LyricsHint = { title: string; artist: string; durationMs?: number };
-
-function lyricsArtistName(raw: string): string {
-  const cleaned = raw
-    .replace(/(^|\s)[#@][^\s#@]+/g, " ")
-    .replace(/\s+-\s+topic$/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return cleaned || raw.trim();
-}
-
-function lyricsHint(track: Track): LyricsHint {
-  const artist =
-    track.artistList?.[0]?.name || track.artists.split(",")[0] || "";
-  return {
-    title: track.title,
-    artist: lyricsArtistName(artist),
-    durationMs: track.durationMs,
-  };
-}
-
 function radioSourceLabel(source: RadioSource): string {
   return source === "liner"
     ? "LINER radio"
     : `${source.toUpperCase()} radio (fallback)`;
 }
 
-// reports each listen to the api (POST playback events): it feeds the user's history and stats
-class PlaybackHistoryRecorder {
-  private activeTrackId: string | null = null;
-  private activeTrack: Track | null = null;
-  private playbackSessionId: string = "";
-  private listeningSessionId: string = "";
-  private lastActivityTime: number = 0;
-  private trackDurationMs = 0;
-  private playedDurationMs = 0;
-  private lastTickTime: number | null = null;
-  private completed = false;
-  private loopCount = 0;
-  private hasSeekBackward = false;
-  private context?: PlaybackContext;
-  private readonly SESSION_TIMEOUT_MS = 30 * 60 * 1000;
-
-  private getOrCreateListeningSession(): string {
-    const now = Date.now();
-    if (
-      !this.listeningSessionId ||
-      now - this.lastActivityTime > this.SESSION_TIMEOUT_MS
-    ) {
-      this.listeningSessionId =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `ls_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-    }
-    this.lastActivityTime = now;
-    return this.listeningSessionId;
-  }
-
-  private generatePlaybackSessionId(): string {
-    return typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `ps_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-  }
-
-  public startTrack(track: Track, contextStr: string | null) {
-    this.flushCurrentTrack();
-
-    this.playbackSessionId = this.generatePlaybackSessionId();
-    this.activeTrackId = track.id;
-    this.activeTrack = track;
-    this.trackDurationMs = track.durationMs ?? 0;
-    this.playedDurationMs = 0;
-    this.lastTickTime = null;
-    this.completed = false;
-    this.loopCount = 0;
-    this.hasSeekBackward = false;
-    this.context = radioPlayContext(parsePlaybackContext(contextStr), track.id);
-    this.getOrCreateListeningSession();
-  }
-
-  public onPlaying() {
-    const now = Date.now();
-    this.lastTickTime = now;
-    this.lastActivityTime = now;
-  }
-
-  public onPausedOrStopped() {
-    const now = Date.now();
-    this.lastActivityTime = now;
-    if (this.lastTickTime !== null) {
-      const delta = now - this.lastTickTime;
-      if (delta > 0 && delta < 10000) {
-        this.playedDurationMs += delta;
-      }
-      this.lastTickTime = null;
-    }
-  }
-
-  public onTick(isPlaying: boolean) {
-    if (!this.activeTrackId) return;
-
-    const now = Date.now();
-    this.lastActivityTime = now;
-
-    if (isPlaying) {
-      if (this.lastTickTime !== null) {
-        const delta = now - this.lastTickTime;
-        if (delta > 0 && delta < 5000) {
-          this.playedDurationMs += delta;
-        }
-      }
-      this.lastTickTime = now;
-    } else {
-      this.lastTickTime = null;
-    }
-  }
-
-  public recordSeekBackward() {
-    this.hasSeekBackward = true;
-    this.lastActivityTime = Date.now();
-  }
-
-  public onTrackCompleted(isRepeatOne: boolean = false) {
-    if (!this.activeTrackId) return;
-    this.onPausedOrStopped();
-    this.completed = true;
-    if (isRepeatOne) {
-      this.loopCount += 1;
-    }
-  }
-
-  public flushCurrentTrack(): Promise<void> {
-    if (!this.activeTrackId) return Promise.resolve();
-    this.onPausedOrStopped();
-    let reported: Promise<void> = Promise.resolve();
-
-    const durationMs =
-      this.trackDurationMs > 0 ? this.trackDurationMs : this.playedDurationMs;
-    const rawRate =
-      durationMs > 0
-        ? this.playedDurationMs / durationMs
-        : this.completed
-          ? 1.0
-          : 0.0;
-    const completionRate = Math.min(1.0, Math.max(0.0, rawRate));
-    const isSkipped = !this.completed && this.playedDurationMs < 30000;
-
-    // the api reads the track by id from youtube music or soundcloud; an id no provider knows
-    // (404 TRACK_NOT_FOUND) is not reported again this session
-    if (
-      (this.playedDurationMs >= 3000 || this.completed) &&
-      !isLocalTrackId(this.activeTrackId) &&
-      !unknownTrackIds.has(this.activeTrackId)
-    ) {
-      reported = this.sendEvent({
-        playbackSessionId: this.playbackSessionId,
-        listeningSessionId: this.getOrCreateListeningSession(),
-        trackId: this.activeTrackId,
-        playedDurationMs: Math.min(
-          MAX_EVENT_DURATION_MS,
-          Math.round(this.playedDurationMs),
-        ),
-        trackDurationMs:
-          this.trackDurationMs > 0 &&
-          this.trackDurationMs <= MAX_EVENT_DURATION_MS
-            ? Math.round(this.trackDurationMs)
-            : undefined,
-        completionRate: Number(completionRate.toFixed(4)),
-        completed: this.completed,
-        skipped: isSkipped,
-        loopCount: Math.min(10_000, this.loopCount),
-        hasSeekBackward: this.hasSeekBackward,
-        context: this.context,
-      });
-    }
-
-    this.activeTrackId = null;
-    this.activeTrack = null;
-    this.playbackSessionId = "";
-    this.lastTickTime = null;
-    this.playedDurationMs = 0;
-    this.completed = false;
-    this.loopCount = 0;
-    this.hasSeekBackward = false;
-    return reported;
-  }
-
-  private sendEvent(payload: RecordPlaybackEventRequest): Promise<void> {
-    return api.recordPlaybackEvent(payload).then(
-      () => undefined,
-      (err) => {
-        if (err instanceof ApiError && err.code === "TRACK_NOT_FOUND") {
-          unknownTrackIds.add(payload.trackId);
-        }
-        log(
-          "yellow",
-          "history",
-          `playback event report failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      },
-    );
-  }
-}
-
-/**
- * The queue without the tracks the catalog marks `unavailable` (an upcoming album's tracks that
- * are not out yet: every youtube client refuses them, and failing through them one by one would
- * count as errors and stop playback). A picked track that is not out starts the next one that is
- * (wrapping round); null when none is. `index` is the start's place in the new queue, or the
- * caller's own index when nothing was taken out.
- */
-export function withoutUnavailable(
-  queue: Track[],
-  track: Track,
-  queueIndex?: number,
-): { queue: Track[]; track: Track; index: number | undefined } | null {
-  if (!track.unavailable && !queue.some((item) => item.unavailable))
-    return { queue, track, index: queueIndex };
-  const at =
-    queueIndex !== undefined && queue[queueIndex]?.id === track.id
-      ? queueIndex
-      : queue.findIndex((item) => item.id === track.id);
-  const ordered = at >= 0 ? [...queue.slice(at), ...queue.slice(0, at)] : queue;
-  const start = track.unavailable
-    ? ordered.find((item) => !item.unavailable)
-    : at >= 0
-      ? queue[at]!
-      : track;
-  if (!start) return null;
-  const playable = queue.filter((item) => !item.unavailable);
-  if (playable.length === 0) return { queue: [start], track: start, index: 0 };
-  const index = playable.indexOf(start);
-  return {
-    queue: playable,
-    track: start,
-    index:
-      index >= 0
-        ? index
-        : Math.max(
-            0,
-            playable.findIndex((item) => item.id === start.id),
-          ),
-  };
-}
-
 class PlayerEngine {
   private sessionId = 0;
   private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
-  private lyricsLoadToken = 0;
-  private lyricsAbort: AbortController | null = null;
-  private currentLyricsTrackId: string | null = null;
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
   private history = new PlaybackHistoryRecorder();
+  private lyrics = new TrackLyricsLoader();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
   private consecutiveAutoSkips = 0;
   private lastPreloadKey: string | null = null;
-  private inFlightLyricsPrefetches = new Map<string, Promise<void>>();
 
   constructor() {
     usePlayerStore.setState({
@@ -439,7 +135,7 @@ class PlayerEngine {
           } else {
             this.history.flushCurrentTrack();
           }
-          void this.fetchLyricsForTrack(state.currentTrack);
+          void this.lyrics.fetchLyricsForTrack(state.currentTrack);
           this.preloadNextTrack(state);
         }
 
@@ -469,7 +165,7 @@ class PlayerEngine {
         const restoredTrack = state.currentTrack;
         if (restoredTrack) {
           prevTrackId = restoredTrack.id;
-          void this.fetchLyricsForTrack(restoredTrack);
+          void this.lyrics.fetchLyricsForTrack(restoredTrack);
           this.preloadNextTrack(state);
         }
       };
@@ -1212,10 +908,7 @@ class PlayerEngine {
       this.radioAppendTimeout = null;
     }
     this.radioFetchInFlight = null;
-    this.lyricsAbort?.abort();
-    this.lyricsAbort = null;
-    this.lyricsLoadToken += 1;
-    this.currentLyricsTrackId = null;
+    this.lyrics.cancel();
     this.masterPlaylist = [];
     this.originalUpcomingQueue = [];
     this.playlistSource = null;
@@ -1691,7 +1384,7 @@ class PlayerEngine {
     }
 
     if (!lyricsCache.has(nextTrack.id)) {
-      void this.prefetchLyrics(nextTrack.id, lyricsHint(nextTrack));
+      void this.lyrics.prefetchLyrics(nextTrack.id, lyricsHint(nextTrack));
     }
 
     void linerDb.putTrack(nextTrack);
@@ -1701,335 +1394,11 @@ class PlayerEngine {
     }
   }
 
-  private async prefetchLyrics(
-    trackId: string,
-    hint?: LyricsHint,
-  ): Promise<void> {
-    if (!trackId || isLocalTrackId(trackId)) return;
-
-    if (lyricsCache.has(trackId)) return;
-    if (this.inFlightLyricsPrefetches.has(trackId)) {
-      return this.inFlightLyricsPrefetches.get(trackId);
-    }
-
-    const prefetchPromise = (async () => {
-      try {
-        const held = await readHeldLyrics(trackId);
-        if (held && !needsServerCheck(held, Date.now())) return;
-
-        let bestCandidate: LyricsCandidate | null = null;
-        const providers: LyricsProviderOption[] = [];
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
-        let etag: string | undefined;
-        for await (const event of api.streamLyrics(
-          trackId,
-          controller.signal,
-          hint,
-          held ? conditionalEtag(held) : undefined,
-        )) {
-          if (event.type === "validator") {
-            etag = event.etag;
-          } else if (event.type === "unchanged") {
-            clearTimeout(timeout);
-            void markLyricsChecked(trackId);
-            return;
-          } else if (event.type === "provider" && event.status === "found") {
-            const candidate = event.candidate;
-            providers.push({
-              provider: candidate.provider,
-              syncLevel: candidate.syncLevel,
-              quality: candidate.quality.total,
-              candidate,
-            });
-            if (
-              shouldCacheLyricsCandidate(candidate) &&
-              (!bestCandidate ||
-                isBetterLyricsCandidate(candidate, bestCandidate))
-            ) {
-              bestCandidate = candidate;
-            }
-          } else if (event.type === "done") {
-            break;
-          }
-        }
-        clearTimeout(timeout);
-
-        if (bestCandidate && shouldCacheLyricsCandidate(bestCandidate)) {
-          void storeLyrics(trackId, bestCandidate, providers, etag);
-        }
-      } catch {
-      } finally {
-        this.inFlightLyricsPrefetches.delete(trackId);
-      }
-    })();
-
-    this.inFlightLyricsPrefetches.set(trackId, prefetchPromise);
-    return prefetchPromise;
-  }
-
-  private showLyricsCandidate(
-    trackId: string,
-    candidate: LyricsCandidate,
-    availableProviders: CachedLyricsItem["availableProviders"],
-  ): void {
-    const parsed = parseRawLyrics(
-      candidate.lyrics.content,
-      candidate.lyrics.format,
-    );
-    useLyricsStore.getState().setLyricsState({
-      lyricsLoading: false,
-      lyricsError: null,
-      rawLyrics: candidate.lyrics.content,
-      rawFormat: candidate.lyrics.format,
-      braccatoLyrics: parsed.braccatoLyrics,
-      syncedLines: parsed.syncedLines,
-      plainLyrics: parsed.plainLyrics,
-      lyricsQuality: candidate.quality.total,
-      currentLyricsTrackId: trackId,
-      activeProvider: candidate.provider,
-      availableProviders,
-    });
-  }
-
-  private showNoLyrics(trackId: string, lyricsError: string | null): void {
-    useLyricsStore.getState().setLyricsState({
-      lyricsLoading: false,
-      lyricsError,
-      rawLyrics: null,
-      rawFormat: null,
-      braccatoLyrics: [],
-      syncedLines: [],
-      plainLyrics: null,
-      lyricsQuality: 0,
-      currentLyricsTrackId: trackId,
-      activeProvider: null,
-      availableProviders: [],
-    });
-  }
-
   refreshLyricsOf(trackIds: ReadonlySet<string> | null): void {
     const track = usePlayerStore.getState().currentTrack;
     if (!track || (trackIds && !trackIds.has(track.id))) return;
-    this.currentLyricsTrackId = null;
-    void this.fetchLyricsForTrack(track);
-  }
-
-  private async fetchLyricsForTrack(track: Track | null): Promise<void> {
-    const lyricsStore = useLyricsStore.getState();
-
-    if (!track) {
-      this.currentLyricsTrackId = null;
-      lyricsStore.reset();
-      return;
-    }
-
-    const trackId = track.id;
-    if (
-      this.currentLyricsTrackId === trackId &&
-      lyricsStore.currentLyricsTrackId === trackId
-    ) {
-      return;
-    }
-    if (isLocalTrackId(trackId)) {
-      this.currentLyricsTrackId = trackId;
-      ++this.lyricsLoadToken;
-      this.lyricsAbort?.abort();
-      this.lyricsAbort = null;
-      this.showNoLyrics(trackId, null);
-      return;
-    }
-
-    this.currentLyricsTrackId = trackId;
-    const token = ++this.lyricsLoadToken;
-    this.lyricsAbort?.abort();
-    const controller = new AbortController();
-    this.lyricsAbort = controller;
-    let bestCandidate: LyricsCandidate | null = null;
-    const held = await readHeldLyrics(trackId);
-    if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
-
-    if (held) {
-      bestCandidate = held.candidate;
-      this.showLyricsCandidate(
-        trackId,
-        held.candidate,
-        held.availableProviders,
-      );
-      log(
-        "cyan",
-        "lyrics",
-        `held ${held.origin} copy for "${track.title}" (checked ${Math.round((Date.now() - held.lastCheckedAt) / 1000)}s ago)`,
-      );
-      if (!needsServerCheck(held, Date.now())) return;
-    } else {
-      lyricsStore.setLyricsState({
-        lyricsLoading: true,
-        lyricsError: null,
-        rawLyrics: null,
-        rawFormat: null,
-        braccatoLyrics: [],
-        syncedLines: [],
-        plainLyrics: null,
-        lyricsQuality: 0,
-        currentLyricsTrackId: trackId,
-        activeProvider: null,
-        availableProviders: [],
-      });
-    }
-
-    if (this.inFlightLyricsPrefetches.has(trackId)) {
-      try {
-        await this.inFlightLyricsPrefetches.get(trackId);
-        if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
-        const fresh = await readHeldLyrics(trackId);
-        if (fresh && !needsServerCheck(fresh, Date.now())) {
-          this.showLyricsCandidate(
-            trackId,
-            fresh.candidate,
-            fresh.availableProviders,
-          );
-          return;
-        }
-      } catch {}
-    }
-
-    log("cyan", "lyrics", `fetching for "${track.title}"`);
-
-    try {
-      const heldEtag = held ? conditionalEtag(held) : undefined;
-      let etag: string | undefined;
-      let replacesHeld = Boolean(held);
-      for await (const event of api.streamLyrics(
-        trackId,
-        controller.signal,
-        lyricsHint(track),
-        heldEtag,
-      )) {
-        if (token !== this.lyricsLoadToken || controller.signal.aborted) break;
-
-        if (event.type === "validator") {
-          etag = event.etag;
-        } else if (event.type === "unchanged") {
-          log("cyan", "lyrics", "unchanged on the server, keeping the cache");
-          void markLyricsChecked(trackId);
-          break;
-        } else if (event.type === "provider" && event.status === "found") {
-          const candidate = event.candidate;
-          const currentStore = useLyricsStore.getState();
-          const option = {
-            provider: candidate.provider,
-            syncLevel: candidate.syncLevel,
-            quality: candidate.quality.total,
-            candidate,
-          };
-          const replacing =
-            replacesHeld && shouldCacheLyricsCandidate(candidate);
-          const updatedProviders = replacing
-            ? [option]
-            : [
-                ...currentStore.availableProviders.filter(
-                  (p) => p.provider !== candidate.provider,
-                ),
-                option,
-              ].sort((a, b) =>
-                compareLyricsCandidates(a.candidate, b.candidate),
-              );
-
-          if (replacing) lyricsCache.delete(trackId);
-          if (shouldCacheLyricsCandidate(candidate)) {
-            lyricsCache.setProvider(trackId, candidate);
-          }
-
-          if (
-            shouldCacheLyricsCandidate(candidate) &&
-            (!bestCandidate ||
-              replacing ||
-              isBetterLyricsCandidate(candidate, bestCandidate))
-          ) {
-            bestCandidate = candidate;
-            if (replacing) replacesHeld = false;
-
-            const parsed = parseRawLyrics(
-              candidate.lyrics.content,
-              candidate.lyrics.format,
-            );
-            if (token !== this.lyricsLoadToken || controller.signal.aborted)
-              break;
-
-            useLyricsStore.getState().setLyricsState({
-              activeProvider: candidate.provider,
-              availableProviders: updatedProviders,
-              rawLyrics: candidate.lyrics.content,
-              rawFormat: candidate.lyrics.format,
-              braccatoLyrics: parsed.braccatoLyrics,
-              syncedLines: parsed.syncedLines,
-              plainLyrics: parsed.plainLyrics,
-              lyricsQuality: candidate.quality.total,
-            });
-            void storeLyrics(trackId, candidate, updatedProviders, etag);
-            log(
-              "green",
-              "lyrics",
-              `candidate ${candidate.provider} q=${candidate.quality.total} sync=${candidate.syncLevel}`,
-            );
-          } else {
-            useLyricsStore.getState().setLyricsState({
-              availableProviders: updatedProviders,
-            });
-            log(
-              "yellow",
-              "lyrics",
-              `skip worse candidate ${candidate.provider} q=${candidate.quality.total}`,
-            );
-          }
-        } else if (event.type === "provider" && event.status === "error") {
-          log(
-            "yellow",
-            "lyrics",
-            `provider ${event.provider} error: ${event.message}`,
-          );
-        } else if (event.type === "done") {
-          if (bestCandidate && shouldCacheLyricsCandidate(bestCandidate)) {
-            void storeLyrics(
-              trackId,
-              bestCandidate,
-              useLyricsStore.getState().availableProviders,
-              etag,
-            );
-          }
-          if (!bestCandidate && event.instrumental) {
-            useLyricsStore.getState().setLyricsState({ instrumental: true });
-          }
-          log(
-            "cyan",
-            "lyrics",
-            event.best
-              ? `done, best=${event.best.provider} q=${event.best.quality}`
-              : event.instrumental
-                ? "done, instrumental"
-                : "done, no lyrics found",
-          );
-          break;
-        }
-      }
-    } catch (error) {
-      if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
-      log(
-        "red",
-        "lyrics",
-        `stream failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      if (!held) {
-        useLyricsStore.getState().setLyricsState({
-          lyricsError: "Failed to load lyrics.",
-        });
-      }
-    } finally {
-      if (token === this.lyricsLoadToken) {
-        useLyricsStore.getState().setLyricsState({ lyricsLoading: false });
-      }
-    }
+    this.lyrics.forgetCurrent();
+    void this.lyrics.fetchLyricsForTrack(track);
   }
 }
 

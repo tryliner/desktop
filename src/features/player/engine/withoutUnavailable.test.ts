@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutUnavailable } from "./playerEngine";
+import { withoutUnavailable } from "./queueOrder";
 import type { Track } from "@/shared/types";
 
 const track = (id: string, unavailable = false): Track => ({

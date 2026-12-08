@@ -49,3 +49,8 @@ export {
   type EdgesListener,
 } from "./canvas/lyricsCanvasRenderer";
 export { LyricsReportMenu } from "./ui/LyricsReportMenu";
+export {
+  TrackLyricsLoader,
+  lyricsHint,
+  type LyricsHint,
+} from "./engine/trackLyricsLoader";
