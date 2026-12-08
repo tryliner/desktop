@@ -17,6 +17,7 @@ import {
 } from "@/shared/ui";
 import { useListReorder } from "@/shared/hooks";
 import RightDrawerHeader from "./RightDrawerHeader";
+import { isReorderDragActive } from "@/shared/hooks/useListReorder";
 
 const QUEUE_ITEM_HEIGHT = 68;
 const REMOVE_FADE_MS = 180;
@@ -267,8 +268,7 @@ const QueueList = memo(function QueueList({
               }`}
               imageShape="square"
               onPlay={() => {
-                if (typeof window !== "undefined" && window.__linerWasDragging)
-                  return;
+                if (isReorderDragActive()) return;
                 void playerEngine.playTrack(
                   item,
                   queue,

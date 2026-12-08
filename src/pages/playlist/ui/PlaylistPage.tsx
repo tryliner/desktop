@@ -83,6 +83,7 @@ import {
   TrackSearchEmpty,
 } from "@/features/library/ui/TrackSearch";
 import { useTrackSort, TrackSortMenu } from "@/features/library/ui/TrackSort";
+import { isReorderDragActive } from "@/shared/hooks/useListReorder";
 
 interface TrackItemProps {
   track: Track;
@@ -113,7 +114,7 @@ const TrackItem = memo(function TrackItem({
     (state) => state.currentTrack?.id === track.id,
   );
   const handlePlay = useCallback(() => {
-    if (typeof window !== "undefined" && window.__linerWasDragging) return;
+    if (isReorderDragActive()) return;
     const context = playlistId ? `playlist:${playlistId}` : playlistTitle;
     playerEngine.playTrack(track, allTracks, context, playlistCoverUrl);
   }, [track, allTracks, playlistId, playlistTitle, playlistCoverUrl]);

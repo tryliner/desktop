@@ -10,6 +10,7 @@ import SourceBadge from "@/shared/ui/SourceBadge";
 import CoverImage from "@/entities/cover/ui/CoverImage";
 import { isCoverReady } from "@/entities/cover/lib/coverArt";
 import type { TrackArtist } from "@/shared/types";
+import { isReorderDragActive } from "@/shared/hooks/useListReorder";
 
 export interface SongCardProps {
   id?: string;
@@ -102,7 +103,7 @@ function SongCard({
       : "p-[8px]";
 
   const handleClick = (e: React.MouseEvent) => {
-    if (typeof window !== "undefined" && window.__linerWasDragging) {
+    if (isReorderDragActive()) {
       e.stopPropagation();
       e.preventDefault();
       return;
@@ -125,7 +126,7 @@ function SongCard({
 
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
-      if (typeof window !== "undefined" && window.__linerWasDragging) return;
+      if (isReorderDragActive()) return;
       onPlay();
     }, 200);
   };
