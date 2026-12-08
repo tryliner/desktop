@@ -54,9 +54,6 @@ export function subscribeAuthSession(listener: () => void): () => void {
 
 function emit() {
   sessionListeners.forEach((listener) => listener());
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("auth:changed"));
-  }
 }
 
 function adopt(next: AuthTokens | null): void {

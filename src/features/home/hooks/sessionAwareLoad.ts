@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { getAuthSession } from "@/shared/api";
+import { getAuthSession, subscribeAuthSession } from "@/shared/api";
 
 const RETRY_DELAYS_MS = [1_000, 3_000, 8_000, 20_000];
 
 function subscribe(onChange: () => void): () => void {
-  window.addEventListener("auth:changed", onChange);
-  return () => window.removeEventListener("auth:changed", onChange);
+  return subscribeAuthSession(onChange);
 }
 
 function ownerSnapshot(): string {

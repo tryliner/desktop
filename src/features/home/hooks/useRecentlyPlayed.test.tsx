@@ -10,6 +10,7 @@ vi.mock("@/shared/api", () => ({
     getHistory: vi.fn(),
   },
   getAuthSession: () => null,
+  subscribeAuthSession: () => () => undefined,
   toClientTrack: (track: any) => ({
     id: track.id,
     title: track.title,

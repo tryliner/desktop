@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { getAuthSession } from "@/shared/api";
+import { getAuthSession, subscribeAuthSession } from "@/shared/api";
 import AppFrame from "@/app/layout/AppFrame";
 import { useWindowState } from "@/features/navigation/hooks/useWindowState";
 
@@ -18,13 +18,13 @@ export function AuthLock({ children }: { children: React.ReactNode }) {
     void initialize();
   }, [initialize]);
 
-  useEffect(() => {
-    const syncExpiredSession = () => {
-      if (!getAuthSession()) void initialize();
-    };
-    window.addEventListener("auth:changed", syncExpiredSession);
-    return () => window.removeEventListener("auth:changed", syncExpiredSession);
-  }, [initialize]);
+  useEffect(
+    () =>
+      subscribeAuthSession(() => {
+        if (!getAuthSession()) void initialize();
+      }),
+    [initialize],
+  );
 
   useEffect(() => {
     if (status === "anonymous" && pathname !== "/login") {

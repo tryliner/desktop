@@ -12,6 +12,7 @@ vi.mock("@/shared/api", () => ({
   mediaUrl: (url: string) => url,
   toMaxQualityAvatarUrl: (url: string) => url,
   getAuthSession: () => null,
+  subscribeAuthSession: () => () => undefined,
 }));
 
 const artistsResponse = {

@@ -157,9 +157,9 @@ describe("auth-session backed by the main process", () => {
     const auth = await loadModule();
     auth.getAuthSession();
     const changed = vi.fn();
-    window.addEventListener("auth:changed", changed);
+    const stop = auth.subscribeAuthSession(changed);
     bridge.broadcast(session("rt_other"));
-    window.removeEventListener("auth:changed", changed);
+    stop();
     expect(auth.getAuthSession()?.refreshToken).toBe("rt_other");
     expect(changed).toHaveBeenCalledTimes(1);
   });

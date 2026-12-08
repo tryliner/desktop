@@ -1,5 +1,3 @@
-const SIGN_IN_REQUIRED_EVENT = "youtube-auth:required";
-const AUTH_CHANGED_EVENT = "youtube-auth:changed";
 const BOT_CHECK_PATTERN =
   /confirm you.re not a bot|LOGIN_REQUIRED|sign-in is required/i;
 
@@ -18,19 +16,31 @@ export function isYoutubeSignInDeclined(): boolean {
   return declinedThisSession;
 }
 
-export function requestYoutubeSignIn(): void {
-  globalThis.dispatchEvent?.(new Event(SIGN_IN_REQUIRED_EVENT));
+const signInListeners = new Set<() => void>();
+const authListeners = new Set<() => void>();
+
+function subscribe(
+  listeners: Set<() => void>,
+  listener: () => void,
+): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function subscribe(event: string, listener: () => void): () => void {
-  globalThis.addEventListener?.(event, listener);
-  return () => globalThis.removeEventListener?.(event, listener);
+export function requestYoutubeSignIn(): void {
+  for (const listener of signInListeners) listener();
+}
+
+export function notifyYoutubeAuthChanged(): void {
+  for (const listener of authListeners) listener();
 }
 
 export function onYoutubeSignInRequested(listener: () => void): () => void {
-  return subscribe(SIGN_IN_REQUIRED_EVENT, listener);
+  return subscribe(signInListeners, listener);
 }
 
 export function onYoutubeAuthChanged(listener: () => void): () => void {
-  return subscribe(AUTH_CHANGED_EVENT, listener);
+  return subscribe(authListeners, listener);
 }

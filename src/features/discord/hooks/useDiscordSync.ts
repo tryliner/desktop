@@ -6,7 +6,10 @@ import {
   useArtistAvatar,
 } from "@/entities/artist";
 import { api, mediaUrl, toMaxQualityAvatarUrl } from "@/shared/api";
-import { getAuthSession } from "@/shared/api/auth-session";
+import {
+  getAuthSession,
+  subscribeAuthSession,
+} from "@/shared/api/auth-session";
 import type { DiscordRpcStatePayload } from "../contracts";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 import { isLocalTrackId } from "@/shared/media/local";
@@ -145,10 +148,7 @@ export function useDiscordSync() {
         });
       }
     };
-    window.addEventListener("auth:changed", handleAuthChange);
-    return () => {
-      window.removeEventListener("auth:changed", handleAuthChange);
-    };
+    return subscribeAuthSession(handleAuthChange);
   }, []);
 
   // Track position prediction for seek detection

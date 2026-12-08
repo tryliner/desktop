@@ -1,5 +1,8 @@
 import { useEffect } from "react";
-import { getAuthSession } from "@/shared/api/auth-session";
+import {
+  getAuthSession,
+  subscribeAuthSession,
+} from "@/shared/api/auth-session";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
@@ -34,11 +37,11 @@ export function useRealtimeSync(): void {
     const onVisible = () => {
       if (document.visibilityState === "visible") wake();
     };
-    window.addEventListener("auth:changed", follow);
+    const stopFollowing = subscribeAuthSession(follow);
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      window.removeEventListener("auth:changed", follow);
+      stopFollowing();
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", onVisible);
       realtimeClient.stop();

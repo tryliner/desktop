@@ -90,30 +90,28 @@ function normalizeToastArgs(
   return { variant: "info", options: maybeOptions };
 }
 
+interface ToastSink {
+  show(message: string, variant: ToastVariant, options?: ToastOptions): void;
+  dismiss(id: string | number): void;
+}
+
+const toastSinks = new Set<ToastSink>();
+
 export function showToast(
   message: string,
   variantOrOptions?: ToastVariant | ToastOptions,
   maybeOptions?: ToastOptions,
 ) {
-  if (typeof window === "undefined") return;
+  if (!message) return;
   const { variant, options } = normalizeToastArgs(
     variantOrOptions,
     maybeOptions,
   );
-  window.dispatchEvent(
-    new CustomEvent("liner:toast", {
-      detail: { message, variant, options },
-    }),
-  );
+  for (const sink of toastSinks) sink.show(message, variant, options);
 }
 
 export function dismissToast(id: string | number) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(
-    new CustomEvent("liner:toast-dismiss", {
-      detail: { id },
-    }),
-  );
+  for (const sink of toastSinks) sink.dismiss(id);
 }
 
 showToast.dismiss = dismissToast;
@@ -333,33 +331,17 @@ export function ToastProvider({
   }, [toastCore]);
 
   useEffect(() => {
-    const handleCustomToast = (e: Event) => {
-      const detail = (
-        e as CustomEvent<{
-          message: string;
-          variant?: ToastVariant;
-          options?: ToastOptions;
-        }>
-      ).detail;
-      if (detail && detail.message) {
-        toastCore(detail.message, detail.variant, detail.options);
-      }
+    const sink: ToastSink = {
+      show: (message, variant, options) => {
+        toastCore(message, variant, options);
+      },
+      dismiss: remove,
     };
-    window.addEventListener("liner:toast", handleCustomToast);
-    return () => window.removeEventListener("liner:toast", handleCustomToast);
-  }, [toastCore]);
-
-  useEffect(() => {
-    const handleDismissToast = (e: Event) => {
-      const detail = (e as CustomEvent<{ id: string | number }>).detail;
-      if (detail && detail.id !== undefined) {
-        remove(detail.id);
-      }
+    toastSinks.add(sink);
+    return () => {
+      toastSinks.delete(sink);
     };
-    window.addEventListener("liner:toast-dismiss", handleDismissToast);
-    return () =>
-      window.removeEventListener("liner:toast-dismiss", handleDismissToast);
-  }, [remove]);
+  }, [toastCore, remove]);
 
   const visibleToasts = toasts.slice(0, 3);
   const [activeCardWidth, setActiveCardWidth] = useState<number | null>(null);

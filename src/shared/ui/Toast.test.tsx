@@ -2,7 +2,13 @@ import React, { act } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { TOAST_PERSISTENT, ToastProvider, showToast, useToast } from "./Toast";
+import {
+  TOAST_PERSISTENT,
+  ToastProvider,
+  dismissToast,
+  showToast,
+  useToast,
+} from "./Toast";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -260,6 +266,35 @@ describe("Toast Batches & Stacking", () => {
       btn?.click();
     });
     expect(onButtonClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("dismisses a toast shown by id from outside the tree", async () => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+
+    await act(async () => {
+      showToast("Removable", "info", { id: "removable" });
+    });
+    expect(container.textContent).toContain("Removable");
+
+    await act(async () => {
+      dismissToast("removable");
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    expect(container.textContent).not.toContain("Removable");
+  });
+
+  it("drops toasts while no provider is mounted", () => {
+    expect(() => showToast("Nobody listens")).not.toThrow();
   });
 
   it("maintains the same baseline height and width when there is no button", async () => {

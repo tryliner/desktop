@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ current: null as object | null }));
-vi.mock("./auth-session", () => ({ getAuthSession: () => session.current }));
+vi.mock("./auth-session", () => ({
+  getAuthSession: () => session.current,
+  subscribeAuthSession: () => () => undefined,
+}));
 
 import {
   heldEdgeKey,

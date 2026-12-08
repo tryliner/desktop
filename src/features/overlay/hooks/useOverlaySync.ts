@@ -9,6 +9,7 @@ import {
 import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
 import { useCoverSrc } from "@/entities/cover";
 import { getAuthSession } from "@/shared/api";
+import { subscribeAuthSession } from "@/shared/api/auth-session";
 import { useAuthStore } from "@/features/auth";
 import { showToast } from "@/shared/ui/Toast";
 import { trackArtistNames } from "@/shared/lib/trackArtistNames";
@@ -100,10 +101,7 @@ export function useOverlaySync() {
         window.linerElectron?.sendOverlayAction?.({ type: "closeOverlay" });
       }
     };
-    window.addEventListener("auth:changed", handleAuthChange);
-    return () => {
-      window.removeEventListener("auth:changed", handleAuthChange);
-    };
+    return subscribeAuthSession(handleAuthChange);
   }, []);
 
   // Listen for actions from overlay

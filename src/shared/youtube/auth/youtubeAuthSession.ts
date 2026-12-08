@@ -1,4 +1,5 @@
 import { untilAborted } from "@/shared/utils/abort";
+import { notifyYoutubeAuthChanged } from "./signInRequest";
 import { getTvOauthClient } from "./tvOauthClient";
 import {
   pollTvDeviceToken,
@@ -42,10 +43,6 @@ function readLocal(): YoutubeAuthTokens | null {
   } catch {
     return null;
   }
-}
-
-function notifyChanged(): void {
-  globalThis.dispatchEvent?.(new Event("youtube-auth:changed"));
 }
 
 function dropLocal(): void {
@@ -98,7 +95,7 @@ function save(next: YoutubeAuthTokens | null): void {
       return;
     }
   }
-  notifyChanged();
+  notifyYoutubeAuthChanged();
 }
 
 function storePageId(next: string | null): void {
@@ -125,7 +122,7 @@ export function getYoutubePageId(): string | null {
 export function selectYoutubePageId(next: string | null): void {
   if (next === getYoutubePageId()) return;
   storePageId(next);
-  notifyChanged();
+  notifyYoutubeAuthChanged();
 }
 
 export function getYoutubeSessionKey(): string | null {
