@@ -2,25 +2,28 @@ import { usePlayerStore } from "../store/playerStore";
 import { ApiError } from "@/shared/api";
 import { log } from "@/shared/utils/logger";
 import { linerDb, audioCache } from "@/shared/storage";
-import { isStandaloneAudioFile } from "@/shared/storage/audioFormat";
 import type { Track } from "@/shared/types";
 import { markLinerStreamFailed } from "@/shared/media/liner/linerPlayback";
 import { isLocalTrackId } from "@/shared/media/local";
 import { isSavedTrack } from "@/shared/media/saved";
 import { pitchShifter } from "./pitchShifter";
-import { FLAT_EQ, isEqActive } from "./equalizer";
+import { OutputDeviceRouter } from "./outputDeviceRouter";
 import {
-  applyAudioSink,
-  evaluateOutputChange,
-  listAudioOutputDevices,
-  SYSTEM_DEFAULT_DEVICE_ID,
-  type AudioOutputSnapshot,
-} from "./audioOutput";
+  setupMediaSessionActions,
+  syncMediaSessionPosition,
+  syncMediaSessionState,
+  updateMediaSessionMetadata,
+} from "./mediaSession";
+import { cacheAudioInBackground, downloadAudioBlob } from "./audioDownload";
+import {
+  readNerdStats,
+  type PlayerNerdStats,
+  type StreamMeta,
+} from "./nerdStats";
+import { FLAT_EQ, isEqActive } from "./equalizer";
 import { resolvePlaybackStream, type PlaybackStream } from "./streamResolver";
 import { logNowPlaying, getStreamOrigin } from "./nowPlayingLog";
-import type { PlaybackSource } from "./playbackStream";
 import {
-  downloadAudioBytes,
   isBotCheckError,
   isYoutubeSignInDeclined,
   isYoutubeSignedIn,
@@ -29,50 +32,15 @@ import {
   toVideoId,
 } from "@/shared/youtube";
 
-export interface PlayerNerdStats {
-  trackId: string | null;
-  videoId: string | null;
-  source: PlaybackSource | "cache" | null;
-  clientName: string | null;
-  tvAuth: boolean;
-  youtubeSignedIn: boolean;
-  standIn: boolean;
-  fromCache: boolean;
-  cacheBytes: number | null;
-  mimeType: string | null;
-  codec: string | null;
-  bitrate: number | null;
-  itag: number | null;
-  contentLength: number | null;
-  requestedAtMs: number | null;
-  ttfbMs: number;
-  expiresAtMs: number | null;
-  recoveryAttempts: number;
-  currentTimeSec: number;
-  durationSec: number;
-  readyState: number;
-  networkState: number;
-  bufferedStartSec: number;
-  bufferedEndSec: number;
-  bufferAheadSec: number;
-  volume: number;
-  playbackRate: number;
-  pitchSemitones: number;
-  isPitchLinked: boolean;
-  isEqEnabled: boolean;
-  isReverbEnabled: boolean;
-  audioOutputDeviceId: string;
-  audioContextState: AudioContextState | "bypass";
-  audioContextSampleRate: number | null;
-  isBlobUrl: boolean;
-}
-
 // error recovery tuning (see the audio "error" handler)
 const RECOVERY_HOLD_MS = 3000;
 const WAITING_GRACE_MS = 300; // a buffering hiccup shorter than this never shows // must play this far past a recovery before it may retry again
 
+export type { PlayerNerdStats };
+
 export class PlayerRuntime {
   private audio: HTMLAudioElement;
+  private output: OutputDeviceRouter;
   private currentTrackId: string | null = null;
   private loadEpoch = 0;
   private loadAbortController: AbortController | null = null;
@@ -103,24 +71,19 @@ export class PlayerRuntime {
   // loaded / cached track fires waiting -> playing within milliseconds, and flipping
   // the status for that re-animated the play / pause button on every seek
   private waitingTimer: ReturnType<typeof setTimeout> | null = null;
-  private lastOutputSnapshot: AudioOutputSnapshot | null = null;
-  private deviceChangeTimer: ReturnType<typeof setTimeout> | null = null;
-  private streamMeta: {
-    trackId: string;
-    videoId: string | null;
-    source: PlaybackSource | "cache";
-    clientName: string | null;
-    tvAuth: boolean;
-    standIn: boolean;
-    fromCache: boolean;
-    cacheBytes: number | null;
-    mimeType: string | null;
-    codec: string | null;
-    bitrate: number | null;
-    itag: number | null;
-    contentLength: number | null;
-    requestedAtMs: number;
-  } | null = null;
+  private streamMeta: StreamMeta | null = null;
+  public getNerdStats(): PlayerNerdStats {
+    return readNerdStats({
+      audio: this.audio,
+      streamMeta: this.streamMeta,
+      currentTrackId: this.currentTrackId,
+      ttfbMs: this.ttfbMs,
+      expiresAtMs: this.currentSessionExpiresAt,
+      recoveryAttempts: this.recoveryAttempts,
+      isBlobUrl: Boolean(this.activeBlobUrl),
+    });
+  }
+
   public onEnded?: () => void;
   public onError?: (info: { trackId: string; message: string }) => void;
 
@@ -147,17 +110,18 @@ export class PlayerRuntime {
       win.__liner_audio = audio;
     }
     this.audio = audio;
+    this.output = new OutputDeviceRouter(audio, () => this.pause());
     this.setupAudioListeners(this.audio);
 
     const initialVolume = usePlayerStore.getState().volume;
     this.audio.volume = initialVolume;
     this.applyPlaybackRateAndPitch();
-    void this.applyOutputDevice(usePlayerStore.getState().audioOutputDeviceId);
+    void this.output.apply(usePlayerStore.getState().audioOutputDeviceId);
     log("cyan", "boot", `volume ${initialVolume}`);
 
     usePlayerStore.subscribe((state, prevState) => {
       if (state.status !== prevState.status) {
-        this.syncMediaSessionState(state.status);
+        syncMediaSessionState(state.status);
       }
       if (state.volume !== prevState.volume) {
         this.cancelFade();
@@ -166,7 +130,7 @@ export class PlayerRuntime {
         }
       }
       if (state.audioOutputDeviceId !== prevState.audioOutputDeviceId) {
-        void this.applyOutputDevice(state.audioOutputDeviceId);
+        void this.output.apply(state.audioOutputDeviceId);
       }
       if (
         state.playbackRate !== prevState.playbackRate ||
@@ -183,192 +147,14 @@ export class PlayerRuntime {
       }
     });
 
-    this.setupDeviceChangeListener();
-    this.setupMediaSession();
+    this.output.watch();
+    setupMediaSessionActions();
     log("green", "boot", "player runtime initialized");
   }
 
-  private async applyOutputDevice(deviceId: string) {
-    const target = deviceId || SYSTEM_DEFAULT_DEVICE_ID;
-    pitchShifter.setPreferredSinkId(target);
-    const result = await applyAudioSink(
-      this.audio,
-      pitchShifter.getContext(),
-      target,
-    );
-    if (
-      result.fellBackToDefault &&
-      usePlayerStore.getState().audioOutputDeviceId !== SYSTEM_DEFAULT_DEVICE_ID
-    ) {
-      usePlayerStore
-        .getState()
-        .setAudioOutputDeviceId(SYSTEM_DEFAULT_DEVICE_ID);
-    }
-  }
-
-  private setupDeviceChangeListener() {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices) return;
-
-    const handleChange = async () => {
-      const next = await listAudioOutputDevices();
-      const selected = usePlayerStore.getState().audioOutputDeviceId;
-      const { shouldPause, fallbackToDefault } = evaluateOutputChange(
-        this.lastOutputSnapshot,
-        next,
-        selected,
-      );
-      this.lastOutputSnapshot = next;
-
-      if (fallbackToDefault) {
-        usePlayerStore
-          .getState()
-          .setAudioOutputDeviceId(SYSTEM_DEFAULT_DEVICE_ID);
-        await this.applyOutputDevice(SYSTEM_DEFAULT_DEVICE_ID);
-      }
-
-      if (
-        shouldPause &&
-        usePlayerStore.getState().pauseOnDeviceChange &&
-        !this.audio.paused &&
-        usePlayerStore.getState().status === "playing"
-      ) {
-        this.pause();
-      }
-    };
-
-    const onDeviceChange = () => {
-      if (this.deviceChangeTimer) {
-        clearTimeout(this.deviceChangeTimer);
-      }
-      this.deviceChangeTimer = setTimeout(() => {
-        this.deviceChangeTimer = null;
-        void handleChange();
-      }, 150);
-    };
-
-    try {
-      navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
-      void listAudioOutputDevices().then((snapshot) => {
-        this.lastOutputSnapshot = snapshot;
-      });
-    } catch {
-      // ignore unsupported environments
-    }
-  }
-
-  private setupMediaSession() {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-      return;
-
-    try {
-      navigator.mediaSession.setActionHandler("play", () => {
-        usePlayerStore.getState().dispatch({ type: "RESUME_REQUESTED" });
-      });
-      navigator.mediaSession.setActionHandler("pause", () => {
-        usePlayerStore.getState().dispatch({ type: "PAUSE_REQUESTED" });
-      });
-      navigator.mediaSession.setActionHandler("previoustrack", () => {
-        usePlayerStore.getState().dispatch({ type: "SKIP_PREVIOUS" });
-      });
-      navigator.mediaSession.setActionHandler("nexttrack", () => {
-        usePlayerStore.getState().dispatch({ type: "SKIP_NEXT" });
-      });
-      navigator.mediaSession.setActionHandler("stop", () => {
-        usePlayerStore.getState().dispatch({ type: "PAUSE_REQUESTED" });
-      });
-      const seekBy = (deltaSeconds: number) => {
-        const st = usePlayerStore.getState();
-        const max =
-          st.durationMs > 0 ? st.durationMs : Number.POSITIVE_INFINITY;
-        const next = Math.min(
-          max,
-          Math.max(0, st.positionMs + deltaSeconds * 1000),
-        );
-        st.dispatch({ type: "SEEK_COMMITTED", positionMs: Math.round(next) });
-      };
-      navigator.mediaSession.setActionHandler("seekbackward", (details) => {
-        seekBy(-(details.seekOffset ?? 10));
-      });
-      navigator.mediaSession.setActionHandler("seekforward", (details) => {
-        seekBy(details.seekOffset ?? 10);
-      });
-      navigator.mediaSession.setActionHandler("seekto", (details) => {
-        if (details.seekTime !== undefined && !Number.isNaN(details.seekTime)) {
-          usePlayerStore.getState().dispatch({
-            type: "SEEK_COMMITTED",
-            positionMs: Math.round(details.seekTime * 1000),
-          });
-        }
-      });
-    } catch {
-      // ignore unsupported media session actions
-    }
-  }
-
-  // windows' media controls (and apps built on them, like FluentFlyout) read this.
-  // "loading" between tracks still reports playing so the session never looks finished.
-  private syncMediaSessionState(status: string) {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-      return;
-    try {
-      navigator.mediaSession.playbackState =
-        status === "playing" || status === "loading"
-          ? "playing"
-          : status === "paused"
-            ? "paused"
-            : "none";
-      if (status === "idle") navigator.mediaSession.metadata = null;
-    } catch {
-      // ignore unsupported environments
-    }
-  }
-
-  // progress / seek bar in the system controls
-  private syncMediaSessionPosition() {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-      return;
-    const ms = navigator.mediaSession as MediaSession & {
-      setPositionState?: (state?: MediaPositionState) => void;
-    };
-    if (typeof ms.setPositionState !== "function") return;
+  private syncPosition() {
     if (this.attachedTrackId !== this.currentTrackId) return;
-    const duration = this.audio.duration;
-    if (!Number.isFinite(duration) || duration <= 0) return;
-    try {
-      ms.setPositionState({
-        duration,
-        playbackRate: this.audio.playbackRate > 0 ? this.audio.playbackRate : 1,
-        position: Math.min(duration, Math.max(0, this.audio.currentTime || 0)),
-      });
-    } catch {
-      // ignore invalid transient states
-    }
-  }
-
-  public updateMediaSessionMetadata(track: Track | null) {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-      return;
-    if (!track) {
-      navigator.mediaSession.metadata = null;
-      return;
-    }
-
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.artists,
-        album: (track as { albumTitle?: string }).albumTitle || "Liner",
-        artwork: track.coverUrl
-          ? [
-              { src: track.coverUrl, sizes: "96x96", type: "image/jpeg" },
-              { src: track.coverUrl, sizes: "256x256", type: "image/jpeg" },
-              { src: track.coverUrl, sizes: "512x512", type: "image/jpeg" },
-            ]
-          : [],
-      });
-    } catch {
-      // ignore metadata assignment failures
-    }
+    syncMediaSessionPosition(this.audio);
   }
 
   private setupAudioListeners(audioEl: HTMLAudioElement) {
@@ -397,7 +183,7 @@ export class PlayerRuntime {
       usePlayerStore
         .getState()
         .setDuration(Math.round(audioEl.duration * 1000));
-      this.syncMediaSessionPosition();
+      this.syncPosition();
     });
 
     for (const type of [
@@ -409,7 +195,7 @@ export class PlayerRuntime {
     ]) {
       audioEl.addEventListener(type, () => {
         if (this.isResetting || audioEl !== this.audio) return;
-        this.syncMediaSessionPosition();
+        this.syncPosition();
       });
     }
 
@@ -766,7 +552,7 @@ export class PlayerRuntime {
         const stream = await resolvePlaybackStream(track, controller.signal);
         if (controller.signal.aborted) return;
 
-        const blob = await this.downloadAudioBlob(stream, controller.signal);
+        const blob = await downloadAudioBlob(stream, controller.signal);
         if (!blob || controller.signal.aborted) return;
         if (
           !(await audioCache.saveAudioBlob(
@@ -801,7 +587,7 @@ export class PlayerRuntime {
 
   public stop(): void {
     this.cancelPendingLoad();
-    this.updateMediaSessionMetadata(null);
+    updateMediaSessionMetadata(null);
     if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
       try {
         navigator.mediaSession.playbackState = "none";
@@ -866,7 +652,7 @@ export class PlayerRuntime {
     store.applyTrackAudioSettings(track.id, this.currentTrackId !== track.id);
     this.currentTrackId = track.id;
     this.loadStartTime = performance.now();
-    this.updateMediaSessionMetadata(track);
+    updateMediaSessionMetadata(track);
 
     store.setStatus("loading", null);
     store.setPosition(startPositionMs > 0 ? startPositionMs : 0);
@@ -1047,7 +833,7 @@ export class PlayerRuntime {
       if (epoch === this.loadEpoch) {
         usePlayerStore.getState().setStatus("playing");
         this.fadeVolume(usePlayerStore.getState().volume, 180);
-        this.cacheAudioInBackground(track, stream, bgCacheController.signal);
+        cacheAudioInBackground(track, stream, bgCacheController.signal);
       }
       logNowPlaying(track, false, audioStartLatencyMs);
     } catch (error) {
@@ -1216,151 +1002,6 @@ export class PlayerRuntime {
     } catch {
       // Ignore seek error if media not yet ready
     }
-  }
-
-  private async downloadAudioBlob(
-    stream: PlaybackStream,
-    signal: AbortSignal,
-  ): Promise<Blob | null> {
-    if (stream.blob) return stream.blob;
-    if (stream.completed) return stream.completed;
-    const startedAt = performance.now();
-    let bytes: Uint8Array<ArrayBuffer> | null;
-    try {
-      bytes = await downloadAudioBytes(stream.url, {
-        contentLength: stream.contentLength,
-        signal,
-      });
-    } catch (error) {
-      if (stream.fromLiner && !signal.aborted)
-        markLinerStreamFailed(`download: ${String(error)}`);
-      throw error;
-    }
-    if (!bytes || signal.aborted) return null;
-    const mimeType = stream.mimeType || "audio/webm";
-    if (!mimeType.startsWith("audio/") && !mimeType.startsWith("video/"))
-      return null;
-    if (!isStandaloneAudioFile(bytes.subarray(0, 16))) {
-      log(
-        "yellow",
-        "download",
-        `not caching: stream is not a standalone audio file`,
-      );
-      return null;
-    }
-    log(
-      "cyan",
-      "download",
-      `${Math.round(bytes.byteLength / 1024)} KB in ${Math.round(performance.now() - startedAt)}ms (${stream.contentLength ? "chunked" : "single request"})`,
-    );
-    return new Blob([bytes], { type: mimeType });
-  }
-
-  public getNerdStats(): PlayerNerdStats {
-    const store = usePlayerStore.getState();
-    const track = store.currentTrack;
-    const meta =
-      this.streamMeta && (!track || this.streamMeta.trackId === track.id)
-        ? this.streamMeta
-        : null;
-    const currentTimeSec = Number.isFinite(this.audio.currentTime)
-      ? this.audio.currentTime
-      : 0;
-    const durationSec = Number.isFinite(this.audio.duration)
-      ? this.audio.duration
-      : (store.durationMs || 0) / 1000;
-
-    let bufferedStartSec = 0;
-    let bufferedEndSec = 0;
-    let bufferAheadSec = 0;
-    try {
-      const ranges = this.audio.buffered;
-      if (ranges && ranges.length > 0) {
-        bufferedStartSec = ranges.start(0);
-        bufferedEndSec = ranges.end(ranges.length - 1);
-        for (let i = 0; i < ranges.length; i += 1) {
-          const start = ranges.start(i);
-          const end = ranges.end(i);
-          if (currentTimeSec >= start - 0.25 && currentTimeSec <= end + 0.25) {
-            bufferAheadSec = Math.max(0, end - currentTimeSec);
-            break;
-          }
-        }
-      }
-    } catch {
-      // ignore invalid buffered ranges
-    }
-
-    const ctx = pitchShifter.getContext();
-
-    return {
-      trackId: track?.id ?? this.currentTrackId,
-      videoId: meta?.videoId ?? (track?.id ? toVideoId(track.id) : null),
-      source: meta?.source ?? null,
-      clientName: meta?.clientName ?? null,
-      tvAuth: meta?.tvAuth ?? false,
-      youtubeSignedIn: isYoutubeSignedIn(),
-      standIn: meta?.standIn ?? false,
-      fromCache: meta?.fromCache ?? false,
-      cacheBytes: meta?.cacheBytes ?? null,
-      mimeType: meta?.mimeType ?? null,
-      codec: meta?.codec ?? null,
-      bitrate: meta?.bitrate ?? null,
-      itag: meta?.itag ?? null,
-      contentLength: meta?.contentLength ?? null,
-      requestedAtMs: meta?.requestedAtMs ?? null,
-      ttfbMs: this.ttfbMs,
-      expiresAtMs: this.currentSessionExpiresAt,
-      recoveryAttempts: this.recoveryAttempts,
-      currentTimeSec,
-      durationSec,
-      readyState: this.audio.readyState,
-      networkState: this.audio.networkState,
-      bufferedStartSec,
-      bufferedEndSec,
-      bufferAheadSec,
-      volume: store.volume,
-      playbackRate: store.playbackRate,
-      pitchSemitones: store.pitchSemitones,
-      isPitchLinked: store.isPitchLinked,
-      isEqEnabled: store.isEqEnabled,
-      isReverbEnabled: store.isReverbEnabled,
-      audioOutputDeviceId: store.audioOutputDeviceId,
-      audioContextState: ctx ? ctx.state : "bypass",
-      audioContextSampleRate: ctx ? ctx.sampleRate : null,
-      isBlobUrl: Boolean(this.activeBlobUrl),
-    };
-  }
-
-  private cacheAudioInBackground(
-    track: Track,
-    stream: PlaybackStream,
-    signal: AbortSignal,
-  ) {
-    if (isLocalTrackId(track.id) || isSavedTrack(track.id)) return;
-    if (track.durationMs && track.durationMs > 20 * 60 * 1000) return;
-    const generation = audioCache.currentGeneration();
-    void (async () => {
-      try {
-        const blob = await this.downloadAudioBlob(stream, signal);
-        if (!blob || signal.aborted) return;
-        if (
-          !(await audioCache.saveAudioBlob(
-            track.id,
-            blob,
-            blob.type,
-            generation,
-          ))
-        )
-          return;
-        await linerDb.putTrack(track);
-        log(
-          "green",
-          "playback",
-          `background cached: ${track.title} (${Math.round(blob.size / 1024)} KB)`,
-        );
-      } catch {}
-    })();
   }
 }
 
