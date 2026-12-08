@@ -11,9 +11,7 @@ import {
   RADIO_QUEUE_SIZE,
   WAVE_CONTEXT_PREFIX,
   isRadioContext,
-  isWaveContext,
   shouldRefillRadio,
-  similarBatchSize,
 } from "./radioMode";
 import {
   LazyShuffle,
@@ -27,6 +25,7 @@ import {
   type PlaylistSource,
 } from "./playlistShuffle";
 import { pitchShifter } from "./pitchShifter";
+import { radioSourceLabel, RadioFeeder } from "./radioFeeder";
 import { PlaybackHistoryRecorder } from "./playbackHistory";
 import {
   restoreOriginalRelativeOrder,
@@ -41,7 +40,6 @@ import {
   type WaveOptions,
 } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
-import type { RadioSource } from "@/shared/api/endpoints/catalog";
 import { isHiddenTrack } from "../store/hiddenStore";
 import { log } from "@/shared/utils/logger";
 import {
@@ -68,31 +66,17 @@ const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
-function continuesWithSimilar(state: PlayerState): boolean {
-  return (
-    state.autoplaySimilar &&
-    state.repeat === "off" &&
-    !isDailyMixContext(state.playbackContext)
-  );
-}
-
-function radioSourceLabel(source: RadioSource): string {
-  return source === "liner"
-    ? "LINER radio"
-    : `${source.toUpperCase()} radio (fallback)`;
-}
-
 class PlayerEngine {
   private sessionId = 0;
-  private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
   private history = new PlaybackHistoryRecorder();
   private lyrics = new TrackLyricsLoader();
-  private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
-  // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
-  private radioFetchInFlight: Promise<void> | null = null;
+  private radio = new RadioFeeder({
+    currentSession: () => this.sessionId,
+    onAppended: (state) => this.preloadNextTrack(state),
+  });
   private consecutiveAutoSkips = 0;
   private lastPreloadKey: string | null = null;
 
@@ -430,7 +414,7 @@ class PlayerEngine {
     const first = queue[0];
     if (!first) return { ok: false };
 
-    this.waveOptions = options;
+    this.radio.setWaveOptions(options);
     store.setPlaybackContext(`${WAVE_CONTEXT_PREFIX}${crypto.randomUUID()}`);
     if (store.repeat === "all") store.setRepeat("off");
     if (store.shuffle) store.setShuffle(false);
@@ -589,11 +573,8 @@ class PlayerEngine {
       const lengthBefore = store.queue.length;
       const waitSession = this.sessionId;
       store.setStatus("loading", null);
-      if (this.radioAppendTimeout) {
-        clearTimeout(this.radioAppendTimeout);
-        this.radioAppendTimeout = null;
-      }
-      await this.appendSimilarTracksForSeed(waitSession, store.currentTrack.id);
+      this.radio.cancelScheduled();
+      await this.radio.appendNow(waitSession, store.currentTrack.id);
       if (waitSession !== this.sessionId) return;
       if (usePlayerStore.getState().queue.length > lengthBefore) {
         await this.skipNext(isAutoEnd);
@@ -903,11 +884,7 @@ class PlayerEngine {
 
   public async stopAndClear(): Promise<void> {
     const reported = this.history.flushCurrentTrack();
-    if (this.radioAppendTimeout) {
-      clearTimeout(this.radioAppendTimeout);
-      this.radioAppendTimeout = null;
-    }
-    this.radioFetchInFlight = null;
+    this.radio.reset();
     this.lyrics.cancel();
     this.masterPlaylist = [];
     this.originalUpcomingQueue = [];
@@ -1239,110 +1216,7 @@ class PlayerEngine {
     );
     const radio = isRadioContext(usePlayerStore.getState().playbackContext);
     const due = radio ? shouldRefillRadio(length, index) : index === length - 1;
-    if (due) this.scheduleAppendSimilarTracks(session, seedTrackId);
-  }
-
-  private scheduleAppendSimilarTracks(
-    session: number,
-    seedTrackId: string,
-  ): void {
-    if (this.radioAppendTimeout) {
-      clearTimeout(this.radioAppendTimeout);
-      this.radioAppendTimeout = null;
-    }
-
-    this.radioAppendTimeout = setTimeout(() => {
-      void this.appendSimilarTracksForSeed(session, seedTrackId);
-    }, 400);
-  }
-
-  private appendSimilarTracksForSeed(
-    session: number,
-    seedTrackId: string,
-  ): Promise<void> {
-    if (this.radioFetchInFlight) return this.radioFetchInFlight;
-    const run = this.fetchAndAppendSimilarTracks(session, seedTrackId).finally(
-      () => {
-        if (this.radioFetchInFlight === run) this.radioFetchInFlight = null;
-      },
-    );
-    this.radioFetchInFlight = run;
-    return run;
-  }
-
-  private async fetchAndAppendSimilarTracks(
-    session: number,
-    seedTrackId: string,
-  ): Promise<void> {
-    const currentState = usePlayerStore.getState();
-    // radio always continues; plain lists only when "autoplay similar" is on
-    const radio = isRadioContext(currentState.playbackContext);
-    if (!radio && !continuesWithSimilar(currentState)) return;
-    if (isLocalTrackId(seedTrackId)) return;
-    const startContext = currentState.playbackContext;
-
-    const historyIds = currentState.queue
-      .map((track) => track.id)
-      .filter((id) => !isLocalTrackId(id));
-
-    const batch = similarBatchSize(currentState.queue.length);
-    let items: ApiRadioTrack[];
-    let source: RadioSource;
-    try {
-      if (isWaveContext(currentState.playbackContext)) {
-        items = (
-          await api.getWave({
-            ...this.waveOptions,
-            exclude: historyIds.slice(-300),
-            k: batch,
-          })
-        ).items;
-        source = "liner";
-      } else {
-        const response = await api.getRadio(seedTrackId, {
-          history: historyIds.slice(-20),
-          k: batch,
-        });
-        items = response.items;
-        source = response.source;
-      }
-    } catch (error) {
-      log(
-        "yellow",
-        "radio",
-        `similar tracks fetch failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return;
-    }
-
-    const state = usePlayerStore.getState();
-    // radio: still valid while the same station plays (skipping within it is fine);
-    // anything else: only for the exact track session that asked
-    if (
-      radio
-        ? state.playbackContext !== startContext
-        : session !== this.sessionId
-    )
-      return;
-    if (!radio && !continuesWithSimilar(state)) return;
-
-    const queuedIds = new Set(state.queue.map((track) => track.id));
-    const additions = items
-      .map(toClientTrack)
-      .filter((track) => !queuedIds.has(track.id) && !isHiddenTrack(track));
-    if (additions.length === 0) return;
-
-    const sample = additions
-      .slice(0, 3)
-      .map((t) => `"${t.title}" by ${t.artists || "Unknown"}`)
-      .join(", ");
-    log(
-      "green",
-      "radio",
-      `appending ${additions.length} tracks from ${radioSourceLabel(source)} (history=${historyIds.length}): [${sample}]`,
-    );
-    state.setQueue([...state.queue, ...additions]);
-    this.preloadNextTrack(state);
+    if (due) this.radio.schedule(session, seedTrackId);
   }
 
   private async syncDiscordPresence(
