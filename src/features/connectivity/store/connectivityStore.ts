@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { runAllChecks, type DiagnosticsResult } from "../lib/diagnostics";
-import { isPlaybackPath } from "../lib/failureKind";
+import { isPlaybackPath } from "@/shared/api/http/failureKind";
+import {
+  setRequestFailureSink,
+  type RequestFailure,
+} from "@/shared/api/http/failureSink";
 
 export const TRIP_COUNT = 2;
 export const TRIP_WINDOW_MS = 60_000;
@@ -19,14 +23,7 @@ export function setConnectivityHooks(next: ConnectivityHooks | null): void {
   hooks = next;
 }
 
-export interface FailureEntry {
-  at: number;
-  method: string;
-  path: string;
-  status?: number;
-  code?: string;
-  latencyMs: number;
-}
+export type FailureEntry = RequestFailure & { at: number };
 
 interface ConnectivityState {
   tripped: boolean;
@@ -117,3 +114,5 @@ export function recordConnectivityFailure(
     useConnectivityStore.getState().recordFailure(entry);
   } catch {}
 }
+
+setRequestFailureSink(recordConnectivityFailure);

@@ -1,11 +1,13 @@
 import type { LyricsCandidate } from "@/shared/contracts/lyrics";
 import { isSavedTrack, readSavedLyrics } from "@/shared/media/saved";
-import { linerDb } from "@/shared/storage/linerDb";
+import { linerDb, type CachedLyricsRecord } from "@/shared/storage/linerDb";
 import {
+  compareLyricsCandidates,
   isLyricsCandidate,
   isProvisionalLyricsCandidate,
   lyricsCache,
   lyricsTtlMs,
+  mergeLyricsProvider,
   shouldCacheLyricsCandidate,
 } from "./lyricsCache";
 import type { LyricsProviderOption } from "./lyricsStore";
@@ -74,6 +76,53 @@ export async function readHeldLyrics(
   };
 }
 
+async function putLyricsRecord(record: CachedLyricsRecord): Promise<void> {
+  const providers: Record<string, LyricsCandidate> = {
+    ...record.providers,
+  };
+
+  if (record.candidate) mergeLyricsProvider(providers, record.candidate);
+
+  if (record.availableProviders) {
+    for (const opt of record.availableProviders) {
+      if (opt.candidate) mergeLyricsProvider(providers, opt.candidate);
+    }
+  }
+
+  const validCandidates = Object.values(providers).filter(
+    shouldCacheLyricsCandidate,
+  );
+  if (validCandidates.length === 0) {
+    return;
+  }
+
+  const validOptions: LyricsProviderOption[] = validCandidates
+    .map((c) => ({
+      provider: c.provider,
+      syncLevel: c.syncLevel,
+      quality: c.quality.total,
+      candidate: c,
+    }))
+    .sort((a, b) => compareLyricsCandidates(a.candidate, b.candidate));
+
+  const primaryCandidate =
+    record.candidate && shouldCacheLyricsCandidate(record.candidate)
+      ? record.candidate
+      : validOptions[0].candidate;
+
+  await linerDb.putLyrics({
+    ...record,
+    syncLevel: primaryCandidate.syncLevel,
+    quality: primaryCandidate.quality.total,
+    activeProvider: primaryCandidate.provider,
+    rawLyrics: primaryCandidate.lyrics.content,
+    rawFormat: primaryCandidate.lyrics.format,
+    candidate: primaryCandidate,
+    providers,
+    availableProviders: validOptions,
+  });
+}
+
 export async function storeLyrics(
   trackId: string,
   candidate: LyricsCandidate,
@@ -84,21 +133,19 @@ export async function storeLyrics(
   const now = Date.now();
   lyricsCache.delete(trackId);
   lyricsCache.set(trackId, candidate, providers);
-  await linerDb
-    .putLyrics({
-      trackId,
-      syncLevel: candidate.syncLevel,
-      quality: candidate.quality.total,
-      activeProvider: candidate.provider,
-      availableProviders: providers,
-      rawLyrics: candidate.lyrics.content,
-      rawFormat: candidate.lyrics.format,
-      candidate,
-      ...(etag ? { etag } : {}),
-      lastCheckedAt: now,
-      updatedAt: now,
-    })
-    .catch(() => undefined);
+  await putLyricsRecord({
+    trackId,
+    syncLevel: candidate.syncLevel,
+    quality: candidate.quality.total,
+    activeProvider: candidate.provider,
+    availableProviders: providers,
+    rawLyrics: candidate.lyrics.content,
+    rawFormat: candidate.lyrics.format,
+    candidate,
+    ...(etag ? { etag } : {}),
+    lastCheckedAt: now,
+    updatedAt: now,
+  }).catch(() => undefined);
   const bridge =
     typeof window === "undefined" ? undefined : window.linerElectron;
   if (bridge && isSavedTrack(trackId)) {

@@ -8,17 +8,9 @@ import {
 } from "../engine/lyricsParser";
 import type { Lyric } from "@braccato/parsers";
 import { hasUsableLyrics } from "./lyricsCache";
-import type {
-  LyricsCandidate,
-  LyricsSyncLevel,
-} from "@/shared/contracts/lyrics";
+import type { LyricsProviderOption } from "@/shared/storage";
 
-export interface LyricsProviderOption {
-  provider: string;
-  syncLevel: LyricsSyncLevel;
-  quality: number;
-  candidate: LyricsCandidate;
-}
+export type { LyricsProviderOption };
 
 export function hasSyncedLyricsSources(
   availableProviders: LyricsProviderOption[] = [],

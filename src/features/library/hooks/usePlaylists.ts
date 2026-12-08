@@ -8,7 +8,7 @@ import {
   type ApiUserPlaylistItem,
 } from "@/shared/api";
 import type { UserPlaylist } from "@/shared/contracts";
-import { statusOf } from "@/features/connectivity";
+import { statusOf } from "@/shared/api/http/failureKind";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
 

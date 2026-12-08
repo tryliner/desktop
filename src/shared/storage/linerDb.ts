@@ -3,12 +3,13 @@ import type {
   LyricsCandidate,
   LyricsSyncLevel,
 } from "@/shared/contracts/lyrics";
-import type { LyricsProviderOption } from "@/features/lyrics";
-import {
-  shouldCacheLyricsCandidate,
-  compareLyricsCandidates,
-  mergeLyricsProvider,
-} from "@/features/lyrics";
+
+export interface LyricsProviderOption {
+  provider: string;
+  syncLevel: LyricsSyncLevel;
+  quality: number;
+  candidate: LyricsCandidate;
+}
 
 export interface CachedTrackRecord {
   id: string;
@@ -547,61 +548,11 @@ class LinerDb {
   }
 
   async putLyrics(record: CachedLyricsRecord): Promise<void> {
-    const providers: Record<string, LyricsCandidate> = {
-      ...record.providers,
-    };
-
-    if (record.candidate) mergeLyricsProvider(providers, record.candidate);
-
-    if (record.availableProviders) {
-      for (const opt of record.availableProviders) {
-        if (opt.candidate) mergeLyricsProvider(providers, opt.candidate);
-      }
-    }
-
-    const validCandidates = Object.values(providers).filter(
-      shouldCacheLyricsCandidate,
-    );
-    if (validCandidates.length === 0) {
-      return;
-    }
-
-    const validOptions: LyricsProviderOption[] = validCandidates
-      .map((c) => ({
-        provider: c.provider,
-        syncLevel: c.syncLevel,
-        quality: c.quality.total,
-        candidate: c,
-      }))
-      .sort((a, b) => compareLyricsCandidates(a.candidate, b.candidate));
-
-    const primaryCandidate =
-      record.candidate && shouldCacheLyricsCandidate(record.candidate)
-        ? record.candidate
-        : validOptions[0].candidate;
-
-    const sanitizedRecord: CachedLyricsRecord = {
-      ...record,
-      syncLevel: primaryCandidate.syncLevel,
-      quality: primaryCandidate.quality.total,
-      activeProvider: primaryCandidate.provider,
-      rawLyrics: primaryCandidate.lyrics.content,
-      rawFormat: primaryCandidate.lyrics.format,
-      candidate: primaryCandidate,
-      providers,
-      availableProviders: validOptions,
-    };
-
-    rememberLimited(
-      this.memLyrics,
-      record.trackId,
-      sanitizedRecord,
-      MEM_LYRICS_LIMIT,
-    );
+    rememberLimited(this.memLyrics, record.trackId, record, MEM_LYRICS_LIMIT);
 
     await this.runTransaction("lyrics", "readwrite", (store) => {
       return new Promise<void>((resolve, reject) => {
-        const req = store.put(sanitizedRecord);
+        const req = store.put(record);
         req.onsuccess = () => resolve();
         req.onerror = () => reject(req.error);
       });

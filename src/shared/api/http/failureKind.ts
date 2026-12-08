@@ -8,15 +8,6 @@ export function isConnectivityFailure(err: unknown): boolean {
   return status === 0 || (status !== undefined && status >= 500);
 }
 
-// the api health check got an http 5xx back: liner's servers are down, the user's connection works
-export function isServerOutage(
-  checks: { id: string; detail?: string }[],
-): boolean {
-  return checks.some(
-    (c) => c.id === "api" && /^HTTP 5\d\d$/.test(c.detail ?? ""),
-  );
-}
-
 export function stripQuery(path: string): string {
   const cut = path.indexOf("?");
   return cut === -1 ? path : path.slice(0, cut);

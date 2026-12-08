@@ -25,9 +25,14 @@ import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
+import { ImportToastBridge, useModalStore } from "@/features/library";
 import { HumanCheckNotice } from "@/features/human-check";
 import { useThemeCustomizationSync } from "@/features/settings";
 import "./globals.css";
+
+const toastBridges = [ImportToastBridge];
+
+const isSettingsOpen = () => Boolean(useModalStore.getState().settingsOpen);
 
 function AppIconSync() {
   useAppIconSync();
@@ -94,7 +99,7 @@ export default function App() {
         <DiscordSync />
         <AppleEmojiProvider>
           <I18nProvider>
-            <ToastProvider>
+            <ToastProvider bridges={toastBridges} isInSettings={isSettingsOpen}>
               <RealtimeSync />
               <OverlayScrollbar />
               <NotificationToastBridge />

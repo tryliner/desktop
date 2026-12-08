@@ -29,6 +29,8 @@ export {
   type ToastVariant,
   type ToastAction,
   type ToastCallable,
+  type ToastBridge,
+  type ToastBridgeProps,
 } from "./Toast";
 export {
   default as DropdownMenu,

@@ -67,7 +67,7 @@ import {
   usePlaylistVisibility,
   useCopyPlaylist,
 } from "@/features/library/hooks";
-import { statusOf } from "@/features/connectivity";
+import { statusOf } from "@/shared/api/http/failureKind";
 import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
 import type { Track } from "@/shared/types";

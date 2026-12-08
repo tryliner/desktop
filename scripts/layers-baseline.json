@@ -40,7 +40,6 @@
   "cross-slice features/library/hooks/useExternalItems.ts -> @/features/home/hooks/sessionAwareLoad",
   "cross-slice features/library/hooks/useLikedTracks.ts -> @/features/player/store/playerStore",
   "cross-slice features/library/hooks/usePlaylistVisibility.ts -> @/features/share",
-  "cross-slice features/library/hooks/usePlaylists.ts -> @/features/connectivity",
   "cross-slice features/library/lib/likesCoverPalette.ts -> @/features/home/lib/extractFluidColors",
   "cross-slice features/library/local/store/localLibraryStore.ts -> @/features/player/engine/playerEngine",
   "cross-slice features/library/local/ui/LocalTrackList.tsx -> @/features/player",
@@ -367,16 +366,10 @@
   "deep pages/saved-likes/ui/SavedLikesPage.tsx -> @/features/library/saved/hooks/useSavedTracks",
   "deep pages/saved-likes/ui/SavedLikesPage.tsx -> @/features/library/ui/TrackSearch",
   "deep pages/saved-likes/ui/SavedLikesPage.tsx -> @/features/library/ui/TrackSort",
-  "deep shared/ui/Toast.tsx -> @/features/library/store/importStore",
-  "deep shared/ui/Toast.tsx -> @/features/library/store/modalStore",
   "deep widgets/header/ui/Header.tsx -> @/features/navigation/ui/WindowControls",
   "deep widgets/sidebar/ui/SidebarLibrary.tsx -> @/entities/cover/ui/CoverImage",
   "deep widgets/sidebar/ui/SidebarLibrary.tsx -> @/features/library/cached",
   "deep widgets/sidebar/ui/SidebarLibrary.tsx -> @/features/library/hooks/useLikesCover",
   "deep widgets/sidebar/ui/SidebarNavItems.tsx -> @/features/navigation/data/navigation",
-  "deep widgets/sidebar/ui/SidebarSettingsButton.tsx -> @/features/navigation/data/navigation",
-  "upward shared/api/http/failure.ts -> @/features/connectivity",
-  "upward shared/storage/linerDb.ts -> @/features/lyrics",
-  "upward shared/ui/Toast.tsx -> @/features/library/store/importStore",
-  "upward shared/ui/Toast.tsx -> @/features/library/store/modalStore"
+  "deep widgets/sidebar/ui/SidebarSettingsButton.tsx -> @/features/navigation/data/navigation"
 ]
