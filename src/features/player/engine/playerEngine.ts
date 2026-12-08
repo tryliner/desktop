@@ -24,7 +24,12 @@ import {
   sourceIndexOf,
   type PlaylistSource,
 } from "./playlistShuffle";
-import { pitchShifter } from "./pitchShifter";
+import * as effects from "./audioEffects";
+import { PlaybackFailures } from "./playbackFailures";
+import {
+  noteYoutubeTrouble,
+  useConnectionStatusStore,
+} from "@/features/connectivity";
 import { radioSourceLabel, RadioFeeder } from "./radioFeeder";
 import { PlaybackHistoryRecorder } from "./playbackHistory";
 import {
@@ -32,7 +37,6 @@ import {
   shuffleArray,
   withoutUnavailable,
 } from "./queueOrder";
-import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
   api,
   ApiError,
@@ -52,17 +56,8 @@ import { preloadCoverArt } from "@/entities/cover";
 import { preloadArtistAvatars } from "@/entities/artist/lib/artistAvatar";
 import { linerDb } from "@/shared/storage";
 import { debouncedStorage } from "@/shared/utils/storage";
-import { showToast } from "@/shared/ui";
-import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
-import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
-import {
-  noteYoutubeTrouble,
-  useConnectionStatusStore,
-} from "@/features/connectivity";
-
-const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
@@ -77,7 +72,13 @@ class PlayerEngine {
     currentSession: () => this.sessionId,
     onAppended: (state) => this.preloadNextTrack(state),
   });
-  private consecutiveAutoSkips = 0;
+  private failures = new PlaybackFailures({
+    stopPlayback: () => this.stopPlayback(),
+    skipNext: () => void this.skipNext(false),
+    noteYoutubeTrouble,
+    streamingIssue: () => useConnectionStatusStore.getState().activeIssue,
+    openConnectionHelp: () => useConnectionStatusStore.getState().openModal(),
+  });
   private lastPreloadKey: string | null = null;
 
   constructor() {
@@ -90,7 +91,7 @@ class PlayerEngine {
         const isRepeatOne = usePlayerStore.getState().repeat === "one";
         this.history.onTrackCompleted(isRepeatOne);
       };
-      playerRuntime.onError = (info) => this.handlePlaybackError(info);
+      playerRuntime.onError = (info) => this.failures.handle(info);
     }
 
     if (typeof window !== "undefined") {
@@ -132,7 +133,7 @@ class PlayerEngine {
         if (state.status !== prevStatus || newTrack) {
           if (state.status === "playing") {
             this.history.onPlaying();
-            this.consecutiveAutoSkips = 0;
+            this.failures.reset();
           } else if (state.status === "paused" || state.status === "idle") {
             this.history.onPausedOrStopped();
           }
@@ -662,40 +663,15 @@ class PlayerEngine {
   }
 
   public setPlaybackRate(rate: number): void {
-    pitchShifter.resumeContext();
-    const clampedRate = Math.min(2.0, Math.max(0.5, Number(rate.toFixed(2))));
-    const store = usePlayerStore.getState();
-    if (store.isPitchLinked) {
-      const semitones = Number((12 * Math.log2(clampedRate)).toFixed(1));
-      store.setPitchSemitones(semitones);
-    }
-    store.setPlaybackRate(clampedRate);
+    effects.setPlaybackRate(rate);
   }
 
   public setPitchSemitones(semitones: number): void {
-    pitchShifter.resumeContext();
-    const clampedSemitones = Math.min(
-      12,
-      Math.max(-12, Number(semitones.toFixed(1))),
-    );
-    const store = usePlayerStore.getState();
-    if (store.isPitchLinked) {
-      const rate = Number(Math.pow(2, clampedSemitones / 12).toFixed(2));
-      const clampedRate = Math.min(2.0, Math.max(0.5, rate));
-      store.setPlaybackRate(clampedRate);
-    }
-    store.setPitchSemitones(clampedSemitones);
+    effects.setPitchSemitones(semitones);
   }
 
   public setIsPitchLinked(linked: boolean): void {
-    pitchShifter.resumeContext();
-    const store = usePlayerStore.getState();
-    store.setIsPitchLinked(linked);
-    if (linked) {
-      const rate = store.playbackRate ?? 1;
-      const semitones = Number((12 * Math.log2(rate)).toFixed(1));
-      store.setPitchSemitones(semitones);
-    }
+    effects.setIsPitchLinked(linked);
   }
 
   public setKeepSpeedAcrossTracks(keep: boolean): void {
@@ -703,23 +679,19 @@ class PlayerEngine {
   }
 
   public setIsReverbEnabled(enabled: boolean): void {
-    pitchShifter.resumeContext();
-    usePlayerStore.getState().setIsReverbEnabled(enabled);
+    effects.setIsReverbEnabled(enabled);
   }
 
   public setReverbLevel(level: number): void {
-    pitchShifter.resumeContext();
-    usePlayerStore.getState().setReverbLevel(level);
+    effects.setReverbLevel(level);
   }
 
   public setIsEqEnabled(enabled: boolean): void {
-    pitchShifter.resumeContext();
-    usePlayerStore.getState().setIsEqEnabled(enabled);
+    effects.setIsEqEnabled(enabled);
   }
 
   public setEqGains(gains: number[]): void {
-    pitchShifter.resumeContext();
-    usePlayerStore.getState().setEqGains(gains);
+    effects.setEqGains(gains);
   }
 
   public setTrackSpeedPitchSaved(saved: boolean): void {
@@ -730,26 +702,12 @@ class PlayerEngine {
     usePlayerStore.getState().setTrackEqSaved(saved);
   }
 
-  // saves the current curve under a name; same name overwrites, the list is capped
   public saveEqPreset(name: string): void {
-    const store = usePlayerStore.getState();
-    const trimmed = name.trim().slice(0, EQ_PRESET_NAME_MAX);
-    if (!trimmed) return;
-    const others = store.eqCustomPresets.filter(
-      (preset) => preset.name.toLowerCase() !== trimmed.toLowerCase(),
-    );
-    if (others.length >= EQ_MAX_CUSTOM_PRESETS) return;
-    store.setEqCustomPresets([
-      ...others,
-      { id: crypto.randomUUID(), name: trimmed, gains: [...store.eqGains] },
-    ]);
+    effects.saveEqPreset(name);
   }
 
   public deleteEqPreset(id: string): void {
-    const store = usePlayerStore.getState();
-    store.setEqCustomPresets(
-      store.eqCustomPresets.filter((preset) => preset.id !== id),
-    );
+    effects.deleteEqPreset(id);
   }
 
   public resetSpeedAndPitch(): void {
@@ -890,7 +848,7 @@ class PlayerEngine {
     this.originalUpcomingQueue = [];
     this.playlistSource = null;
     this.lastPreloadKey = null;
-    this.consecutiveAutoSkips = 0;
+    this.failures.reset();
     playerRuntime?.stop();
     usePlayerStore.getState().resetPlayback();
     useLyricsStore.getState().reset();
@@ -1089,104 +1047,6 @@ class PlayerEngine {
       coverUrl: item.coverUrl || selected.coverUrl,
       durationMs: item.durationMs ?? 0,
     }));
-  }
-
-  private handlePlaybackError(info: {
-    trackId: string;
-    message: string;
-  }): void {
-    const store = usePlayerStore.getState();
-    if (!store.currentTrack || store.currentTrack.id !== info.trackId) return;
-
-    const track = store.currentTrack;
-    const translate = createTranslatorSync(getStoredLocale());
-    // youtube refusing every stream is about the connection (vpn, proxy, flagged ip), not this track
-    const refused = info.message.startsWith(STREAMS_REFUSED_MESSAGE);
-    noteYoutubeTrouble(refused ? "refused" : "failed");
-
-    const activeIssue = useConnectionStatusStore.getState().activeIssue;
-    const streamingBlocked =
-      activeIssue === "isp_blocked_all" ||
-      activeIssue === "youtube_blocked" ||
-      activeIssue === "youtube_refused" ||
-      activeIssue === "offline";
-
-    if (streamingBlocked) {
-      log(
-        "yellow",
-        "playback",
-        `"${track.title}" failed while ${activeIssue} — stopping instead of auto-skipping`,
-      );
-      showToast(
-        translate("connectivity.playback_blocked_toast_title"),
-        "info",
-        {
-          id: "playback-blocked",
-          description: translate("connectivity.playback_blocked_toast_desc"),
-          action: {
-            label: translate("connectivity.degraded_toast_action"),
-            onClick: () => useConnectionStatusStore.getState().openModal(),
-          },
-        },
-      );
-      this.consecutiveAutoSkips = 0;
-      this.stopPlayback();
-      store.setStatus("idle");
-      store.setPosition(0);
-      store.setDuration(0);
-      store.setCurrentTrack(null, -1);
-      return;
-    }
-    const refusedToast = {
-      description: translate("player.youtube_refused_description"),
-    };
-    this.consecutiveAutoSkips += 1;
-
-    if (this.consecutiveAutoSkips > MAX_CONSECUTIVE_AUTO_SKIPS) {
-      log(
-        "red",
-        "playback",
-        `${this.consecutiveAutoSkips} consecutive tracks failed to play — stopping instead of skipping further`,
-      );
-      if (refused)
-        showToast(
-          translate("player.youtube_refused_title"),
-          "error",
-          refusedToast,
-        );
-      else
-        showToast(
-          translate("player.playback_stopped_too_many_errors"),
-          "error",
-        );
-      this.consecutiveAutoSkips = 0;
-      this.stopPlayback();
-      store.setStatus("idle");
-      store.setPosition(0);
-      store.setDuration(0);
-      store.setCurrentTrack(null, -1);
-      return;
-    }
-
-    console.error("[PlaybackError]", info.trackId, info.message);
-    log(
-      "yellow",
-      "playback",
-      `"${track.title}" failed (${info.message}) — skipping to next`,
-    );
-    if (refused)
-      showToast(
-        translate("player.youtube_refused_title"),
-        "error",
-        refusedToast,
-      );
-    else
-      showToast(translate("player.track_unavailable_title"), "error", {
-        description: track.artists
-          ? `${track.title} — ${track.artists}`
-          : track.title,
-      });
-    void this.skipNext(false);
   }
 
   private computeNextIndex(isAutoEnd: boolean = false): number | null {
