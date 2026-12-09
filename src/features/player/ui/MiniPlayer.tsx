@@ -45,10 +45,6 @@ export interface MiniPlayerProps {
   embedded?: boolean;
 }
 
-// the eq and speed icons grow a little while their popup is open. A css transition, not a
-// framer motion.div: framer kept an inline transform on the icon, which put it on its own
-// compositing layer inside the glass bar, and chromium drew the bar's backdrop blur around that
-// layer as a hard-edged box when the button was hovered.
 const ICON_POP_CLASS =
   "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
@@ -155,7 +151,6 @@ function MiniPlayer({
     [currentTrack, trackMenuItems.length],
   );
 
-  // off -> all (loop the whole queue/playlist) -> one (loop the track) -> off
   const repeatIcon = useMemo(() => {
     if (player.repeat === "one")
       return <RepeatOne size={18} weight="Outline" />;
@@ -169,9 +164,6 @@ function MiniPlayer({
   const iconButtonClass =
     "inline-flex h-[30px] w-[30px] items-center justify-center rounded-control text-text-secondary transition-colors duration-150 hover:bg-black/[0.05] dark:hover:bg-white/[0.09] hover:text-text-primary active:scale-[0.96] border-none bg-transparent cursor-pointer";
 
-  // measured in the click handler, before the popup mounts: positioning it in an
-  // effect afterwards moved it on its first open, and framer flew the active
-  // preset / tab pills in from the unpositioned spot outside the card
   const popupPlacementFor = (toggle: HTMLElement | null): PopupPlacement => {
     const root = miniPlayerRootRef.current;
     if (!toggle || !root) return NO_PLACEMENT;
@@ -318,8 +310,6 @@ function MiniPlayer({
             >
               <CrossfadeCover url={coverUrl} />
             </div>
-            {/* old title and artist leave upwards while the new ones come in
-                from below; both share one grid cell so nothing reflows */}
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] pointer-events-none">
               <AnimatePresence initial={false}>
                 <motion.div
@@ -446,10 +436,6 @@ function MiniPlayer({
                 }}
                 style={{ cursor: "pointer" }}
               >
-                {/* keep the morph icon mounted through the loading state
-                    (spinner overlays it) — swapping it out on "loading" would
-                    remount MorphIcon when the track starts, which skips the
-                    play -> pause morph animation. */}
                 <span className="relative flex h-[16px] w-[16px] items-center justify-center">
                   <span
                     className={`absolute inset-0 flex items-center justify-center ${
@@ -493,7 +479,6 @@ function MiniPlayer({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() =>
                   playerEngine.setRepeat(
-                    // radio has no repeat-all: it refills instead of looping
                     nextRepeatMode(
                       player.repeat,
                       isRadioContext(player.playbackContext),

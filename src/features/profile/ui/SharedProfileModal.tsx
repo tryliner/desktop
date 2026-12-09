@@ -19,12 +19,10 @@ import ProfileModal from "./ProfileModal";
 type ProfileViewAnswer = Awaited<ReturnType<typeof api.getProfile>>;
 
 interface SharedProfileModalProps {
-  /** the username a share link named; null closes the modal smoothly */
   username: string | null;
   onClose: () => void;
 }
 
-/** the profile card of a view the api answered, as a visitor sees it */
 function cardFromView(view: ProfileViewAnswer): ProfileCard {
   const { user } = view;
   const cards = [...(view.columns ?? []).flat(), ...(view.hidden ?? []).flat()];
@@ -54,11 +52,6 @@ const EMPTY_PROFILE: ProfileCard = {
   avatarUrl: null,
 };
 
-/**
- * Someone else's profile opened from a share link (`liner://profile?id=<username>`): the same
- * modal as the owner's, read only. A username nobody has, or a read that fails, says so in a toast
- * and closes.
- */
 export default function SharedProfileModal({
   username,
   onClose,
@@ -66,7 +59,6 @@ export default function SharedProfileModal({
   const { t } = useTranslation();
   const [view, setView] = useState<ProfileViewAnswer | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  // read inside the load only: a new language or a new close handler must not read the profile again
   const latest = useRef({ t, onClose });
   latest.current = { t, onClose };
 

@@ -25,7 +25,6 @@ function needsSquareCoverLookup(url: string | undefined): boolean {
 }
 
 function normalizeDiscordCoverUrl(url: string): string {
-  // Upgrade tiny googleusercontent thumbnails (e.g. w120-h120) to crisp 544x544 square art
   if (/googleusercontent\.com|ggpht\.com/i.test(url)) {
     if (/=w\d+-h\d+/.test(url)) {
       return url.replace(/=w\d+-h\d+(?:-[a-zA-Z0-9_-]+)*/, "=w544-h544-l90-rj");
@@ -55,9 +54,6 @@ export function useDiscordSync() {
     url: string | null;
   } | null>(null);
 
-  // Wave/radio tracks often arrive without a cover URL or with a 4:3 letterboxed
-  // i.ytimg.com thumbnail (which Liner auto-crops in CSS, but Discord RPC renders raw).
-  // Look up the square YouTube Music / SoundCloud artwork once per track for Discord RPC.
   useEffect(() => {
     const trackId = currentTrack?.id;
     if (
@@ -118,7 +114,6 @@ export function useDiscordSync() {
   const artistAvatar =
     toMaxQualityAvatarUrl(rawArtistAvatar ?? undefined) || undefined;
 
-  // Sync settings on mount
   useEffect(() => {
     const s = useDiscordSettingsStore.getState();
     window.linerElectron?.discordUpdateSettings?.({
@@ -135,7 +130,6 @@ export function useDiscordSync() {
     });
   }, []);
 
-  // Clear Discord presence when logging out
   useEffect(() => {
     const handleAuthChange = () => {
       const session = getAuthSession();
@@ -151,7 +145,6 @@ export function useDiscordSync() {
     return subscribeAuthSession(handleAuthChange);
   }, []);
 
-  // Track position prediction for seek detection
   const lastStateRef = useRef<{
     trackId: string | null;
     status: string;
@@ -170,7 +163,6 @@ export function useDiscordSync() {
     profileUsername: undefined,
   });
 
-  // Push updates to Electron
   useEffect(() => {
     if (!window.linerElectron?.discordUpdateState) return;
 
@@ -185,7 +177,6 @@ export function useDiscordSync() {
     const coverChanged = prev.coverUrl !== coverUrl;
     const usernameChanged = prev.profileUsername !== profileUsername;
 
-    // Detect manual seek (> 2500ms jump beyond normal elapsed time)
     let seeked = false;
     if (!trackChanged && !statusChanged && prev.status === "playing") {
       const elapsedSinceLastUpdate = now - prev.timestamp;
@@ -195,7 +186,6 @@ export function useDiscordSync() {
       }
     }
 
-    // Only send IPC if there's a meaningful change (prevents rate-limiting Discord RPC)
     if (
       !trackChanged &&
       !statusChanged &&

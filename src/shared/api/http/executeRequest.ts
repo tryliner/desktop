@@ -28,7 +28,6 @@ export interface RequestInput {
   signal?: AbortSignal;
   allowRefresh?: boolean;
   timeoutMs?: number;
-  /** "include" sends the cloudflare edge cookie on auth calls */
   credentials?: RequestCredentials;
   onResponse?: (res: Response) => void;
   edgeRetry?: boolean;

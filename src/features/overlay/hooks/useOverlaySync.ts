@@ -46,7 +46,6 @@ export function useOverlaySync() {
   const effectiveCover = useCoverSrc(currentTrack?.coverUrl);
   const isLiked = useIsTrackLiked(currentTrack?.id);
   const toggleLike = useToggleTrackLike();
-  // the current track's synced lyrics for the overlay's lyrics tray
   const syncedLines = useLyricsStore((s) => s.syncedLines);
   const lyricsTrackId = useLyricsStore((s) => s.currentLyricsTrackId);
   const currentTrackId = currentTrack?.id;
@@ -68,7 +67,6 @@ export function useOverlaySync() {
   const lastUnmutedLevelRef = useRef(DEFAULT_UNMUTE_LEVEL);
   const [seekTick, setSeekTick] = useState(0);
 
-  // Sync auth status to Electron overlay manager
   useEffect(() => {
     window.linerElectron?.setOverlayAuthenticated?.(isAuthenticated);
     if (!isAuthenticated) {
@@ -76,7 +74,6 @@ export function useOverlaySync() {
     }
   }, [isAuthenticated]);
 
-  // Sync settings on mount
   useEffect(() => {
     const s = useOverlaySettingsStore.getState();
     window.linerElectron?.updateOverlaySettings?.({
@@ -90,7 +87,6 @@ export function useOverlaySync() {
     });
   }, []);
 
-  // Hide overlay when user logs out or session is cleared
   useEffect(() => {
     const handleAuthChange = () => {
       const session = getAuthSession();
@@ -104,7 +100,6 @@ export function useOverlaySync() {
     return subscribeAuthSession(handleAuthChange);
   }, []);
 
-  // Listen for actions from overlay
   useEffect(() => {
     if (!window.linerElectron?.onOverlayAction) return;
 

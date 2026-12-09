@@ -29,9 +29,6 @@ export interface LatestReleaseCardProps {
   explicit?: boolean;
 }
 
-// the artist's newest release as a tile in the artist hero, across from the title:
-// cover, title and "Single · 2026"; the cover plays the release (play shows on hover),
-// the text opens it, the release menu opens on right click like the other cards
 export default function LatestReleaseCard({
   id,
   title,
@@ -118,7 +115,6 @@ export default function LatestReleaseCard({
           />
         ) : null}
         <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-          {/* the triangle's visual centre sits left of its box */}
           <PlayIcon size={16} className="translate-x-[1px]" />
         </span>
       </button>
@@ -127,7 +123,6 @@ export default function LatestReleaseCard({
         state={preview}
         onPointerDown={() => prefetchCollection("album", id)}
         onClick={(event) => {
-          // opens (or plays, for a one-track single) like the release cards do
           event.preventDefault();
           event.currentTarget.blur();
           void openRelease(id, () => navigate(path, preview), {

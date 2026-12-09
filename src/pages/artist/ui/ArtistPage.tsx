@@ -77,7 +77,6 @@ function VerifiedBadge() {
   );
 }
 
-// play counts as youtube music writes them: 3.7M, 1.6B
 const PLAYS_FORMAT = new Intl.NumberFormat("en", {
   notation: "compact",
   maximumFractionDigits: 1,
@@ -96,8 +95,6 @@ function releaseYear(release?: { releaseDate?: string }): number {
   return Number(release?.releaseDate) || 0;
 }
 
-// the first release of the newest year: only the year is known, so within a year the
-// catalog's own order (newest first) decides; releases without a year are skipped
 function newestRelease<T extends { releaseDate?: string }>(
   releases: T[],
 ): T | undefined {
@@ -169,7 +166,6 @@ function ArtistContent() {
     };
   }, [loading, data, urlsToPreload]);
 
-  // an album wins a tie with a single of the same year
   const latestRelease = useMemo(() => {
     if (!data) return null;
     const album = newestRelease(data.albums);
@@ -267,8 +263,6 @@ function ArtistContent() {
   const iconButtonClass = `${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`;
   const sectionTitleClass = "text-[22px] font-[500] text-text-primary m-0";
 
-  // the second line of a song on its artist's page: who else is on it and how often it was played
-  // ("with rizza, 3.7M plays"); the plain artists when the catalog shows neither
   const trackSubtitle = (track: Track) => {
     if (!data) return undefined;
     const pageArtist = data.title.trim().toLowerCase();

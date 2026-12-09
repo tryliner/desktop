@@ -24,6 +24,7 @@ import {
   shouldResetSessionForBeta,
 } from "@/shared/config/channel";
 import { bestEffort } from "@/shared/lib/bestEffort";
+import { logger } from "@/shared/utils/logger";
 
 const SESSION_CHANNEL_KEY = "liner_auth_session_channel";
 
@@ -61,9 +62,7 @@ export type AuthState = {
     username: string,
     displayName: string,
   ) => Promise<void>;
-  /** merges fields the api just answered into the signed-in user (and the stored session) */
   patchUser: (patch: Partial<AuthUser>) => void;
-  /** reads `GET /v1/me` again, e.g. after the avatar changed */
   refreshUser: () => Promise<AuthUser>;
   logout: () => Promise<void>;
   setUser: (user: AuthUser) => void;
@@ -89,7 +88,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ status: "anonymous", user: null });
       return;
     }
-    // Optimistically authenticate if stored user is present
     if (stored.user) {
       set({ status: "authenticated", user: stored.user });
     }
@@ -119,7 +117,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         err instanceof ApiError &&
         (err.status === 401 || err.status === 403)
       ) {
-        // Attempt refresh before clearing session in case access token expired between sessions
         const current = getAuthSession();
         if (current?.refreshToken) {
           try {
@@ -136,13 +133,10 @@ export const useAuthStore = create<AuthState>((set) => ({
               });
               return;
             }
-          } catch {
-            // refresh failed
+          } catch (error) {
+            logger.warn("auth", "session refresh failed:", error);
           }
         }
-        // refreshAuthSession already drops the session when the server rejects the refresh token (401/403).
-        // still here = the refresh failed for a transient reason (network, 5xx), so keep the user signed in.
-        // shortcut: a server answering 400/422 for a dead refresh token keeps a broken session, use logout then
         const remaining = getAuthSession();
         if (remaining?.refreshToken) {
           set({ status: "authenticated", user: remaining.user ?? stored.user });
@@ -151,7 +145,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         setAuthSession(null);
         set({ status: "anonymous", user: null });
       } else {
-        // If it's a network error, timeout, or transient 5xx, preserve authenticated state if we have a stored session
         if (stored.user || stored.accessToken) {
           set({ status: "authenticated", user: stored.user });
         } else {
@@ -263,7 +256,6 @@ export function getAuthErrorCode(error: unknown): string {
   if (error instanceof HumanCheckCancelledError) return "human_check_cancelled";
   if (!(error instanceof ApiError)) return "server_unavailable";
   if (error.status === 0) return "server_unavailable";
-  // 5xx and cloudflare 52x: the server is down, not the user's input or connection
   if (error.status >= 500) return "server_error";
   if (error.code === "INVALID_CREDENTIALS") return "invalid_credentials";
   if (error.code === "EMAIL_ALREADY_USED") return "email_already_used";
@@ -284,6 +276,5 @@ export function authErrorMessage(error: unknown): string {
     return "This username is already taken. Please choose another.";
   if (error.code === "INVALID_USERNAME")
     return "Username must be 3-30 lowercase characters (a-z, 0-9, _).";
-  // unknown api errors stay generic, never surface raw bodies
   return "Something went wrong. Please try again.";
 }

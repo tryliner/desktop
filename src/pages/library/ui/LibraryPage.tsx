@@ -151,7 +151,6 @@ function LikesPlaylistCard({
   );
 }
 
-// one rhythm for the page: 24px around it and between the controls and the items
 const PAGE_HEADER_CLASS = "px-[24px] pt-[24px]";
 
 function OnlineLibraryPage() {
@@ -412,7 +411,6 @@ function OnlineLibraryPage() {
         className="h-full w-full overflow-y-auto bg-transparent pb-(--page-inset-bottom)"
       >
         <header className={`relative z-20 ${PAGE_HEADER_CLASS}`}>
-          {/* no visible title: the tabs open the page; screen readers still get its name */}
           <h1 className="sr-only">{t("library.title")}</h1>
 
           <div className="flex flex-wrap items-center justify-between gap-[12px]">
@@ -436,7 +434,6 @@ function OnlineLibraryPage() {
           </div>
         </header>
 
-        {/* the grid and the list end with their own 24px */}
         <div className="px-[24px] pt-[24px]">
           {activeTab === "playlists" && playlistsError ? (
             <div className="mb-[16px] text-caption text-accent-secondary">

@@ -126,7 +126,6 @@ describe("OverlayPlayer animation loop", () => {
   });
 
   it("ticks when the window was revealed before the page listened for it", async () => {
-    // the visibility event went out before mount; only the initial state knows
     initialState = { ...playingState, visible: true };
     await mount();
     rafCalls = 0;

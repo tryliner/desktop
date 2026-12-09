@@ -24,8 +24,6 @@ export default function AddToLibraryModal() {
   const handleAdd = useCallback(() => {
     if (!item) return;
 
-    // the snapshot is all the library tile shows (useExternalItems reads it
-    // back); the server takes texts and cover urls of up to 500 characters
     const text = (value: string | undefined) =>
       value?.trim().slice(0, 500) || undefined;
     const cover =
@@ -78,7 +76,6 @@ export default function AddToLibraryModal() {
           }
         />
 
-        {/* Target item preview */}
         {item && (
           <div className="flex items-center gap-[14px] p-[10px] rounded-[14px] bg-fill mb-[20px]">
             <div

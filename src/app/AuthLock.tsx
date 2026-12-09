@@ -10,8 +10,6 @@ export function AuthLock({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const status = useAuthStore((state) => state.status);
   const initialize = useAuthStore((state) => state.initialize);
-  // keeps the body's outer padding in step with maximize / fullscreen on every screen,
-  // including login and the startup spinner (the app frame mounts its own copy too)
   const { isEdgeToEdge } = useWindowState();
 
   useEffect(() => {

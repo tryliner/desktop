@@ -21,9 +21,7 @@ export function CoverSwRegistrar() {
 
     navigator.serviceWorker
       .register("/cover-sw.js", { scope: "/" })
-      .catch(() => {
-        // SW registration failure is non-fatal — images still load, just uncached.
-      });
+      .catch(() => undefined);
   }, []);
 
   return null;

@@ -76,8 +76,6 @@ const AppOverlays = memo(function AppOverlays() {
       <UpdateModal />
       <AnnouncementHost />
       <YoutubeSignInNotice />
-      {/* cloudflare's check when the edge challenges an api call after sign-in;
-          the login page mounts its own */}
       <HumanCheckNotice />
       <UpdateToastBridge />
     </>
@@ -246,7 +244,6 @@ export default function AppFrame({ children }: AppFrameProps) {
         (target.closest("[data-dialog-container]") ||
           target.closest("[data-dialog-backdrop]") ||
           target.closest("[data-dropdown-menu]") ||
-          // a toast action (e.g. Undo after removing a queue track) must not close the open drawer
           target.closest("[data-toast]"))
       ) {
         return;
@@ -349,8 +346,6 @@ export default function AppFrame({ children }: AppFrameProps) {
           </AnimatePresence>
 
           <div className="flex-1 min-h-0 flex flex-col relative">
-            {/* the queue doesn't squeeze the page: the page keeps its width and is only
-              clipped on the right, the queue sits in the uncovered gap of the canvas */}
             <motion.main
               initial={false}
               animate={{
@@ -360,8 +355,6 @@ export default function AppFrame({ children }: AppFrameProps) {
               }}
               transition={RIGHT_DRAWER_TRANSITION}
               className={cn(
-                // the header only sits on the right now, so pages start at the top:
-                // with their own 8px the hero lines up with the sidebar logo (16px)
                 "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
                 "rounded-[14px]",
                 "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
@@ -412,8 +405,6 @@ export default function AppFrame({ children }: AppFrameProps) {
           {shouldShowMiniPlayer && (
             <div
               ref={miniPlayerContainerRef}
-              // Above the right drawer (z-50) so the player's volume/speed/queue
-              // popups, which live in this stacking context, aren't hidden by it.
               className="relative z-[55] w-full shrink-0"
             >
               <MiniPlayer

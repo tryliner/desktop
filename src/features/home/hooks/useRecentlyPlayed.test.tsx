@@ -103,7 +103,6 @@ describe("useRecentlyPlayed", () => {
       root.render(<TestComponent />);
     });
 
-    // Wait for promise resolution
     await act(async () => {
       await Promise.resolve();
     });
@@ -111,7 +110,6 @@ describe("useRecentlyPlayed", () => {
     expect(hookResult?.isLoading).toBe(false);
     expect(hookResult?.data).toHaveLength(2);
 
-    // First item should be the collapsed Abbey Road album
     expect(hookResult?.data[0]).toEqual({
       type: "album",
       item: {
@@ -125,7 +123,6 @@ describe("useRecentlyPlayed", () => {
       playCount: 1,
     });
 
-    // Second item should be the standalone track
     expect(hookResult?.data[1]).toEqual({
       type: "track",
       item: expect.objectContaining({

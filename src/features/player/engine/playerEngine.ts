@@ -95,7 +95,6 @@ class PlayerEngine {
     }
 
     if (typeof window !== "undefined") {
-      // a hot reload builds a new engine: drop the old one's store subscription first
       const g = window as Window & { __playerEngineUnsub?: () => void };
       if (g.__playerEngineUnsub) {
         g.__playerEngineUnsub();
@@ -171,9 +170,7 @@ class PlayerEngine {
     return usePlayerStore.getState();
   }
 
-  public primeUserGesture(): void {
-    // Intentionally a no-op placeholder for gesture priming
-  }
+  public primeUserGesture(): void {}
 
   public dispatch(command: PlayerCommand): void {
     switch (command.type) {
@@ -224,7 +221,6 @@ class PlayerEngine {
     preserveQueue?: boolean,
   ): Promise<void> {
     const store = usePlayerStore.getState();
-    // tracks of an upcoming album that are not out yet never enter the queue
     const picked = withoutUnavailable(queue ?? [track], track, queueIndex);
     if (!picked) {
       log(
@@ -330,7 +326,6 @@ class PlayerEngine {
     startIndex?: number,
   ): Promise<void> {
     if (!tracks || tracks.length === 0) return;
-    // an upcoming album's tracks that are not out yet stay out of the shuffle
     if (tracks.some((track) => track.unavailable)) {
       const seed = startIndex !== undefined ? tracks[startIndex] : undefined;
       tracks = tracks.filter((track) => !track.unavailable);
@@ -439,7 +434,6 @@ class PlayerEngine {
     const mySession = this.sessionId;
 
     store.setPlaybackContext(`radio:${track.id}`);
-    // a station never loops back to its first track
     if (store.repeat === "all") store.setRepeat("off");
     if (store.shuffle) store.setShuffle(false);
     store.setPlaybackContextCover(track.coverUrl ?? null);
@@ -570,7 +564,6 @@ class PlayerEngine {
       isRadioContext(store.playbackContext) &&
       store.currentTrack
     ) {
-      // radio ran dry (refill not back yet / failed earlier): fetch now and carry on
       const lengthBefore = store.queue.length;
       const waitSession = this.sessionId;
       store.setStatus("loading", null);
@@ -597,7 +590,6 @@ class PlayerEngine {
     const mySession = this.sessionId;
     const nextTrack = store.queue[nextIndex];
     if (nextTrack) {
-      // Optimistic synchronous UI update
       store.setCurrentTrack(nextTrack, nextIndex);
       store.setPosition(0);
       store.setDuration(nextTrack.durationMs ?? 0);
@@ -619,7 +611,6 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     if (store.queue.length === 0) return;
 
-    // If playback is > 3 seconds, standard player behavior restarts the track
     if (store.positionMs > 3000) {
       this.seek(0);
       return;
@@ -636,7 +627,6 @@ class PlayerEngine {
     const mySession = this.sessionId;
     const prevTrack = store.queue[prevIndex];
     if (prevTrack) {
-      // Optimistic synchronous UI update
       store.setCurrentTrack(prevTrack, prevIndex);
       store.setPosition(0);
       store.setDuration(prevTrack.durationMs ?? 0);
@@ -791,7 +781,6 @@ class PlayerEngine {
   }
 
   public addToQueue(track: Track): void {
-    // a track not out yet would only fail when its turn comes
     if (track.unavailable) return;
     this.drawRestOfShuffle();
     const store = usePlayerStore.getState();
@@ -983,8 +972,6 @@ class PlayerEngine {
     this.preloadNextTrack(store);
   }
 
-  // the playing track is not removable from here: skip it instead
-  // returns the undo, or null when nothing was removed
   public removeFromQueue(index: number): (() => void) | null {
     const store = usePlayerStore.getState();
     if (
@@ -1002,7 +989,6 @@ class PlayerEngine {
     }
     const after = usePlayerStore.getState();
     this.preloadNextTrack(after);
-    // removing the last upcoming track makes the playing one the last: refill like skipNext does
     if (after.currentTrack)
       this.maybeExtendQueue(
         this.sessionId,
@@ -1010,14 +996,12 @@ class PlayerEngine {
         after.currentIndex,
         after.queue.length,
       );
-    // undo only applies to the queue it was made on, not to a queue started or edited since
     return () => {
       if (usePlayerStore.getState().queue === queue)
         this.insertIntoQueue(index, track);
     };
   }
 
-  // undo for removeFromQueue: puts the track back at the position it had
   public insertIntoQueue(index: number, track: Track): void {
     const store = usePlayerStore.getState();
     const at = Math.max(0, Math.min(index, store.queue.length));
@@ -1056,13 +1040,11 @@ class PlayerEngine {
     if (isAutoEnd && store.repeat === "one") return store.currentIndex;
 
     if (store.currentIndex + 1 < queueSize) return store.currentIndex + 1;
-    // radio never wraps to its first track; skipNext refills it instead
     if (isRadioContext(store.playbackContext)) return null;
     if (store.repeat === "all" || store.repeat === "one") return 0;
     return null;
   }
 
-  /** queue refill trigger: radio refills early (one track left), autoplay-similar on the last track */
   private maybeExtendQueue(
     session: number,
     seedTrackId: string,

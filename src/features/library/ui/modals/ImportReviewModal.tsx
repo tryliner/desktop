@@ -119,7 +119,6 @@ export default function ImportReviewModal() {
 
   const listRef = useRef<HTMLDivElement>(null);
 
-  // estimate size with 10px gap matches card height + spacing
   const rowVirtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => listRef.current,
@@ -370,7 +369,6 @@ export default function ImportReviewModal() {
       maxWidth={540}
     >
       <div className="flex flex-col gap-[16px] px-[20px] pb-[20px] min-h-0">
-        {/* Header */}
         <div className="flex items-start justify-between gap-[12px]">
           <div className="flex flex-col gap-[4px] min-w-0 flex-1">
             <h2 className="m-0 text-heading font-[500] text-text-primary flex items-center gap-[8px]">
@@ -439,7 +437,6 @@ export default function ImportReviewModal() {
           />
         )}
 
-        {/* Content list */}
         <div
           ref={listRef}
           className="flex-1 min-h-[140px] max-h-[460px] overflow-y-auto overscroll-contain -mx-[8px] px-[8px]"
@@ -491,7 +488,6 @@ export default function ImportReviewModal() {
                       !isApproved && "opacity-60 hover:opacity-100",
                     )}
                   >
-                    {/* Original track row */}
                     <div className="flex items-start justify-between gap-[10px]">
                       <div className="flex flex-col min-w-0 flex-1">
                         <span className="text-body font-[500] text-text-primary truncate">
@@ -508,7 +504,6 @@ export default function ImportReviewModal() {
                         </span>
                       </div>
 
-                      {/* Reason Badge */}
                       <div className="shrink-0">
                         <span
                           className={cn(
@@ -529,7 +524,6 @@ export default function ImportReviewModal() {
                       </div>
                     </div>
 
-                    {/* Proposed candidate */}
                     {proposed ? (
                       (() => {
                         const isThisCurrent = currentTrack?.id === proposed.id;
@@ -558,7 +552,6 @@ export default function ImportReviewModal() {
                                   />
                                 )}
 
-                                {/* Quick Play/Pause overlay */}
                                 <div
                                   className={`absolute inset-0 flex items-center justify-center bg-black/45 text-white transition-opacity duration-150 ${
                                     isThisCurrent
@@ -611,7 +604,6 @@ export default function ImportReviewModal() {
                               </div>
                             </div>
 
-                            {/* Decision: the settings segmented look */}
                             <div className="inline-flex h-[30px] shrink-0 items-center rounded-item bg-fill p-[3px]">
                               {(
                                 [
@@ -680,7 +672,6 @@ export default function ImportReviewModal() {
           )}
         </div>
 
-        {/* Footer actions */}
         <DialogActions className="mt-[4px]">
           <DialogButton type="button" onClick={close} disabled={submitting}>
             {t("common.close")}

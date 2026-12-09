@@ -70,7 +70,6 @@ export default function AddToPlaylistModal() {
     );
   }, [rawPlaylists, searchQuery]);
 
-  // update dynamic top and bottom scroll fade mask
   const updateScrollMask = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -150,7 +149,6 @@ export default function AddToPlaylistModal() {
           description: track.title || undefined,
         });
       } else if (result.added === 0) {
-        // rejected: neither the client nor the server catalog knows the track
         toast(t("common.failed_add_playlist"), "error");
       } else {
         toast(t("common.added_to_playlist"), "checkmark", {
@@ -179,8 +177,6 @@ export default function AddToPlaylistModal() {
       maxWidth={400}
       animateHeight
     >
-      {/* outer gutters live here (12px); rows bleed only 8px on hover so
-          cover art sits at the same 20px inset as the header text */}
       <div className="flex flex-col gap-[12px] px-[12px] pb-[12px]">
         <div className="px-[8px] pt-[4px]">
           <h2 className="m-0 text-heading font-[600] tracking-[-0.01em] text-text-primary">

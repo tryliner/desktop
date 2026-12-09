@@ -64,8 +64,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   }, [isReady, skeletonExited]);
 
   return (
-    // the header only sits on the right now, so the feed starts at the top:
-    // the 36px "Your Mixes" row is centred on the sidebar logo (16px + 23px / 2)
     <div className="relative h-full w-full overflow-y-auto overflow-x-hidden bg-transparent pt-[10px] pb-(--page-inset-bottom)">
       {isReady && !nothingLoaded && <MyWaveBackdrop />}
       <div className="relative z-1 grid grid-cols-1 items-start w-full">

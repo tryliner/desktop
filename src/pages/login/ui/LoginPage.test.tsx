@@ -8,7 +8,6 @@ const mockNavigate = vi.fn();
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockLogin = vi.fn();
 
-// form errors are shown as a toast, not inline
 vi.mock("@/shared/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/ui")>()),
   showToast: mockShowToast,
@@ -248,7 +247,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       root.render(<LoginPage />);
     });
 
-    // Go to register mode
     const createAccBtn = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent?.includes("Create account"),
     );
@@ -256,7 +254,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       createAccBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    // Try to continue with empty email
     const form = container.querySelector("form");
     await act(async () => {
       form?.dispatchEvent(
@@ -267,7 +264,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
     expect(lastToast()).toContain("Enter a valid email address");
     expect(container.textContent).toContain("Join Liner");
 
-    // Enter valid email and mismatched passwords
     const emailInput = container.querySelector(
       "#auth-email",
     ) as HTMLInputElement;
@@ -300,7 +296,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
     expect(lastToast()).toContain("Passwords do not match");
     expect(container.textContent).toContain("Join Liner");
 
-    // Fix confirm password and submit Step 1
     await act(async () => {
       const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
@@ -316,7 +311,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    // Successfully transitioned to Step 2!
     expect(container.textContent).toContain("Set up your profile");
     expect(container.textContent).toContain("Set up your profile");
     expect(container.querySelector("#auth-username")).not.toBeNull();
@@ -328,7 +322,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       root.render(<LoginPage />);
     });
 
-    // Go to register mode
     const createAccBtn = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent?.includes("Create account"),
     );
@@ -336,7 +329,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       createAccBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    // Fill valid credentials
     const emailInput = container.querySelector(
       "#auth-email",
     ) as HTMLInputElement;
@@ -369,7 +361,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
 
     expect(container.textContent).toContain("Set up your profile");
 
-    // Click Back
     const backBtn = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("Back"),
     );
@@ -397,7 +388,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       root.render(<LoginPage />);
     });
 
-    // Register mode
     const createAccBtn = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent?.includes("Create account"),
     );
@@ -405,7 +395,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       createAccBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    // Credentials
     const emailInput = container.querySelector(
       "#auth-email",
     ) as HTMLInputElement;
@@ -436,7 +425,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    // Step 2 inputs
     const usernameInput = container.querySelector(
       "#auth-username",
     ) as HTMLInputElement;
@@ -605,7 +593,6 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       expect(container.querySelector("#auth-email")).toBeNull();
       expect(container.textContent).toContain("Email on its way");
       expect(container.textContent).toContain("alice@example.com");
-      // a second submit sends nothing
       await submitForm();
       expect(mockRequestResetLink).toHaveBeenCalledTimes(1);
 

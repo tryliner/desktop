@@ -12,7 +12,6 @@ const track = (id: string, unavailable = false): Track => ({
   ...(unavailable ? { unavailable: true } : {}),
 });
 
-// an upcoming album: the first, third and last are not out yet
 const album = [
   track("memo", true),
   track("trendz"),

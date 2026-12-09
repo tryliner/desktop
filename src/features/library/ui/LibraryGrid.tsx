@@ -114,7 +114,6 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
         : item.kind === "album"
           ? "album"
           : "playlist";
-    // only the user's own playlists carry a visibility (LibraryPage sets it)
     const visibility: DropdownMenuItem[] =
       item.kind === "playlist" && item.isPublic !== undefined
         ? [

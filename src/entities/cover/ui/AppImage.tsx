@@ -28,7 +28,6 @@ export interface ImageProps extends Omit<
   autoCropLetterbox?: boolean;
 }
 
-// high-performance image component: smooth fade-in, autocrop letterboxed thumbnails
 export default function AppImage({
   src,
   alt = "",
@@ -67,10 +66,6 @@ export default function AppImage({
       }
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
         const ratio = img.naturalWidth / img.naturalHeight;
-        // Standard square artwork has ratio ≈ 1.0 (0.9 to 1.1).
-        // YouTube letterboxed video thumbnails (e.g. 480x360 or 640x480) have ratio 1.333 (4:3)
-        // with 16:9 content centered with black bars on top and bottom.
-        // Any aspect ratio >= 1.2 is non-square and letterboxed in square containers.
         setIsLetterboxed(ratio >= 1.2);
       }
     },
@@ -79,7 +74,6 @@ export default function AppImage({
 
   const loadedSrcRef = useRef<string | null>(null);
 
-  // Sync state if src prop changes
   useEffect(() => {
     if (syncedSrcRef.current === resolvedSrc) return;
     syncedSrcRef.current = resolvedSrc;
@@ -92,7 +86,6 @@ export default function AppImage({
     loadedSrcRef.current = null;
   }, [resolvedSrc]);
 
-  // If already complete (e.g. from browser / service worker cache)
   useLayoutEffect(() => {
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
       checkLetterbox(imgRef.current);
@@ -186,7 +179,6 @@ export default function AppImage({
       className={`relative overflow-hidden ${fill ? "w-full h-full" : ""}`}
       style={containerStyle}
     >
-      {/* Placeholder / Skeleton layer */}
       {Boolean(currentSrc) && !isLoaded && !hasError && (
         <div
           aria-hidden="true"
@@ -194,7 +186,6 @@ export default function AppImage({
         />
       )}
 
-      {/* Actual Image */}
       {Boolean(currentSrc) && (
         <img
           ref={imgRef}

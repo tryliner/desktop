@@ -130,12 +130,10 @@ showToast.info = (message: string, options?: ToastOptions) =>
 
 const DURATION = 3000;
 
-/** A duration that never runs out: the toast stays until it is closed. */
 export const TOAST_PERSISTENT = 999999;
 
 const MAX_BATCH_SIZE = 6;
 
-/** Over the limit the oldest timed toasts go; the ones that stay until closed are never dropped. */
 function trimDeck(list: Toast[]): Toast[] {
   const next = [...list];
   for (let i = next.length - 1; i >= 0 && next.length > MAX_BATCH_SIZE; i--) {
@@ -358,7 +356,6 @@ export function ToastProvider({
   const topId = topToast?.id;
   const topDuration = topToast?.duration ?? 0;
 
-  // the oldest toast that runs out goes first; toasts that stay until closed never hold it up
   let bottomToast: Toast | null = null;
   let timedCount = 0;
   for (let i = toasts.length - 1; i >= 0; i--) {
@@ -438,9 +435,6 @@ export function ToastProvider({
         data-toast
         className="fixed top-[44px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-none"
       >
-        {/* every card sits in the one grid cell, so a leaving card never moves the others and can
-            finish its exit in place; popping it out (popLayout) placed the last one against a deck
-            that had already collapsed to nothing, and it jumped back into view before leaving */}
         <div className="relative grid grid-cols-1 grid-rows-1 items-start justify-items-center">
           <AnimatePresence>
             {visibleToasts.map((item, index) => (
@@ -487,7 +481,6 @@ function NotificationCard({
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const didDragRef = useRef(false);
-  // shared by the deck animation and the swipe, so a swipe can stop the drag's spring-back
   const y = useMotionValue(0);
 
   useLayoutEffect(() => {
@@ -583,8 +576,6 @@ function NotificationCard({
           info.offset.y < SWIPE_DISMISS_OFFSET_Y ||
           info.velocity.y < SWIPE_DISMISS_VELOCITY_Y
         ) {
-          // the drag already started springing it back into place: stop that, or the card
-          // drops back into view for a moment before its exit takes it away
           y.stop();
           dismiss();
         }

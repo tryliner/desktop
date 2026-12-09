@@ -35,7 +35,6 @@ export function RootErrorFallback({
   const [showDetails, setShowDetails] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
-  // Safe translator lookup without relying on React context
   const t = useMemo(() => {
     try {
       const locale = getStoredLocale();
@@ -155,18 +154,14 @@ export function RootErrorFallback({
       role="alert"
       className="relative flex flex-col h-screen w-screen overflow-hidden rounded-item bg-bg-canvas p-1.5 select-none"
     >
-      {/* Window Controls */}
       <WindowControls />
 
-      {/* Main Container */}
       <div className="flex-1 flex flex-col items-center justify-center min-h-0 w-full bg-bg-primary rounded-item border border-border-primary/40 p-6 md:p-10 overflow-y-auto">
         <div className="flex flex-col items-center max-w-[560px] w-full text-center my-auto">
-          {/* Error Icon Badge */}
           <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-accent-primary/10 text-accent-primary border border-accent-primary/20 mb-5">
             <LuTriangleAlert size={28} />
           </div>
 
-          {/* Title & Subtitle */}
           <h1 className="text-[22px] md:text-[24px] font-[600] text-text-primary tracking-tight m-0 mb-2">
             {titleText}
           </h1>
@@ -174,7 +169,6 @@ export function RootErrorFallback({
             {subtitleText}
           </p>
 
-          {/* Primary Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 w-full mb-6">
             <Button
               variant="primary"
@@ -209,7 +203,6 @@ export function RootErrorFallback({
             </Button>
           </div>
 
-          {/* Details Toggle Button */}
           <div className="flex items-center justify-center gap-3">
             <button
               type="button"
@@ -243,7 +236,6 @@ export function RootErrorFallback({
             </button>
           </div>
 
-          {/* Collapsible Error Details Box */}
           {showDetails && (
             <div className="mt-4 w-full text-left rounded-control border border-border-primary bg-bg-canvas/50 p-4 max-h-[260px] overflow-y-auto">
               <div className="flex items-center justify-between mb-2">

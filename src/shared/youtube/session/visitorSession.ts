@@ -17,7 +17,6 @@ export function resetClientVisitorData(): void {
   store.reset();
 }
 
-/** Warms the visitor data up in the background on app launch. */
 export function initClientVisitorSession(): void {
   void store.get().catch(() => {});
 }

@@ -74,8 +74,6 @@ function savedCollection(
   };
 }
 
-// rows saved before snapshots were required hold only the id: they still
-// open, with the id as their title and no cover
 async function loadSavedItems(
   type: EntityType,
 ): Promise<LibraryItemViewModel[]> {

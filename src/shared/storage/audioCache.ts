@@ -13,7 +13,6 @@ class AudioCache {
   private cachedIdsEpoch = 0;
   private cachedIdsListeners = new Set<() => void>();
 
-  // bumped by a clear: downloads started before it must not write back
   currentGeneration(): number {
     return this.generation;
   }

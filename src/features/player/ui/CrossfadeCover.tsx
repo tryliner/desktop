@@ -5,17 +5,13 @@ import { isCoverReady } from "@/entities/cover/lib/coverArt";
 
 export const TRACK_SWAP_EASE = [0.22, 1, 0.36, 1] as const;
 export const COVER_FADE = { duration: 0.25, ease: TRACK_SWAP_EASE };
-/** the title and artist swap: the old ones leave upwards, the new come in from below */
 export const TEXT_SWAP = { duration: 0.2, ease: TRACK_SWAP_EASE };
 
 export interface CrossfadeCoverProps {
   url: string;
-  /** classes of each cover image (a blurred backdrop passes its blur here) */
   imageClassName?: string;
   sizes?: string;
-  /** how long the incoming cover takes to fade in over the old one */
   transition?: Transition;
-  /** the tile's empty and loading look; a backdrop shows nothing instead */
   placeholder?: boolean;
   unoptimized?: boolean;
 }
@@ -25,11 +21,6 @@ interface CoverLayerState {
   loaded: ReadonlySet<string>;
 }
 
-/**
- * The track cover, crossfading on a track change: the incoming cover fades in
- * over the outgoing one once it has loaded, and only then is the old one
- * dropped, so the tile never shows empty in between.
- */
 export function CrossfadeCover({
   url,
   imageClassName = "object-cover",

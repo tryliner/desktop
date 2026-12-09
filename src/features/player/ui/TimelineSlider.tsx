@@ -49,8 +49,6 @@ export const TimelineSlider = memo(function TimelineSlider({
     isDragging && scrubPosition !== null
       ? scrubPosition
       : Math.min(Math.max(0, positionMs), duration || Infinity);
-  // while playing the fill follows whole seconds, each step eased in, instead
-  // of twitching on every position update
   const shownPosition = isDragging
     ? currentPosition
     : Math.floor(currentPosition / 1000) * 1000;
@@ -112,7 +110,7 @@ export const TimelineSlider = memo(function TimelineSlider({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (duration <= 0) return;
-      const step = 5000; // 5 seconds
+      const step = 5000;
       if (e.key === "ArrowRight") {
         e.preventDefault();
         onSeek(Math.min(duration, currentPosition + step));

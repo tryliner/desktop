@@ -61,25 +61,16 @@ const MEDIA_OVERLAY_ACTIONS: Record<
 };
 
 const REVEAL_FALLBACK_MS = 2_500;
-// the page loaded but never said it is ready (a script failed): show it anyway
 const READY_FALLBACK_MS = 1_500;
 const TRANSITION_READY_WAIT_MS = 1_200;
-// the overlay window: the 48px card with 4px around it, and the lyrics tray below when shown
 const OVERLAY_HEIGHT = 56;
 const LYRICS_TRAY_HEIGHT = 30;
-// how often a pointer drag of the overlay follows the cursor (~120 fps)
 const POINTER_DRAG_INTERVAL_MS = 8;
 const CRASH_WINDOW_MS = 60_000;
 const MAX_CRASHES_PER_WINDOW = 3;
 const PRIME_PAINT_WAIT_MS = 600;
 const PRIME_SETTLE_MS = 50;
-// a hidden overlay is a whole second renderer (~150 MB), so it is not kept warm
-// all the time: it is built when the user heads for minimize (pointer on the
-// window controls) and dropped again if they did not minimize after all.
-// a cold start renders in ~300 ms, so minimizing without that hint still works
 const INTENT_IDLE_MS = 60_000;
-// after the overlay was on screen it stays around a little longer, the user
-// tends to bring it back soon
 const IDLE_DESTROY_MS = 3 * 60_000;
 
 function waitForFrame(win: BrowserWindow, timeoutMs: number): Promise<void> {
@@ -129,7 +120,6 @@ export class OverlayManager {
   private alwaysOnTop = true;
   private wasAutoOpened = false;
   private isAuthenticated = false;
-  // set once the app is quitting: nothing may create a window or grab a shortcut again
   private disposed = false;
 
   private moveAnimationTimer: NodeJS.Timeout | null = null;
@@ -317,8 +307,6 @@ export class OverlayManager {
         if (!this.isAuthenticated || !this.enabled || !this.autoShowOnMinimize)
           return;
         this.wasAutoOpened = true;
-        // Small delay so the OS completes window minimization and activates
-        // the underlying window (e.g. fullscreen browser) before overlay displays and elevates
         setTimeout(() => {
           if (!this.isAuthenticated) return;
           this.showOverlay();
@@ -372,7 +360,6 @@ export class OverlayManager {
     this.mainWindow = null;
   }
 
-  /** permanent teardown for app quit; unlike destroy() nothing can revive the overlay afterwards */
   public dispose() {
     this.stopPointerDrag();
     this.disposed = true;
@@ -430,7 +417,6 @@ export class OverlayManager {
       this.registerGlobalToggle();
     }
 
-    // Ensure like shortcut is also active
     this.registerLikeShortcut();
   }
 
@@ -539,10 +525,6 @@ export class OverlayManager {
     return OVERLAY_HEIGHT + (this.lyricsTrayOpen ? LYRICS_TRAY_HEIGHT : 0);
   }
 
-  /**
-   * The page shows its lyrics tray under the card: the window grows down to hold it (the card
-   * stays where it is) before the tray slides out, and shrinks back once it has slid in.
-   */
   private setLyricsTray(open: boolean) {
     if (this.lyricsTrayOpen === open) return;
     this.lyricsTrayOpen = open;
@@ -624,11 +606,6 @@ export class OverlayManager {
     }
   }
 
-  /**
-   * Moves the window with the cursor until the page says the button is up. On Windows the page
-   * drags the overlay this way instead of an app-region: a drag region is window frame to the
-   * system, so the wheel and hover over it never reach the page (no scrubbing on scroll).
-   */
   private startPointerDrag() {
     const win = this.overlayWindow;
     if (!win || win.isDestroyed() || this.compositor) return;
@@ -649,8 +626,6 @@ export class OverlayManager {
       const y = point.y - offsetY;
       const current = win.getBounds();
       if (current.x === x && current.y === y) return;
-      // the size each time: setPosition across monitors of other scales can resize it (the
-      // height is the target one, the lyrics tray may open or close during a drag)
       win.setBounds({
         x,
         y,
@@ -710,7 +685,6 @@ export class OverlayManager {
     }
 
     const startTime = performance.now();
-    // Cubic ease out: 1 - Math.pow(1 - t, 3)
     const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
     const interval = 8;
 
@@ -743,7 +717,6 @@ export class OverlayManager {
     }, interval);
   }
 
-  /** where the overlay pill sits (or will sit) on screen, in dip */
   public getPillBounds(): {
     x: number;
     y: number;
@@ -760,7 +733,6 @@ export class OverlayManager {
     return this.getWindowBounds();
   }
 
-  /** minimizing the main window will bring the overlay up */
   public willShowOnMinimize(): boolean {
     return (
       !this.disposed &&
@@ -796,10 +768,8 @@ export class OverlayManager {
     this.wasAutoOpened = false;
   }
 
-  /** the pointer is on the window controls: build the overlay ahead of a minimize */
   public warmForMinimize() {
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      // already built: keep it for another minute from this hint on
       if (!this.isOnScreen()) this.scheduleIdleDestroy(INTENT_IDLE_MS);
       return;
     }
@@ -807,7 +777,6 @@ export class OverlayManager {
   }
 
   public noteMainPresence() {
-    // never builds the overlay, only makes sure a hidden one is not left behind
     if (
       this.overlayWindow &&
       !this.overlayWindow.isDestroyed() &&
@@ -856,14 +825,12 @@ export class OverlayManager {
     this.refreshAuth();
   }
 
-  /** the overlay window, when it exists */
   public getWindow(): BrowserWindow | null {
     return this.overlayWindow && !this.overlayWindow.isDestroyed()
       ? this.overlayWindow
       : null;
   }
 
-  // main installs this to animate the window back out of the overlay (F in the overlay)
   private focusMainHandler: ((restore: () => void) => void) | null = null;
 
   public setFocusMainHandler(handler: ((restore: () => void) => void) | null) {
@@ -1074,7 +1041,6 @@ export class OverlayManager {
       this.clearLifecycleTimers();
       return;
     }
-    // rebuilt on demand: the next show or minimize intent creates a fresh one
     if (this.pendingShow) this.showOverlay();
   }
 
@@ -1169,7 +1135,6 @@ export class OverlayManager {
     };
 
     elevate();
-    // Re-assert after OS focus transition to guarantee priority over fullscreen windows
     setTimeout(elevate, 100);
   }
 
@@ -1186,7 +1151,6 @@ export class OverlayManager {
 
   private createOverlayWindow() {
     if (this.disposed || !this.isAuthenticated || !this.enabled) return;
-    // a fresh page starts without its lyrics tray and asks for it again
     this.lyricsTrayOpen = false;
     const bounds = this.getWindowBounds();
 
@@ -1293,7 +1257,6 @@ export class OverlayManager {
         action.type === "dragEnd" ||
         action.type === "lyricsTray"
       ) {
-        // only the overlay page moves or resizes the overlay window
         if (
           !this.overlayWindow ||
           this.overlayWindow.isDestroyed() ||
@@ -1318,9 +1281,6 @@ export class OverlayManager {
       }
     });
 
-    // with whether the window is on screen: a reveal that did not wait for the page (a slow
-    // first load under the minimize transition) sends overlay:visibility before the page
-    // listens, and without this the page would think it is hidden and never tick
     handleTrusted("overlay:get-initial-state", () => {
       if (!this.isAuthenticated || !this.latestState) return null;
       return { ...this.latestState, visible: this.isOnScreen() };

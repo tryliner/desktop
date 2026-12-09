@@ -19,10 +19,6 @@ import { useMyProfile } from "../api/useMyProfile";
 import { useModuleControls } from "./pickers/useModuleControls";
 import ProfileModal from "./ProfileModal";
 
-/**
- * the real identity card (`/v1/me`, `/v1/me/profile`) and the real modules once they load
- * (`/v1/profiles/:ref`), without friends or a badge (the api has neither yet)
- */
 function ownProfile(
   user: PublicUser,
   identity: ProfileIdentityFields | null,
@@ -32,7 +28,6 @@ function ownProfile(
   const username = user.username ?? "";
   return {
     ...(badges.length > 0 ? { badge: <LinerBadges badges={badges} /> } : {}),
-    // a few old accounts have neither a name nor a username: the email's name stands in
     displayName: user.displayName || username || emailName(user.email),
     username,
     avatarUrl: user.avatarUrl ?? null,
@@ -41,12 +36,10 @@ function ownProfile(
   };
 }
 
-/** the part of an email before the `@`, for an account with no name at all */
 function emailName(email: string | undefined): string {
   return email?.split("@")[0]?.trim() ?? "";
 }
 
-/** the signed-in user's own profile; nothing while signed out */
 export default function ProfileModalTestButton() {
   const user = useAuthStore((state) => state.user);
   return user ? <OwnProfileButton user={user} /> : null;
@@ -79,7 +72,6 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
     [user, identity, mine.modules, badges, mine.layout, local],
   );
 
-  // the link names the profile by username; an account with none has nothing to share yet
   const username = profile.username;
   const shareProfile = useMemo(
     () =>
@@ -103,7 +95,6 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
       .connectAccount("discord")
       .then(({ authorizeUrl }) => {
         window.open(authorizeUrl, "_blank", "noopener,noreferrer");
-        // the account shows up once the user is back from the browser
         window.addEventListener("focus", loadIdentity, { once: true });
       })
       .catch(() => showToast(t("profile.edit.errors.discord_failed"), "error"));
@@ -119,7 +110,6 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
         onClick={() => setOpen(true)}
         className="flex h-[40px] w-[40px] shrink-0 cursor-pointer overflow-hidden rounded-control border-0 bg-bg-elevated p-0 select-none active:scale-[0.96] transition-transform duration-100"
       >
-        {/* no avatar: the name's initial, or a person icon */}
         <UserAvatar
           user={profile}
           size={40}

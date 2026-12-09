@@ -37,7 +37,6 @@ describe("AppImage Letterbox Auto-Scaling", () => {
     const img = container.querySelector("img") as HTMLImageElement;
     expect(img).not.toBeNull();
 
-    // Mock natural dimensions for square artwork (512x512)
     Object.defineProperty(img, "naturalWidth", {
       value: 512,
       configurable: true,
@@ -68,7 +67,6 @@ describe("AppImage Letterbox Auto-Scaling", () => {
     const img = container.querySelector("img") as HTMLImageElement;
     expect(img).not.toBeNull();
 
-    // Mock natural dimensions for 4:3 YouTube thumbnail (480x360)
     Object.defineProperty(img, "naturalWidth", {
       value: 480,
       configurable: true,

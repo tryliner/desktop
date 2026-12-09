@@ -1,6 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
 
-// the eq / speed popup opens like the search popup: its background grows out of the
 const POPUP_SPRING = {
   type: "spring",
   stiffness: 520,

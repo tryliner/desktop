@@ -59,7 +59,6 @@ export interface LyricsState {
   braccatoLyrics: Lyric[];
   syncedLines: SyncedLine[];
   plainLyrics: string | null;
-  // the server says the track has no words, shown instead of "no lyrics"
   instrumental: boolean;
   lyricsQuality: number;
   currentLyricsTrackId: string | null;
@@ -157,7 +156,6 @@ export const useLyricsStore = create<LyricsState>()(
           ...(state.availableProviders
             ? { availableProviders: withUsableLyrics(state.availableProviders) }
             : {}),
-          // a new track or any words clear an instrumental answer unless it is set again
           instrumental:
             state.instrumental ??
             (isNewTrack || state.rawLyrics ? false : current.instrumental),

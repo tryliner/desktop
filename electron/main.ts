@@ -65,7 +65,6 @@ import { attachZoomControls } from "./zoom.js";
 import { logger } from "./logger.js";
 import { bestEffort } from "./best-effort.js";
 
-// root error handling for main process
 process.on("uncaughtException", (error) => {
   logger.error("main error", "uncaught exception:", error);
 });
@@ -74,25 +73,15 @@ process.on("unhandledRejection", (reason) => {
   logger.error("main error", "unhandled rejection:", reason);
 });
 
-// gpu & performance switches (keeps cpu low inside vms / budget laptops)
 app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.commandLine.appendSwitch("enable-zero-copy");
 app.commandLine.appendSwitch("ignore-gpu-blocklist");
 app.commandLine.appendSwitch("enable-native-gpu-memory-buffers");
-// grayscale antialiasing instead of coloured subpixel (ClearType-style) text,
-// the soft macOS look; macOS itself has dropped subpixel text already
 if (process.platform !== "darwin") {
   app.commandLine.appendSwitch("disable-lcd-text");
 }
-// forces resilient http/1.1 to prevent chromium err_http2_ping_failed on dropped network frames
 app.commandLine.appendSwitch("disable-http2");
-// one enable-features switch: appending it twice keeps only the last value
 const enabledFeatures: string[] = [];
-// liner never opens a camera, but enumerating audio outputs (output device
-// picker) makes chromium start a separate video capture utility process that
-// then idles at ~60 MB for the whole session. hosted in the browser process it
-// costs a few MB instead. windows only: that is where it was measured, and
-// chromium ran it in-process there for years
 if (process.platform === "win32") {
   enabledFeatures.push("RunVideoCaptureServiceInBrowserProcess");
 }
@@ -143,9 +132,6 @@ function mainWindowSnapshot(): WindowSnapshot | null {
     maximized: mainWindow.isMaximized(),
   };
 }
-
-// every helper process we spawn (tracert, icon cache refresh, ...) is tracked so
-// quitting can kill whatever is still running instead of leaving orphans behind
 
 let fullscreenReturn: { bounds: Rectangle; maximized: boolean } | null = null;
 let windowFullscreen: {
@@ -239,14 +225,11 @@ function unmaximizeWindow() {
   syncResizable();
 }
 
-// single owner of "the app is going away": releases the overlay, shortcuts,
-// helper processes and every window, then quits and force-exits if that stalls
 const shutdown = createShutdown({
   cleanup: [
     () => touchBarManager?.unregisterShortcut(),
     () => overlayManager?.dispose(),
     () => {
-      // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
       discordRpcManager = null;
     },
@@ -258,7 +241,6 @@ const shutdown = createShutdown({
     () => killSpawnedChildren(),
     () => windowStateStore?.flush(mainWindowSnapshot),
     () => {
-      // destroy() skips close handlers, so a hidden or stuck window cannot veto the quit
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) win.destroy();
       }
@@ -269,9 +251,6 @@ const shutdown = createShutdown({
   watchdogMs: 4000,
 });
 
-// liner:// deeplink support (share links bounce here from link.tryliner.fun)
-
-// cold-start url arrives before the window exists, stash it until renderer is ready
 let pendingDeeplink: DeeplinkTarget | null = findDeeplinkArg(process.argv)
   ? parseDeeplink(findDeeplinkArg(process.argv)!)
   : null;
@@ -315,8 +294,6 @@ function createWindow() {
     }),
     minWidth: MIN_WINDOW_WIDTH,
     minHeight: MIN_WINDOW_HEIGHT,
-    // macos only reveals the menu bar on hover in native fullscreen for titled windows,
-    // so keep the native frame there with its title bar and traffic lights hidden
     ...(process.platform === "darwin"
       ? { titleBarStyle: "hidden" as const }
       : { frame: false }),
@@ -329,21 +306,17 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
-      // the preload only needs electron's sandbox-safe modules (contextBridge, ipcRenderer,
-      // webUtils) and process.env/platform; the hidden youtube worker runs it sandboxed too
       sandbox: true,
       devTools: !app.isPackaged,
-      backgroundThrottling: false, // keeps audio timer and playback ticks running when app is in background or another workspace
+      backgroundThrottling: false,
       webSecurity: true,
     },
   });
 
-  // the custom window controls replace the native traffic lights
   if (process.platform === "darwin")
     mainWindow.setWindowButtonVisibility(false);
   mainWindow.on("focus", () => poTokenService?.warm());
 
-  // sync window state changes to renderer
   const broadcastWindowState = () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:state-changed", {
@@ -355,8 +328,6 @@ function createWindow() {
 
   notifyWindowState = broadcastWindowState;
 
-  // no edge resizing while maximized / fullscreen: the top edge would otherwise show the
-  // resize cursor and grabbing it to drag the window down resizes it instead
   const onMaximizeStateChanged = () => {
     syncResizable();
     broadcastWindowState();
@@ -374,7 +345,6 @@ function createWindow() {
       mainWindow?.setWindowButtonVisibility(false),
     );
   }
-  // transparent windows "maximize" by filling the work area, so catch it on resize too
   mainWindow.on("resize", syncResizable);
 
   const fitMinimumToDisplay = () => {
@@ -465,7 +435,6 @@ function createWindow() {
   });
 
   mainWindow.webContents.on("console-message", (_event, level, message) => {
-    // clean devtools format directives for terminal readability
     const cleanMsg = message.replace(/%c/g, "").trim();
     if (!app.isPackaged) {
       bestEffort(() => {
@@ -530,10 +499,8 @@ function createWindow() {
     poTokenService?.destroy();
     mainWindow = null;
     if (process.platform === "darwin") {
-      // macOS keeps the app alive without windows; the overlay can be rebuilt on activate
       overlayManager?.destroy();
     } else {
-      // closing the main window (title bar button, taskbar, alt+f4) ends the whole app
       shutdown.quit();
     }
   });
@@ -547,7 +514,6 @@ function createWindow() {
 useChannelData(app);
 applyStorageLocation();
 
-// Single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   logger.warn(
@@ -557,12 +523,8 @@ if (!gotTheLock) {
   app.quit();
 } else {
   app.on("second-instance", (_event, argv) => {
-    // running instance gets here when xdg-open / os launches liner:// again
     const raw = findDeeplinkArg(argv);
     if (shutdown.isQuitting()) {
-      // this process is on its way out and can no longer show a window; the new
-      // launch already handed over to us and exited, so start a fresh instance
-      // once we are gone instead of swallowing the launch
       app.relaunch({
         args: process.argv.slice(1).filter((a) => !a.startsWith("--inspect")),
       });
@@ -579,7 +541,6 @@ if (!gotTheLock) {
     if (raw) deliverDeeplink(parseDeeplink(raw));
   });
 
-  // macos cold-start / running deeplink delivery
   app.on("open-url", (event, url) => {
     event.preventDefault();
     deliverDeeplink(parseDeeplink(url));
@@ -594,8 +555,6 @@ if (!gotTheLock) {
       );
     }
 
-    // register liner:// so browsers / xdg-open route share links to us
-    // (on linux the packaged .desktop carries the mime handler too)
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
         path.resolve(process.argv[1]!),
@@ -649,7 +608,6 @@ if (!gotTheLock) {
       overlayManager?.noteMainPresence();
       poTokenService?.warm();
     });
-    // pointer reached the window controls: build the overlay before a minimize
     onTrusted("overlay:warm", (event) => {
       if (event.sender !== mainWindow?.webContents) return;
       overlayManager?.warmForMinimize();
@@ -661,16 +619,13 @@ if (!gotTheLock) {
       process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland"),
     );
 
-    // window controls
     handleTrusted("window:minimize", () => {
-      // cannot minimize a native fullscreen window or under hyprland tiling wm
       if (!mainWindow || mainWindow.isFullScreen() || isHyprland) return;
       mainWindow.minimize();
     });
 
     handleTrusted("window:toggle-maximize", () => {
       if (!mainWindow) return;
-      // on macos, frameless windows enter native fullscreen mode
       if (process.platform === "darwin") {
         mainWindow.setFullScreen(!mainWindow.isFullScreen());
       } else {
@@ -725,13 +680,8 @@ if (!gotTheLock) {
 
     registerCacheStorageIpc();
 
-    // manual window move for windows/macos, anchored on the system cursor.
-    // linux uses css app-region instead (see useWindowDrag): wayland ignores setPosition.
-    // moves go through setBounds with the size locked at drag start: setPosition
-    // on scaled / mixed-dpi windows displays rounds the size and grows the window
-    // (see window-drag.ts)
     let dragStartCursor: { x: number; y: number } | null = null;
-    let dragging = false; // between the renderer's drag-start and drag-end
+    let dragging = false;
     let dragStartBounds: {
       x: number;
       y: number;
@@ -745,15 +695,12 @@ if (!gotTheLock) {
       dragStartBounds = mainWindow.getBounds();
     };
 
-    // drag-to-top snap (windows only). the custom drag bypasses aero snap, so we
-    // mirror it: touching the top edge arms it, dropping there maximizes instantly.
-    // a windows 11 exclusive (elsewhere dragging to the top just moves the window)
     const winBuild =
       process.platform === "win32"
         ? Number(os.release().split(".")[2] ?? 0)
         : 0;
     const snapEnabled = winBuild >= 22000;
-    const SNAP_RELEASE_PX = 24; // armed snap holds until the cursor is this far below the edge
+    const SNAP_RELEASE_PX = 24;
     let snapArmed = false;
     let snapDisplay: Display | null = null;
     const armSnap = (display: Display) => {
@@ -781,8 +728,6 @@ if (!gotTheLock) {
       snapDisplay = null;
       const area = display.workArea;
       const from = mainWindow.getBounds();
-      // park the window inside the target display first (same size, no resize) so
-      // electron maximizes onto the display under the cursor
       const parked = {
         ...from,
         x:
@@ -802,8 +747,6 @@ if (!gotTheLock) {
 
     const trackSnap = (cursor: { x: number; y: number }) => {
       const display = screen.getDisplayNearestPoint(cursor);
-      // arms on the very top edge; once armed it holds until the cursor clearly
-      // leaves (like windows), so a small wobble doesn't flicker it away
       const holding =
         snapArmed &&
         snapDisplay?.id === display.id &&
@@ -815,8 +758,6 @@ if (!gotTheLock) {
       }
     };
 
-    // dragging a maximized window out: restore it under the cursor instead of
-    // jumping back to wherever it was before maximize (instant, like windows)
     const restoreForDrag = () => {
       if (!mainWindow) return;
       const maximized = mainWindow.getBounds();
@@ -834,7 +775,6 @@ if (!gotTheLock) {
         targetUnderCursor(restoredSize ?? mainWindow.getBounds()),
       );
       syncResizable();
-      // the drag continues from where the window landed
       if (dragging) beginDrag();
     };
 
@@ -943,6 +883,5 @@ app.on("window-all-closed", () => {
   }
 });
 
-// covers every other way out: cmd+q, the updater's quitAndInstall, os shutdown
 app.on("before-quit", () => shutdown.begin());
 app.on("will-quit", () => shutdown.begin());

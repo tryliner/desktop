@@ -97,14 +97,12 @@ const QueueList = memo(function QueueList({
     },
     [reduceMotion],
   );
-  // slide the row out to the left, then drop it once the animation is done
   const handleRemove = useCallback(
     (index: number, id: string) => {
       setRemovingIndex(index);
       window.setTimeout(
         () => {
           const track = usePlayerStore.getState().queue[index];
-          // the queue may have changed during the animation: only remove that same track
           const undo =
             track?.id === id ? playerEngine.removeFromQueue(index) : null;
           if (track && undo) {

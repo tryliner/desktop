@@ -14,7 +14,6 @@ type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
 
 const RETRY_DELAYS_MS = [1000, 5000, 20000];
 
-// cover art renderer with automatic proxy fallback on direct cdn failure and self-healing retries
 export default function CoverImage({
   src,
   onLoad,
@@ -53,14 +52,11 @@ export default function CoverImage({
   const effectiveSrc = localFallback || centralSrc || src;
 
   const handleError = () => {
-    // If CORS mode failed (e.g. file:// origin in Electron or CDN lacks CORS headers),
-    // immediately fallback to standard no-cors mode so artwork is never blank
     if (corsMode === "anonymous") {
       setCorsMode(undefined);
       return;
     }
 
-    // Some YouTube videos lack maxresdefault/sddefault and return 404; downgrade to hqdefault
     if (/\/(?:maxresdefault|sddefault)\.jpg(?:\?|$)/i.test(effectiveSrc)) {
       const hqUrl = effectiveSrc.replace(
         /\/(?:maxresdefault|sddefault)\.jpg(\?|$)/i,

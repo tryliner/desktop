@@ -74,7 +74,6 @@ describe("useLikedTracks", () => {
     expect(hookResult?.isLoading).toBe(false);
     expect(hookResult?.data.tracks).toHaveLength(1);
 
-    // Apply optimistic like
     act(() => {
       applyOptimisticLike("track-2");
     });
@@ -92,10 +91,8 @@ describe("useLikedTracks", () => {
       refreshLibrary();
     });
 
-    // isLoading MUST REMAIN FALSE during background refetch
     expect(hookResult?.isLoading).toBe(false);
 
-    // Resolve background refetch
     await act(async () => {
       backgroundPromiseResolve!({
         items: [

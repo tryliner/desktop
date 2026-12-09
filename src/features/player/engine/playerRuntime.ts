@@ -33,9 +33,8 @@ import {
 } from "@/shared/youtube";
 import { bestEffort } from "@/shared/lib/bestEffort";
 
-// error recovery tuning (see the audio "error" handler)
 const RECOVERY_HOLD_MS = 3000;
-const WAITING_GRACE_MS = 300; // a buffering hiccup shorter than this never shows // must play this far past a recovery before it may retry again
+const WAITING_GRACE_MS = 300;
 
 export type { PlayerNerdStats };
 
@@ -52,11 +51,7 @@ export class PlayerRuntime {
   private activePlayPromise: Promise<void> | null = null;
   private activeBlobUrl: string | null = null;
   private releaseActiveStream: (() => void) | null = null;
-  // track whose audio is attached to the element right now. During a skip the old
-  // source stays attached (paused) until the next one is ready, so this can lag
-  // currentTrackId for a moment.
   private attachedTrackId: string | null = null;
-  // the attached source is a presigned r2 url (not a blob, not youtube)
   private attachedFromLiner = false;
   private preloadingTrackId: string | null = null;
   private preloadingPromise: Promise<void> | null = null;
@@ -64,13 +59,7 @@ export class PlayerRuntime {
   private backgroundCacheAbortController: AbortController | null = null;
   private currentSessionExpiresAt: number | null = null;
   private recoveryAttempts = 0;
-  // after a recovery, the retry budget only refills once playback gets past this
-  // position: a "playing" event alone is not proof (a bad frame further on would
-  // otherwise error -> recover -> play -> error forever, reloading every time)
   private recoveryHoldUntilMs: number | null = null;
-  // a "waiting" only becomes the loading state if it lasts: a seek inside an already
-  // loaded / cached track fires waiting -> playing within milliseconds, and flipping
-  // the status for that re-animated the play / pause button on every seek
   private waitingTimer: ReturnType<typeof setTimeout> | null = null;
   private streamMeta: StreamMeta | null = null;
   public getNerdStats(): PlayerNerdStats {
@@ -206,7 +195,6 @@ export class PlayerRuntime {
       if (this.waitingTimer) clearTimeout(this.waitingTimer);
       this.waitingTimer = setTimeout(() => {
         this.waitingTimer = null;
-        // still stuck: a real stall, show it
         if (audioEl !== this.audio || audioEl.paused || audioEl.readyState >= 3)
           return;
         if (usePlayerStore.getState().status === "playing") {
@@ -215,11 +203,10 @@ export class PlayerRuntime {
       }, WAITING_GRACE_MS);
     });
 
-    // resumed (or never really stalled): drop a pending "loading"
     for (const type of ["playing", "seeked", "canplay", "pause", "emptied"]) {
       audioEl.addEventListener(type, () => {
         if (audioEl !== this.audio || !this.waitingTimer) return;
-        if (type === "seeked" && audioEl.readyState < 3) return; // seeked but still no data
+        if (type === "seeked" && audioEl.readyState < 3) return;
         clearTimeout(this.waitingTimer);
         this.waitingTimer = null;
       });
@@ -230,7 +217,6 @@ export class PlayerRuntime {
       if (!this.currentTrackId) return;
       if (this.attachedTrackId !== this.currentTrackId) return;
 
-      // Ensure the track truly finished playing (not an empty media load or teardown artefact)
       const duration = audioEl.duration;
       const currentTime = audioEl.currentTime;
       if (duration > 0 && currentTime >= Math.max(0, duration - 1.5)) {
@@ -271,7 +257,6 @@ export class PlayerRuntime {
         audioEl.src === window.location.href
       )
         return;
-      // the previous track's source is still attached while the next one loads
       if (this.attachedTrackId !== this.currentTrackId) return;
 
       const message = audioEl.error?.message || "Audio playback error";
@@ -355,13 +340,11 @@ export class PlayerRuntime {
       preservesPitch ??
       (store.isPitchLinked !== undefined ? !store.isPitchLinked : true);
 
-    try {
+    bestEffort(() => {
       this.audio.playbackRate = targetRate;
       this.audio.defaultPlaybackRate = targetRate;
       this.audio.preservesPitch = targetPreserves;
-    } catch {
-      // Audio element not initialized or properties unsupported
-    }
+    });
 
     try {
       const isPitchLinked = store.isPitchLinked ?? true;
@@ -421,7 +404,6 @@ export class PlayerRuntime {
       this.audio.volume = Math.max(0, Math.min(1, current));
 
       if (progress < 1) {
-        // audio fade ticks independently of display vsync in background
         this.fadeTimer = setTimeout(tick, 16);
       } else {
         this.fadeTimer = null;
@@ -496,9 +478,6 @@ export class PlayerRuntime {
     }
   }
 
-  // between tracks: silence the old source but keep it attached until the next one
-  // is ready. Emptying the element here made Chromium drop the system media session
-  // during every skip, so Windows controls / FluentFlyout lost Liner after a track change.
   private pauseForTransition() {
     this.isResetting = true;
     this.currentSessionExpiresAt = null;
@@ -887,11 +866,7 @@ export class PlayerRuntime {
     if (positionMs <= 0) return;
     const apply = () => {
       if (epoch !== this.loadEpoch) return;
-      try {
-        this.audio.currentTime = positionMs / 1000;
-      } catch {
-        // Media not seekable yet — ignore
-      }
+      bestEffort(() => (this.audio.currentTime = positionMs / 1000));
     };
     if (this.audio.readyState >= 1) {
       apply();
@@ -983,7 +958,7 @@ export class PlayerRuntime {
 
   public seek(positionMs: number) {
     if (!this.audio.src || this.audio.src === window.location.href) return;
-    try {
+    bestEffort(() => {
       if (this.audio.readyState >= 1) {
         this.audio.currentTime = positionMs / 1000;
       } else {
@@ -995,9 +970,7 @@ export class PlayerRuntime {
           { once: true },
         );
       }
-    } catch {
-      // Ignore seek error if media not yet ready
-    }
+    });
   }
 }
 

@@ -49,7 +49,6 @@ export interface CachedLyricsRecord {
   rawFormat: string;
   candidate: LyricsCandidate;
   providers?: Record<string, LyricsCandidate>;
-  /** the server's ETag of the text, to revalidate it with If-None-Match */
   etag?: string;
   lastCheckedAt: number;
   updatedAt: number;
@@ -68,12 +67,10 @@ const DB_NAME = "liner_db_v1";
 const DB_VERSION = 4;
 
 const MEM_AUDIO_LIMIT = 3;
-// the memory maps only sit in front of indexeddb: cap them so a long session doesn't keep every record it saw
 const MEM_TRACK_LIMIT = 500;
 const MEM_LYRICS_LIMIT = 100;
 const MEM_ARTIST_LIMIT = 100;
 
-// keeps the most recently written entries; maps iterate in insertion order, so the first key is the oldest
 function rememberLimited<T>(
   map: Map<string, T>,
   key: string,
@@ -154,7 +151,6 @@ class LinerDb {
           });
           lyricsStore.createIndex("syncLevel", "syncLevel", { unique: false });
         } else if (event.oldVersion < 4) {
-          // clear legacy lyrics store on v4 migration
           bestEffort(() => request.transaction?.objectStore("lyrics").clear());
         }
 
@@ -196,7 +192,6 @@ class LinerDb {
     return this.dbPromise;
   }
 
-  // executes indexeddb transaction with one auto-reconnect retry and zero unhandled rejections
   private async runTransaction<T>(
     storeName: "tracks" | "audio" | "lyrics" | "artists",
     mode: IDBTransactionMode,
@@ -221,7 +216,6 @@ class LinerDb {
       } catch {
         this.handleDbError();
         if (attempt === 0) {
-          // retry once on fresh connection
           continue;
         }
       }

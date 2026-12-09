@@ -135,23 +135,19 @@ describe("Toast Batches & Stacking", () => {
       '[data-testid="fire-toast-2"]',
     ) as HTMLButtonElement;
 
-    // Fire first toast
     await act(async () => {
       fire1.click();
     });
 
-    // Fire second toast to form a batch
     await act(async () => {
       fire2.click();
     });
 
-    // Both notification cards must exist simultaneously in the DOM
     expect(container.textContent).toContain("Second Title");
     expect(container.textContent).toContain("First Title");
     expect(container.textContent).toContain("Action 1");
     expect(container.textContent).toContain("Action 2");
 
-    // Check that top card has pointer-events-auto and background card has pointer-events-none
     const cards = container.querySelectorAll(".grid > div");
     expect(cards.length).toBe(2);
 
@@ -214,19 +210,16 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // Checkmark variant
     await act(async () => {
       showToast.checkmark("Checkmark title");
     });
     expect(container.textContent).toContain("Checkmark title");
 
-    // Loader variant
     await act(async () => {
       showToast.loader("Loader title", { description: "Processing..." });
     });
     expect(container.textContent).toContain("Loader title");
     expect(container.textContent).toContain("Processing...");
-    // Loader has animate-spin spinner svg
     expect(container.querySelector(".animate-spin")).not.toBeNull();
   });
 
@@ -243,7 +236,6 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // Card with button has pr-[5px] so top, bottom, and right padding all equal 5px
     await act(async () => {
       showToast("Custom card", {
         icon: <span data-testid="my-icon">★</span>,
@@ -422,7 +414,6 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // 4 permanent + 4 timed is over the limit of 6: two timed ones go, no note does
     await act(async () => {
       for (let i = 1; i <= 4; i++) {
         showToast(`Note ${i}`, { id: `note-${i}`, duration: TOAST_PERSISTENT });
@@ -435,7 +426,6 @@ describe("Toast Batches & Stacking", () => {
       showToast.dismiss("timed-3");
       showToast.dismiss("timed-4");
     });
-    // the deck draws three, newest on top
     expect(container.textContent).toContain("Note 4");
     expect(container.textContent).toContain("Note 2");
     expect(container.textContent).not.toContain("Timed");

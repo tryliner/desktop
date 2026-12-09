@@ -22,7 +22,6 @@ export interface SongCardWithMenuProps {
   duration?: string;
   durationMs?: number;
   releaseDate?: string;
-  /** replaces the artists of the second line (artist pages) */
   subtitle?: React.ReactNode;
   explicit?: boolean;
   hideArtists?: boolean;
@@ -41,16 +40,9 @@ export interface SongCardWithMenuProps {
   onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
   highlight?: string;
   trailingAction?: React.ReactNode;
-  /** play queue rows: adds "Remove from queue" to the card menu */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
-  /**
-   * listed but not playable yet (a track of an upcoming album): greyed out, as youtube music
-   * shows it, with "Not out yet" in the row where the length goes, and nothing on it reacts
-   * (no play, no menu)
-   */
   unavailable?: boolean;
-  /** why it is `unavailable`: "Premium only" for "premium", else "Not out yet" */
   unavailableReason?: "premium";
   showSource?: boolean;
 }
@@ -178,7 +170,6 @@ function SongCardWithMenu({
 
   if (unavailable) {
     return (
-      // no tooltip: the app's tooltip floated off the row, so the note sits in the row itself
       <div aria-disabled className="cursor-default select-none">
         <SongCard
           id={id}

@@ -15,7 +15,6 @@ interface ArtistProfileModalProps {
   bio?: string;
 }
 
-// parses inline markdown links, bold text and bare urls
 function renderInlineText(text: string): React.ReactNode {
   const regex = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s<]+)/g;
   const nodes: React.ReactNode[] = [];
@@ -80,7 +79,6 @@ function renderInlineText(text: string): React.ReactNode {
   return nodes.length === 1 ? nodes[0] : <>{nodes}</>;
 }
 
-// failsafe for unformatted plain text with smushed list items
 function formatSmushedText(bio: string): string {
   return bio
     .replace(/(Дискография)(Официальный)/g, "$1\n\n• $2")
@@ -90,7 +88,6 @@ function formatSmushedText(bio: string): string {
     );
 }
 
-// formats genius biography blocks, bullet lists, headings and interactive links
 function BioContent({ bio }: { bio: string }) {
   const formattedBio = formatSmushedText(bio);
   const lines = formattedBio.split("\n");
@@ -103,7 +100,6 @@ function BioContent({ bio }: { bio: string }) {
           return <div key={idx} className="h-[6px]" />;
         }
 
-        // section heading
         if (
           (trimmed.startsWith("**") &&
             trimmed.endsWith("**") &&
@@ -129,7 +125,6 @@ function BioContent({ bio }: { bio: string }) {
           );
         }
 
-        // list item: bullet or dash
         if (trimmed.startsWith("• ") || trimmed.startsWith("- ")) {
           const itemText = trimmed.slice(2);
           return (
@@ -157,7 +152,6 @@ function BioContent({ bio }: { bio: string }) {
   );
 }
 
-// compact artist profile modal with the avatar and the formatted bio
 export default function ArtistProfileModal({
   open,
   onClose,
@@ -173,7 +167,6 @@ export default function ArtistProfileModal({
     "linear-gradient(to bottom, black 0%, black 100%)",
   );
 
-  // dynamic edge fade matching search modal scroll behaviour
   const updateScrollMask = useCallback(() => {
     const el = bioScrollRef.current;
     if (!el) return;
@@ -238,11 +231,9 @@ export default function ArtistProfileModal({
             title={
               <span className="flex min-w-0 items-center gap-[6px]">
                 <ScrollableText text={name} className="shrink min-w-0" />
-                {/* twitter / md3 wavy verified badge */}
                 {verified ? (
                   <svg
                     viewBox="0 0 24 24"
-                    // nudged down: flex centers on the line box, caps sit a touch lower
                     className="h-[18px] w-[18px] shrink-0 translate-y-[1px] text-[#1d9bf0]"
                     fill="currentColor"
                     aria-label="Verified"

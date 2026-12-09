@@ -11,7 +11,6 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
   let lastIconBytes: Buffer | null = null;
   let linuxIconTask: Promise<void> = Promise.resolve();
 
-  //
   const HICON_SIZES = [16, 32, 48, 64, 128, 256, 512] as const;
 
   const linuxDataHome = () =>

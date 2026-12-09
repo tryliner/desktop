@@ -77,7 +77,6 @@ function items(count: number) {
   }));
 }
 
-// a read of `count` items of a playlist of `total`, as readUserPlaylist answers
 function read(count: number, total: number, etag?: string) {
   return {
     notModified: false,

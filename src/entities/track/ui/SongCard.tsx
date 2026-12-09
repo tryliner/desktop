@@ -25,7 +25,6 @@ export interface SongCardProps {
   onDoubleClick?: () => void;
   duration?: string;
   releaseDate?: string;
-  /** replaces the artists of the second line (artist pages: featured artists and plays) */
   subtitle?: React.ReactNode;
   explicit?: boolean;
   imageShape?: "square" | "circle";
@@ -41,7 +40,6 @@ export interface SongCardProps {
   icon?: React.ReactNode;
   showReorderHandle?: boolean;
   onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
-  /** search query whose matches get marked in the title */
   highlight?: string;
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;

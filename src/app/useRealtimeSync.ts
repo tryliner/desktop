@@ -10,13 +10,7 @@ import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient } from "@/shared/realtime/realtime";
 
-/**
- * Keeps the realtime socket for the signed-in user (it also makes them online), sends what is
- * playing, and feeds the notification toasts: live ones as they arrive, and on every open of the
- * socket the unread ones that came while the app was closed.
- */
 export function useRealtimeSync(): void {
-  // the socket follows the session: sign in opens it, sign out and another account restart it
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
     realtimeClient.start();
@@ -48,7 +42,6 @@ export function useRealtimeSync(): void {
     };
   }, []);
 
-  // what is playing
   useEffect(() => {
     const reporter = new NowPlayingReporter({
       update: (input) => realtimeClient.request("np.update", input),
@@ -75,7 +68,6 @@ export function useRealtimeSync(): void {
     };
   }, []);
 
-  // notifications: the unread ones are toasts until closed (NotificationToasts shows them)
   useEffect(() => {
     const catchUp = async () => {
       if (!getAuthSession()?.user.id) return;

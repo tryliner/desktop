@@ -69,8 +69,6 @@ function CollectionContent() {
   const location = useLocation();
   const preview = readCollectionPreview(location.state);
   const { data, loading } = useCollection(type, id);
-  // the album's own artist is the most common credit; tracks with exactly that
-  // credit get the compact row, features keep the two-line row with artists
   const albumArtists = useMemo(() => {
     if (type === "playlist" || !data || data.tracks.length === 0) return null;
     const counts = new Map<string, number>();
@@ -183,7 +181,6 @@ function CollectionContent() {
       search.matches ?? sortedTracks.map((track, index) => ({ track, index })),
     [search.matches, sortedTracks],
   );
-  // album track numbers follow the release order, whatever the sort
   const trackNumberById = useMemo(() => {
     const map = new Map<string, number>();
     (data?.tracks ?? NO_TRACKS).forEach((track, index) =>
@@ -286,7 +283,6 @@ function CollectionContent() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // results start at the top, not wherever the full list was scrolled to
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [search.activeQuery, sort.option]);
@@ -448,7 +444,6 @@ function CollectionContent() {
                         onClick={handleAddToQueue}
                         disabled={!data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[22px] ${
-                          // optical centring: with three icon buttons beside it the label reads 1px right
                           !isDailyMix ? "[&>*]:-translate-x-px" : ""
                         }`}
                       >
@@ -533,7 +528,6 @@ function CollectionContent() {
                 />
               </div>
 
-              {/* the banner's own 20px is the gap, the same as in the skeleton */}
               <ListPanel className="mt-0">
                 <section>
                   {search.matches && search.matches.length === 0 ? (
@@ -593,7 +587,6 @@ function CollectionContent() {
           </div>
         )}
 
-        {/* Direct Crossfade Skeleton Layer */}
         {!skeletonExited && (
           <div
             className={`col-start-1 row-start-1 w-full h-full overflow-hidden pointer-events-none ${

@@ -1,15 +1,12 @@
 import { logger } from "@/shared/utils/logger";
-// signs outgoing api requests with canonical headers: x-liner-signature, timestamp, nonce
 export interface SignedHeaders {
   "x-liner-signature"?: string;
   "x-liner-timestamp"?: string;
   "x-liner-nonce"?: string;
 }
 
-// maintains clock delta between client and server (ms)
 let serverTimeOffsetMs = 0;
 
-// parses date header from server response and calculates clock delta
 export function syncServerTime(dateHeaderOrMs: string | number | Date): number {
   const serverMs =
     typeof dateHeaderOrMs === "number"
@@ -20,7 +17,6 @@ export function syncServerTime(dateHeaderOrMs: string | number | Date): number {
 
   if (!Number.isNaN(serverMs) && serverMs > 0) {
     serverTimeOffsetMs = serverMs - Date.now();
-    // notify electron main process to sync its native signer clock
     if (typeof window !== "undefined" && window.linerElectron?.syncServerTime) {
       window.linerElectron.syncServerTime(serverMs).catch(() => {});
     }

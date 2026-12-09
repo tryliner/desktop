@@ -45,7 +45,6 @@ export function registerAuthSessionIpc(): AuthSessionStore {
     cipher,
     deps,
   );
-  // youtube account tokens reuse the encrypted file only; their refresh stays in the renderer
   const youtubeStore = new AuthSessionStore(
     path.join(app.getPath("userData"), "auth", "youtube-session.json"),
     cipher,

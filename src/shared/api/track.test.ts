@@ -132,7 +132,6 @@ describe("toClientTrack", () => {
       root.unmount();
     });
     document.body.removeChild(container);
-    // the first test pays for the cold import of the artist link graph
   }, 20_000);
 
   async function renderArtistLink(name: string) {

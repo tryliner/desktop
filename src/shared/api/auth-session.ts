@@ -128,23 +128,12 @@ export function setAuthSession(next: AuthTokens | null): void {
   emit();
 }
 
-/**
- * Returns the timestamp in milliseconds when the access token expires,
- * or null if unknown.
- */
 export function getSessionExpiryMs(s: AuthTokens | null): number | null {
-  // the server sends the access token's real exp as an iso string
   const t = s ? new Date(s.accessTokenExpiresAt).getTime() : NaN;
   return Number.isFinite(t) && t > 0 ? t : null;
 }
 
-/**
- * Returns a valid access token. If a refresh is already in progress, awaits it.
- * If the current access token is about to expire (< 120s) or already expired,
- * proactively triggers a single atomic session refresh and returns the fresh access token.
- */
 export async function getValidAccessToken(): Promise<string | null> {
-  // If a refresh is ALREADY in flight, await it to prevent concurrent requests from using stale tokens
   if (refreshPromise) {
     const refreshed = await refreshPromise;
     return refreshed?.accessToken ?? getAuthSession()?.accessToken ?? null;
@@ -154,12 +143,9 @@ export async function getValidAccessToken(): Promise<string | null> {
   if (!current?.accessToken) return null;
 
   const expiresAtMs = getSessionExpiryMs(current);
-  // If token expiry is known and expires in less than 2 minutes (120s), proactively refresh
   if (expiresAtMs !== null && expiresAtMs - Date.now() < 120_000) {
     const refreshed = await refreshAuthSession();
     if (refreshed?.accessToken) return refreshed.accessToken;
-    // If refresh failed (e.g. transient network glitch), but token is still within validity window,
-    // fallback to current token rather than failing immediately
     if (expiresAtMs > Date.now()) return current.accessToken;
     return null;
   }

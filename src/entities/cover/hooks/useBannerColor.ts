@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { loadCoverElement } from "@/entities/cover/lib/coverArt";
 import { extractBannerRgb, lightBannerRgb } from "@/shared/lib/color";
 
-/** a header fill in both themes: a deep one for dark, a pale tint of the same hue for light */
 export interface BannerColors {
   dark: string;
   light: string;
@@ -13,7 +12,6 @@ const bannerColorCache = new Map<string, BannerColors>();
 const css = (rgb: [number, number, number]) =>
   `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 
-/** The cover's prevailing hue as header fills (`rgb(...)`), or null until it is read. */
 export function useBannerColor(
   imageUrl: string | undefined,
 ): BannerColors | null {

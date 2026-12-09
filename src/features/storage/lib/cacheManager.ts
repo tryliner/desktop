@@ -16,7 +16,7 @@ import { lyricsCache, removeStoredLyrics } from "@/features/lyrics";
 import { clearCoverRegistry } from "@/entities/cover";
 import { useSearchHistoryStore } from "@/features/search/store/searchHistoryStore";
 import { debouncedStorage } from "@/shared/utils/storage";
-import { bestEffort } from "@/shared/lib/bestEffort";
+import { bestEffort, bestEffortAsync } from "@/shared/lib/bestEffort";
 import { logger } from "@/shared/utils/logger";
 
 export { DEFAULT_AUDIO_CACHE_LIMIT_BYTES, MIN_AUDIO_CACHE_LIMIT_BYTES };
@@ -69,9 +69,6 @@ export interface StorageAnalytics {
   cachePath?: string;
 }
 
-/**
- * Clears cached network responses and cover image caches stored in CacheStorage and localStorage.
- */
 export async function clearMediaAndCoverCache(): Promise<void> {
   clearCoverRegistry();
   await clearStoredCovers();
@@ -79,12 +76,10 @@ export async function clearMediaAndCoverCache(): Promise<void> {
 
 async function clearStoredCovers(): Promise<void> {
   if (typeof window !== "undefined" && "caches" in window) {
-    try {
+    await bestEffortAsync(async () => {
       const keys = await window.caches.keys();
       await Promise.all(keys.map((key) => window.caches.delete(key)));
-    } catch {
-      // Best-effort cache cleanup
-    }
+    });
   }
 
   if (typeof window !== "undefined" && window.localStorage) {
@@ -106,19 +101,14 @@ async function clearStoredCovers(): Promise<void> {
   }
 }
 
-/**
- * Clears search query caches and cached catalog lookups.
- */
 export async function clearSearchAndQueryCache(): Promise<void> {
   queryCache.clear();
   clearScreenCache();
-  try {
+  bestEffort(() => {
     useSearchHistoryStore.getState().clearHistory();
     debouncedStorage.removeItem("liner_search_history");
     debouncedStorage.flush();
-  } catch {
-    // Best-effort in non-store environments
-  }
+  });
 
   if (typeof window !== "undefined" && window.localStorage) {
     const keysToRemove: string[] = [];
@@ -141,9 +131,6 @@ export async function clearSearchAndQueryCache(): Promise<void> {
   }
 }
 
-/**
- * Clears temporary application cache while preserving auth and user settings.
- */
 export async function clearApplicationCacheSafely(): Promise<void> {
   clearCoverRegistry();
   bestEffort(() => {
@@ -174,7 +161,6 @@ export async function clearApplicationCacheSafely(): Promise<void> {
   }
 }
 
-// calculates approximate byte size of cover cache in serviceworker
 async function getCoverCacheBytes(): Promise<{ bytes: number; count: number }> {
   if (typeof window === "undefined" || !("caches" in window)) {
     return { bytes: 0, count: 0 };
@@ -187,7 +173,6 @@ async function getCoverCacheBytes(): Promise<{ bytes: number; count: number }> {
     const count = requests.length;
     if (count === 0) return { bytes: 0, count: 0 };
 
-    // sample up to 20 entries to avoid main thread jank with large catalogs
     const sampleLimit = Math.min(count, 20);
     let sampleBytes = 0;
     for (let i = 0; i < sampleLimit; i++) {
@@ -210,7 +195,6 @@ async function getCoverCacheBytes(): Promise<{ bytes: number; count: number }> {
   }
 }
 
-// gathers live analytics across indexeddb, caches, localstorage and electron
 export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   let audioBytes = 0;
   let coversBytes = 0;
@@ -219,7 +203,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   let metadataBytes = 0;
   let cachePath = "";
 
-  // 1. electron disk measurements (if running inside electron app)
   let electronStats: {
     cacheSize: number;
     httpCacheSize: number;
@@ -242,7 +225,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     }
   }
 
-  // 2. indexeddb audio tracks & metadata added in linerDb
   try {
     const audioTrackBytes = await linerDb.getTotalTrackBytes();
     const audioBlobBytes = await linerDb.getTotalAudioBytes();
@@ -251,8 +233,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     logger.warn("cache-manager", "audio size failed:", error);
   }
 
-  // take the maximum between indexeddb object store iteration and physical disk size
-  // if indexeddb store is empty, ignore residual leveldb engine overhead under 2MB
   if (electronStats && electronStats.indexedDbSize > 0) {
     const totalIdbDisk =
       electronStats.indexedDbSize + (electronStats.blobStorageSize || 0);
@@ -265,7 +245,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     }
   }
 
-  // 3. serviceworker covers added in cover-sw.js
   try {
     const coverStats = await getCoverCacheBytes();
     coversBytes = coverStats.bytes;
@@ -274,7 +253,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     logger.warn("cache-manager", "cover size failed:", error);
   }
 
-  // physical disk size for service worker cache storage (only when covers exist or exceed 1MB)
   if (electronStats && electronStats.serviceWorkerSize > 0) {
     if (coversBytes > 0) {
       coversBytes = Math.max(coversBytes, electronStats.serviceWorkerSize);
@@ -285,7 +263,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     }
   }
 
-  // 4. lyrics cache added in lyricsCache.ts + linerDb lyrics
   try {
     const lBytes = await linerDb.getTotalLyricsBytes();
     const lStats = lyricsCache.getStats();
@@ -294,14 +271,12 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     logger.warn("cache-manager", "lyrics size failed:", error);
   }
 
-  // 5. in-memory catalog cache added in queryCache.ts + linerDb artists
   try {
     metadataBytes += await linerDb.getTotalArtistBytes();
   } catch (error) {
     logger.warn("cache-manager", "artist size failed:", error);
   }
 
-  // 6. localstorage inspection for covers, search and metadata
   if (typeof window !== "undefined" && window.localStorage) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -377,7 +352,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     }
   }
 
-  // 7. device quota estimate
   let deviceQuotaBytes: number | undefined;
   let deviceUsageBytes: number | undefined;
   let deviceUsagePercent: number | undefined;
@@ -408,28 +382,28 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
       labelKey: "settings.storage.categories.covers",
       bytes: coversBytes,
       count: coversCount,
-      color: "#06B6D4", // cyan
+      color: "#06B6D4",
       group: "cache",
     },
     {
       id: "audio",
       labelKey: "settings.storage.categories.audio",
       bytes: audioBytes,
-      color: "#8B5CF6", // purple
+      color: "#8B5CF6",
       group: "cache",
     },
     {
       id: "lyrics",
       labelKey: "settings.storage.categories.lyrics",
       bytes: lyricsBytes,
-      color: "#EC4899", // pink
+      color: "#EC4899",
       group: "cache",
     },
     {
       id: "metadata",
       labelKey: "settings.storage.categories.metadata",
       bytes: metadataBytes,
-      color: "#F59E0B", // amber
+      color: "#F59E0B",
       group: "cache",
     },
     {
@@ -479,7 +453,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   };
 }
 
-// clears chosen categories cleanly while maintaining user session
 export async function clearStorageCategories(
   categoryIds: StorageCategoryId[],
 ): Promise<void> {
@@ -653,7 +626,6 @@ export async function openDownloadsFolder(): Promise<boolean> {
   return false;
 }
 
-// formats raw bytes into clean human readable format
 export function formatStorageBytes(bytes: number): string {
   if (bytes <= 0 || !Number.isFinite(bytes)) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
@@ -703,12 +675,10 @@ export function forgetStorageAnalytics(): void {
   bestEffort(() => sessionStorage.removeItem(CACHE_ANALYTICS_STORAGE_KEY));
 }
 
-// returns cached analytics synchronously if available
 export function getCachedStorageAnalytics(): StorageAnalytics | null {
   return cachedStorageAnalytics;
 }
 
-// performs background update of storage analytics
 export async function refreshStorageAnalytics(
   force = false,
 ): Promise<StorageAnalytics> {
@@ -734,13 +704,11 @@ export async function refreshStorageAnalytics(
 export function initBackgroundStorageAnalytics(): void {
   if (typeof window === "undefined") return;
 
-  // non-blocking initial fetch 1.5s after launch
   setTimeout(() => {
     void refreshStorageAnalytics();
   }, 1500);
 }
 
-// automatically start in browser/electron
 if (typeof window !== "undefined") {
   initBackgroundStorageAnalytics();
 }

@@ -6,8 +6,6 @@ import { openShare } from "@/features/share";
 import { applyPlaylistVisibility } from "@/entities/playlist";
 import { refreshLibrary } from "@/shared/cache/libraryCache";
 
-// visibility of the user's own playlists: a private one has no share link, the server answers
-// it to nobody but the owner
 export function usePlaylistVisibility() {
   const { t } = useTranslation();
 
@@ -21,7 +19,6 @@ export function usePlaylistVisibility() {
       try {
         const playlist = await api.setPlaylistVisibility(id, isPublic);
         applyPlaylistVisibility(id, playlist.isPublic);
-        // the revision moved: the details reload so reorders send the new one
         refreshLibrary();
         if (!options.quiet) {
           showToast(
@@ -36,7 +33,6 @@ export function usePlaylistVisibility() {
         return true;
       } catch (err) {
         applyPlaylistVisibility(id, !isPublic);
-        // network and server errors already have their toast from the http layer
         if (err instanceof ApiError && err.status < 500) {
           showToast(t("playlist.visibility_failed"), "error");
         }

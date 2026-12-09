@@ -242,8 +242,6 @@ export class KawarpEngine {
       depth: false,
       stencil: false,
       preserveDrawingBuffer: true,
-      // a blurred backdrop at half resolution is light work; asking for the
-      // high-performance gpu can wake the discrete card on hybrid laptops
       powerPreference: "default",
     });
     if (!gl) throw new Error("WebGL not supported");
@@ -365,7 +363,6 @@ export class KawarpEngine {
       if (!bitmap) throw new Error(`Failed to load image: ${src}`);
     }
 
-    // drop out-of-order stale loads
     if (loadId !== this.loadSequenceId) {
       if (
         "close" in bitmap &&
@@ -390,7 +387,6 @@ export class KawarpEngine {
         bitmap,
       );
     } catch {
-      // If WebGL rejected a DOM element, fallback to clean CORS fetch/blob
       let cleanBitmap: ImageBitmap | null = null;
       try {
         const res = await fetch(src, { mode: "cors" });

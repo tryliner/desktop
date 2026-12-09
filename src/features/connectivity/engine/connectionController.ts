@@ -129,7 +129,6 @@ export function initConnectivity(): void {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
 
-  // clean up legacy offline mode flag from older builds
   bestEffort(() => localStorage.removeItem("liner_offline_mode"));
 
   useConnectionStatusStore.subscribe((state, previous) => {

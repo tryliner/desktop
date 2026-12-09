@@ -11,11 +11,9 @@ import { toneFromPixels } from "@/shared/lib/imageTone";
 
 const BANNER_EASE = [0.22, 1, 0.36, 1] as const;
 
-// the photo fades out into the page instead of ending on an edge
 const BANNER_FADE =
   "linear-gradient(to bottom, black 0%, black 42%, transparent 100%)";
 
-// scroll distance (px) over which the photo reaches full blur
 const BLUR_DISTANCE = 260;
 const MAX_BLUR = 14;
 
@@ -40,7 +38,6 @@ function measureBottomHalfLuminance(url: string): Promise<number> {
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        // sample the lower-left area where the title, audience and bio sit
         const { data } = ctx.getImageData(
           0,
           Math.floor(h * 0.4),
@@ -92,13 +89,10 @@ export interface ArtistBannerProps {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** shown at the bottom right, across from the title (the latest release) */
   aside?: ReactNode;
-  /** scroll container; the photo blurs in step with its scroll position */
   scrollRef?: RefObject<HTMLElement | null>;
 }
 
-/** Artist hero: the photo across the full page width with adaptive contrast scrim for title, audience and actions. */
 export default function ArtistBanner({
   imageUrl,
   alt,
@@ -123,7 +117,6 @@ export default function ArtistBanner({
       frame = 0;
       const k = Math.min(Math.max(scroller.scrollTop / BLUR_DISTANCE, 0), 1);
       photo.style.filter = k > 0 ? `blur(${(k * MAX_BLUR).toFixed(2)}px)` : "";
-      // a touch of scale hides the soft edges the blur pulls in
       photo.style.transform =
         k > 0 ? `scale(${(1 + k * 0.06).toFixed(3)})` : "";
     };
@@ -225,7 +218,6 @@ export default function ArtistBanner({
             </div>
           )}
         </div>
-        {/* gives way to the title in a narrow window */}
         {aside && (
           <div className="w-[320px] shrink-0 max-lg:hidden">{aside}</div>
         )}

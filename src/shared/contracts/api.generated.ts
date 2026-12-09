@@ -1,12 +1,9 @@
-// generated from the api's route schemas, do not edit. Run: pnpm contract:export <desktop>/src/shared/contracts/api.generated.ts (in tryliner/api)
 /* eslint-disable */
 
 export type AccountSession = {
   id: string;
   device: SessionDevice;
-  /** ISO 8601 time */
   signedInAt: string;
-  /** ISO 8601 time */
   lastActiveAt: string;
   current: boolean;
 };
@@ -35,7 +32,6 @@ export type ArtistSnapshot = {
 export type AuthTokens = {
   accessToken: string;
   refreshToken: string;
-  /** ISO 8601 time */
   accessTokenExpiresAt: string;
   user: AuthUser;
 };
@@ -48,7 +44,6 @@ export type AuthUser = {
   avatarUrl: string | null;
   passwordChangedAt: string | null;
   hasPassword: boolean;
-  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -59,7 +54,6 @@ export type BundleManifest = {
   sha256: string;
   size: number;
   signature: string;
-  /** ISO 8601 time */
   releasedAt: string;
   releaseNotes?: string;
 };
@@ -124,7 +118,6 @@ export type CatalogPlaylistDetails = {
 
 export type CatalogSearchItem = {
   type: "track";
-  /** youtube video id or sc:<soundcloud id> */
   id: string;
   title: string;
   artists: {
@@ -167,7 +160,6 @@ export type CatalogSearchResponse = {
 };
 
 export type CatalogTrackDetails = {
-  /** youtube video id or sc:<soundcloud id> */
   id: string;
   title: string;
   artists: {
@@ -182,7 +174,6 @@ export type CatalogTrackDetails = {
   cover?: Cover;
   explicit?: boolean;
   audioVariant?: "music-video" | "premium-only";
-  /** release year, e.g. 2021 */
   releaseDate?: string;
 };
 
@@ -196,7 +187,6 @@ export type Challenge = {
   iterations: number;
   parallelism: 1;
   hashLength: 32;
-  /** ISO 8601 time */
   expiresAt: string;
   turnstile: {
     mode: "off" | "optional" | "required";
@@ -299,24 +289,19 @@ export type EdgeKeyResponse = {
 
 export type ErrorResponse = {
   statusCode: number;
-  /** standard status phrase, e.g. Not Found */
   error: string;
-  /** stable UPPER_SNAKE code */
   code: string;
   message: string;
-  /** only on 429 */
   retryAfterSeconds?: number;
 };
 
 export type Friend = {
   user: FriendUser;
-  /** ISO 8601 time */
   since: string;
 };
 
 export type FriendRequest = {
   user: FriendUser;
-  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -334,7 +319,6 @@ export type FriendRequestsPage = {
 
 export type Friendship = {
   status: "friends";
-  /** ISO 8601 time */
   since: string;
 };
 
@@ -355,7 +339,6 @@ export type HealthResponse = {
   status: "ok";
   service: "data-service";
   instance: string;
-  /** ISO 8601 time */
   timestamp: string;
 };
 
@@ -379,12 +362,10 @@ export type HistoryEntry = {
   sha256: string;
   size: number;
   signature: string;
-  /** ISO 8601 time */
   releasedAt: string;
   releaseNotes?: string;
   rollout: number;
   event: "publish" | "rollback";
-  /** ISO 8601 time */
   at: string;
 };
 
@@ -403,7 +384,6 @@ export type HistoryItem = {
     type: string;
     id?: string;
   } | null;
-  /** ISO 8601 time */
   listenedAt: string;
 };
 
@@ -464,7 +444,6 @@ export type LayoutModule = {
 
 export type LikedTrack = {
   track: Track;
-  /** ISO 8601 time */
   likedAt: string;
 };
 
@@ -494,7 +473,6 @@ export type MediaUpload = {
     "content-length": string;
   };
   maxBytes: number;
-  /** ISO 8601 time */
   expiresAt: string;
 };
 
@@ -532,7 +510,6 @@ export type Notification = {
   kind: NotificationKind;
   actor: FriendUser;
   readAt: string | null;
-  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -564,9 +541,7 @@ export type Playlist = {
   durationMs: number;
   coverUrl: string | null;
   coverUrls: string[];
-  /** ISO 8601 time */
   createdAt: string;
-  /** ISO 8601 time */
   updatedAt: string;
 };
 
@@ -580,7 +555,6 @@ export type PlaylistDetails = {
 export type PlaylistItem = {
   id: string;
   track: Track;
-  /** ISO 8601 time */
   addedAt: string;
 };
 
@@ -614,7 +588,6 @@ export type PopularAlbum = {
 };
 
 export type PopularAlbums = {
-  /** how far back plays are counted */
   window: PopularWindow;
   items: PopularAlbum[];
 };
@@ -626,7 +599,6 @@ export type PopularTrack = {
 };
 
 export type PopularTracks = {
-  /** how far back plays are counted */
   window: PopularWindow;
   items: PopularTrack[];
 };
@@ -647,7 +619,6 @@ export type ProfileBadge = {
 
 export type ProfileFriend = {
   user: FriendUser;
-  /** ISO 8601 time */
   since: string;
   friendship: "none" | "sent" | "received" | "friends" | "self" | null;
 };
@@ -721,7 +692,6 @@ export type ProfileModule = {
   data: {
     items: {
       track: Track;
-      /** ISO 8601 time */
       playedAt: string;
     }[];
   };
@@ -833,7 +803,6 @@ export type PublicPlaylistSearchItem = {
 export type R2Plan = {
   source: "r2";
   url: string;
-  /** ISO 8601 time */
   expiresAt: string;
   mimeType: string;
   codec: string | null;
@@ -872,7 +841,6 @@ export type Release = {
   sha256: string;
   size: number;
   signature: string;
-  /** ISO 8601 time */
   releasedAt: string;
   releaseNotes?: string;
   rollout: number;
@@ -904,7 +872,6 @@ export type SaveAmbientResponse = {
 export type SavedArtist = {
   id: string;
   snapshot: ArtistSnapshot | null;
-  /** ISO 8601 time */
   savedAt: string;
 };
 
@@ -915,7 +882,6 @@ export type SavedArtists = {
 export type SavedCollection = {
   id: string;
   snapshot: CollectionSnapshot | null;
-  /** ISO 8601 time */
   savedAt: string;
 };
 
@@ -940,7 +906,6 @@ export type Share = {
   subtitle: string | null;
   artworkUrl: string | null;
   actor: FriendUser;
-  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -982,7 +947,6 @@ export type SignInStart = {
 };
 
 export type Track = {
-  /** youtube video id or sc:<soundcloud id> */
   id: string;
   title: string;
   artists: {
@@ -1032,11 +996,6 @@ export type WaveStyles = {
   items: WaveStyle[];
 };
 
-/**
- * Every route of the api by `METHOD url` as fastify registers it. The link host is served
- * under /link and the updates host under /updater (platform/http/hosts.ts rewrites the path).
- * `never` means the route takes no such input; responses are keyed by status code.
- */
 export interface ApiRoutes {
   "GET /health": {
     params: never;
@@ -1364,7 +1323,6 @@ export interface ApiRoutes {
     };
     query: {
       cursor?: string;
-      /** default: the whole playlist */
       limit?: number;
     };
     body: never;
@@ -1547,7 +1505,6 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1560,7 +1517,6 @@ export interface ApiRoutes {
   };
   "PUT /v1/me/likes/:trackId": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1577,7 +1533,6 @@ export interface ApiRoutes {
   };
   "DELETE /v1/me/likes/:trackId": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1707,7 +1662,6 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1722,7 +1676,6 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
       direction: FriendRequestDirection;
     };
@@ -1836,7 +1789,6 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1853,7 +1805,6 @@ export interface ApiRoutes {
     body: {
       playbackSessionId: string;
       listeningSessionId: string;
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
       playedDurationMs: number;
       trackDurationMs?: number;
@@ -1875,9 +1826,7 @@ export interface ApiRoutes {
   "GET /v1/charts/tracks": {
     params: never;
     query: {
-      /** how far back plays are counted */
       window?: PopularWindow;
-      /** default 50 */
       limit?: number;
     };
     body: never;
@@ -1890,9 +1839,7 @@ export interface ApiRoutes {
   "GET /v1/charts/albums": {
     params: never;
     query: {
-      /** how far back plays are counted */
       window?: PopularWindow;
-      /** default 50 */
       limit?: number;
     };
     body: never;
@@ -1905,9 +1852,7 @@ export interface ApiRoutes {
   "GET /v1/charts/saved": {
     params: never;
     query: {
-      /** which saved collections are counted, default all */
       type?: SavedType;
-      /** default 50 */
       limit?: number;
     };
     body: never;
@@ -1919,7 +1864,6 @@ export interface ApiRoutes {
   };
   "POST /v1/tracks/:trackId/playback": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1997,7 +1941,6 @@ export interface ApiRoutes {
   };
   "GET /v1/catalog/tracks/:id": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     query: never;
@@ -2025,7 +1968,6 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -2118,7 +2060,6 @@ export interface ApiRoutes {
     };
     query: {
       cursor?: string;
-      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -2535,7 +2476,6 @@ export interface ApiRoutes {
   };
   "GET /v1/tracks/:trackId/ambient": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -2661,7 +2601,6 @@ export interface ApiRoutes {
     query: never;
     body: {
       kind: HiddenKind;
-      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
       waveBatchId?: string;
     };
@@ -2709,7 +2648,6 @@ export interface ApiRoutes {
   };
   "GET /v1/tracks/:id/lyrics": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     query: Record<string, unknown>;
@@ -2759,7 +2697,6 @@ export interface ApiRoutes {
   };
   "PUT /v1/me/lyrics/reports/:id": {
     params: {
-      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     query: never;
@@ -2874,7 +2811,6 @@ export interface ApiRoutes {
   "GET /link/track": {
     params: never;
     query: {
-      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     body: never;
@@ -3004,15 +2940,10 @@ export interface ApiRoutes {
   };
 }
 
-/** `METHOD url` of a route. */
 export type ApiRoute = keyof ApiRoutes;
-/** Path parameters of a route. */
 export type ApiParams<R extends ApiRoute> = ApiRoutes[R]["params"];
-/** Query of a route. */
 export type ApiQuery<R extends ApiRoute> = ApiRoutes[R]["query"];
-/** Body of a route. */
 export type ApiBody<R extends ApiRoute> = ApiRoutes[R]["body"];
-/** The answer of a route for one status (200 by default). */
 export type ApiResponse<
   R extends ApiRoute,
   S extends keyof ApiRoutes[R]["responses"] = 200 & keyof ApiRoutes[R]["responses"],

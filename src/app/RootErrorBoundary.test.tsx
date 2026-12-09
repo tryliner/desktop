@@ -17,7 +17,6 @@ describe("RootErrorBoundary", () => {
   const originalConsoleError = console.error;
 
   beforeEach(() => {
-    // Suppress React error boundary noise in console
     console.error = vi.fn();
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -120,7 +119,6 @@ describe("RootErrorBoundary", () => {
 
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
 
-    // Find and click the Try Again button
     const buttons = Array.from(container.querySelectorAll("button"));
     const tryAgainBtn = buttons.find((btn) =>
       btn.textContent?.includes("Try again"),

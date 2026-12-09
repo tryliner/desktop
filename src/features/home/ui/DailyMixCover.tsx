@@ -31,7 +31,6 @@ const mixLabelStyle: React.CSSProperties = {
   letterSpacing: "-0.04em",
 };
 
-// Lower XOPQ compensates for scaleX so the curved stem matches the weight of МИК.
 const stretchedCStyle: React.CSSProperties = {
   fontVariationSettings: mixLabelVariation(74),
   transform: "scaleX(1.37)",
@@ -65,7 +64,6 @@ function drawDitheredCover(
   const octx = offscreen.getContext("2d", { willReadFrequently: true });
   if (!octx) return false;
 
-  // object-cover crop
   const imgAspect = imgW / imgH;
   const boxAspect = w / h;
   let drawW = w;
@@ -117,7 +115,6 @@ function drawDitheredCover(
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
       const threshold = (bayerRow[gx & 3]! + 0.5) / 16;
-      // Keep midtones/highlights crisp and let shadows break up evenly via Bayer threshold
       if (lum < 0.08 && lum <= threshold * 0.25) continue;
 
       const boost = lum > threshold * 0.65 ? 1 : 0.72;

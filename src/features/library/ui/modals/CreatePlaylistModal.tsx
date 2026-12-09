@@ -62,7 +62,6 @@ function useHeightTween() {
   return { attach, style, start };
 }
 
-// mirrors backend detectImportSource, labels only
 function detectSourceLabel(raw: string): string | null {
   try {
     let text = raw.trim();
@@ -83,7 +82,7 @@ function detectSourceLabel(raw: string): string | null {
     )
       return "Apple Music";
   } catch {
-    // not a url yet
+    return null;
   }
   return null;
 }

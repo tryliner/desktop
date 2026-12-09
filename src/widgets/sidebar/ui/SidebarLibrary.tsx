@@ -86,7 +86,6 @@ function PlaylistCover({ urls, title }: { urls: string[]; title: string }) {
   return <PlaylistFill size={20} className="text-border-alpha-33" />;
 }
 
-// fades the list edge only on the side that has more to scroll
 function useScrollFade() {
   const ref = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ top: false, bottom: false });
@@ -126,8 +125,6 @@ const PINNED_CUTOUT = {
     "radial-gradient(circle at 36px 36px, transparent 10px, #000 10.5px)",
 };
 
-// 40px covers in the 52px nav panel: 6px from the sides and between covers,
-// radius one step under the panel's so the corners nest
 function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
   const { pathname, search } = useLocation();
   const fade = useScrollFade();
@@ -338,7 +335,6 @@ function OnlineSidebarLibrary() {
   return <SidebarLibraryList items={items} />;
 }
 
-/** Library shortcuts under the nav group, same set and order as the library page. */
 export function SidebarLibrary() {
   return <OnlineSidebarLibrary />;
 }
