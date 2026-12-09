@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Sidebar,
   SkipNext,
@@ -8,9 +8,6 @@ import {
   MaximizeSquare3,
   PlaybackSpeed,
   Tuning2,
-  VolumeCross,
-  VolumeSmall,
-  VolumeLoud,
   Repeat,
   RepeatOne,
   Shuffle,
@@ -27,7 +24,7 @@ import { isRadioContext, nextRepeatMode } from "../engine/radioMode";
 import { useTranslation } from "@/languages";
 import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
 import { usePlayerStore } from "../store/playerStore";
-import { toVolumeGain, toVolumeLevel } from "../engine/volume";
+import { toVolumeLevel } from "../engine/volume";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
 import { EqualizerPicker } from "./EqualizerPicker";
 import { isEqActive } from "../engine/equalizer";
@@ -55,276 +52,14 @@ export interface MiniPlayerProps {
 const ICON_POP_CLASS =
   "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
-// the eq / speed popup opens like the search popup: its background grows out of the
-// toggle that opened it and shrinks back into it, the content fades in on top.
-// Critically damped (damping = 2 * sqrt(stiffness * mass)) so it doesn't overshoot.
-const POPUP_SPRING = {
-  type: "spring",
-  stiffness: 520,
-  damping: 41,
-  mass: 0.8,
-} as const;
-const POPUP_WIDTH = 300;
-// mirrors bottom-[76px] on the popup
-const POPUP_BOTTOM = 76;
-
-/** where the popup sits, and the toggle's rect relative to the popup's bottom left */
-interface PopupPlacement {
-  style: React.CSSProperties;
-  from: { left: number; bottom: number; width: number; height: number };
-}
-
-const NO_PLACEMENT: PopupPlacement = {
-  style: {},
-  from: { left: 0, bottom: 0, width: 0, height: 0 },
-};
-
-function PlayerPopup({
-  placement,
-  popupRef,
-  children,
-}: {
-  placement: PopupPlacement;
-  popupRef: React.Ref<HTMLDivElement>;
-  children: React.ReactNode;
-}) {
-  const reduceMotion = useReducedMotion();
-  const collapsed = { ...placement.from, borderRadius: 8, opacity: 0 };
-  return (
-    <motion.div
-      ref={popupRef}
-      initial={reduceMotion ? { opacity: 0 } : false}
-      animate={reduceMotion ? { opacity: 1 } : undefined}
-      exit={reduceMotion ? { opacity: 0 } : undefined}
-      transition={{ duration: 0.16 }}
-      className="absolute bottom-[76px] z-[92] prevent-seek"
-      style={{ ...placement.style, width: POPUP_WIDTH }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <motion.div
-        aria-hidden="true"
-        initial={reduceMotion ? false : collapsed}
-        animate={{
-          left: 0,
-          bottom: 0,
-          width: "100%",
-          height: "100%",
-          borderRadius: 14,
-          opacity: 1,
-        }}
-        exit={
-          reduceMotion
-            ? undefined
-            : {
-                ...collapsed,
-                transition: {
-                  ...POPUP_SPRING,
-                  opacity: { duration: 0.1, delay: 0.12 },
-                },
-              }
-        }
-        transition={{ ...POPUP_SPRING, opacity: { duration: 0.08 } }}
-        className="absolute bg-bg-panel border border-border-primary/50"
-      />
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }}
-        animate={{
-          opacity: 1,
-          filter: "blur(0px)",
-          transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
-        }}
-        exit={
-          reduceMotion
-            ? undefined
-            : {
-                opacity: 0,
-                filter: "blur(6px)",
-                transition: { duration: 0.08, ease: "easeIn" },
-              }
-        }
-        className="relative p-[16px]"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-const VOLUME_WHEEL_STEP = 0.04;
-const VOLUME_KEY_STEP = 0.05;
-const DEFAULT_VOLUME_RESTORE = 0.7;
-
-const clampVolumeLevel = (level: number) => Math.min(1, Math.max(0, level));
-
-/**
- * Inline Spotify-style horizontal volume control: mute toggle button +
- * draggable/wheel-scrollable horizontal level bar.
- */
-function HorizontalVolumeControl({
-  volumeLevel,
-  isLight,
-  iconButtonClass,
-  onInteract,
-}: {
-  volumeLevel: number;
-  isLight: boolean;
-  iconButtonClass: string;
-  onInteract: () => void;
-}) {
-  const { t } = useTranslation();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const restoreLevelRef = useRef(
-    volumeLevel > 0 ? volumeLevel : DEFAULT_VOLUME_RESTORE,
-  );
-  const [dragLevel, setDragLevel] = useState<number | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
-
-  const effectiveLevel = dragLevel ?? volumeLevel;
-  const percent = Math.round(effectiveLevel * 100);
-  const isActive = isHovered || dragLevel !== null;
-
-  const applyLevel = useCallback((next: number) => {
-    const clamped = clampVolumeLevel(next);
-    if (clamped > 0) restoreLevelRef.current = clamped;
-    playerEngine.setVolume(toVolumeGain(clamped));
-    return clamped;
-  }, []);
-
-  const levelAt = useCallback(
-    (clientX: number) => {
-      const rect = trackRef.current?.getBoundingClientRect();
-      if (!rect || rect.width === 0) return effectiveLevel;
-      return clampVolumeLevel((clientX - rect.left) / rect.width);
-    },
-    [effectiveLevel],
-  );
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onInteract();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragLevel(applyLevel(levelAt(event.clientX)));
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragLevel === null) return;
-    setDragLevel(applyLevel(levelAt(event.clientX)));
-  };
-
-  const handlePointerUp = () => {
-    if (dragLevel === null) return;
-    setDragLevel(null);
-  };
-
-  const handleWheel = (event: React.WheelEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-    applyLevel(
-      effectiveLevel +
-        (event.deltaY < 0 ? VOLUME_WHEEL_STEP : -VOLUME_WHEEL_STEP),
-    );
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? effectiveLevel + VOLUME_KEY_STEP
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? effectiveLevel - VOLUME_KEY_STEP
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? 1
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    applyLevel(next);
-  };
-
-  const toggleMute = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    onInteract();
-    if (effectiveLevel > 0) {
-      restoreLevelRef.current = effectiveLevel;
-      applyLevel(0);
-    } else {
-      applyLevel(restoreLevelRef.current || DEFAULT_VOLUME_RESTORE);
-    }
-  };
-
-  return (
-    <div
-      className="flex items-center gap-[4px]"
-      onWheel={handleWheel}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <button
-        type="button"
-        aria-label="Volume"
-        title={`${t("player.volume") || "Volume"}: ${percent}%`}
-        className={`${iconButtonClass} !w-[28px]`}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={toggleMute}
-      >
-        {effectiveLevel === 0 ? (
-          <VolumeCross size={18} weight="Outline" />
-        ) : effectiveLevel < 0.33 ? (
-          <VolumeSmall size={18} weight="Outline" />
-        ) : (
-          <VolumeLoud size={18} weight="Outline" />
-        )}
-      </button>
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label={t("player.volume") || "Volume"}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onKeyDown={handleKeyDown}
-        className="relative flex h-[20px] w-[80px] items-center cursor-pointer touch-none outline-none"
-      >
-        <motion.div
-          ref={trackRef}
-          initial={false}
-          animate={{
-            scaleY: isActive ? 1.5 : 1,
-            backgroundColor: isActive
-              ? isLight
-                ? "rgba(0, 0, 0, 0.18)"
-                : "rgba(255, 255, 255, 0.34)"
-              : isLight
-                ? "rgba(0, 0, 0, 0.1)"
-                : "rgba(255, 255, 255, 0.18)",
-          }}
-          transition={{
-            type: "spring",
-            stiffness: 400,
-            damping: 30,
-            mass: 0.8,
-          }}
-          className="relative h-[4px] w-full overflow-hidden rounded-full origin-center"
-        >
-          <div
-            className={`absolute inset-0 rounded-full transition-colors duration-200 ${
-              isLight ? "bg-accent-brand-text" : "bg-accent-brand"
-            }`}
-            style={{
-              transform: `translateX(${percent - 100}%)`,
-            }}
-          />
-        </motion.div>
-      </div>
-    </div>
-  );
-}
+import {
+  PlayerPopup,
+  NO_PLACEMENT,
+  POPUP_WIDTH,
+  POPUP_BOTTOM,
+  type PopupPlacement,
+} from "./PlayerPopup";
+import { HorizontalVolumeControl } from "./HorizontalVolumeControl";
 
 function MiniPlayer({
   onQueueOpenChange,
