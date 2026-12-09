@@ -3,6 +3,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { logger } from "../logger.js";
 
 const ACTION_PATTERN = /^[a-z-]{1,32}$/;
 
@@ -28,7 +29,7 @@ export function openCommandPipe(
     fs.rmSync(target, { force: true });
     execFileSync("mkfifo", ["-m", "600", target]);
   } catch (error) {
-    console.warn("[compositor] could not create command pipe:", error);
+    logger.warn("compositor", "could not create command pipe:", error);
     return null;
   }
 
@@ -40,7 +41,7 @@ export function openCommandPipe(
     );
     socket = new net.Socket({ fd, readable: true, writable: false });
   } catch (error) {
-    console.warn("[compositor] could not open command pipe:", error);
+    logger.warn("compositor", "could not open command pipe:", error);
     fs.rmSync(target, { force: true });
     return null;
   }
@@ -57,7 +58,7 @@ export function openCommandPipe(
     }
   });
   socket.on("error", (error) => {
-    console.warn("[compositor] command pipe error:", error);
+    logger.warn("compositor", "command pipe error:", error);
   });
 
   return {

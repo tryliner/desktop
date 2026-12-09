@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { handleTrusted } from "./ipc-guard.js";
 import { execFile } from "./spawn-tracker.js";
+import { logger } from "./logger.js";
 
 export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
   let lastIconBytes: Buffer | null = null;
@@ -121,10 +122,7 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
                     );
                   }
                 } catch (err) {
-                  console.error(
-                    "\x1b[41;37m icon \x1b[0m set-icon error:",
-                    err,
-                  );
+                  logger.error("icon", "set-icon error:", err);
                 }
               };
               linuxIconTask = linuxIconTask.then(runIconTask);
@@ -132,7 +130,7 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
           }
         }
       } catch (err) {
-        console.error("\x1b[41;37m icon \x1b[0m set-icon error:", err);
+        logger.error("icon", "set-icon error:", err);
       }
     },
   );

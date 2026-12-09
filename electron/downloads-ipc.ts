@@ -1,6 +1,7 @@
 import { app, session, shell } from "electron";
 import fs from "node:fs";
 import { handleTrusted } from "./ipc-guard.js";
+import { logger } from "./logger.js";
 
 export function registerDownloadsIpc() {
   let lastSavedExportPath: string | null = null;
@@ -22,7 +23,7 @@ export function registerDownloadsIpc() {
       const error = await shell.openPath(app.getPath("downloads"));
       return error === "";
     } catch (err) {
-      console.error("\x1b[41;37m shell \x1b[0m open-export-folder error:", err);
+      logger.error("shell", "open-export-folder error:", err);
       return false;
     }
   };

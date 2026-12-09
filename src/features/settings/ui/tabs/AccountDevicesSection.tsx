@@ -31,6 +31,7 @@ import {
   formatAgo,
   formatDay,
 } from "./accountFormat";
+import { logger } from "@/shared/utils/logger";
 
 type DevicesState =
   | { kind: "loading" }
@@ -96,7 +97,7 @@ export function AccountDevicesSection({ reloadKey }: { reloadKey: number }) {
       await action();
       await load();
     } catch (err) {
-      console.error("[AccountDevicesSection] session action failed:", err);
+      logger.error("AccountDevicesSection", "session action failed:", err);
       toast.error(
         resolveApiErrorMessage(err, t, "settings.account.devices.failed"),
       );

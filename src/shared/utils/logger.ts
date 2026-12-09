@@ -43,3 +43,12 @@ export function log(
     console.log(`${config.ansi} ${tag} \x1b[0m ${message}`, ...args);
   }
 }
+
+export const logger = {
+  info: (scope: string, message: string, ...args: unknown[]): void =>
+    console.info(`[${scope}] ${message}`, ...args),
+  warn: (scope: string, message: string, ...args: unknown[]): void =>
+    console.warn(`[${scope}] ${message}`, ...args),
+  error: (scope: string, message: string, ...args: unknown[]): void =>
+    console.error(`[${scope}] ${message}`, ...args),
+};

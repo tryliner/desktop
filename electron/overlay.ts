@@ -26,6 +26,7 @@ import {
   type MediaShortcutAction,
   type ShortcutRegistrationState,
 } from "./mediaShortcuts.js";
+import { logger } from "./logger.js";
 
 export type { OverlayPosition, OverlaySettings } from "./overlay-settings.js";
 
@@ -443,14 +444,15 @@ export class OverlayManager {
       if (ok) {
         this.currentRegisteredShortcut = this.shortcut;
       } else {
-        console.warn(
-          "[overlay] Failed to register global shortcut:",
+        logger.warn(
+          "overlay",
+          "Failed to register global shortcut:",
           this.shortcut,
         );
       }
       this.setShortcutStatus("toggleOverlay", ok ? "ok" : "taken");
     } catch (e) {
-      console.error("[overlay] Error registering global shortcut:", e);
+      logger.error("overlay", "Error registering global shortcut:", e);
       this.setShortcutStatus("toggleOverlay", "invalid");
     }
   }
@@ -510,14 +512,15 @@ export class OverlayManager {
       if (ok) {
         this.currentRegisteredLikeShortcut = this.likeShortcut;
       } else {
-        console.warn(
-          "[overlay] Failed to register global like shortcut:",
+        logger.warn(
+          "overlay",
+          "Failed to register global like shortcut:",
           this.likeShortcut,
         );
       }
       this.setShortcutStatus("quickLikeSong", ok ? "ok" : "taken");
     } catch (e) {
-      console.error("[overlay] Error registering global like shortcut:", e);
+      logger.error("overlay", "Error registering global like shortcut:", e);
       this.setShortcutStatus("quickLikeSong", "invalid");
     }
   }
@@ -1060,7 +1063,7 @@ export class OverlayManager {
 
   private handleRendererGone(win: BrowserWindow, reason: string) {
     if (this.overlayWindow !== win) return;
-    console.warn(`[overlay] renderer gone (${reason}), rebuilding the overlay`);
+    logger.warn("overlay", `renderer gone (${reason}), rebuilding the overlay`);
     this.overlayWindow = null;
     this.resetContentReady();
     try {
@@ -1070,8 +1073,9 @@ export class OverlayManager {
     this.crashTimes = this.crashTimes.filter((t) => now - t < CRASH_WINDOW_MS);
     this.crashTimes.push(now);
     if (this.crashTimes.length > MAX_CRASHES_PER_WINDOW) {
-      console.error(
-        "[overlay] renderer keeps crashing, not rebuilding it for now",
+      logger.error(
+        "overlay",
+        "renderer keeps crashing, not rebuilding it for now",
       );
       this.crashTimes = [];
       this.crashCooldownUntil = now + CRASH_WINDOW_MS;

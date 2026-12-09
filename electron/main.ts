@@ -62,14 +62,15 @@ import { setupNetProbe } from "./netprobe/ipc.js";
 import { installNetSimulation } from "./netsim/install.js";
 import { registerLocalTrackScheme } from "./local-tracks/protocol.js";
 import { attachZoomControls } from "./zoom.js";
+import { logger } from "./logger.js";
 
 // root error handling for main process
 process.on("uncaughtException", (error) => {
-  console.error("\x1b[41;37m main error \x1b[0m uncaught exception:", error);
+  logger.error("main error", "uncaught exception:", error);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("\x1b[41;37m main error \x1b[0m unhandled rejection:", reason);
+  logger.error("main error", "unhandled rejection:", reason);
 });
 
 // gpu & performance switches (keeps cpu low inside vms / budget laptops)
@@ -448,19 +449,18 @@ function createWindow() {
   confineToApp(mainWindow.webContents);
 
   mainWindow.webContents.on("render-process-gone", (_event, details) => {
-    console.error(
-      `\x1b[41;37m crash \x1b[0m renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode})`,
+    logger.error(
+      "crash",
+      `renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode})`,
     );
   });
 
   mainWindow.webContents.on("unresponsive", () => {
-    console.warn(
-      "\x1b[43;30m window \x1b[0m window is temporarily unresponsive",
-    );
+    logger.warn("window", "window is temporarily unresponsive");
   });
 
   mainWindow.webContents.on("responsive", () => {
-    console.log("\x1b[42;30m window \x1b[0m window became responsive");
+    logger.info("window", "window became responsive");
   });
 
   mainWindow.webContents.on("console-message", (_event, level, message) => {
@@ -475,11 +475,11 @@ function createWindow() {
       } catch {}
     }
     if (level >= 3) {
-      console.error(`\x1b[41;37m renderer error \x1b[0m ${cleanMsg}`);
+      logger.error("renderer error", `${cleanMsg}`);
     } else if (level === 2) {
-      console.warn(`\x1b[43;30m renderer warn \x1b[0m ${cleanMsg}`);
+      logger.warn("renderer warn", `${cleanMsg}`);
     } else if (process.env.VITE_DEV_SERVER_URL) {
-      console.log(`\x1b[44;37m renderer \x1b[0m ${cleanMsg}`);
+      logger.info("renderer", `${cleanMsg}`);
     }
   });
 
@@ -549,8 +549,9 @@ applyStorageLocation();
 // Single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
-  console.warn(
-    "\n\x1b[33m[Liner]\x1b[0m Another instance of Liner is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Liner application first.\n",
+  logger.warn(
+    "Liner",
+    "another instance of Liner is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Liner application first.",
   );
   app.quit();
 } else {
@@ -586,8 +587,9 @@ if (!gotTheLock) {
   app.whenReady().then(() => {
     if (!app.isPackaged && process.env.LINER_DEV_SIGNING_SECRET) {
       setDevSigningSecret(process.env.LINER_DEV_SIGNING_SECRET);
-      console.log(
-        "\x1b[43;30m signer \x1b[0m dev signing secret active (unpackaged build only)",
+      logger.info(
+        "signer",
+        "dev signing secret active (unpackaged build only)",
       );
     }
 

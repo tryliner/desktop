@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { logger } from "./logger.js";
 
 export type StoredAuthSession = {
   accessToken: string;
@@ -242,7 +243,7 @@ export class AuthSessionStore {
       try {
         listener(next, origin);
       } catch (err) {
-        console.error("[auth] session listener failed:", err);
+        logger.error("auth", "session listener failed:", err);
       }
     }
   }
@@ -268,7 +269,7 @@ export class AuthSessionStore {
       const parsed: unknown = JSON.parse(json);
       return isStoredAuthSession(parsed) ? parsed : null;
     } catch (err) {
-      console.error("[auth] stored session is unreadable:", describeError(err));
+      logger.error("auth", "stored session is unreadable:", describeError(err));
       return null;
     }
   }
@@ -301,7 +302,7 @@ export class AuthSessionStore {
         fs.rmSync(tempPath, { force: true });
       }
     } catch (err) {
-      console.error("[auth] failed to persist session:", describeError(err));
+      logger.error("auth", "failed to persist session:", describeError(err));
     }
   }
 }

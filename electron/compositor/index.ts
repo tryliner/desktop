@@ -10,6 +10,7 @@ import {
   placeSwayWindow,
   unbindSwayShortcut,
 } from "./sway";
+import { logger } from "../logger.js";
 
 export type { OverlayAnchor, PlacementRequest } from "./placement";
 export { detectCompositor, isLinuxWaylandSession };
@@ -47,7 +48,7 @@ export function createCompositorBridge(
         ? placeHyprlandWindow(request, hyprFocus)
         : placeSwayWindow(request, swayFocus)
       ).catch((error) => {
-        console.warn(`[compositor] ${kind} placement failed:`, error);
+        logger.warn("compositor", `${kind} placement failed:`, error);
         return false;
       }),
     bindShortcut: async (id, accelerator) => {
@@ -59,7 +60,7 @@ export function createCompositorBridge(
           ? bindHyprlandShortcut(id, combo, command)
           : bindSwayShortcut(id, combo, command)
       ).catch((error) => {
-        console.warn(`[compositor] ${kind} bind failed:`, error);
+        logger.warn("compositor", `${kind} bind failed:`, error);
         return false;
       });
       if (ok) boundIds.add(id);

@@ -1,5 +1,6 @@
 import { globalShortcut } from "electron";
 import type { CompositorBridge } from "./compositor/index.js";
+import { logger } from "./logger.js";
 
 export const MEDIA_SHORTCUT_ACTIONS = [
   "playPause",
@@ -177,14 +178,15 @@ export class MediaShortcuts {
       );
       if (ok) this.registered.set(action, accelerator);
       else
-        console.warn(
-          "[shortcuts] Failed to register global shortcut:",
+        logger.warn(
+          "shortcuts",
+          "Failed to register global shortcut:",
           action,
           accelerator,
         );
       this.onStatus(action, ok ? "ok" : "taken");
     } catch (e) {
-      console.error("[shortcuts] Error registering global shortcut:", e);
+      logger.error("shortcuts", "Error registering global shortcut:", e);
       this.onStatus(action, "invalid");
     }
   }

@@ -3,6 +3,7 @@ import { autoUpdater } from "electron-updater";
 import { UPDATES_DISABLED } from "./channel.js";
 import { errorText } from "./errors.js";
 import { handleTrusted } from "./ipc-guard.js";
+import { logger } from "./logger.js";
 
 export function registerUpdaterIpc(getMainWindow: () => BrowserWindow | null) {
   autoUpdater.autoDownload = false;
@@ -35,10 +36,7 @@ export function registerUpdaterIpc(getMainWindow: () => BrowserWindow | null) {
   });
 
   autoUpdater.on("error", (err) => {
-    console.error(
-      "\x1b[31m updater \x1b[0m autoUpdater error:",
-      err?.message || err,
-    );
+    logger.error("updater", "autoUpdater error:", err?.message || err);
     getMainWindow()?.webContents.send("updater:error", {
       message: err?.message || "Update check failed",
     });
@@ -97,10 +95,7 @@ export function registerUpdaterIpc(getMainWindow: () => BrowserWindow | null) {
   if (app.isPackaged && !UPDATES_DISABLED) {
     setTimeout(() => {
       autoUpdater.checkForUpdates().catch((err) => {
-        console.error(
-          "\x1b[31m updater \x1b[0m background check error:",
-          err?.message || err,
-        );
+        logger.error("updater", "background check error:", err?.message || err);
       });
     }, 4000);
   }

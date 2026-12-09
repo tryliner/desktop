@@ -14,6 +14,7 @@ import Button from "@/shared/ui/Button";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { useWindowDrag } from "@/shared/hooks";
 import { APP_VERSION } from "@/shared/config/version";
+import { logger } from "@/shared/utils/logger";
 
 export interface RootErrorFallbackProps {
   error: Error | null;
@@ -91,7 +92,11 @@ export function RootErrorFallback({
         setTimeout(() => setIsCopied(false), 2000);
       }
     } catch (err) {
-      console.error("Failed to copy error details to clipboard:", err);
+      logger.error(
+        "RootErrorFallback",
+        "failed to copy error details to clipboard:",
+        err,
+      );
     }
   }, [errorDetailsString]);
 

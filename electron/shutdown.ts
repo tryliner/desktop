@@ -1,3 +1,4 @@
+import { logger } from "./logger.js";
 // One place that decides "the app is going away".
 //
 // Quitting used to depend on a chain of events (main window closed -> overlay
@@ -37,11 +38,11 @@ export function createShutdown(deps: ShutdownDeps): Shutdown {
       try {
         step();
       } catch (err) {
-        console.error("[shutdown] cleanup step failed:", err);
+        logger.error("shutdown", "cleanup step failed:", err);
       }
     }
     setTimeout(() => {
-      console.warn("[shutdown] graceful quit did not finish, forcing exit");
+      logger.warn("shutdown", "graceful quit did not finish, forcing exit");
       deps.forceExit();
     }, deps.watchdogMs);
   };
@@ -54,7 +55,7 @@ export function createShutdown(deps: ShutdownDeps): Shutdown {
       try {
         deps.quit();
       } catch (err) {
-        console.error("[shutdown] quit failed, forcing exit:", err);
+        logger.error("shutdown", "quit failed, forcing exit:", err);
         deps.forceExit();
       }
     },

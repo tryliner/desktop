@@ -1,5 +1,5 @@
 import { usePlayerStore } from "../store/playerStore";
-import { log } from "@/shared/utils/logger";
+import { log, logger } from "@/shared/utils/logger";
 import { showToast } from "@/shared/ui";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
@@ -96,7 +96,7 @@ export class PlaybackFailures {
       return;
     }
 
-    console.error("[PlaybackError]", info.trackId, info.message);
+    logger.error("PlaybackError", "", info.trackId, info.message);
     log(
       "yellow",
       "playback",

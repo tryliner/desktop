@@ -7,6 +7,7 @@ import {
 } from "./auth-session-store.js";
 import { signRequest, syncServerTime } from "./crypto.js";
 import { isAppUrl, isTrustedSender as fromApp } from "./ipc-guard.js";
+import { logger } from "./logger.js";
 
 function signedRequestHeaders(
   method: string,
@@ -21,10 +22,7 @@ function signedRequestHeaders(
       "x-liner-nonce": signed.nonce,
     };
   } catch (err) {
-    console.error(
-      "\x1b[41;37m signer \x1b[0m auth refresh signing failed:",
-      err,
-    );
+    logger.error("signer", "auth refresh signing failed:", err);
     return {};
   }
 }

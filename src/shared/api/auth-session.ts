@@ -5,6 +5,7 @@ export type { AuthTokens, AuthUser };
 
 import { getApiBaseUrl } from "./baseUrl";
 import { buildRoute } from "./route";
+import { logger } from "@/shared/utils/logger";
 
 const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
@@ -78,7 +79,7 @@ function loadFromMain(bridge: MainAuthBridge): AuthTokens | null {
   try {
     stored = bridge.get() as AuthTokens | null;
   } catch (err) {
-    console.error("[Auth] reading the stored session failed:", err);
+    logger.error("Auth", "reading the stored session failed:", err);
   }
   const legacy = readLocal();
   if (legacy) {
@@ -120,7 +121,7 @@ export function setAuthSession(next: AuthTokens | null): void {
     dropLocal();
     void bridge
       .set(next)
-      .catch((err) => console.error("[Auth] saving the session failed:", err));
+      .catch((err) => logger.error("Auth", "saving the session failed:", err));
   } else if (typeof window !== "undefined") {
     if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     else dropLocal();
@@ -184,7 +185,7 @@ export function refreshAuthSession(): Promise<AuthTokens | null> {
         ? await refreshInMain(bridge, current)
         : await refreshHere(current);
     } catch (err) {
-      console.error("[Auth] refreshAuthSession request failed:", err);
+      logger.error("Auth", "refreshAuthSession request failed:", err);
       return null;
     } finally {
       refreshPromise = null;
@@ -204,12 +205,14 @@ async function refreshInMain(
   });
   adopt(result.session as AuthTokens | null);
   if (result.outcome === "signed_out") {
-    console.warn(
-      `[Auth] signed out: refresh token rejected (${result.reason ?? "unknown"})`,
+    logger.warn(
+      "Auth",
+      `signed out: refresh token rejected (${result.reason ?? "unknown"})`,
     );
   } else if (result.outcome === "transient") {
-    console.warn(
-      `[Auth] refresh failed (${result.reason ?? "unknown"}), keeping the session`,
+    logger.warn(
+      "Auth",
+      `refresh failed (${result.reason ?? "unknown"}), keeping the session`,
     );
   }
   return result.outcome === "refreshed" || result.outcome === "rotated"
@@ -234,8 +237,9 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     }
 
     if (response.status !== 401 && response.status !== 403) {
-      console.warn(
-        `[Auth] refresh failed with ${response.status}, keeping the session`,
+      logger.warn(
+        "Auth",
+        `refresh failed with ${response.status}, keeping the session`,
       );
       return null;
     }
@@ -246,14 +250,14 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     const code = await rejectionCode(response);
     reason = [String(response.status), code].filter(Boolean).join(" ");
     if (DEAD_REFRESH_CODES.has(code)) {
-      console.warn(`[Auth] signed out: refresh token rejected (${reason})`);
+      logger.warn("Auth", `signed out: refresh token rejected (${reason})`);
       if (getAuthSession()?.refreshToken === current.refreshToken) {
         setAuthSession(null);
       }
       return null;
     }
   }
-  console.warn(`[Auth] refresh rejected (${reason}), keeping the session`);
+  logger.warn("Auth", `refresh rejected (${reason}), keeping the session`);
   return null;
 }
 

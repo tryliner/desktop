@@ -4,6 +4,7 @@ import {
   type NativeImage,
   type ThumbarButton,
 } from "electron";
+import { logger } from "./logger.js";
 
 export type ThumbarGlyph = "prev" | "next" | "play" | "pause";
 export type ThumbarAction = "prev" | "togglePlay" | "next";
@@ -136,7 +137,7 @@ export class ThumbarController {
       win.setThumbarButtons(this.hasTrack ? this.buttons() : []);
       this.appliedKey = key;
     } catch (err) {
-      console.warn("[thumbar] could not set taskbar buttons:", err);
+      logger.warn("thumbar", "could not set taskbar buttons:", err);
     }
   }
 

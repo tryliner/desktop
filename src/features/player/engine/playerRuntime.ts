@@ -1,6 +1,6 @@
 import { usePlayerStore } from "../store/playerStore";
 import { ApiError } from "@/shared/api";
-import { log } from "@/shared/utils/logger";
+import { log, logger } from "@/shared/utils/logger";
 import { linerDb, audioCache } from "@/shared/storage";
 import type { Track } from "@/shared/types";
 import { markLinerStreamFailed } from "@/shared/media/liner/linerPlayback";
@@ -275,8 +275,9 @@ export class PlayerRuntime {
 
       const message = audioEl.error?.message || "Audio playback error";
       const code = audioEl.error?.code;
-      console.error(
-        "[AudioElementError]",
+      logger.error(
+        "AudioElementError",
+        "",
         this.currentTrackId,
         code,
         message,
@@ -383,7 +384,7 @@ export class PlayerRuntime {
         eqGains,
       });
     } catch (err) {
-      console.error("[PlayerRuntime] applyPlaybackRateAndPitch error:", err);
+      logger.error("PlayerRuntime", "applyPlaybackRateAndPitch error:", err);
     }
   }
 
@@ -873,7 +874,7 @@ export class PlayerRuntime {
           : error instanceof Error
             ? error.message
             : "Playback failed to start.";
-      console.error("[LoadAndPlayError]", track.id, error);
+      logger.error("LoadAndPlayError", "", track.id, error);
       log("red", "playback", `failed: ${message}`);
       usePlayerStore.getState().setStatus("error", message);
 

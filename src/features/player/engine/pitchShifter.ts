@@ -5,6 +5,7 @@ import {
   eqPreampDb,
   isEqActive,
 } from "./equalizer";
+import { logger } from "@/shared/utils/logger";
 
 const GRAIN_PERIOD = 0.038;
 const NUM_TAPS = 4;
@@ -633,7 +634,7 @@ export class PitchShifterController {
       this.bindPlaybackState(audio);
       this.resumeContext();
     } catch (err) {
-      console.error("[AudioEffects] Failed to attach to audio element:", err);
+      logger.error("AudioEffects", "Failed to attach to audio element:", err);
       this.isConnected = false;
     }
   }
@@ -646,7 +647,7 @@ export class PitchShifterController {
     this.clearSuspendTimer();
     if (this.context && this.context.state === "suspended") {
       void this.context.resume().catch((err) => {
-        console.warn("[AudioEffects] AudioContext resume failed:", err);
+        logger.warn("AudioEffects", "AudioContext resume failed:", err);
       });
     }
     if (this.audio?.paused) this.scheduleSuspend();

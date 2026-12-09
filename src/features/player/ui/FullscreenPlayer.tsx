@@ -15,6 +15,7 @@ import KawarpWrapper from "./KawarpWrapper";
 import { CanvasLyricsView } from "./CanvasLyricsView";
 import { useTranslation } from "@/languages";
 import { useSettledLyricsLayout } from "../hooks/useSettledLyricsLayout";
+import { logger } from "@/shared/utils/logger";
 
 const KAWARP_FADE_IN_MS = 600;
 
@@ -52,7 +53,7 @@ export function FullscreenPlayer({
   } = useLyricsStore();
 
   const onError = useCallback((err: Error) => {
-    console.error("kawarp load error:", err);
+    logger.error("FullscreenPlayer", "kawarp load error:", err);
   }, []);
 
   const [kawarpShown, setKawarpShown] = useState(false);

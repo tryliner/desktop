@@ -2,6 +2,7 @@ import { app, session, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { handleTrusted } from "./ipc-guard.js";
+import { logger } from "./logger.js";
 
 export function registerCacheStorageIpc() {
   const getCacheDirectory = () => {
@@ -102,7 +103,7 @@ export function registerCacheStorageIpc() {
         cachePath,
       };
     } catch (err) {
-      console.error("\x1b[41;37m storage \x1b[0m get-cache-stats error:", err);
+      logger.error("storage", "get-cache-stats error:", err);
       return {
         cacheSize: 0,
         httpCacheSize: 0,
@@ -122,7 +123,7 @@ export function registerCacheStorageIpc() {
       await shell.openPath(cachePath);
       return true;
     } catch (err) {
-      console.error("\x1b[41;37m shell \x1b[0m open-cache-folder error:", err);
+      logger.error("shell", "open-cache-folder error:", err);
       return false;
     }
   });
@@ -136,10 +137,7 @@ export function registerCacheStorageIpc() {
       await clearDirectoryContentsSafe(path.join(userData, "Service Worker"));
       return true;
     } catch (err) {
-      console.error(
-        "\x1b[41;37m storage \x1b[0m clear-covers-cache error:",
-        err,
-      );
+      logger.error("storage", "clear-covers-cache error:", err);
       return false;
     }
   });
@@ -161,10 +159,7 @@ export function registerCacheStorageIpc() {
         await session.defaultSession.clearCache().catch(() => {});
         return true;
       } catch (err) {
-        console.error(
-          "\x1b[41;37m storage \x1b[0m clear-audio-cache error:",
-          err,
-        );
+        logger.error("storage", "clear-audio-cache error:", err);
         return false;
       }
     },
@@ -179,7 +174,7 @@ export function registerCacheStorageIpc() {
       await clearDirectoryContentsSafe(path.join(userData, "Code Cache"));
       return true;
     } catch (err) {
-      console.error("\x1b[41;37m storage \x1b[0m clear-http-cache error:", err);
+      logger.error("storage", "clear-http-cache error:", err);
       return false;
     }
   });

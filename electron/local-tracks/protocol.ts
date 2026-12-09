@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { protocol } from "electron";
 import type { LocalTrackLibrary } from "./library.js";
 import type { SavedTrackLibrary } from "../saved-tracks/library.js";
+import { logger } from "../logger.js";
 
 export const LOCAL_TRACK_SCHEME = "liner-local";
 
@@ -111,8 +112,9 @@ export function handleLocalTrackScheme(
     const id = url.pathname.replace(/^\/+/, "");
     const located = await locateFile(url.hostname, id, library, saved);
     if (!located) {
-      console.warn(
-        `[local-tracks] ${url.hostname} ${id} is not in the library`,
+      logger.warn(
+        "local-tracks",
+        `${url.hostname} ${id} is not in the library`,
       );
       return new Response(null, { status: 404, headers: BASE_HEADERS });
     }
@@ -123,8 +125,9 @@ export function handleLocalTrackScheme(
     try {
       return await fileResponse(located.path, mimeType, request);
     } catch (error) {
-      console.warn(
-        `[local-tracks] could not read ${located.path}: ${error instanceof Error ? error.message : String(error)}`,
+      logger.warn(
+        "local-tracks",
+        `could not read ${located.path}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return new Response(null, { status: 404, headers: BASE_HEADERS });
     }

@@ -11,13 +11,14 @@ import {
 import { setEdgeKey } from "./edge-headers.js";
 import { errorText } from "./errors.js";
 import { handleTrusted, onTrusted } from "./ipc-guard.js";
+import { logger } from "./logger.js";
 
 export function registerSignerIpc() {
   handleTrusted("signer:sign-cover-url", (_event, payload: string) => {
     try {
       return signCoverUrl(payload);
     } catch (err) {
-      console.error("\x1b[41;37m signer \x1b[0m signCoverUrl error:", err);
+      logger.error("signer", "signCoverUrl error:", err);
       return payload;
     }
   });
@@ -32,7 +33,7 @@ export function registerSignerIpc() {
     try {
       return signRequest(request);
     } catch (err) {
-      console.error("\x1b[41;37m signer \x1b[0m signRequest error:", err);
+      logger.error("signer", "signRequest error:", err);
       return { error: errorText(err) };
     }
   });
@@ -44,7 +45,7 @@ export function registerSignerIpc() {
         const buf = Buffer.from(payload);
         return signRawPayload(buf);
       } catch (err) {
-        console.error("\x1b[41;37m signer \x1b[0m signRawPayload error:", err);
+        logger.error("signer", "signRawPayload error:", err);
         return "";
       }
     },
@@ -56,7 +57,7 @@ export function registerSignerIpc() {
       try {
         return syncServerTime(dateHeaderOrMs);
       } catch (err) {
-        console.error("\x1b[41;37m signer \x1b[0m syncServerTime error:", err);
+        logger.error("signer", "syncServerTime error:", err);
         return 0;
       }
     },

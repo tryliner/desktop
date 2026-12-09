@@ -1,3 +1,4 @@
+import { logger } from "@/shared/utils/logger";
 // signs outgoing api requests with canonical headers: x-liner-signature, timestamp, nonce
 export interface SignedHeaders {
   "x-liner-signature"?: string;
@@ -50,8 +51,9 @@ export async function signApiRequest(
 ): Promise<SignedHeaders> {
   if (!isElectron()) {
     if (import.meta.env.DEV) {
-      console.warn(
-        "[Signer] Not running in Electron environment (window.linerElectron is undefined). Outgoing requests will NOT have HMAC headers.",
+      logger.warn(
+        "Signer",
+        "Not running in Electron environment (window.linerElectron is undefined). Outgoing requests will NOT have HMAC headers.",
       );
     }
     return {};
@@ -69,7 +71,7 @@ export async function signApiRequest(
     });
 
     if (res && res.error) {
-      console.error("[Signer] Native signer error:", res.error);
+      logger.error("Signer", "Native signer error:", res.error);
     } else if (res && res.signature) {
       return {
         "x-liner-signature": res.signature,
@@ -78,7 +80,7 @@ export async function signApiRequest(
       };
     }
   } catch (err) {
-    console.error("[Signer] IPC signRequest call failed:", err);
+    logger.error("Signer", "IPC signRequest call failed:", err);
   }
 
   return {};

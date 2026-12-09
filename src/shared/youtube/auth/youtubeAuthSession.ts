@@ -12,6 +12,7 @@ import {
   YoutubeAuthError,
   type YoutubeAuthTokens,
 } from "./tvTokens";
+import { logger } from "@/shared/utils/logger";
 
 const STORAGE_KEY = "liner_youtube_tv_session";
 const PAGE_ID_STORAGE_KEY = "liner_youtube_page_id";
@@ -58,7 +59,7 @@ function load(): YoutubeAuthTokens | null {
   try {
     stored = bridge.get() as YoutubeAuthTokens | null;
   } catch (err) {
-    console.error("[YouTube] reading the stored session failed:", err);
+    logger.error("YouTube", "reading the stored session failed:", err);
   }
 
   const legacy = readLocal();
@@ -68,7 +69,7 @@ function load(): YoutubeAuthTokens | null {
       void bridge
         .set(legacy)
         .catch((err) =>
-          console.error("[YouTube] saving the session failed:", err),
+          logger.error("YouTube", "saving the session failed:", err),
         );
       stored = legacy;
     }
@@ -84,7 +85,7 @@ function save(next: YoutubeAuthTokens | null): void {
     void bridge
       .set(next)
       .catch((err) =>
-        console.error("[YouTube] saving the session failed:", err),
+        logger.error("YouTube", "saving the session failed:", err),
       );
   } else {
     try {

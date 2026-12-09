@@ -6,6 +6,7 @@ import {
   type MediaShortcutBindings,
 } from "./mediaShortcuts.js";
 import { normalizeShortcut } from "./overlay-shortcut.js";
+import { logger } from "./logger.js";
 
 export type OverlayPosition = "top-left" | "top-center" | "top-right";
 
@@ -89,7 +90,7 @@ export function readOverlaySettings(): StoredOverlaySettings | null {
     }
     return stored;
   } catch (e) {
-    console.warn("[overlay] Could not read overlay-settings.json:", e);
+    logger.warn("overlay", "Could not read overlay-settings.json:", e);
     return null;
   }
 }
@@ -100,6 +101,6 @@ export function writeOverlaySettings(data: OverlaySettings) {
     if (!filePath) return;
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
   } catch (e) {
-    console.warn("[overlay] Could not write overlay-settings.json:", e);
+    logger.warn("overlay", "Could not write overlay-settings.json:", e);
   }
 }

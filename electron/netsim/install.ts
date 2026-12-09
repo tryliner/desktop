@@ -6,6 +6,7 @@ import {
   simulatedStatusLine,
   type NetSimulation,
 } from "./simulation.js";
+import { logger } from "../logger.js";
 
 const HANG_MS = 120_000;
 
@@ -27,8 +28,9 @@ export function installNetSimulation(session: Session): void {
   active = parseNetSimulation(process.env);
   if (!active) return;
   const sim = active;
-  console.log(
-    `\x1b[45;37m netsim \x1b[0m simulating ${describeNetSimulation(sim)} (unpackaged build only)`,
+  logger.info(
+    "netsim",
+    `simulating ${describeNetSimulation(sim)} (unpackaged build only)`,
   );
   session.webRequest.onBeforeRequest(
     { urls: ["<all_urls>"] },
