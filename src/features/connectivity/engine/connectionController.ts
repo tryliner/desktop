@@ -6,6 +6,7 @@ import {
   useConnectivityStore,
 } from "../store/connectivityStore";
 import { issueGroup, type ConnectionIssue } from "../lib/classify";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const STARTUP_CHECK_DELAY_MS = 8_000;
 const ONLINE_EVENT_SETTLE_MS = 1_500;
@@ -129,9 +130,7 @@ export function initConnectivity(): void {
   initialized = true;
 
   // clean up legacy offline mode flag from older builds
-  try {
-    localStorage.removeItem("liner_offline_mode");
-  } catch {}
+  bestEffort(() => localStorage.removeItem("liner_offline_mode"));
 
   useConnectionStatusStore.subscribe((state, previous) => {
     if (state.activeIssue !== previous.activeIssue) syncIssuePoll();

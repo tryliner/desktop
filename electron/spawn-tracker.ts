@@ -2,6 +2,7 @@ import {
   execFile as nodeExecFile,
   type ChildProcess,
 } from "node:child_process";
+import { bestEffort } from "./best-effort.js";
 
 const spawnedChildren = new Set<ChildProcess>();
 
@@ -15,9 +16,7 @@ export const execFile = ((...args: Parameters<typeof nodeExecFile>) => {
 
 export function killSpawnedChildren() {
   for (const child of spawnedChildren) {
-    try {
-      child.kill();
-    } catch {}
+    bestEffort(() => child.kill());
   }
   spawnedChildren.clear();
 }

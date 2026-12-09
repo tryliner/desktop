@@ -1,8 +1,7 @@
+import { bestEffort } from "@/shared/lib/bestEffort";
 export function applyStoredTheme(): void {
   let stored: string | null = null;
-  try {
-    stored = localStorage.getItem("theme");
-  } catch {}
+  bestEffort(() => (stored = localStorage.getItem("theme")));
   const theme =
     stored === "light" || stored === "dark"
       ? stored

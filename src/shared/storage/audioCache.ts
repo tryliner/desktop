@@ -1,4 +1,5 @@
 import { linerDb } from "./linerDb";
+import { logger } from "@/shared/utils/logger";
 
 export const AUDIO_CACHE_LIMIT_STORAGE_KEY = "liner_audio_cache_limit_bytes";
 export const DEFAULT_AUDIO_CACHE_LIMIT_BYTES = 3 * 1024 * 1024 * 1024;
@@ -156,7 +157,9 @@ class AudioCache {
       const blob = await response.blob();
       const resolvedMime = mimeType || blob.type || "audio/ogg";
       await this.saveAudioBlob(trackId, blob, resolvedMime);
-    } catch {}
+    } catch (error) {
+      logger.warn("audio-cache", "background cache failed:", error);
+    }
   }
 
   async hasAudio(trackId: string): Promise<boolean> {

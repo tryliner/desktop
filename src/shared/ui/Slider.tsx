@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, memo } from "react";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface SliderProps {
   label?: React.ReactNode;
@@ -96,9 +97,9 @@ export const Slider = memo(function Slider({
       const onPointerUp = (ev: PointerEvent) => {
         setIsDragging(false);
         setDragValue(null);
-        try {
-          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId);
-        } catch {}
+        bestEffort(() =>
+          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId),
+        );
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
         window.removeEventListener("pointercancel", onPointerUp);

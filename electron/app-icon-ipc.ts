@@ -5,6 +5,7 @@ import os from "node:os";
 import { handleTrusted } from "./ipc-guard.js";
 import { execFile } from "./spawn-tracker.js";
 import { logger } from "./logger.js";
+import { bestEffort, bestEffortAsync } from "./best-effort.js";
 
 export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
   let lastIconBytes: Buffer | null = null;
@@ -33,9 +34,7 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
   const refreshLinuxIconCaches = () => {
     const dataHome = linuxDataHome();
     const tryOnce = (cmd: string, args: string[]) => {
-      try {
-        execFile(cmd, args, { timeout: 5000 }, () => {});
-      } catch {}
+      bestEffort(() => execFile(cmd, args, { timeout: 5000 }, () => {}));
     };
     tryOnce("gtk-update-icon-cache", [
       "-f",
@@ -54,7 +53,9 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
       if (typeof desktopName === "string" && desktopName.trim()) {
         return desktopName.trim();
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("app-icon", "reading desktop name failed:", error);
+    }
     return "liner";
   };
 
@@ -78,11 +79,11 @@ export function registerAppIconIpc(getMainWindow: () => BrowserWindow | null) {
   const removeLinuxAppIcon = async (iconName: string) => {
     let removedAny = false;
     for (const { file } of appIconPaths(iconName)) {
-      try {
+      await bestEffortAsync(async () => {
         await fs.promises.access(file);
         removedAny = true;
         await fs.promises.rm(file, { force: true });
-      } catch {}
+      });
     }
     if (removedAny) refreshLinuxIconCaches();
   };

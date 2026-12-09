@@ -5,6 +5,7 @@ import {
   setRequestFailureSink,
   type RequestFailure,
 } from "@/shared/api/http/failureSink";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export const TRIP_COUNT = 2;
 export const TRIP_WINDOW_MS = 60_000;
@@ -110,9 +111,7 @@ export function recordConnectivityFailure(
   entry: Omit<FailureEntry, "at">,
 ): void {
   if (isPlaybackPath(entry.path)) return;
-  try {
-    useConnectivityStore.getState().recordFailure(entry);
-  } catch {}
+  bestEffort(() => useConnectivityStore.getState().recordFailure(entry));
 }
 
 setRequestFailureSink(recordConnectivityFailure);

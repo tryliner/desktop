@@ -3,6 +3,7 @@ import type {
   LyricsCandidate,
   LyricsSyncLevel,
 } from "@/shared/contracts/lyrics";
+import { bestEffort, bestEffortAsync } from "@/shared/lib/bestEffort";
 
 export interface LyricsProviderOption {
   provider: string;
@@ -154,9 +155,7 @@ class LinerDb {
           lyricsStore.createIndex("syncLevel", "syncLevel", { unique: false });
         } else if (event.oldVersion < 4) {
           // clear legacy lyrics store on v4 migration
-          try {
-            request.transaction?.objectStore("lyrics").clear();
-          } catch {}
+          bestEffort(() => request.transaction?.objectStore("lyrics").clear());
         }
 
         if (!db.objectStoreNames.contains("artists")) {
@@ -175,9 +174,7 @@ class LinerDb {
           this.dbPromise = null;
         };
         db.onversionchange = () => {
-          try {
-            db.close();
-          } catch {}
+          bestEffort(() => db.close());
           this.dbPromise = null;
         };
         db.onerror = () => {
@@ -719,10 +716,10 @@ class LinerDb {
 
   async close(): Promise<void> {
     if (this.dbPromise) {
-      try {
+      await bestEffortAsync(async () => {
         const db = await this.dbPromise;
-        db.close();
-      } catch {}
+        db?.close();
+      });
       this.dbPromise = null;
     }
   }

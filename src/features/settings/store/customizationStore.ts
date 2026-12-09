@@ -1,5 +1,6 @@
 import { useTheme } from "next-themes";
 import { usePageBackdropStore } from "@/shared/lib";
+import { logger } from "@/shared/utils/logger";
 
 function getIsDarkTheme(): boolean {
   if (typeof document === "undefined") return false;
@@ -10,7 +11,9 @@ function getIsDarkTheme(): boolean {
     const saved = localStorage.getItem("theme");
     if (saved === "dark") return true;
     if (saved === "light") return false;
-  } catch {}
+  } catch (error) {
+    logger.warn("customization", "reading stored theme failed:", error);
+  }
   return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? false;
 }
 

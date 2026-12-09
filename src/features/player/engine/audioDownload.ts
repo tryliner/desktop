@@ -1,4 +1,4 @@
-import { log } from "@/shared/utils/logger";
+import { log, logger } from "@/shared/utils/logger";
 import { linerDb, audioCache } from "@/shared/storage";
 import { isStandaloneAudioFile } from "@/shared/storage/audioFormat";
 import type { Track } from "@/shared/types";
@@ -68,6 +68,8 @@ export function cacheAudioInBackground(
         "playback",
         `background cached: ${track.title} (${Math.round(blob.size / 1024)} KB)`,
       );
-    } catch {}
+    } catch (error) {
+      logger.warn("audio-download", "background cache failed:", error);
+    }
   })();
 }

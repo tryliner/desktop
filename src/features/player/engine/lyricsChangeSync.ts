@@ -4,6 +4,7 @@ import { lyricsCache } from "@/features/lyrics";
 import { markAllLyricsStale, markLyricsStale } from "@/features/lyrics";
 import { syncLyricsChanges } from "@/features/lyrics/engine/lyricsChanges";
 import { playerEngine } from "./playerEngine";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const CURSOR_KEY = "liner_lyrics_changes_cursor_v3";
 const FIRST_CHECK_DELAY_MS = 20 * 1000;
@@ -21,9 +22,7 @@ function readCursor(): string | null {
 }
 
 function writeCursor(value: string) {
-  try {
-    localStorage.setItem(CURSOR_KEY, value);
-  } catch {}
+  bestEffort(() => localStorage.setItem(CURSOR_KEY, value));
 }
 
 async function check() {

@@ -1,11 +1,10 @@
+import { bestEffort } from "@/shared/lib/bestEffort";
 const pendingWrites = new Map<string, string>();
 
 function flushPendingWrites() {
   if (typeof localStorage === "undefined" || pendingWrites.size === 0) return;
   for (const [name, value] of pendingWrites.entries()) {
-    try {
-      localStorage.setItem(name, value);
-    } catch {}
+    bestEffort(() => localStorage.setItem(name, value));
   }
   pendingWrites.clear();
 }

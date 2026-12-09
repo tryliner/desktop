@@ -27,6 +27,7 @@ import {
   type ShortcutRegistrationState,
 } from "./mediaShortcuts.js";
 import { logger } from "./logger.js";
+import { bestEffort, bestEffortAsync } from "./best-effort.js";
 
 export type { OverlayPosition, OverlaySettings } from "./overlay-settings.js";
 
@@ -365,9 +366,7 @@ export class OverlayManager {
     this.unregisterLikeShortcut();
     this.mediaShortcuts.unregister();
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      try {
-        this.overlayWindow.destroy();
-      } catch {}
+      bestEffort(() => this.overlayWindow?.destroy());
     }
     this.overlayWindow = null;
     this.mainWindow = null;
@@ -459,16 +458,14 @@ export class OverlayManager {
 
   public unregisterShortcut() {
     if (this.compositor) void this.compositor.unbindShortcut(TOGGLE_ACTION);
-    if (this.currentRegisteredShortcut) {
-      try {
-        globalShortcut.unregister(this.currentRegisteredShortcut);
-      } catch {}
+    const registered = this.currentRegisteredShortcut;
+    if (registered) {
+      bestEffort(() => globalShortcut.unregister(registered));
       this.currentRegisteredShortcut = null;
     }
-    if (this.shortcut) {
-      try {
-        globalShortcut.unregister(this.shortcut);
-      } catch {}
+    const configured = this.shortcut;
+    if (configured) {
+      bestEffort(() => globalShortcut.unregister(configured));
     }
   }
 
@@ -527,16 +524,14 @@ export class OverlayManager {
 
   public unregisterLikeShortcut() {
     if (this.compositor) void this.compositor.unbindShortcut(LIKE_ACTION);
-    if (this.currentRegisteredLikeShortcut) {
-      try {
-        globalShortcut.unregister(this.currentRegisteredLikeShortcut);
-      } catch {}
+    const registered = this.currentRegisteredLikeShortcut;
+    if (registered) {
+      bestEffort(() => globalShortcut.unregister(registered));
       this.currentRegisteredLikeShortcut = null;
     }
-    if (this.likeShortcut) {
-      try {
-        globalShortcut.unregister(this.likeShortcut);
-      } catch {}
+    const configured = this.likeShortcut;
+    if (configured) {
+      bestEffort(() => globalShortcut.unregister(configured));
     }
   }
 
@@ -836,14 +831,14 @@ export class OverlayManager {
     }
     this.priming = true;
     void (async () => {
-      try {
+      await bestEffortAsync(async () => {
         win.setOpacity(0);
         win.showInactive();
         await waitForFrame(win, PRIME_PAINT_WAIT_MS);
         await new Promise<void>((resolve) =>
           setTimeout(resolve, PRIME_SETTLE_MS),
         );
-      } catch {}
+      });
       this.priming = false;
       if (win.isDestroyed() || this.overlayWindow !== win) return;
       if (!this.wantVisible) win.hide();
@@ -1004,9 +999,7 @@ export class OverlayManager {
       }
       this.overlayWindow = null;
       this.resetContentReady();
-      try {
-        win.destroy();
-      } catch {}
+      bestEffort(() => win.destroy());
     }, delayMs);
   }
 
@@ -1066,9 +1059,7 @@ export class OverlayManager {
     logger.warn("overlay", `renderer gone (${reason}), rebuilding the overlay`);
     this.overlayWindow = null;
     this.resetContentReady();
-    try {
-      win.destroy();
-    } catch {}
+    bestEffort(() => win.destroy());
     const now = Date.now();
     this.crashTimes = this.crashTimes.filter((t) => now - t < CRASH_WINDOW_MS);
     this.crashTimes.push(now);
@@ -1151,18 +1142,16 @@ export class OverlayManager {
       try {
         this.overlayWindow.setAlwaysOnTop(false, "normal");
       } catch {
-        try {
-          this.overlayWindow.setAlwaysOnTop(false);
-        } catch {}
+        bestEffort(() => this.overlayWindow?.setAlwaysOnTop(false));
       }
       return;
     }
 
-    try {
-      this.overlayWindow.setVisibleOnAllWorkspaces(true, {
+    bestEffort(() => {
+      this.overlayWindow?.setVisibleOnAllWorkspaces(true, {
         visibleOnFullScreen: true,
       });
-    } catch {}
+    });
 
     const elevate = () => {
       if (!this.overlayWindow || this.overlayWindow.isDestroyed()) return;
@@ -1176,9 +1165,7 @@ export class OverlayManager {
         }
       }
       if (!this.wantVisible) return;
-      try {
-        this.overlayWindow.moveTop();
-      } catch {}
+      bestEffort(() => this.overlayWindow?.moveTop());
     };
 
     elevate();

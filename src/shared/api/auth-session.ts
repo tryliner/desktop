@@ -6,6 +6,7 @@ export type { AuthTokens, AuthUser };
 import { getApiBaseUrl } from "./baseUrl";
 import { buildRoute } from "./route";
 import { logger } from "@/shared/utils/logger";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
@@ -41,9 +42,7 @@ function readLocal(): AuthTokens | null {
 }
 
 function dropLocal(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {}
+  bestEffort(() => localStorage.removeItem(STORAGE_KEY));
 }
 
 const sessionListeners = new Set<() => void>();

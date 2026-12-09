@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { BrowserWindow, app, dialog } from "electron";
 import { handleTrusted } from "./ipc-guard.js";
+import { bestEffort, bestEffortAsync } from "./best-effort.js";
+import { logger } from "./logger.js";
 
 interface MoveResult {
   ok: boolean;
@@ -74,7 +76,9 @@ function readPointer(): Pointer {
 function writePointer(pointer: Pointer) {
   try {
     fs.writeFileSync(pointerFile(), JSON.stringify(pointer));
-  } catch {}
+  } catch (error) {
+    logger.warn("storage-location", "writing the pointer file failed:", error);
+  }
 }
 
 function isWritable(dir: string): boolean {
@@ -114,9 +118,9 @@ function moveEntries(from: string, to: string): boolean {
     return false;
   }
   for (const name of moved) {
-    try {
-      fs.rmSync(path.join(from, name), { recursive: true, force: true });
-    } catch {}
+    bestEffort(() =>
+      fs.rmSync(path.join(from, name), { recursive: true, force: true }),
+    );
   }
   return true;
 }
@@ -134,9 +138,9 @@ async function directorySize(dir: string): Promise<number> {
     if (entry.isDirectory()) {
       total += await directorySize(full);
     } else if (entry.isFile()) {
-      try {
+      await bestEffortAsync(async () => {
         total += (await fs.promises.stat(full)).size;
-      } catch {}
+      });
     }
   }
   return total;
@@ -205,9 +209,7 @@ async function plan(target: string | null): Promise<Plan> {
     writable &&
     MOVABLE.some((name) => fs.existsSync(path.join(destination, name)));
   if (!existedBefore) {
-    try {
-      fs.rmdirSync(destination);
-    } catch {}
+    bestEffort(() => fs.rmdirSync(destination));
   }
   if (!writable) return { ...base, status: "unwritable" };
   const bytes = await movableSize(source);

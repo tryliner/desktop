@@ -3,6 +3,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { handleTrusted } from "./ipc-guard.js";
 import { logger } from "./logger.js";
+import { bestEffortAsync } from "./best-effort.js";
 
 export function registerCacheStorageIpc() {
   const getCacheDirectory = () => {
@@ -28,7 +29,9 @@ export function registerCacheStorageIpc() {
           total += s.size;
         }
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-storage", "directory size failed:", error);
+    }
     return total;
   };
 
@@ -40,11 +43,13 @@ export function registerCacheStorageIpc() {
       });
       for (const entry of entries) {
         const full = path.join(dirPath, entry.name);
-        try {
+        await bestEffortAsync(async () => {
           await fs.promises.rm(full, { recursive: true, force: true });
-        } catch {}
+        });
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-storage", "clearing directory failed:", error);
+    }
   };
 
   const clearIndexedDbBlobsSafe = async (idbDir: string): Promise<void> => {
@@ -56,15 +61,17 @@ export function registerCacheStorageIpc() {
       for (const entry of entries) {
         if (entry.isDirectory() && entry.name.endsWith(".indexeddb.blob")) {
           await clearDirectoryContentsSafe(path.join(idbDir, entry.name));
-          try {
+          await bestEffortAsync(async () => {
             await fs.promises.rm(path.join(idbDir, entry.name), {
               recursive: true,
               force: true,
             });
-          } catch {}
+          });
         }
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-storage", "clearing indexeddb blobs failed:", error);
+    }
   };
 
   handleTrusted("storage:get-cache-stats", async () => {

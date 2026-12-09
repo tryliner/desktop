@@ -4,6 +4,7 @@ import type {
 } from "@/shared/contracts/lyrics";
 import type { LyricsProviderOption } from "./lyricsStore";
 import { parseRawLyrics } from "../engine/lyricsParser";
+import { logger } from "@/shared/utils/logger";
 
 export interface CachedLyricsItem {
   trackId: string;
@@ -155,7 +156,9 @@ function purgeLegacyStorage() {
       }
     }
     for (const key of doomed) localStorage.removeItem(key);
-  } catch {}
+  } catch (error) {
+    logger.warn("lyrics-cache", "legacy storage purge failed:", error);
+  }
 }
 
 class LyricsCache {

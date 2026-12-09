@@ -63,6 +63,7 @@ import { installNetSimulation } from "./netsim/install.js";
 import { registerLocalTrackScheme } from "./local-tracks/protocol.js";
 import { attachZoomControls } from "./zoom.js";
 import { logger } from "./logger.js";
+import { bestEffort } from "./best-effort.js";
 
 // root error handling for main process
 process.on("uncaughtException", (error) => {
@@ -467,12 +468,12 @@ function createWindow() {
     // clean devtools format directives for terminal readability
     const cleanMsg = message.replace(/%c/g, "").trim();
     if (!app.isPackaged) {
-      try {
+      bestEffort(() => {
         fs.appendFileSync(
           path.join(process.cwd(), "renderer.log"),
           `[${level}] ${cleanMsg}\n`,
         );
-      } catch {}
+      });
     }
     if (level >= 3) {
       logger.error("renderer error", `${cleanMsg}`);

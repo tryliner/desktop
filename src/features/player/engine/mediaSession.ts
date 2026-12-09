@@ -1,11 +1,12 @@
 import type { Track } from "@/shared/types";
 import { usePlayerStore } from "../store/playerStore";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export function setupMediaSessionActions() {
   if (typeof navigator === "undefined" || !("mediaSession" in navigator))
     return;
 
-  try {
+  bestEffort(() => {
     navigator.mediaSession.setActionHandler("play", () => {
       usePlayerStore.getState().dispatch({ type: "RESUME_REQUESTED" });
     });
@@ -44,13 +45,13 @@ export function setupMediaSessionActions() {
         });
       }
     });
-  } catch {}
+  });
 }
 
 export function syncMediaSessionState(status: string) {
   if (typeof navigator === "undefined" || !("mediaSession" in navigator))
     return;
-  try {
+  bestEffort(() => {
     navigator.mediaSession.playbackState =
       status === "playing" || status === "loading"
         ? "playing"
@@ -58,7 +59,7 @@ export function syncMediaSessionState(status: string) {
           ? "paused"
           : "none";
     if (status === "idle") navigator.mediaSession.metadata = null;
-  } catch {}
+  });
 }
 
 export function syncMediaSessionPosition(audio: HTMLAudioElement) {
@@ -70,13 +71,13 @@ export function syncMediaSessionPosition(audio: HTMLAudioElement) {
   if (typeof ms.setPositionState !== "function") return;
   const duration = audio.duration;
   if (!Number.isFinite(duration) || duration <= 0) return;
-  try {
+  bestEffort(() => {
     ms.setPositionState({
       duration,
       playbackRate: audio.playbackRate > 0 ? audio.playbackRate : 1,
       position: Math.min(duration, Math.max(0, audio.currentTime || 0)),
     });
-  } catch {}
+  });
 }
 
 export function updateMediaSessionMetadata(track: Track | null) {
@@ -87,7 +88,7 @@ export function updateMediaSessionMetadata(track: Track | null) {
     return;
   }
 
-  try {
+  bestEffort(() => {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artists,
@@ -100,5 +101,5 @@ export function updateMediaSessionMetadata(track: Track | null) {
           ]
         : [],
     });
-  } catch {}
+  });
 }

@@ -33,6 +33,7 @@ import {
 import { useTweenedNumber } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
 import { refreshLibrary } from "@/shared/cache/libraryCache";
+import { logger } from "@/shared/utils/logger";
 
 function formatDuration(ms?: number): string {
   if (!ms || ms <= 0) return "";
@@ -182,7 +183,9 @@ export default function ImportReviewModal() {
             setLoading(false);
             return;
           }
-        } catch {}
+        } catch (error) {
+          logger.warn("import-review", "load attempt failed:", error);
+        }
         if (attempts < 6) {
           await new Promise((r) => setTimeout(r, 400));
         }

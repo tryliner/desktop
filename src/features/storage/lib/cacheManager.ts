@@ -16,6 +16,8 @@ import { lyricsCache, removeStoredLyrics } from "@/features/lyrics";
 import { clearCoverRegistry } from "@/entities/cover";
 import { useSearchHistoryStore } from "@/features/search/store/searchHistoryStore";
 import { debouncedStorage } from "@/shared/utils/storage";
+import { bestEffort } from "@/shared/lib/bestEffort";
+import { logger } from "@/shared/utils/logger";
 
 export { DEFAULT_AUDIO_CACHE_LIMIT_BYTES, MIN_AUDIO_CACHE_LIMIT_BYTES };
 
@@ -144,11 +146,11 @@ export async function clearSearchAndQueryCache(): Promise<void> {
  */
 export async function clearApplicationCacheSafely(): Promise<void> {
   clearCoverRegistry();
-  try {
+  bestEffort(() => {
     useSearchHistoryStore.getState().clearHistory();
     debouncedStorage.removeItem("liner_search_history");
     debouncedStorage.flush();
-  } catch {}
+  });
 
   await Promise.all([clearMediaAndCoverCache(), clearSearchAndQueryCache()]);
 
@@ -235,7 +237,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
       if (electronStats.cachePath) {
         cachePath = electronStats.cachePath;
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-manager", "electron cache stats failed:", error);
+    }
   }
 
   // 2. indexeddb audio tracks & metadata added in linerDb
@@ -243,7 +247,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     const audioTrackBytes = await linerDb.getTotalTrackBytes();
     const audioBlobBytes = await linerDb.getTotalAudioBytes();
     audioBytes = audioTrackBytes + audioBlobBytes;
-  } catch {}
+  } catch (error) {
+    logger.warn("cache-manager", "audio size failed:", error);
+  }
 
   // take the maximum between indexeddb object store iteration and physical disk size
   // if indexeddb store is empty, ignore residual leveldb engine overhead under 2MB
@@ -264,7 +270,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     const coverStats = await getCoverCacheBytes();
     coversBytes = coverStats.bytes;
     coversCount = coverStats.count;
-  } catch {}
+  } catch (error) {
+    logger.warn("cache-manager", "cover size failed:", error);
+  }
 
   // physical disk size for service worker cache storage (only when covers exist or exceed 1MB)
   if (electronStats && electronStats.serviceWorkerSize > 0) {
@@ -282,12 +290,16 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     const lBytes = await linerDb.getTotalLyricsBytes();
     const lStats = lyricsCache.getStats();
     lyricsBytes = lBytes + lStats.bytes;
-  } catch {}
+  } catch (error) {
+    logger.warn("cache-manager", "lyrics size failed:", error);
+  }
 
   // 5. in-memory catalog cache added in queryCache.ts + linerDb artists
   try {
     metadataBytes += await linerDb.getTotalArtistBytes();
-  } catch {}
+  } catch (error) {
+    logger.warn("cache-manager", "artist size failed:", error);
+  }
 
   // 6. localstorage inspection for covers, search and metadata
   if (typeof window !== "undefined" && window.localStorage) {
@@ -334,7 +346,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
       const usage = await window.linerElectron.localTracksUsage();
       localBytes = usage.bytes;
       localCount = usage.count;
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-manager", "local tracks usage failed:", error);
+    }
   }
 
   let likedBytes = 0;
@@ -358,7 +372,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
       sharedCount = Math.max(0, usage.count - claimed.count);
       sharedBytes = sharedCount > 0 ? Math.max(0, usage.bytes - likedBytes) : 0;
       if (usage.freeBytes !== null) freeBytes = usage.freeBytes;
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-manager", "saved tracks usage failed:", error);
+    }
   }
 
   // 7. device quota estimate
@@ -381,7 +397,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
           Math.max(0.01, (estimate.usage / estimate.quota) * 100),
         );
       }
-    } catch {}
+    } catch (error) {
+      logger.warn("cache-manager", "storage estimate failed:", error);
+    }
   }
 
   const categories: StorageCategoryItem[] = [
@@ -517,11 +535,11 @@ export async function clearStorageCategories(
   if (set.has("metadata")) {
     await linerDb.clearStore("artists");
     clearPersistedScreenCache();
-    try {
+    bestEffort(() => {
       useSearchHistoryStore.getState().clearHistory();
       debouncedStorage.removeItem("liner_search_history");
       debouncedStorage.flush();
-    } catch {}
+    });
     if (typeof window !== "undefined" && window.localStorage) {
       const toRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
@@ -661,9 +679,9 @@ function readPersistedAnalytics(): StorageAnalytics | null {
 
 function writePersistedAnalytics(data: StorageAnalytics): void {
   if (typeof window === "undefined" || !window.sessionStorage) return;
-  try {
-    sessionStorage.setItem(CACHE_ANALYTICS_STORAGE_KEY, JSON.stringify(data));
-  } catch {}
+  bestEffort(() =>
+    sessionStorage.setItem(CACHE_ANALYTICS_STORAGE_KEY, JSON.stringify(data)),
+  );
 }
 
 let cachedStorageAnalytics: StorageAnalytics | null = readPersistedAnalytics();
@@ -682,9 +700,7 @@ export function subscribeStorageAnalytics(
 export function forgetStorageAnalytics(): void {
   cachedStorageAnalytics = null;
   if (typeof window === "undefined" || !window.sessionStorage) return;
-  try {
-    sessionStorage.removeItem(CACHE_ANALYTICS_STORAGE_KEY);
-  } catch {}
+  bestEffort(() => sessionStorage.removeItem(CACHE_ANALYTICS_STORAGE_KEY));
 }
 
 // returns cached analytics synchronously if available

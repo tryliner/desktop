@@ -31,6 +31,7 @@ import {
   requestYoutubeSignIn,
   toVideoId,
 } from "@/shared/youtube";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 // error recovery tuning (see the audio "error" handler)
 const RECOVERY_HOLD_MS = 3000;
@@ -590,9 +591,7 @@ export class PlayerRuntime {
     this.cancelPendingLoad();
     updateMediaSessionMetadata(null);
     if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
-      try {
-        navigator.mediaSession.playbackState = "none";
-      } catch {}
+      bestEffort(() => (navigator.mediaSession.playbackState = "none"));
     }
   }
 
@@ -600,21 +599,19 @@ export class PlayerRuntime {
     this.pendingStartPositionMs = positionMs;
     usePlayerStore.getState().setPosition(positionMs);
     if (this.audio.src && this.audio.src !== window.location.href) {
-      try {
+      bestEffort(() => {
         if (this.audio.readyState >= 1) {
           this.audio.currentTime = positionMs / 1000;
         } else {
           this.audio.addEventListener(
             "loadedmetadata",
             () => {
-              try {
-                this.audio.currentTime = positionMs / 1000;
-              } catch {}
+              bestEffort(() => (this.audio.currentTime = positionMs / 1000));
             },
             { once: true },
           );
         }
-      } catch {}
+      });
     }
   }
 
@@ -993,9 +990,7 @@ export class PlayerRuntime {
         this.audio.addEventListener(
           "loadedmetadata",
           () => {
-            try {
-              this.audio.currentTime = positionMs / 1000;
-            } catch {}
+            bestEffort(() => (this.audio.currentTime = positionMs / 1000));
           },
           { once: true },
         );

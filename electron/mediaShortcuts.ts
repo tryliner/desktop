@@ -1,6 +1,7 @@
 import { globalShortcut } from "electron";
 import type { CompositorBridge } from "./compositor/index.js";
 import { logger } from "./logger.js";
+import { bestEffort } from "./best-effort.js";
 
 export const MEDIA_SHORTCUT_ACTIONS = [
   "playPause",
@@ -164,9 +165,7 @@ export class MediaShortcuts {
       }
     }
     for (const accelerator of this.registered.values()) {
-      try {
-        globalShortcut.unregister(accelerator);
-      } catch {}
+      bestEffort(() => globalShortcut.unregister(accelerator));
     }
     this.registered.clear();
   }

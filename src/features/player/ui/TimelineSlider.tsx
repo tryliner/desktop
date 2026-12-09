@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, memo } from "react";
 import { motion } from "framer-motion";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface TimelineSliderProps {
   positionMs: number;
@@ -92,9 +93,9 @@ export const TimelineSlider = memo(function TimelineSlider({
         const finalPos = calculatePositionFromPointer(ev.clientX);
         setIsDragging(false);
         setScrubPosition(null);
-        try {
-          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId);
-        } catch {}
+        bestEffort(() =>
+          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId),
+        );
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
         window.removeEventListener("pointercancel", onPointerUp);

@@ -23,6 +23,7 @@ import {
   IS_BETA_MODE,
   shouldResetSessionForBeta,
 } from "@/shared/config/channel";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const SESSION_CHANNEL_KEY = "liner_auth_session_channel";
 
@@ -37,17 +38,15 @@ function readSessionChannel(): string | null {
 
 function markSessionChannel(): void {
   if (typeof window === "undefined") return;
-  try {
+  bestEffort(() => {
     if (IS_BETA_MODE) localStorage.setItem(SESSION_CHANNEL_KEY, "beta");
     else localStorage.removeItem(SESSION_CHANNEL_KEY);
-  } catch {}
+  });
 }
 
 function clearSessionChannel(): void {
   if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(SESSION_CHANNEL_KEY);
-  } catch {}
+  bestEffort(() => localStorage.removeItem(SESSION_CHANNEL_KEY));
 }
 
 export type AuthStatus = "initializing" | "authenticated" | "anonymous";
@@ -215,10 +214,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   logout: async () => {
     await clearPlayback();
-    try {
+    bestEffort(() => {
       window.linerElectron?.closeOverlay?.();
       window.linerElectron?.sendOverlayAction?.({ type: "closeOverlay" });
-    } catch {}
+    });
     if (
       typeof window !== "undefined" &&
       window.location.hash.includes("/player")

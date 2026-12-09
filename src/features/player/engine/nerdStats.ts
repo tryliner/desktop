@@ -2,6 +2,7 @@ import { usePlayerStore } from "../store/playerStore";
 import { isYoutubeSignedIn, toVideoId } from "@/shared/youtube";
 import { pitchShifter } from "./pitchShifter";
 import type { PlaybackSource } from "./playbackStream";
+import { logger } from "@/shared/utils/logger";
 
 export interface PlayerNerdStats {
   trackId: string | null;
@@ -99,7 +100,9 @@ export function readNerdStats(input: NerdStatsInput): PlayerNerdStats {
         }
       }
     }
-  } catch {}
+  } catch (error) {
+    logger.warn("nerd-stats", "reading buffered ranges failed:", error);
+  }
 
   const ctx = pitchShifter.getContext();
 

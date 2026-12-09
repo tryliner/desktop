@@ -20,7 +20,7 @@ import {
 } from "../store/lyricsLibrary";
 import { isLocalTrackId } from "@/shared/media/local";
 import type { Track } from "@/shared/types";
-import { log } from "@/shared/utils/logger";
+import { log, logger } from "@/shared/utils/logger";
 
 export type LyricsHint = { title: string; artist: string; durationMs?: number };
 
@@ -240,7 +240,9 @@ export class TrackLyricsLoader {
           );
           return;
         }
-      } catch {}
+      } catch (error) {
+        logger.warn("lyrics", "in-flight prefetch failed:", error);
+      }
     }
 
     log("cyan", "lyrics", `fetching for "${track.title}"`);

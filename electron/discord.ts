@@ -4,6 +4,7 @@ import {
   type SetActivity,
 } from "@xhayper/discord-rpc";
 import { handleTrusted, onTrusted } from "./ipc-guard.js";
+import { bestEffort } from "./best-effort.js";
 
 const SHARE_BASE_URL = "https://liner.wtf";
 
@@ -200,9 +201,7 @@ export class DiscordRpcManager {
 
     try {
       if (this.client) {
-        try {
-          this.client.destroy();
-        } catch {}
+        bestEffort(() => this.client?.destroy());
         this.client = null;
       }
 
@@ -288,9 +287,7 @@ export class DiscordRpcManager {
         this.clearReconnectTimer();
         this.clearSyncTimer();
         this.clearActivity();
-        try {
-          this.client?.destroy();
-        } catch {}
+        bestEffort(() => this.client?.destroy());
         this.client = null;
         this.isConnected = false;
         this.isConnecting = false;
@@ -507,9 +504,7 @@ export class DiscordRpcManager {
 
   private clearActivity(): void {
     if (this.isConnected && this.client?.user) {
-      try {
-        void this.client.user.clearActivity();
-      } catch {}
+      bestEffort(() => void this.client?.user?.clearActivity());
     }
   }
 
@@ -518,9 +513,7 @@ export class DiscordRpcManager {
     this.clearReconnectTimer();
     this.clearSyncTimer();
     this.clearActivity();
-    try {
-      this.client?.destroy();
-    } catch {}
+    bestEffort(() => this.client?.destroy());
     this.client = null;
     this.isConnected = false;
     this.isConnecting = false;

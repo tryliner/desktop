@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { audioCache, linerDb } from "@/shared/storage";
 import type { Track } from "@/shared/types";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export const CACHED_VISIBLE_ONLINE_KEY = "liner_cached_songs_online";
 
@@ -76,9 +77,9 @@ export const useCachedTracksStore = create<CachedTracksState>((set, get) => ({
   loading: false,
   visibleOnline: readVisibleOnline(),
   setVisibleOnline: (visible) => {
-    try {
-      localStorage.setItem(CACHED_VISIBLE_ONLINE_KEY, visible ? "1" : "0");
-    } catch {}
+    bestEffort(() =>
+      localStorage.setItem(CACHED_VISIBLE_ONLINE_KEY, visible ? "1" : "0"),
+    );
     set({ visibleOnline: visible });
   },
   load: async () => {

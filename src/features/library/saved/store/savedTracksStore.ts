@@ -31,6 +31,7 @@ import {
   resolveKeepOnSignOut,
   type SignOutChoice,
 } from "../engine/signOutChoice";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export const SAVE_LIKED_ENABLED_KEY = "liner_save_liked_enabled";
 export const SAVED_LIMIT_KEY = "liner_saved_limit_bytes";
@@ -71,9 +72,7 @@ function readStorage(key: string): string | null {
 }
 
 function writeStorage(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {}
+  bestEffort(() => localStorage.setItem(key, value));
 }
 
 function readEnabled(): boolean {

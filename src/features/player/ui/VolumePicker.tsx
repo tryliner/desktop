@@ -10,6 +10,7 @@ import {
 import { usePlayerState } from "../hooks/usePlayerState";
 import { playerEngine } from "../engine/playerEngine";
 import { toVolumeGain, toVolumeLevel } from "../engine/volume";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface VolumePickerProps {
   className?: string;
@@ -114,9 +115,9 @@ export const VolumePicker = memo(function VolumePicker({
       const onPointerUp = (ev: PointerEvent) => {
         setIsDragging(false);
         setDragLevel(null);
-        try {
-          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId);
-        } catch {}
+        bestEffort(() =>
+          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId),
+        );
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
         window.removeEventListener("pointercancel", onPointerUp);

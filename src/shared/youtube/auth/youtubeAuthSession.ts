@@ -13,6 +13,7 @@ import {
   type YoutubeAuthTokens,
 } from "./tvTokens";
 import { logger } from "@/shared/utils/logger";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const STORAGE_KEY = "liner_youtube_tv_session";
 const PAGE_ID_STORAGE_KEY = "liner_youtube_page_id";
@@ -47,9 +48,7 @@ function readLocal(): YoutubeAuthTokens | null {
 }
 
 function dropLocal(): void {
-  try {
-    globalThis.localStorage?.removeItem(STORAGE_KEY);
-  } catch {}
+  bestEffort(() => globalThis.localStorage?.removeItem(STORAGE_KEY));
 }
 
 function load(): YoutubeAuthTokens | null {

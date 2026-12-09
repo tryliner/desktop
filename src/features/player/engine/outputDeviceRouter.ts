@@ -7,6 +7,7 @@ import {
   SYSTEM_DEFAULT_DEVICE_ID,
   type AudioOutputSnapshot,
 } from "./audioOutput";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export class OutputDeviceRouter {
   private lastOutputSnapshot: AudioOutputSnapshot | null = null;
@@ -75,11 +76,11 @@ export class OutputDeviceRouter {
       }, 150);
     };
 
-    try {
+    bestEffort(() => {
       navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
       void listAudioOutputDevices().then((snapshot) => {
         this.lastOutputSnapshot = snapshot;
       });
-    } catch {}
+    });
   }
 }

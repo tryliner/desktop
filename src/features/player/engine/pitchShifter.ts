@@ -6,6 +6,7 @@ import {
   isEqActive,
 } from "./equalizer";
 import { logger } from "@/shared/utils/logger";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const GRAIN_PERIOD = 0.038;
 const NUM_TAPS = 4;
@@ -145,9 +146,7 @@ class HannPitchShifter {
 
   public dispose(): void {
     for (const source of this.sources) {
-      try {
-        source.stop();
-      } catch {}
+      bestEffort(() => source.stop());
       source.disconnect();
     }
     const nodes: AudioNode[] = [
@@ -261,9 +260,7 @@ function scheduleTeardown(
   if (graph.teardowns[branch] !== null) return;
   graph.teardowns[branch] = setTimeout(() => {
     graph.teardowns[branch] = null;
-    try {
-      teardown();
-    } catch {}
+    bestEffort(() => teardown());
   }, BRANCH_TEARDOWN_MS);
 }
 
@@ -391,7 +388,7 @@ interface LinerAudioElement extends HTMLAudioElement {
 }
 
 function disposeStaleGraph(graph: StaleAudioEffectsGraph): void {
-  try {
+  bestEffort(() => {
     for (const timer of Object.values(graph.teardowns ?? {})) {
       if (timer) clearTimeout(timer as ReturnType<typeof setTimeout>);
     }
@@ -414,7 +411,7 @@ function disposeStaleGraph(graph: StaleAudioEffectsGraph): void {
     for (const filter of graph.eqFilters ?? []) filter.disconnect();
     graph.eqChainGain?.disconnect();
     graph.eqBypassGain?.disconnect();
-  } catch {}
+  });
 }
 
 function buildGraph(
@@ -617,9 +614,7 @@ export class PitchShifterController {
         delete audioObj.__liner_pitch_graph;
         delete win.__liner_pitch_graph;
 
-        try {
-          sourceNode.disconnect();
-        } catch {}
+        bestEffort(() => sourceNode.disconnect());
 
         graph = buildGraph(ctx, sourceNode);
         audioObj.__liner_pitch_graph = graph;

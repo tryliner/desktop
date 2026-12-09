@@ -3,6 +3,7 @@ import {
   isWindowVisible,
   onWindowVisibilityChange,
 } from "@/shared/utils/windowVisibility";
+import { logger } from "@/shared/utils/logger";
 
 const BLUR_SIZE = 160;
 const WARP_SCALE = 0.25;
@@ -397,7 +398,9 @@ export class KawarpEngine {
           const blob = await res.blob();
           cleanBitmap = await createImageBitmap(blob);
         }
-      } catch {}
+      } catch (error) {
+        logger.warn("kawarp", "clean cover fetch failed:", error);
+      }
 
       if (!cleanBitmap) {
         try {
@@ -409,7 +412,9 @@ export class KawarpEngine {
               cleanBitmap = await createImageBitmap(blob);
             }
           }
-        } catch {}
+        } catch (error) {
+          logger.warn("kawarp", "fallback cover fetch failed:", error);
+        }
       }
 
       if (cleanBitmap) {
