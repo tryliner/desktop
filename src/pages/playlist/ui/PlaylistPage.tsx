@@ -1,626 +1,143 @@
+import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
-import { PlaylistByline } from "@/features/library/ui/PlaylistByline";
 import PlayIcon from "@/shared/ui/PlayIcon";
-import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
 import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  memo,
-  Suspense,
-} from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import PlaylistPageSkeleton from "./PlaylistPageSkeleton";
-import {
-  useToast,
-  ReorderDropPlaceholder,
-  FloatingDragCard,
   HERO_SUBTITLE_CLASS,
   HeroMeta,
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
   HERO_GLASS_CLASS,
-  ListPanel,
   overlayScrollbar,
 } from "@/shared/ui";
-import { useLikesCover } from "@/features/library/hooks/useLikesCover";
-import { useSavedTracksStore } from "@/features/library/saved";
 import { isSavedTrack } from "@/shared/media/saved";
-import { useAuthStore } from "@/features/auth";
-import { userDisplayName } from "@/entities/user";
-import {
-  AddLine,
-  More1Fill,
-  PlaylistFill,
-  CheckLine,
-  ShareForwardLine,
-} from "@mingcute/react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  LuImageOff,
-  LuImagePlus,
-  LuPencil,
-  LuTrash2,
-  LuText,
-  LuShuffle,
-  LuGlobe,
-  LuLock,
-  LuPlus,
-  LuArrowUpRight,
-} from "react-icons/lu";
+import { ShareForwardLine } from "@mingcute/react";
+import { LuImagePlus, LuShuffle, LuPlus, LuArrowUpRight } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
-import DropdownMenu from "@/shared/ui/DropdownMenu";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import CoverImage from "@/entities/cover/ui/CoverImage";
-import { useModalStore } from "@/features/library/store/modalStore";
-import { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
-import { usePlaylist, usePlaylistsList } from "@/entities/playlist";
-import {
-  useLikedTracks,
-  useReorderPlaylistTracks,
-  reloadLikedTracks,
-  usePlaylistVisibility,
-  useCopyPlaylist,
-} from "@/features/library/hooks";
-import { statusOf } from "@/shared/api/http/failureKind";
 import { refreshLibrary } from "@/shared/cache/libraryCache";
-import { useListReorder } from "@/shared/hooks";
-import { playerEngine, usePlayerStore } from "@/features/player";
-import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import {
   CoverBanner,
   BANNER_TITLE_CLASS,
 } from "@/entities/cover/ui/CoverBanner";
 import { api } from "@/shared/api";
+import PlaylistPageSkeleton from "./PlaylistPageSkeleton";
+import { PlaylistHeroCover } from "./PlaylistHeroCover";
+import { PlaylistMoreMenu } from "./PlaylistMoreMenu";
+import { PlaylistTrackList } from "./PlaylistTrackList";
+import { AddToQueueButton } from "./AddToQueueButton";
 import {
-  useTrackSearch,
+  PlaylistByline,
   TrackSearchField,
-  TrackSearchEmpty,
-} from "@/features/library/ui/TrackSearch";
-import { useTrackSort, TrackSortMenu } from "@/features/library/ui/TrackSort";
-import { isReorderDragActive } from "@/shared/hooks/useListReorder";
-
-interface TrackItemProps {
-  track: Track;
-  playlistId?: string;
-  editable?: boolean;
-  playlistTitle: string;
-  playlistCoverUrl: string;
-  allTracks: Track[];
-  style?: React.CSSProperties;
-  showReorderHandle?: boolean;
-  onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
-  highlight?: string;
-}
-
-const TrackItem = memo(function TrackItem({
-  track,
-  playlistId,
-  editable,
-  playlistTitle,
-  playlistCoverUrl,
-  allTracks,
-  style,
-  showReorderHandle,
-  onGrabStart,
-  highlight,
-}: TrackItemProps) {
-  const isCurrent = usePlayerStore(
-    (state) => state.currentTrack?.id === track.id,
-  );
-  const handlePlay = useCallback(() => {
-    if (isReorderDragActive()) return;
-    const context = playlistId ? `playlist:${playlistId}` : playlistTitle;
-    playerEngine.playTrack(track, allTracks, context, playlistCoverUrl);
-  }, [track, allTracks, playlistId, playlistTitle, playlistCoverUrl]);
-
-  return (
-    <div style={style} data-reorder-item className="py-[2px]">
-      <SongCardWithMenu
-        id={track.id}
-        className={`rounded-item transition-colors duration-150 ${
-          isCurrent ? "bg-fill" : "bg-transparent hover:bg-fill-subtle"
-        }`}
-        title={track.title}
-        artists={track.artists}
-        artistId={track.artistId}
-        artistList={track.artistList}
-        coverUrl={track.coverUrl || playlistCoverUrl}
-        playlistId={editable ? playlistId : undefined}
-        playlistItemId={editable ? track.playlistItemId : undefined}
-        playlistTitle={playlistTitle}
-        showReorderHandle={showReorderHandle}
-        onGrabStart={onGrabStart}
-        highlight={highlight}
-        duration={
-          track.durationMs
-            ? `${Math.floor(track.durationMs / 60000)}:${String(
-                Math.floor((track.durationMs % 60000) / 1000),
-              ).padStart(2, "0")}`
-            : undefined
-        }
-        durationMs={track.durationMs}
-        explicit={track.explicit}
-        onPlay={handlePlay}
-      />
-    </div>
-  );
-});
-
-/** the square cover above the name: one cover, or a 2×2 grid of the first four */
-function PlaylistHeroCover({
-  urls,
-  title,
-  likesCover,
-}: {
-  urls: string[];
-  title: string;
-  likesCover?: string;
-}) {
-  if (urls.length === 0 && !likesCover) {
-    return (
-      <div className="absolute inset-0 flex items-center justify-center">
-        <PlaylistFill size={48} className="text-border-alpha-33" />
-      </div>
-    );
-  }
-  if (urls.length === 0) {
-    return (
-      <img
-        src={likesCover}
-        alt={title}
-        draggable={false}
-        className="absolute inset-0 h-full w-full object-cover select-none"
-      />
-    );
-  }
-  if (urls.length === 1) {
-    return (
-      <CoverImage
-        src={urls[0]}
-        alt={title}
-        fill
-        sizes="280px"
-        className="object-cover"
-        draggable={false}
-        unoptimized
-      />
-    );
-  }
-  const cells = urls.slice(0, 4);
-  return (
-    <div className="absolute inset-0 grid grid-cols-2 gap-[1.5px] bg-border-alpha-8">
-      {cells.map((url, i) => {
-        const spanFull = cells.length === 3 && i === 0;
-        return (
-          <div
-            key={i}
-            className={`relative overflow-hidden${spanFull ? " row-span-2" : ""}`}
-          >
-            <CoverImage
-              src={url}
-              alt={`${title} cover ${i + 1}`}
-              fill
-              sizes="140px"
-              className="object-cover"
-              draggable={false}
-              unoptimized
-            />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+  TrackSortMenu,
+  reloadLikedTracks,
+  useSavedTracksStore,
+} from "../model/library";
+import { useCaretFocus } from "../model/useCaretFocus";
+import { usePlaylistAccess } from "../model/usePlaylistAccess";
+import { usePlaylistPlayback } from "../model/usePlaylistPlayback";
+import { usePlaylistReveal } from "../model/usePlaylistReveal";
+import { usePlaylistSource } from "../model/usePlaylistSource";
+import { usePlaylistTrackList } from "../model/usePlaylistTrackList";
+import { usePlaylistTracks } from "../model/usePlaylistTracks";
 
 function LibraryPlaylistContent() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
-  const isLikesMode = id === "likes";
   const saveLikedEnabled = useSavedTracksStore((state) => state.enabled);
   useSavedTracksStore((state) => state.records);
-  const currentUser = useAuthStore((state) => state.user);
-  const likesOwnerName = userDisplayName(currentUser);
-  const decodedId = id ? decodeURIComponent(id) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
-  const reorderTracks = useReorderPlaylistTracks();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
 
   const {
-    data: playlistDetail,
-    isLoading: playlistLoading,
-    error: playlistError,
-  } = usePlaylist(isLikesMode ? null : decodedId);
+    isLikesMode,
+    decodedId,
+    currentUser,
+    likesOwnerName,
+    playlistDetail,
+    playlistList,
+    summary,
+    viewData,
+    preview,
+    likesCover,
+    loadFailed,
+    isLoading,
+  } = usePlaylistSource(id);
+
+  useCaretFocus(isEditingTitle, titleRef);
+  useCaretFocus(isEditingDescription, descriptionRef);
 
   const {
-    data: likesData,
-    isLoading: likesLoading,
-    error: likesError,
-  } = useLikedTracks(isLikesMode ? { limit: 1000, offset: 0 } : undefined);
+    currentTracks,
+    setOptimisticTracks,
+    sort,
+    sortedTracks,
+    isSorted,
+    search,
+    isFiltering,
+    visibleTracks,
+  } = usePlaylistTracks(viewData, id, decodedId, scrollRef);
 
-  const loadFailed = isLikesMode
-    ? likesError && likesData.tracks.length === 0
-    : !playlistDetail &&
-      playlistError !== undefined &&
-      statusOf(playlistError) !== 404;
-
-  const isLoading = isLikesMode ? likesLoading : playlistLoading;
-
-  const viewData = (() => {
-    if (isLikesMode) {
-      if (!likesData) return null;
-      const tracks: Track[] = (likesData.tracks ?? []).map((t) => ({
-        ...t,
-        playCount: 0,
-      }));
-      return {
-        title: t("playlist.liked_songs"),
-        bio: "",
-        countLabel: t("common.tracks", { count: tracks.length }),
-        coverUrl: "",
-        coverUrls: [] as string[],
-        tracks,
-        revision: 0,
-      };
-    }
-    if (!playlistDetail) return null;
-    const bio = playlistDetail.description?.trim() ?? "";
-    return {
-      title: playlistDetail.title || t("playlist.untitled_playlist"),
-      bio,
-      countLabel: t("common.tracks", { count: playlistDetail.trackCount }),
-      coverUrl: playlistDetail.coverUrl || "",
-      coverUrls:
-        playlistDetail.coverUrls ??
-        (playlistDetail.coverUrl ? [playlistDetail.coverUrl] : []),
-      tracks: playlistDetail.tracks,
-      durationMs: playlistDetail.durationMs,
-      revision: playlistDetail.revision,
-    };
-  })();
-  const likesCover = useLikesCover();
-  const { data: playlistList } = usePlaylistsList();
-  const summary = isLikesMode
-    ? undefined
-    : playlistList?.playlists?.find((playlist) => playlist.id === decodedId);
-  const preview = isLikesMode
-    ? {
-        title: t("playlist.liked_songs"),
-        subtitle: likesOwnerName || undefined,
-        coverUrls: [] as string[],
-      }
-    : summary
-      ? {
-          title: summary.title || t("playlist.untitled_playlist"),
-          subtitle: summary.description?.trim() || undefined,
-          coverUrls:
-            summary.coverUrls?.length > 0
-              ? summary.coverUrls
-              : summary.coverUrl
-                ? [summary.coverUrl]
-                : [],
-        }
-      : undefined;
-
-  useEffect(() => {
-    if (isEditingTitle && titleRef.current) {
-      titleRef.current.focus();
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(titleRef.current);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-  }, [isEditingTitle]);
-
-  useEffect(() => {
-    if (isEditingDescription && descriptionRef.current) {
-      descriptionRef.current.focus();
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(descriptionRef.current);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-  }, [isEditingDescription]);
-
-  const trackListContainerRef = useRef<HTMLDivElement>(null);
-  const [optimisticTracks, setOptimisticTracks] = useState<Track[] | null>(
-    null,
-  );
-
-  useEffect(() => {
-    setOptimisticTracks(null);
-  }, [viewData?.revision, decodedId]);
-
-  const currentTracks = useMemo(() => {
-    return optimisticTracks ?? viewData?.tracks ?? [];
-  }, [optimisticTracks, viewData?.tracks]);
-
-  const sort = useTrackSort(currentTracks, id);
-  const sortedTracks = sort.sorted;
-  const isSorted = sort.option !== "default";
-  const search = useTrackSearch(sortedTracks, id);
-  const isFiltering = search.matches !== null;
-  const visibleTracks = useMemo(
-    () =>
-      search.matches ?? sortedTracks.map((track, index) => ({ track, index })),
-    [search.matches, sortedTracks],
-  );
-
-  // results start at the top, not wherever the full list was scrolled to
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [search.activeQuery, sort.option]);
-
-  useEffect(() => {
-    if (!decodedId || sortedTracks.length === 0) return;
-    playerEngine.syncPlaylistTracks(`playlist:${decodedId}`, sortedTracks);
-  }, [decodedId, sortedTracks]);
-
-  const handleSearchSubmit = useCallback(() => {
-    const first = search.matches?.[0];
-    if (!first || !viewData) return;
-    const context = decodedId ? `playlist:${decodedId}` : viewData.title;
-    playerEngine.playTrack(
-      first.track,
+  const { handleSearchSubmit, handlePlayAll, handleShufflePlay } =
+    usePlaylistPlayback({
+      decodedId,
+      viewData,
       sortedTracks,
-      context,
-      viewData.coverUrl,
-    );
-  }, [search.matches, viewData, decodedId, sortedTracks]);
-
-  const handlePlayAll = useCallback(() => {
-    if (!sortedTracks.length || !viewData) return;
-    const context = decodedId ? `playlist:${decodedId}` : viewData.title;
-    playerEngine.clearQueue();
-    playerEngine.playTrack(
-      sortedTracks[0],
-      sortedTracks,
-      context,
-      viewData.coverUrl,
-    );
-  }, [sortedTracks, viewData, decodedId]);
-
-  const handleShufflePlay = useCallback(() => {
-    if (!sortedTracks.length || !viewData) return;
-    const context = decodedId ? `playlist:${decodedId}` : viewData.title;
-    playerEngine.clearQueue();
-    void playerEngine.playShuffled(sortedTracks, context, viewData.coverUrl);
-  }, [sortedTracks, viewData, decodedId]);
-
-  const { toast } = useToast();
-  const [addedToQueue, setAddedToQueue] = useState(false);
-
-  const handleAddToQueue = useCallback(() => {
-    if (!sortedTracks.length || !viewData) return;
-    for (const track of sortedTracks) {
-      playerEngine.addToQueue(track);
-    }
-    const playlistTitle = viewData.title || t("playlist.untitled_playlist");
-    toast(t("playlist.added_to_queue"), "info", {
-      description: playlistTitle,
+      firstMatch: search.matches?.[0]?.track,
     });
-    setAddedToQueue(true);
-    const timer = setTimeout(() => {
-      setAddedToQueue(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [sortedTracks, viewData, toast, t]);
-
-  // the list store answers a visibility change at once, the details only after a reload
-  const isPublic = summary?.isPublic ?? playlistDetail?.isPublic ?? false;
-  const { changeVisibility, sharePlaylist } = usePlaylistVisibility();
-
-  const canEdit =
-    !isLikesMode &&
-    (playlistDetail
-      ? playlistDetail.ownerId === currentUser?.id
-      : Boolean(summary));
-  const isVisitor = !isLikesMode && !canEdit && Boolean(playlistDetail);
-  const cover = usePlaylistCover(canEdit ? decodedId : null);
-  const hasCustomCover =
-    summary?.customCover ?? playlistDetail?.customCover ?? false;
-  const savedCopy = isVisitor
-    ? playlistList?.playlists?.find(
-        (playlist) => playlist.sourcePlaylistId === decodedId,
-      )
-    : undefined;
-  const originalAuthor = canEdit
-    ? (playlistDetail?.author ?? summary?.author ?? null)
-    : null;
-  const navigate = useStableNavigate();
-  const { copyPlaylist, isCopying } = useCopyPlaylist();
-  const saveLabel = t(
-    savedCopy ? "playlist.open_copy" : "common.save_to_library",
-  );
-  const handleSaveOrOpen = useCallback(() => {
-    if (savedCopy) {
-      navigate(`/library/playlist?id=${encodeURIComponent(savedCopy.id)}`);
-    } else if (decodedId) {
-      void copyPlaylist(decodedId);
-    }
-  }, [savedCopy, decodedId, navigate, copyPlaylist]);
-
-  const handleShare = useCallback(() => {
-    if (decodedId) {
-      sharePlaylist(decodedId, isPublic, viewData?.title, viewData?.coverUrl);
-    }
-  }, [decodedId, isPublic, sharePlaylist, viewData?.title, viewData?.coverUrl]);
-
-  const handleReorderCommit = useCallback(
-    (fromIndex: number, toIndex: number, movingTrack: Track) => {
-      if (!decodedId || !viewData || !canEdit) return;
-      if (fromIndex === toIndex || !movingTrack.playlistItemId) return;
-
-      const nextList = [...currentTracks];
-      const [item] = nextList.splice(fromIndex, 1);
-      nextList.splice(toIndex, 0, item);
-
-      const nextItem = nextList[toIndex + 1];
-      const beforeItemId = nextItem ? (nextItem.playlistItemId ?? null) : null;
-
-      setOptimisticTracks(nextList);
-
-      reorderTracks.mutate({
-        playlistId: decodedId,
-        itemId: movingTrack.playlistItemId,
-        beforeItemId,
-        revision: viewData.revision,
-      });
-    },
-    [currentTracks, decodedId, canEdit, reorderTracks, viewData],
-  );
 
   const {
-    isDragging,
-    dragIndex,
-    dropIndex,
-    draggedItem,
-    pointerPos,
-    grabOffset,
-    itemWidth,
-    handleCardGrab,
-  } = useListReorder<Track>({
-    items: currentTracks,
-    scrollContainerRef: scrollRef,
-    listContainerRef: trackListContainerRef,
-    itemHeight: 68,
-    onReorder: handleReorderCommit,
-    edgeThreshold: 80,
-    maxScrollSpeed: 22,
+    isPublic,
+    canEdit,
+    isVisitor,
+    cover,
+    hasCustomCover,
+    savedCopy,
+    originalAuthor,
+    isCopying,
+    saveLabel,
+    changeVisibility,
+    handleSaveOrOpen,
+    handleShare,
+  } = usePlaylistAccess({
+    decodedId,
+    isLikesMode,
+    currentUserId: currentUser?.id,
+    playlistDetail,
+    playlistList,
+    summary,
+    viewData,
   });
 
-  const [listScrollMargin, setListScrollMargin] = useState(0);
-  const listShown =
-    currentTracks.length > 0 &&
-    !(search.matches && search.matches.length === 0);
-  useLayoutEffect(() => {
-    const list = trackListContainerRef.current;
-    const hero = scrollRef.current?.firstElementChild;
-    if (!list) return;
-    const measure = () => setListScrollMargin(list.offsetTop);
-    measure();
-    if (!hero || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(hero);
-    return () => observer.disconnect();
-  }, [listShown, viewData]);
-
-  const rowVirtualizer = useVirtualizer({
-    scrollMargin: listScrollMargin,
-    count: visibleTracks.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 68,
-    overscan: 25,
-    getItemKey: (index) =>
-      visibleTracks[index]?.track.playlistItemId ??
-      visibleTracks[index]?.track.id ??
-      index,
+  const trackList = usePlaylistTrackList({
+    scrollRef,
+    viewData,
+    decodedId,
+    canEdit,
+    currentTracks,
+    visibleTracks,
+    hasNoMatches: Boolean(search.matches && search.matches.length === 0),
+    setOptimisticTracks,
   });
 
-  const urlsToPreload = useMemo(() => {
-    if (!viewData) return [];
-    const urls = new Set<string>();
-    if (viewData.coverUrl) urls.add(viewData.coverUrl);
-    if (viewData.coverUrls) {
-      for (const u of viewData.coverUrls) {
-        if (u) urls.add(u);
-      }
-    }
-    return Array.from(urls);
-  }, [viewData]);
-
-  const [imagesLoaded, setImagesLoaded] = useState(
-    () => !isLoading && !!viewData,
-  );
-  const [skeletonExited, setSkeletonExited] = useState(
-    () => !isLoading && !!viewData,
-  );
-
-  useEffect(() => {
-    if (isLoading || !viewData) {
-      setImagesLoaded(false);
-      setSkeletonExited(false);
-      return;
-    }
-    if (urlsToPreload.length === 0) {
-      setImagesLoaded(true);
-      return;
-    }
-    let active = true;
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (active && !settled) {
-        settled = true;
-        setImagesLoaded(true);
-      }
-    }, 150);
-
-    const promises = urlsToPreload.map((url) => preloadCoverArt(url));
-
-    Promise.all(promises).then(() => {
-      if (active && !settled) {
-        settled = true;
-        clearTimeout(timer);
-        setImagesLoaded(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [isLoading, viewData, urlsToPreload]);
-
-  const isReady = !isLoading && !!viewData && imagesLoaded;
-  const contentLayerRef = useRef<HTMLDivElement>(null);
-  const swapsInPlace = Boolean(preview);
-
-  useEffect(() => {
-    if (!isReady || skeletonExited) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const settle = () => {
-      const layer = contentLayerRef.current;
-      const shown =
-        !swapsInPlace ||
-        !layer ||
-        Number(getComputedStyle(layer).opacity) >= 0.99;
-      if (shown) setSkeletonExited(true);
-      else timer = setTimeout(settle, 120);
-    };
-    timer = setTimeout(settle, 250);
-    return () => clearTimeout(timer);
-  }, [isReady, skeletonExited, swapsInPlace]);
-
-  const playingId = usePlayerStore((state) => state.currentTrack?.id ?? null);
-  const playingIdRef = useRef(playingId);
-  playingIdRef.current = playingId;
-  const scrolledToPlayingFor = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!skeletonExited || scrolledToPlayingFor.current === id) return;
-    scrolledToPlayingFor.current = id;
-    const current = playingIdRef.current;
-    if (!current) return;
-    const index = visibleTracks.findIndex(
-      (entry) => entry.track.id === current,
-    );
-    if (index < 0) return;
-    rowVirtualizer.scrollToIndex(index, { align: "center" });
-  }, [skeletonExited, id, visibleTracks, rowVirtualizer]);
+  const {
+    isReady,
+    skeletonExited,
+    setSkeletonExited,
+    contentLayerRef,
+    swapsInPlace,
+  } = usePlaylistReveal({
+    id,
+    isLoading,
+    viewData,
+    preview,
+    visibleTracks,
+    rowVirtualizer: trackList.rowVirtualizer,
+  });
 
   if (!isLoading && loadFailed) {
     return (
@@ -909,44 +426,14 @@ function LibraryPlaylistContent() {
                         onSubmit={handleSearchSubmit}
                         className={HERO_GLASS_CLASS}
                       />
-                      <Button
-                        variant="secondary"
-                        onClick={handleAddToQueue}
+                      <AddToQueueButton
+                        tracks={sortedTracks}
+                        title={viewData.title}
                         disabled={currentTracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[22px] ${
-                          // optical centring: with three icon buttons beside it the label reads 1px right
                           !isLikesMode ? "[&>*]:-translate-x-px" : ""
                         }`}
-                      >
-                        <AnimatePresence mode="wait">
-                          {addedToQueue ? (
-                            <motion.span
-                              key="check"
-                              initial={{ opacity: 0, scale: 0.5 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                              transition={{ duration: 0.08 }}
-                              className="flex items-center justify-center text-accent-brand-text shrink-0"
-                            >
-                              <CheckLine size={16} />
-                            </motion.span>
-                          ) : (
-                            <motion.span
-                              key="add"
-                              initial={{ opacity: 0, scale: 0.5 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                              transition={{ duration: 0.08 }}
-                              className="flex items-center justify-center shrink-0"
-                            >
-                              <AddLine size={16} />
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                        <span className="truncate">
-                          {t("common.add_to_queue")}
-                        </span>
-                      </Button>
+                      />
                       <TrackSortMenu
                         sort={sort}
                         disabled={currentTracks.length < 2}
@@ -962,85 +449,19 @@ function LibraryPlaylistContent() {
                         </Button>
                       )}
                       {canEdit && (
-                        <DropdownMenu
-                          trigger={
-                            <Button
-                              variant="secondary"
-                              className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
-                              title={t("common.more")}
-                            >
-                              <More1Fill size={20} />
-                            </Button>
+                        <PlaylistMoreMenu
+                          decodedId={decodedId}
+                          playlistTitle={viewData.title}
+                          playlistCoverUrl={viewData.coverUrl}
+                          isPublic={isPublic}
+                          hasCustomCover={hasCustomCover}
+                          cover={cover}
+                          onRename={() => setIsEditingTitle(true)}
+                          onEditDescription={() =>
+                            setIsEditingDescription(true)
                           }
-                          items={[
-                            {
-                              id: "rename",
-                              icon: <LuPencil size={15} />,
-                              label: t("common.rename"),
-                              onClick: () => setIsEditingTitle(true),
-                            },
-                            {
-                              id: "change-cover",
-                              icon: <LuImagePlus size={15} />,
-                              label: t("playlist.cover.change"),
-                              onClick: cover.pick,
-                            },
-                            ...(hasCustomCover
-                              ? [
-                                  {
-                                    id: "remove-cover",
-                                    icon: <LuImageOff size={15} />,
-                                    label: t("playlist.cover.remove"),
-                                    onClick: () => void cover.remove(),
-                                  },
-                                ]
-                              : []),
-                            {
-                              id: "edit-description",
-                              icon: <LuText size={15} />,
-                              label: t("common.edit_description"),
-                              onClick: () => setIsEditingDescription(true),
-                            },
-                            {
-                              id: "visibility",
-                              icon: isPublic ? (
-                                <LuLock size={15} />
-                              ) : (
-                                <LuGlobe size={15} />
-                              ),
-                              label: t(
-                                isPublic
-                                  ? "playlist.make_private"
-                                  : "playlist.make_public",
-                              ),
-                              onClick: () => {
-                                if (decodedId)
-                                  void changeVisibility(decodedId, !isPublic);
-                              },
-                            },
-                            {
-                              id: "share",
-                              icon: <ShareForwardLine size={15} />,
-                              label: t("common.share"),
-                              onClick: handleShare,
-                            },
-                            {
-                              id: "delete",
-                              icon: <LuTrash2 size={15} />,
-                              label: t("common.delete"),
-                              danger: true,
-                              onClick: () => {
-                                if (!decodedId) return;
-                                useModalStore.getState().openRemoveFromLibrary({
-                                  id: decodedId,
-                                  title: viewData.title,
-                                  coverUrl: viewData.coverUrl,
-                                  type: "playlist",
-                                  isOwned: true,
-                                });
-                              },
-                            },
-                          ]}
+                          onShare={handleShare}
+                          onChangeVisibility={changeVisibility}
                         />
                       )}
                     </>
@@ -1048,159 +469,19 @@ function LibraryPlaylistContent() {
                 />
               </div>
 
-              {/* the banner's own 20px is the gap, the same as in the skeleton */}
-              <ListPanel className="mt-0">
-                {currentTracks.length === 0 ? (
-                  <div className="flex min-h-[50vh] flex-col items-center justify-center gap-[12px] text-center">
-                    <PlaylistFill size={40} className="text-border-alpha-33" />
-                    <div className="flex flex-col gap-[4px]">
-                      <p className="m-0 text-title font-[500] text-text-primary">
-                        {t("playlist.empty_title")}
-                      </p>
-                      <p className="m-0 text-body text-text-tertiary">
-                        {t("playlist.empty_subtitle")}
-                      </p>
-                    </div>
-                  </div>
-                ) : search.matches && search.matches.length === 0 ? (
-                  <TrackSearchEmpty
-                    query={search.activeQuery}
-                    onClear={() => search.setQuery("")}
-                  />
-                ) : (
-                  <div
-                    ref={trackListContainerRef}
-                    className="relative"
-                    style={{
-                      height: `${rowVirtualizer.getTotalSize()}px`,
-                    }}
-                  >
-                    {isDragging && dropIndex !== null && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: 0,
-                          left: 0,
-                          width: "100%",
-                          height: "68px",
-                          transform: `translateY(${dropIndex * 68}px)`,
-                          transition:
-                            "transform 180ms cubic-bezier(0.2, 0, 0, 1)",
-                          pointerEvents: "none",
-                          zIndex: 0,
-                        }}
-                        className="px-0 py-[2px]"
-                      >
-                        <ReorderDropPlaceholder />
-                      </div>
-                    )}
-
-                    {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                      const entry = visibleTracks[virtualRow.index];
-                      if (!entry) return null;
-                      // original position; equals the row index whenever not filtering
-                      const { track, index } = entry;
-
-                      const isThisDragged = isDragging && index === dragIndex;
-
-                      let shiftY = 0;
-                      if (
-                        isDragging &&
-                        dragIndex !== null &&
-                        dropIndex !== null &&
-                        index !== dragIndex
-                      ) {
-                        if (dragIndex < dropIndex) {
-                          if (index > dragIndex && index <= dropIndex)
-                            shiftY = -68;
-                        } else if (dragIndex > dropIndex) {
-                          if (index >= dropIndex && index < dragIndex)
-                            shiftY = 68;
-                        }
-                      }
-
-                      // reordering a filtered view would be ambiguous, so it waits for the full list
-                      const canReorder = Boolean(
-                        canEdit &&
-                        decodedId &&
-                        track.playlistItemId &&
-                        !isFiltering &&
-                        !isSorted,
-                      );
-
-                      return (
-                        <TrackItem
-                          key={track.playlistItemId ?? `${track.id}-${index}`}
-                          track={track}
-                          playlistId={
-                            isLikesMode ? undefined : (decodedId ?? undefined)
-                          }
-                          editable={canEdit}
-                          playlistTitle={viewData.title}
-                          playlistCoverUrl={viewData.coverUrl}
-                          allTracks={sortedTracks}
-                          showReorderHandle={canReorder}
-                          highlight={search.activeQuery || undefined}
-                          onGrabStart={
-                            canReorder && !isDragging
-                              ? (e) => handleCardGrab(index, track, e)
-                              : undefined
-                          }
-                          style={{
-                            position: "absolute",
-                            top: 0,
-                            left: 0,
-                            width: "100%",
-                            height: `${virtualRow.size}px`,
-                            transform: `translateY(${virtualRow.start - listScrollMargin + shiftY}px)`,
-                            transition: isDragging
-                              ? "transform 180ms cubic-bezier(0.2, 0, 0, 1)"
-                              : undefined,
-                            opacity: isThisDragged ? 0 : 1,
-                            zIndex: 1,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {isDragging && draggedItem && (
-                  <FloatingDragCard
-                    x={pointerPos.x}
-                    y={pointerPos.y}
-                    offsetX={grabOffset.x}
-                    offsetY={grabOffset.y}
-                    width={itemWidth}
-                  >
-                    <SongCardWithMenu
-                      id={draggedItem.id}
-                      title={draggedItem.title}
-                      artists={draggedItem.artists}
-                      artistId={draggedItem.artistId}
-                      artistList={draggedItem.artistList}
-                      coverUrl={draggedItem.coverUrl || viewData.coverUrl}
-                      playlistId={
-                        canEdit ? (decodedId ?? undefined) : undefined
-                      }
-                      playlistItemId={draggedItem.playlistItemId}
-                      playlistTitle={viewData.title}
-                      duration={
-                        draggedItem.durationMs
-                          ? `${Math.floor(draggedItem.durationMs / 60000)}:${String(
-                              Math.floor(
-                                (draggedItem.durationMs % 60000) / 1000,
-                              ),
-                            ).padStart(2, "0")}`
-                          : undefined
-                      }
-                      durationMs={draggedItem.durationMs}
-                      explicit={draggedItem.explicit}
-                      className="bg-transparent"
-                    />
-                  </FloatingDragCard>
-                )}
-              </ListPanel>
+              <PlaylistTrackList
+                list={trackList}
+                viewData={viewData}
+                currentTracks={currentTracks}
+                sortedTracks={sortedTracks}
+                visibleTracks={visibleTracks}
+                search={search}
+                isFiltering={isFiltering}
+                isSorted={isSorted}
+                isLikesMode={isLikesMode}
+                canEdit={canEdit}
+                decodedId={decodedId}
+              />
             </div>
           </div>
         )}
