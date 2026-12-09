@@ -526,7 +526,8 @@ function createWindow() {
     console.log("\x1b[42;30m window \x1b[0m window became responsive");
   });
 
-  mainWindow.webContents.on("console-message", (_event, level, message) => {
+  mainWindow.webContents.on("console-message", (details) => {
+    const { level, message } = details;
     // clean devtools format directives for terminal readability
     const cleanMsg = message.replace(/%c/g, "").trim();
     if (!app.isPackaged) {
@@ -537,9 +538,9 @@ function createWindow() {
         );
       } catch {}
     }
-    if (level >= 3) {
+    if (level === "error") {
       console.error(`\x1b[41;37m renderer error \x1b[0m ${cleanMsg}`);
-    } else if (level === 2) {
+    } else if (level === "warning") {
       console.warn(`\x1b[43;30m renderer warn \x1b[0m ${cleanMsg}`);
     } else if (process.env.VITE_DEV_SERVER_URL) {
       console.log(`\x1b[44;37m renderer \x1b[0m ${cleanMsg}`);
