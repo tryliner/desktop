@@ -5,7 +5,13 @@ import type {
 } from "../src/features/overlay/contracts";
 import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
 import path from "node:path";
-import fs from "node:fs";
+import {
+  readOverlaySettings,
+  writeOverlaySettings,
+  type OverlayPosition,
+  type OverlaySettings,
+} from "./overlay-settings.js";
+import { normalizeShortcut } from "./overlay-shortcut.js";
 import {
   createCompositorBridge,
   type CompositorBridge,
@@ -18,11 +24,10 @@ import {
   mediaActionFromCompositor,
   sanitizeMediaBindings,
   type MediaShortcutAction,
-  type MediaShortcutBindings,
   type ShortcutRegistrationState,
 } from "./mediaShortcuts.js";
 
-export type OverlayPosition = "top-left" | "top-center" | "top-right";
+export type { OverlayPosition, OverlaySettings } from "./overlay-settings.js";
 
 const OVERLAY_TITLE = "Liner Overlay";
 const OVERLAY_MARGIN = 20;
@@ -52,94 +57,6 @@ const MEDIA_OVERLAY_ACTIONS: Record<
   volumeDown: { type: "volumeDown" },
   toggleMute: { type: "toggleMute" },
 };
-
-export interface OverlaySettings {
-  enabled: boolean;
-  position: OverlayPosition;
-  shortcut: string;
-  likeShortcut?: string;
-  mediaShortcuts?: MediaShortcutBindings;
-  volumeHoldRepeats?: boolean;
-  autoShowOnMinimize: boolean;
-  alwaysOnTop: boolean;
-  autoShowOnBlur?: boolean;
-  rememberPosition?: boolean;
-  customPosition?: { x: number; y: number } | null;
-}
-
-const CYRILLIC_TO_QWERTY: Record<string, string> = {
-  й: "Q",
-  ц: "W",
-  у: "E",
-  к: "R",
-  е: "T",
-  н: "Y",
-  г: "U",
-  ш: "I",
-  щ: "O",
-  з: "P",
-  х: "[",
-  ъ: "]",
-  ф: "A",
-  ы: "S",
-  в: "D",
-  а: "F",
-  п: "G",
-  р: "H",
-  о: "J",
-  л: "K",
-  д: "L",
-  ж: ";",
-  э: "'",
-  я: "Z",
-  ч: "X",
-  с: "C",
-  м: "V",
-  и: "B",
-  т: "N",
-  ь: "M",
-  б: ",",
-  ю: ".",
-  ё: "`",
-  і: "S",
-  ї: "]",
-  є: "'",
-  ґ: "\\",
-};
-
-function normalizeShortcut(raw: string): string {
-  if (!raw) return "";
-  const parts = raw
-    .split("+")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const normalized: string[] = [];
-  for (const part of parts) {
-    const lower = part.toLowerCase();
-    if (
-      lower === "control" ||
-      lower === "ctrl" ||
-      lower === "commandorcontrol"
-    ) {
-      normalized.push("Control");
-    } else if (lower === "alt" || lower === "option") {
-      normalized.push("Alt");
-    } else if (lower === "shift") {
-      normalized.push("Shift");
-    } else if (lower === "command" || lower === "cmd" || lower === "meta") {
-      normalized.push("Command");
-    } else if (CYRILLIC_TO_QWERTY[lower]) {
-      normalized.push(CYRILLIC_TO_QWERTY[lower]);
-    } else if (lower === "space") {
-      normalized.push("Space");
-    } else if (lower === "plus" || lower === "+") {
-      normalized.push("Plus");
-    } else {
-      normalized.push(part.toUpperCase());
-    }
-  }
-  return normalized.join("+");
-}
 
 const REVEAL_FALLBACK_MS = 2_500;
 // the page loaded but never said it is ready (a script failed): show it anyway
@@ -358,88 +275,37 @@ export class OverlayManager {
     });
   }
 
-  private getSettingsFilePath(): string {
-    try {
-      return path.join(app.getPath("userData"), "overlay-settings.json");
-    } catch {
-      return "";
-    }
-  }
-
   private loadPersistedSettings() {
-    try {
-      const filePath = this.getSettingsFilePath();
-      if (filePath && fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf-8");
-        const data = JSON.parse(raw);
-        if (typeof data.enabled === "boolean") this.enabled = data.enabled;
-        if (
-          data.position === "top-left" ||
-          data.position === "top-center" ||
-          data.position === "top-right"
-        ) {
-          this.position = data.position;
-        }
-        if (typeof data.shortcut === "string" && data.shortcut.trim()) {
-          this.shortcut = data.shortcut.trim();
-        }
-        if (typeof data.likeShortcut === "string" && data.likeShortcut.trim()) {
-          this.likeShortcut = data.likeShortcut.trim();
-        }
-        this.mediaShortcuts.setBindings(
-          sanitizeMediaBindings(data.mediaShortcuts, normalizeShortcut),
-        );
-        if (typeof data.volumeHoldRepeats === "boolean") {
-          this.volumeHoldRepeats = data.volumeHoldRepeats;
-        }
-        if (typeof data.autoShowOnMinimize === "boolean") {
-          this.autoShowOnMinimize = data.autoShowOnMinimize;
-        }
-        if (typeof data.alwaysOnTop === "boolean") {
-          this.alwaysOnTop = data.alwaysOnTop;
-        }
-        if (typeof data.autoShowOnBlur === "boolean") {
-          this.autoShowOnBlur = data.autoShowOnBlur;
-        }
-        if (typeof data.rememberPosition === "boolean") {
-          this.rememberPosition = data.rememberPosition;
-        }
-        const saved = data.customPosition;
-        if (
-          this.rememberPosition &&
-          saved &&
-          Number.isFinite(saved.x) &&
-          Number.isFinite(saved.y)
-        ) {
-          this.customPosition = { x: saved.x, y: saved.y };
-        }
-      }
-    } catch (e) {
-      console.warn("[overlay] Could not read overlay-settings.json:", e);
-    }
+    const stored = readOverlaySettings();
+    if (!stored) return;
+    this.mediaShortcuts.setBindings(stored.mediaShortcuts);
+    this.enabled = stored.enabled ?? this.enabled;
+    this.position = stored.position ?? this.position;
+    this.shortcut = stored.shortcut ?? this.shortcut;
+    this.likeShortcut = stored.likeShortcut ?? this.likeShortcut;
+    this.volumeHoldRepeats = stored.volumeHoldRepeats ?? this.volumeHoldRepeats;
+    this.autoShowOnMinimize =
+      stored.autoShowOnMinimize ?? this.autoShowOnMinimize;
+    this.alwaysOnTop = stored.alwaysOnTop ?? this.alwaysOnTop;
+    this.autoShowOnBlur = stored.autoShowOnBlur ?? this.autoShowOnBlur;
+    this.rememberPosition = stored.rememberPosition ?? this.rememberPosition;
+    if (stored.customPosition) this.customPosition = stored.customPosition;
   }
 
   private savePersistedSettings() {
-    try {
-      const filePath = this.getSettingsFilePath();
-      if (!filePath) return;
-      const data: OverlaySettings = {
-        enabled: this.enabled,
-        position: this.position,
-        shortcut: this.shortcut,
-        likeShortcut: this.likeShortcut,
-        mediaShortcuts: this.mediaShortcuts.getBindings(),
-        volumeHoldRepeats: this.volumeHoldRepeats,
-        autoShowOnMinimize: this.autoShowOnMinimize,
-        alwaysOnTop: this.alwaysOnTop,
-        autoShowOnBlur: this.autoShowOnBlur,
-        rememberPosition: this.rememberPosition,
-        customPosition: this.customPosition,
-      };
-      fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
-    } catch (e) {
-      console.warn("[overlay] Could not write overlay-settings.json:", e);
-    }
+    writeOverlaySettings({
+      enabled: this.enabled,
+      position: this.position,
+      shortcut: this.shortcut,
+      likeShortcut: this.likeShortcut,
+      mediaShortcuts: this.mediaShortcuts.getBindings(),
+      volumeHoldRepeats: this.volumeHoldRepeats,
+      autoShowOnMinimize: this.autoShowOnMinimize,
+      alwaysOnTop: this.alwaysOnTop,
+      autoShowOnBlur: this.autoShowOnBlur,
+      rememberPosition: this.rememberPosition,
+      customPosition: this.customPosition,
+    });
   }
 
   public setMainWindow(win: BrowserWindow | null) {
