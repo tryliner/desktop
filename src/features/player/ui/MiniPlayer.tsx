@@ -34,6 +34,7 @@ import { isEqActive } from "../engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
 import { useHasPageBackdrop } from "@/features/settings/store/customizationStore";
+import { useMotionPrefsStore } from "@/features/settings/store/motionPrefsStore";
 import { ArtistAvatar, ArtistLink } from "@/features/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
@@ -64,6 +65,9 @@ const POPUP_SPRING = {
   damping: 41,
   mass: 0.8,
 } as const;
+// with the grow turned off in settings: the plain rise and fade they had before
+const POPUP_SLIDE_HIDDEN = { opacity: 0, y: 10, scale: 0.985 } as const;
+const POPUP_SLIDE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
 const POPUP_WIDTH = 300;
 // mirrors bottom-[76px] on the popup
 const POPUP_BOTTOM = 76;
@@ -89,21 +93,28 @@ function PlayerPopup({
   children: React.ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const morph = popupMorph && !reduceMotion;
   const collapsed = { ...placement.from, borderRadius: 8, opacity: 0 };
+  const hidden = reduceMotion
+    ? { opacity: 0 }
+    : morph
+      ? undefined
+      : POPUP_SLIDE_HIDDEN;
   return (
     <motion.div
       ref={popupRef}
-      initial={reduceMotion ? { opacity: 0 } : false}
-      animate={reduceMotion ? { opacity: 1 } : undefined}
-      exit={reduceMotion ? { opacity: 0 } : undefined}
-      transition={{ duration: 0.16 }}
+      initial={hidden ?? false}
+      animate={hidden && (reduceMotion ? { opacity: 1 } : POPUP_SLIDE_SHOWN)}
+      exit={hidden}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       className="absolute bottom-[76px] z-[92] prevent-seek"
       style={{ ...placement.style, width: POPUP_WIDTH }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <motion.div
         aria-hidden="true"
-        initial={reduceMotion ? false : collapsed}
+        initial={morph ? collapsed : false}
         animate={{
           left: 0,
           bottom: 0,
@@ -113,34 +124,34 @@ function PlayerPopup({
           opacity: 1,
         }}
         exit={
-          reduceMotion
-            ? undefined
-            : {
+          morph
+            ? {
                 ...collapsed,
                 transition: {
                   ...POPUP_SPRING,
                   opacity: { duration: 0.1, delay: 0.12 },
                 },
               }
+            : undefined
         }
         transition={{ ...POPUP_SPRING, opacity: { duration: 0.08 } }}
         className="absolute bg-bg-panel border border-border-primary/50"
       />
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }}
+        initial={morph ? { opacity: 0, filter: "blur(6px)" } : false}
         animate={{
           opacity: 1,
           filter: "blur(0px)",
           transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
         }}
         exit={
-          reduceMotion
-            ? undefined
-            : {
+          morph
+            ? {
                 opacity: 0,
                 filter: "blur(6px)",
                 transition: { duration: 0.08, ease: "easeIn" },
               }
+            : undefined
         }
         className="relative p-[16px]"
       >

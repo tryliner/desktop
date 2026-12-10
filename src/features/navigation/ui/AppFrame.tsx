@@ -67,7 +67,11 @@ import {
   CreatePlaylistModal,
   useModalStore,
 } from "@/features/library";
-import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
+import {
+  SettingsModal,
+  useEffectiveCoverGlow,
+  useMotionPrefsStore,
+} from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import { AnnouncementHost } from "@/features/announcements";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
@@ -94,19 +98,27 @@ const SEARCH_POPUP_SPRING = {
   damping: 41,
   mass: 0.8,
 } as const;
+const SEARCH_CONTENT_HIDDEN = { opacity: 0, filter: "blur(6px)" } as const;
 const SEARCH_CONTENT_IN = {
   opacity: 1,
   filter: "blur(0px)",
   transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
 } as const;
 const SEARCH_CONTENT_OUT = {
-  opacity: 0,
-  filter: "blur(6px)",
+  ...SEARCH_CONTENT_HIDDEN,
   transition: { duration: 0.08, ease: "easeIn" },
 } as const;
+// with the grow turned off in settings: the plain drop and fade search had before
+const SEARCH_SLIDE_EASE = [0.16, 1, 0.3, 1] as const;
+const SEARCH_SLIDE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
+const SEARCH_BAR_SLIDE_HIDDEN = { opacity: 0, y: -12, scale: 0.99 } as const;
+const SEARCH_ISLAND_SLIDE_HIDDEN = { opacity: 0, y: -6, scale: 0.99 } as const;
 // when the bar is already open (switching history / results), the island's
 // background starts as a sliver at the bar's bottom edge, across the 8px gap
 const SEARCH_ISLAND_FROM_BAR = { top: -8, height: 8, opacity: 0 } as const;
+// morph: grows out of the sidebar button; slide: the setting is off;
+// fade: the system asks for reduced motion
+type SearchMotionMode = "morph" | "slide" | "fade";
 const SEARCH_QUERY_CACHE_TTL_MS = 60_000;
 const LEGACY_LAYOUT_STORAGE_KEYS = [
   "liner_right_sidebar",
@@ -119,19 +131,26 @@ const LEGACY_LAYOUT_STORAGE_KEYS = [
 // button together with the bar (or out of the bar, if it appears once search is
 // already open) and back into the button on close; its content fades in on top
 function SearchIsland({
+  motionMode,
   from,
   exitTo,
   className,
   children,
 }: {
+  motionMode: SearchMotionMode;
   from: Record<string, number>;
   exitTo: Record<string, number>;
   className: string;
   children: React.ReactNode;
 }) {
-  const reduceMotion = useReducedMotion();
+  const morph = motionMode === "morph";
+  const slide = motionMode === "slide";
   return (
-    <div
+    <motion.div
+      initial={slide ? SEARCH_ISLAND_SLIDE_HIDDEN : false}
+      animate={slide ? SEARCH_SLIDE_SHOWN : undefined}
+      exit={slide ? SEARCH_ISLAND_SLIDE_HIDDEN : undefined}
+      transition={{ duration: 0.1, ease: SEARCH_SLIDE_EASE }}
       className={cn(
         "relative w-[min(660px,calc(100vw-72px))] mt-[8px] pointer-events-auto flex flex-col",
         className,
@@ -139,7 +158,7 @@ function SearchIsland({
     >
       <motion.div
         aria-hidden="true"
-        initial={reduceMotion ? false : from}
+        initial={morph ? from : false}
         animate={{
           left: 0,
           top: 0,
@@ -149,28 +168,28 @@ function SearchIsland({
           opacity: 1,
         }}
         exit={
-          reduceMotion
-            ? undefined
-            : {
+          morph
+            ? {
                 ...exitTo,
                 transition: {
                   ...SEARCH_POPUP_SPRING,
                   opacity: { duration: 0.1, delay: 0.12 },
                 },
               }
+            : undefined
         }
         transition={{ ...SEARCH_POPUP_SPRING, opacity: { duration: 0.08 } }}
         className="absolute bg-bg-panel border border-border-primary/50"
       />
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }}
+        initial={morph ? SEARCH_CONTENT_HIDDEN : false}
         animate={SEARCH_CONTENT_IN}
-        exit={reduceMotion ? undefined : SEARCH_CONTENT_OUT}
+        exit={morph ? SEARCH_CONTENT_OUT : undefined}
         className="relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-control"
       >
         {children}
       </motion.div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -298,7 +317,12 @@ export default function AppFrame({ children }: AppFrameProps) {
       return () => clearTimeout(timeoutId);
     }
     const id = requestAnimationFrame(updateSearchMask);
-    requestAnimationFrame(() => searchInputRef.current?.focus());
+    requestAnimationFrame(() => {
+      const input = searchInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.select();
+    });
     return () => cancelAnimationFrame(id);
   }, [searchOpen, updateSearchMask]);
 
@@ -411,6 +435,11 @@ export default function AppFrame({ children }: AppFrameProps) {
   });
   const [searchScrollMask, setSearchScrollMask] = useState(
     "linear-gradient(to bottom, black 0%, black 100%)",
+  );
+  // one object per mask, so the memoized lists skip the frame's other re-renders
+  const searchMaskStyle = useMemo(
+    () => ({ WebkitMaskImage: searchScrollMask, maskImage: searchScrollMask }),
+    [searchScrollMask],
   );
   const addHistoryItem = useSearchHistoryStore((state) => state.addItem);
   const historyItems = useSearchHistoryStore((state) => state.items);
@@ -723,7 +752,16 @@ export default function AppFrame({ children }: AppFrameProps) {
   // back into it; the button rect is measured when search opens (from any entry
   // point), relative to the bar, and kept for the exit
   const reduceMotion = useReducedMotion();
-  const [searchBarGrown, setSearchBarGrown] = useState(false);
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const searchMotion: SearchMotionMode = reduceMotion
+    ? "fade"
+    : popupMorph
+      ? "morph"
+      : "slide";
+  const morphSearch = searchMotion === "morph";
+  // a ref, not state: it is only read when the island mounts, and setting state
+  // re-rendered the whole frame right in the middle of the island's animation
+  const searchBarGrownRef = useRef(false);
   const searchMorphFromRef = useRef({ left: 0, top: 0, width: 0, height: 0 });
   const searchWasOpenRef = useRef(false);
   if (searchOpen && !searchWasOpenRef.current) {
@@ -748,7 +786,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   }
   searchWasOpenRef.current = searchOpen;
   // the results island waits for the bar to finish growing only on open
-  if (!searchOpen && searchBarGrown) setSearchBarGrown(false);
+  if (!searchOpen) searchBarGrownRef.current = false;
   const searchMorphFrom = searchMorphFromRef.current;
   // the island sits under the bar: 54px bar + 8px gap
   const searchIslandFromButton = {
@@ -1101,10 +1139,28 @@ export default function AppFrame({ children }: AppFrameProps) {
           <motion.div
             key="search-popup-wrapper"
             ref={searchPopupRef}
-            initial={reduceMotion ? { opacity: 0 } : false}
-            animate={reduceMotion ? { opacity: 1 } : undefined}
-            exit={reduceMotion ? { opacity: 0 } : undefined}
-            transition={{ duration: 0.18 }}
+            initial={
+              morphSearch
+                ? false
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            animate={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_SLIDE_SHOWN
+                  : { opacity: 1 }
+            }
+            exit={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            transition={{ duration: 0.18, ease: SEARCH_SLIDE_EASE }}
             className="absolute right-0 z-[60] flex flex-col items-center pointer-events-none pt-[54px]"
             style={{
               left: SEARCH_POPUP_LEFT,
@@ -1116,9 +1172,9 @@ export default function AppFrame({ children }: AppFrameProps) {
               <motion.div
                 aria-hidden="true"
                 initial={
-                  reduceMotion
-                    ? false
-                    : { ...searchMorphFrom, borderRadius: 9, opacity: 0 }
+                  morphSearch
+                    ? { ...searchMorphFrom, borderRadius: 9, opacity: 0 }
+                    : false
                 }
                 animate={{
                   left: 0,
@@ -1129,9 +1185,8 @@ export default function AppFrame({ children }: AppFrameProps) {
                   opacity: 1,
                 }}
                 exit={
-                  reduceMotion
-                    ? undefined
-                    : {
+                  morphSearch
+                    ? {
                         ...searchMorphFrom,
                         borderRadius: 9,
                         opacity: 0,
@@ -1140,22 +1195,21 @@ export default function AppFrame({ children }: AppFrameProps) {
                           opacity: { duration: 0.1, delay: 0.12 },
                         },
                       }
+                    : undefined
                 }
                 transition={{
                   ...SEARCH_POPUP_SPRING,
                   opacity: { duration: 0.08 },
                 }}
                 onAnimationComplete={() => {
-                  if (searchOpen) setSearchBarGrown(true);
+                  if (searchOpen) searchBarGrownRef.current = true;
                 }}
                 className="absolute bg-bg-panel border border-border-primary/50"
               />
               <motion.div
-                initial={
-                  reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }
-                }
+                initial={morphSearch ? SEARCH_CONTENT_HIDDEN : false}
                 animate={SEARCH_CONTENT_IN}
-                exit={reduceMotion ? undefined : SEARCH_CONTENT_OUT}
+                exit={morphSearch ? SEARCH_CONTENT_OUT : undefined}
                 className="relative h-full flex items-center px-[18px] gap-[14px]"
               >
                 {/* fixed to the icon's size so swapping to the smaller spinner doesn't shift the input */}
@@ -1235,8 +1289,9 @@ export default function AppFrame({ children }: AppFrameProps) {
               {(hasSearchQuery || historyItems.length > 0) && (
                 <SearchIsland
                   key="search-island"
+                  motionMode={searchMotion}
                   from={
-                    searchBarGrown
+                    searchBarGrownRef.current
                       ? SEARCH_ISLAND_FROM_BAR
                       : searchIslandFromButton
                   }
@@ -1343,10 +1398,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                                   onNavigateItem={handleNavigateItem}
                                   onScroll={updateSearchMask}
                                   scrollRef={searchScrollRef}
-                                  maskStyle={{
-                                    WebkitMaskImage: searchScrollMask,
-                                    maskImage: searchScrollMask,
-                                  }}
+                                  maskStyle={searchMaskStyle}
                                   partialWarning={partialWarning}
                                 />
                               </motion.div>
@@ -1369,10 +1421,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                           onNavigateItem={handleNavigateItem}
                           onScroll={updateSearchMask}
                           scrollRef={searchScrollRef}
-                          maskStyle={{
-                            WebkitMaskImage: searchScrollMask,
-                            maskImage: searchScrollMask,
-                          }}
+                          maskStyle={searchMaskStyle}
                         />
                       </motion.div>
                     )}

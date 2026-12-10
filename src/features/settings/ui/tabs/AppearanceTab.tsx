@@ -6,6 +6,7 @@ import { revealThemeChange } from "@/shared/lib";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
 import { useAccentStore } from "../../store/accentStore";
+import { useMotionPrefsStore } from "../../store/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
 
 function SidebarSection({ searchQuery }: { searchQuery?: string }) {
@@ -67,6 +68,8 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   };
   const accent = useAccentStore((state) => state.accent);
   const setAccent = useAccentStore((state) => state.setAccent);
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const setPopupMorph = useMotionPrefsStore((state) => state.setPopupMorph);
 
   const themeOptions = [
     { value: "system", label: t("settings.theme.system") },
@@ -162,6 +165,17 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
               onChange={setAccent}
               label={t("settings.accent.title")}
             />
+          }
+        />
+
+        <SettingRow
+          title={t("settings.popup_morph.title")}
+          description={t("settings.popup_morph.description")}
+          titleKey="settings.popup_morph.title"
+          descKey="settings.popup_morph.description"
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch checked={popupMorph} onChange={setPopupMorph} />
           }
         />
 

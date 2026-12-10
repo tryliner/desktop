@@ -996,6 +996,10 @@
       "label": "Language",
       "description": "Select the interface language"
     },
+    "popup_morph": {
+      "title": "Popups grow from their button",
+      "description": "Search, equalizer and speed open out of the button you pressed. Turn off for a simple fade."
+    },
     "remember_window_bounds": {
       "title": "Remember window size and position",
       "description": "Reopen the window at the size and place you left it."

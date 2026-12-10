@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { SparklesFill } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { usePlayerState } from "../hooks/usePlayerState";
+import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import { RulerControl } from "./speed/RulerControl";
 import { OptionToggle } from "./speed/OptionToggle";
@@ -26,16 +26,20 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
   className,
 }: SpeedPitchPickerProps) {
   const { t } = useTranslation();
-  const player = usePlayerState();
-  const playbackRate = player.playbackRate ?? 1;
-  const pitchSemitones = player.pitchSemitones ?? 0;
-  const isPitchLinked = player.isPitchLinked ?? true;
-  const keepSpeedAcrossTracks = player.keepSpeedAcrossTracks ?? true;
-  const isReverbEnabled = player.isReverbEnabled ?? false;
-  const reverbLevel = player.reverbLevel ?? 0.35;
-  const currentTrackId = player.currentTrack?.id;
-  const isSavedForSong = Boolean(
-    currentTrackId && player.trackAudioOverrides?.[currentTrackId]?.speedPitch,
+  // field selectors, not usePlayerState: that re-rendered the three rulers on
+  // every playback position tick, mid open / close animation
+  const playbackRate = usePlayerStore((s) => s.playbackRate) ?? 1;
+  const pitchSemitones = usePlayerStore((s) => s.pitchSemitones) ?? 0;
+  const isPitchLinked = usePlayerStore((s) => s.isPitchLinked) ?? true;
+  const keepSpeedAcrossTracks =
+    usePlayerStore((s) => s.keepSpeedAcrossTracks) ?? true;
+  const isReverbEnabled = usePlayerStore((s) => s.isReverbEnabled) ?? false;
+  const reverbLevel = usePlayerStore((s) => s.reverbLevel) ?? 0.35;
+  const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
+  const isSavedForSong = usePlayerStore((s) =>
+    Boolean(
+      currentTrackId && s.trackAudioOverrides?.[currentTrackId]?.speedPitch,
+    ),
   );
 
   const toggleReverb = (enabled: boolean) => {
@@ -133,20 +137,18 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
             )}
           </AnimatePresence>
         </div>
-        <div className="pt-[12px]">
-          <OptionToggle
-            title={t("player.save_for_this_song")}
-            hint={
-              currentTrackId
-                ? t("player.save_speed_for_song_hint")
-                : t("player.save_for_song_no_track")
-            }
-            checked={isSavedForSong}
-            ariaLabel={t("player.save_for_this_song")}
-            disabled={!currentTrackId}
-            onChange={(saved) => playerEngine.setTrackSpeedPitchSaved(saved)}
-          />
-        </div>
+        <OptionToggle
+          title={t("player.save_for_this_song")}
+          hint={
+            currentTrackId
+              ? t("player.save_speed_for_song_hint")
+              : t("player.save_for_song_no_track")
+          }
+          checked={isSavedForSong}
+          ariaLabel={t("player.save_for_this_song")}
+          disabled={!currentTrackId}
+          onChange={(saved) => playerEngine.setTrackSpeedPitchSaved(saved)}
+        />
       </div>
     </div>
   );
