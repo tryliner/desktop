@@ -7,6 +7,12 @@ interface TooltipTargetData {
   text: string;
 }
 
+interface ActiveTooltip extends TooltipTargetData {
+  // one per show, so a text change on the same target updates in place
+  // instead of fading out and back in
+  id: number;
+}
+
 // follows the pointer over its element, up and to its left (CursorFloat), trailing it smoothly
 function GlobalTooltipPortal({ text }: TooltipTargetData) {
   return (
@@ -36,9 +42,10 @@ function GlobalTooltipPortal({ text }: TooltipTargetData) {
  * 2. Displays a clean, custom, theme-consistent floating tooltip for `[title]` and `[data-tooltip]`.
  */
 export function GlobalTooltip() {
-  const [activeTooltip, setActiveTooltip] = useState<TooltipTargetData | null>(
+  const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(
     null,
   );
+  const showIdRef = useRef(0);
   const currentTargetRef = useRef<HTMLElement | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isWarmRef = useRef(false);
@@ -78,6 +85,20 @@ export function GlobalTooltip() {
       }
     };
 
+    // the hovered element's text changed while its tooltip is up (a volume
+    // percent, a toggled label): show the new text without waiting for a re-hover
+    const refreshText = (el: HTMLElement) => {
+      if (el !== currentTargetRef.current) return;
+      const text = el.getAttribute("data-tooltip")?.trim();
+      if (!text) {
+        close();
+        return;
+      }
+      setActiveTooltip((prev) =>
+        prev && prev.text !== text ? { ...prev, text } : prev,
+      );
+    };
+
     const neutralizeSubtree = (root: ParentNode) => {
       if (
         "getAttribute" in root &&
@@ -105,14 +126,12 @@ export function GlobalTooltip() {
               neutralizeSubtree(node as HTMLElement);
             }
           }
-        } else if (
-          mutation.type === "attributes" &&
-          mutation.attributeName === "title"
-        ) {
+        } else if (mutation.type === "attributes") {
           const el = mutation.target as HTMLElement;
           if (el.hasAttribute("title")) {
             neutralizeElement(el);
           }
+          refreshText(el);
         }
       }
     });
@@ -121,7 +140,7 @@ export function GlobalTooltip() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["title"],
+      attributeFilter: ["title", "data-tooltip"],
     });
 
     const handlePointerOver = (e: PointerEvent) => {
@@ -155,9 +174,13 @@ export function GlobalTooltip() {
         if (currentTargetRef.current !== target) return;
         const rect = target.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
+        // read again: the text may have changed during the open delay
+        const text = target.getAttribute("data-tooltip")?.trim();
+        if (!text) return;
 
         isWarmRef.current = true;
-        setActiveTooltip({ text: tooltipText.trim() });
+        showIdRef.current += 1;
+        setActiveTooltip({ id: showIdRef.current, text });
       };
 
       const delay = isWarmRef.current ? 40 : 250;
@@ -205,7 +228,7 @@ export function GlobalTooltip() {
   return createPortal(
     <AnimatePresence>
       {activeTooltip && (
-        <GlobalTooltipPortal key={activeTooltip.text} {...activeTooltip} />
+        <GlobalTooltipPortal key={activeTooltip.id} text={activeTooltip.text} />
       )}
     </AnimatePresence>,
     document.body,
