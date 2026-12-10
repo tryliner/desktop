@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { api } from "@/shared/api";
+import { isPersonalYoutubeSystemPlaylist } from "@/shared/youtube";
 import {
   notifyLibraryChanged,
   evictPlaylistFromCache,
@@ -104,6 +105,9 @@ export type SaveExternalItemInput = SavedItemInput;
 
 export function useSaveExternalItem() {
   return useMutation(async (input: SaveExternalItemInput) => {
+    if (input.type !== "artist" && isPersonalYoutubeSystemPlaylist(input.id)) {
+      throw new Error("Personal YouTube system playlists cannot be saved.");
+    }
     rememberSavedItem(input);
     try {
       return input.type === "artist"

@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { isUserPlaylistId } from "@/shared/contracts";
+import { isPersonalYoutubeSystemPlaylist } from "@/shared/youtube";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useCallback,
@@ -101,6 +102,10 @@ function CollectionContent() {
     entityType === "album"
       ? savedAlbums.some((album) => album.id === decodedId)
       : savedPlaylists.some((playlist) => playlist.id === decodedId);
+
+  const isPersonalYoutube =
+    entityType === "playlist" && isPersonalYoutubeSystemPlaylist(decodedId);
+  const canSaveToLibrary = !isPersonalYoutube || inLibrary;
 
   const [imagesLoaded, setImagesLoaded] = useState(() => !loading && !!data);
   const [skeletonExited, setSkeletonExited] = useState(
@@ -483,49 +488,58 @@ function CollectionContent() {
                         sort={sort}
                         disabled={!data || data.tracks.length < 2}
                       />
-                      {!isDailyMix && (
-                        <DropdownMenu
-                          trigger={
-                            <Button
-                              variant="secondary"
-                              className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
-                              title={t("common.more")}
-                            >
-                              <More1Fill size={20} />
-                            </Button>
-                          }
-                          items={[
-                            {
-                              id: "library",
-                              icon: inLibrary ? (
-                                <FolderCheckFill size={16} />
-                              ) : (
-                                <NewFolderLine size={16} />
-                              ),
-                              label: inLibrary
-                                ? t("common.remove_from_library")
-                                : t("common.save_to_library"),
-                              onClick: handleSaveToLibrary,
-                            },
-                            ...(isAlbum && data.tracks.length > 0
-                              ? [
-                                  {
-                                    id: "add-to-playlist",
-                                    icon: <PlaylistLine size={16} />,
-                                    label: t("common.add_album_to_playlist"),
-                                    onClick: handleAddToPlaylist,
-                                  },
-                                ]
-                              : []),
-                            {
-                              id: "share",
-                              icon: <ShareForwardLine size={16} />,
-                              label: t("common.share"),
-                              onClick: handleShare,
-                            },
-                          ]}
-                        />
-                      )}
+                      {!isDailyMix &&
+                        (canSaveToLibrary || !isPersonalYoutube) && (
+                          <DropdownMenu
+                            trigger={
+                              <Button
+                                variant="secondary"
+                                className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
+                                title={t("common.more")}
+                              >
+                                <More1Fill size={20} />
+                              </Button>
+                            }
+                            items={[
+                              ...(canSaveToLibrary
+                                ? [
+                                    {
+                                      id: "library",
+                                      icon: inLibrary ? (
+                                        <FolderCheckFill size={16} />
+                                      ) : (
+                                        <NewFolderLine size={16} />
+                                      ),
+                                      label: inLibrary
+                                        ? t("common.remove_from_library")
+                                        : t("common.save_to_library"),
+                                      onClick: handleSaveToLibrary,
+                                    },
+                                  ]
+                                : []),
+                              ...(isAlbum && data.tracks.length > 0
+                                ? [
+                                    {
+                                      id: "add-to-playlist",
+                                      icon: <PlaylistLine size={16} />,
+                                      label: t("common.add_album_to_playlist"),
+                                      onClick: handleAddToPlaylist,
+                                    },
+                                  ]
+                                : []),
+                              ...(!isPersonalYoutube
+                                ? [
+                                    {
+                                      id: "share",
+                                      icon: <ShareForwardLine size={16} />,
+                                      label: t("common.share"),
+                                      onClick: handleShare,
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        )}
                     </>
                   }
                 />
