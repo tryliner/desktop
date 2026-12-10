@@ -768,6 +768,9 @@ export class PlayerRuntime {
 
         const blob = await this.downloadAudioBlob(stream, controller.signal);
         if (!blob || controller.signal.aborted) return;
+        if (generation !== audioCache.currentGeneration()) return;
+        // metadata first: saving the audio tells the cached songs list to reload
+        await linerDb.putTrack(track);
         if (
           !(await audioCache.saveAudioBlob(
             track.id,
@@ -777,7 +780,6 @@ export class PlayerRuntime {
           ))
         )
           return;
-        await linerDb.putTrack(track);
         log(
           "green",
           "preload",
@@ -1344,6 +1346,9 @@ export class PlayerRuntime {
       try {
         const blob = await this.downloadAudioBlob(stream, signal);
         if (!blob || signal.aborted) return;
+        if (generation !== audioCache.currentGeneration()) return;
+        // metadata first: saving the audio tells the cached songs list to reload
+        await linerDb.putTrack(track);
         if (
           !(await audioCache.saveAudioBlob(
             track.id,
@@ -1353,7 +1358,6 @@ export class PlayerRuntime {
           ))
         )
           return;
-        await linerDb.putTrack(track);
         log(
           "green",
           "playback",
