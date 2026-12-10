@@ -3,8 +3,9 @@ import { useTheme } from "next-themes";
 import { useTranslation, LOCALE_OPTIONS } from "@/languages";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { revealThemeChange } from "@/shared/lib";
-import { SegmentedControl, SettingRow, SettingSection } from "../controls";
+import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
+import { ThemePicker, type ThemeMode } from "./ThemePicker";
 import { useAccentStore } from "../../store/accentStore";
 import { useMotionPrefsStore } from "../../store/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
@@ -49,8 +50,6 @@ function SidebarSection({ searchQuery }: { searchQuery?: string }) {
 }
 
 let rememberBoundsCache: boolean | null = null;
-
-type ThemeMode = "system" | "light" | "dark";
 
 export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const { t, locale, setLocale } = useTranslation();
@@ -137,21 +136,20 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
           }
         />
 
-        <SettingRow
+        <SettingBlock
           title={t("settings.theme.title")}
           description={t("settings.theme.description")}
           titleKey="settings.theme.title"
           descKey="settings.theme.description"
           searchQuery={searchQuery}
-          control={
-            <SegmentedControl<ThemeMode>
-              options={themeOptions}
-              value={(theme as ThemeMode | undefined) ?? "system"}
-              onChange={changeTheme}
-              ariaLabel={t("settings.theme.title")}
-            />
-          }
-        />
+        >
+          <ThemePicker
+            options={themeOptions}
+            value={(theme as ThemeMode | undefined) ?? "system"}
+            onChange={changeTheme}
+            label={t("settings.theme.title")}
+          />
+        </SettingBlock>
 
         <SettingRow
           title={t("settings.accent.title")}
