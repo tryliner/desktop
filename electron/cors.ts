@@ -9,11 +9,19 @@ const CORS_HEADERS = new Set([
 
 const PREFLIGHT_STATUS_LINE = "HTTP/1.1 200 OK";
 
+// the liner api, covers proxy and share links, on the old and the new domain
+const LINER_DOMAINS = ["tryliner.fun", "liner.wtf"];
+
+function onDomain(host: string, domains: readonly string[]): boolean {
+  return domains.some(
+    (domain) => host === domain || host.endsWith(`.${domain}`),
+  );
+}
+
 // hosts the renderer calls cross-origin (fetch, <audio crossorigin>, cors images
 // for the webgl/canvas cover effects). each entry also matches its subdomains.
 const OPEN_CORS_DOMAINS = [
-  // liner api and covers proxy
-  "tryliner.fun",
+  ...LINER_DOMAINS,
   // innertube, tv oauth, player js, audio streams, thumbnails and avatars
   "youtube.com",
   "googlevideo.com",
@@ -53,9 +61,7 @@ export function needsOpenCors(url: string, allowLoopback = false): boolean {
     return false;
   }
   if (allowLoopback && LOOPBACK_HOSTS.has(host)) return true;
-  return OPEN_CORS_DOMAINS.some(
-    (domain) => host === domain || host.endsWith(`.${domain}`),
-  );
+  return onDomain(host, OPEN_CORS_DOMAINS);
 }
 
 export function keepsOwnCors(url: string, allowLoopback = false): boolean {
@@ -66,7 +72,7 @@ export function keepsOwnCors(url: string, allowLoopback = false): boolean {
     return false;
   }
   if (allowLoopback && LOOPBACK_HOSTS.has(host)) return true;
-  return host === "tryliner.fun" || host.endsWith(".tryliner.fun");
+  return onDomain(host, LINER_DOMAINS);
 }
 
 export type ResponseHeaders = Record<string, string[]>;
