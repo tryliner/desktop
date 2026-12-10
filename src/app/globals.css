@@ -306,7 +306,9 @@ body {
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  /* geometricPrecision: subpixel glyph positioning and no hinting in Chromium,
+     so Windows text is not snapped to the pixel grid */
+  text-rendering: geometricPrecision;
   font-optical-sizing: auto;
   font-kerning: normal;
   /* no faux bold or italic when a weight is missing */

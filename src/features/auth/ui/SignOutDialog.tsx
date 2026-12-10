@@ -4,7 +4,7 @@ import { DialogActions, DialogButton, ToggleSwitch } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
 import { formatStorageBytes } from "@/shared/utils/cacheManager";
 
-const font = { fontFamily: "var(--font-inter), sans-serif" } as const;
+const font = { fontFamily: "var(--font-sf)" } as const;
 
 export interface SignOutDialogProps {
   open: boolean;
