@@ -1,11 +1,12 @@
 import type { Plugin } from "vite";
 
 function contentSecurityPolicy(isDev: boolean): string {
+  // no 'unsafe-eval' in a build: this page holds window.linerElectron, so remote code must
+  // never be evaluated here (youtube's player snippet runs in the worker window instead)
   const scriptSources = [
     "'self'",
-    "'unsafe-eval'",
     "'wasm-unsafe-eval'",
-    ...(isDev ? ["'unsafe-inline'"] : []),
+    ...(isDev ? ["'unsafe-inline'", "'unsafe-eval'"] : []),
   ];
   return [
     "default-src 'self'",
@@ -15,7 +16,7 @@ function contentSecurityPolicy(isDev: boolean): string {
     "img-src 'self' * http: https: data: blob: liner-local:",
     "media-src 'self' * http: https: data: blob: liner-local:",
     "connect-src 'self' * http: https: ws: wss: data: blob:",
-    `frame-src https://*.tryliner.fun${isDev ? " http://localhost:* http://127.0.0.1:*" : ""}`,
+    `frame-src https://*.tryliner.fun https://*.liner.wtf${isDev ? " http://localhost:* http://127.0.0.1:*" : ""}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

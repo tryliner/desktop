@@ -48,8 +48,12 @@ function AvatarCircle({ url, size, style, onError }: AvatarCircleProps) {
     >
       <span
         className={cn(
-          "absolute inset-0 animate-pulse rounded-full bg-current/20 transition-opacity duration-300",
-          loaded && "opacity-0",
+          "absolute inset-0 rounded-full bg-current/20 transition-opacity duration-300",
+          // pulse only while an image is actually loading: an infinite pulse
+          // under a loaded avatar (this sits in the player bar on every page)
+          // keeps the compositor busy forever, and its keyframes override
+          // opacity-0 so it even shows through
+          loaded ? "opacity-0" : url && "animate-pulse",
         )}
       />
       {url && (

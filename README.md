@@ -10,7 +10,7 @@
 
 <br/>
 
-<img src="./.github/assets/album.png" alt="Liner Album Page" width="100%" />
+<img src="./.github/assets/home.png" alt="Liner Home with My Wave" width="100%" />
 
 </div>
 
@@ -22,12 +22,12 @@
   <table>
     <tr>
       <td align="center" width="50%">
-        <img src="./.github/assets/library.png" alt="Liner Library" />
+        <img src="./.github/assets/album-v2.png" alt="Liner Album Page" />
         <br/>
-        <sub><b>Library</b></sub>
+        <sub><b>Album</b></sub>
       </td>
       <td align="center" width="50%">
-        <img src="./.github/assets/lyrics.png" alt="Liner Fullscreen Lyrics" />
+        <img src="./.github/assets/lyrics-v2.png" alt="Liner Fullscreen Lyrics" />
         <br/>
         <sub><b>Fullscreen lyrics</b></sub>
       </td>
@@ -132,7 +132,6 @@ The macOS build produces `x64` (Intel) and `arm64` (Apple Silicon) packages. To 
 
 ## Docs
 
-- [Design guidelines](./docs/DESIGN.md): tokens, glass surfaces, motion and building blocks
 - [Storage](./docs/STORAGE.md): where data lives on your device and what "Clear cache" removes
 - [Privacy](./docs/PRIVACY.md): everything the app sends off your device
 - [Translations](./docs/I18N.md): adding strings, plurals and languages

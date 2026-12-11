@@ -79,7 +79,7 @@
   --btn-primary-bg: var(--accent-brand);
   --btn-primary-text: #10140d;
 
-  /* design tokens, see docs/DESIGN.md */
+  /* design tokens */
   --fill-subtle: rgba(0, 0, 0, 0.03);
   --fill: rgba(0, 0, 0, 0.05);
   --fill-hover: rgba(0, 0, 0, 0.08);
@@ -127,7 +127,7 @@
   --btn-primary-bg: var(--accent-brand);
   --btn-primary-text: #10140d;
 
-  /* design tokens, see docs/DESIGN.md */
+  /* design tokens */
   --fill-subtle: rgba(0, 0, 0, 0.03);
   --fill: rgba(0, 0, 0, 0.05);
   --fill-hover: rgba(0, 0, 0, 0.08);
@@ -306,7 +306,9 @@ body {
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  /* geometricPrecision: subpixel glyph positioning and no hinting in Chromium,
+     so Windows text is not snapped to the pixel grid */
+  text-rendering: geometricPrecision;
   font-optical-sizing: auto;
   font-kerning: normal;
   /* no faux bold or italic when a weight is missing */
@@ -329,6 +331,14 @@ input,
 textarea,
 [contenteditable="true"] {
   user-select: text;
+  caret-color: var(--accent-brand);
+}
+
+::selection {
+  background-color: var(--accent-brand);
+  color: var(--btn-primary-text);
+  text-decoration: underline 2px
+    color-mix(in srgb, var(--btn-primary-text) 50%, transparent);
 }
 
 /* Hide Edge / IE / Chromium native password reveal button and clear button */
@@ -382,7 +392,7 @@ img {
   -webkit-app-region: no-drag;
 }
 
-/* route change: a short rise and fade on the standard curve (docs/DESIGN.md).
+/* route change: a short rise and fade on the standard curve.
    No blur: a filter on the page would switch off the glass inside it while
    the animation runs. Kept pages replay it when Activity shows them again,
    since leaving display: none restarts CSS animations. */

@@ -10,6 +10,8 @@ export interface DiscordRpcSettings {
   showPaused: boolean;
   showButton: boolean;
   showDownloadButton: boolean;
+  showProfileLink: boolean;
+  showIdle: boolean;
 }
 
 export interface DiscordRpcTrackInfo {
@@ -28,6 +30,7 @@ export interface DiscordRpcStatePayload {
   positionMs: number;
   durationMs: number;
   artistImageUrl?: string;
+  profileUsername?: string;
 }
 
 export const DEFAULT_DISCORD_SETTINGS: DiscordRpcSettings = {
@@ -39,6 +42,8 @@ export const DEFAULT_DISCORD_SETTINGS: DiscordRpcSettings = {
   showPaused: true,
   showButton: true,
   showDownloadButton: true,
+  showProfileLink: false,
+  showIdle: true,
 };
 
 export interface DiscordConnectionStatus {

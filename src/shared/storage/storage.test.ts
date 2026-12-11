@@ -84,6 +84,52 @@ describe("linerDb storage layer", () => {
     expect(hasAudioAfter).toBe(false);
   });
 
+  it("marks stored lyrics stale so the next play asks the server again", async () => {
+    const candidate = {
+      provider: "liner polaris",
+      contentKind: "word_synced" as const,
+      syncLevel: "word_level" as const,
+      quality: {
+        total: 90,
+        match: 30,
+        content: 30,
+        sync: 30,
+        source: 0,
+        reasons: [],
+      },
+      lyrics: { format: "lrc" as const, content: "[00:01.00] Edited" },
+    };
+    const record = (trackId: string) => ({
+      trackId,
+      syncLevel: "word_level" as const,
+      quality: 90,
+      activeProvider: candidate.provider,
+      availableProviders: [],
+      rawLyrics: candidate.lyrics.content,
+      rawFormat: "lrc",
+      candidate,
+      lastCheckedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    await linerDb.putLyrics(record("stale_one"));
+    await linerDb.putLyrics(record("stale_two"));
+
+    await linerDb.markLyricsStale(["stale_one", "never_cached"]);
+    expect((await linerDb.getLyrics("stale_one"))?.stale).toBe(true);
+    expect((await linerDb.getLyrics("stale_one"))?.lastCheckedAt).toBe(1);
+    expect((await linerDb.getLyrics("stale_two"))?.stale).toBeUndefined();
+    expect(await linerDb.getLyrics("never_cached")).toBeNull();
+
+    await linerDb.markAllLyricsStale();
+    expect((await linerDb.getLyrics("stale_two"))?.stale).toBe(true);
+
+    await linerDb.updateLyricsChecked("stale_two");
+    expect((await linerDb.getLyrics("stale_two"))?.stale).toBeUndefined();
+    expect(
+      (await linerDb.getLyrics("stale_two"))?.lastCheckedAt,
+    ).toBeGreaterThan(1);
+  });
+
   it("stores lyrics and updates weekly checked timestamp", async () => {
     const initialTime = Date.now() - 10000;
     await linerDb.putLyrics({

@@ -28,7 +28,8 @@
     "featuring": "avec",
     "plays_one": "{count} écoute",
     "plays_many": "{count} écoutes",
-    "plays_other": "{count} écoutes"
+    "plays_other": "{count} écoutes",
+    "latest_release": "Dernière sortie"
   },
   "collection": {
     "unknown_album": "Album inconnu",
@@ -216,7 +217,9 @@
     "recommended_again": "De retour dans tes recommandations",
     "hide_failed": "Impossible de mettre à jour tes recommandations",
     "users": "Utilisateurs",
-    "error_plan_limit": "Limite atteinte : {used} sur {limit}. Liner Plus permet jusqu'à {plusLimit}."
+    "error_plan_limit": "Limite atteinte : {used} sur {limit}. Liner Plus permet jusqu'à {plusLimit}.",
+    "add_album_to_playlist": "Ajouter l'album à la playlist",
+    "album_already_in_playlist": "Tous les titres de cet album sont déjà dans la playlist"
   },
   "home": {
     "speedDial": "Accès rapide",
@@ -646,7 +649,29 @@
       "copied_id": "ID vidéo copié",
       "copy_debug": "Copier les infos de débogage",
       "copied_debug": "Infos de débogage copiées"
-    }
+    },
+    "room": {
+      "title": "Salon de {name}",
+      "copy_link": "Copier le lien",
+      "members": "Auditeurs",
+      "host": "Hôte",
+      "remove_member": "Retirer du salon",
+      "give_control": "Donner le contrôle",
+      "revoke_control": "Reprendre le contrôle",
+      "has_control": "A le contrôle",
+      "listening_one": "{count} auditeur",
+      "listening_many": "{count} auditeurs",
+      "listening_other": "{count} auditeurs",
+      "control_shared": "Les auditeurs peuvent contrôler la lecture",
+      "control_host_only": "Toi seul contrôles la lecture",
+      "invite": "Inviter",
+      "end": "Terminer"
+    },
+    "premium_only": "Réservé à Premium",
+    "save_for_this_song": "Enregistrer pour ce titre",
+    "save_speed_for_song_hint": "Applique ces réglages uniquement sur ce titre",
+    "save_eq_for_song_hint": "Applique cet égaliseur uniquement sur ce titre",
+    "save_for_song_no_track": "Lance un titre pour enregistrer dessus"
   },
   "playlist": {
     "open_copy": "Ouvrir ta copie",
@@ -678,7 +703,24 @@
     "likes_empty": "Aucun titre aimé pour l'instant",
     "likes_load_failed": "Impossible de charger tes titres aimés",
     "load_failed": "Impossible de charger cette playlist",
-    "load_failed_desc": "Vérifie ta connexion et réessaie."
+    "load_failed_desc": "Vérifie ta connexion et réessaie.",
+    "cover": {
+      "unavailable": "Pochette enregistrée, mais l'image n'est pas encore disponible",
+      "change": "Changer la pochette",
+      "remove": "Supprimer la pochette",
+      "updated": "Pochette mise à jour",
+      "removed": "Pochette supprimée",
+      "errors": {
+        "image_type": "Utilise une image PNG, JPEG ou WebP",
+        "image_animated": "Les images animées ne peuvent pas servir de pochette",
+        "image_too_big": "Cette image est trop lourde",
+        "image_too_small": "Cette image est trop petite",
+        "media_unavailable": "L'envoi de pochettes est indisponible pour le moment",
+        "rate_limited": "Trop d'envois, réessaie plus tard",
+        "upload_failed": "L'envoi a échoué, réessaie",
+        "failed": "Impossible de changer la pochette"
+      }
+    }
   },
   "search": {
     "placeholder": "Rechercher des titres, artistes, albums...",
@@ -831,6 +873,22 @@
       "mascot": {
         "title": "Mon cher Claude",
         "description": "Un petit Claude profite de tes paroles sous l'overlay et tourne à chaque nouvelle ligne. A codé la moitié de l'app, danse maintenant sur l'autre moitié."
+      },
+      "auto_show_on_blur": {
+        "title": "Ouvrir quand l'app n'est plus au premier plan",
+        "description": "Affiche l'overlay dès que la fenêtre principale perd le focus."
+      },
+      "remember_position": {
+        "title": "Mémoriser la position",
+        "description": "Rouvre l'overlay là où tu l'as laissé au lieu du coin choisi."
+      },
+      "show_lyrics": {
+        "title": "Afficher les paroles",
+        "description": "Affiche la ligne en cours sous l'overlay."
+      },
+      "open_main_on_double_click": {
+        "title": "Ouvrir l'app au double-clic",
+        "description": "Double-clique sur l'overlay pour afficher la fenêtre principale."
       }
     },
     "audio_data": {
@@ -873,12 +931,6 @@
       "description": "Restaurer la dernière file d'attente au démarrage ou commencer à vide.",
       "resume": "Reprendre la dernière file",
       "empty": "Commencer à vide"
-    },
-    "telemetry": {
-      "title": "Télémétrie et diagnostic anonymes",
-      "description": "Aide à repérer et corriger les erreurs de lecture, les blocages de mise en mémoire tampon et les problèmes réseau. Ne collecte jamais de données personnelles, jetons, mots de passe ni chemins de fichiers locaux.",
-      "enabled": "Télémétrie anonyme activée",
-      "disabled": "Télémétrie entièrement désactivée"
     },
     "cache": {
       "title": "Cache et stockage",
@@ -1011,7 +1063,29 @@
       "sign_out_desc_keep": "Les {songs} téléchargés ({size}) resteront sur cet appareil pour la prochaine connexion.",
       "sign_out_keep_toggle": "Garder les téléchargements",
       "sign_out_confirm": "Se déconnecter",
-      "sign_out_dont_ask": "Ne plus demander"
+      "sign_out_dont_ask": "Ne plus demander",
+      "location": "Emplacement de stockage",
+      "location_desc": "Là où sont gardés les titres en cache et téléchargés.",
+      "location_change": "Modifier",
+      "location_reset": "Réinitialiser",
+      "location_unwritable": "Impossible d'écrire dans ce dossier. Choisis-en un autre.",
+      "location_default": "Par défaut",
+      "location_same": "C'est déjà l'emplacement actuel.",
+      "location_nested": "Choisis un dossier en dehors du dossier de stockage actuel.",
+      "location_no_space": "Pas assez d'espace libre ici : {need} requis, {free} disponibles.",
+      "location_unavailable": "Ton dossier de stockage est inaccessible. Le dossier par défaut est utilisé en attendant.",
+      "location_moved": "Stockage déplacé vers {path}",
+      "location_moved_default": "Stockage remis dans le dossier par défaut",
+      "location_move_failed": "Impossible de déplacer le stockage. Tout reste où c'était.",
+      "move_title": "Déplacer le stockage ici ?",
+      "move_reset_title": "Remettre le stockage par défaut ?",
+      "move_desc": "{size} de cache et de téléchargements seront déplacés vers {path}. Liner redémarre pour terminer.",
+      "move_desc_empty": "Liner redémarre pour passer sur {path}.",
+      "move_existing": "Les fichiers portant le même nom dans ce dossier seront remplacés.",
+      "move_confirm": "Déplacer et redémarrer",
+      "move_cancel": "Annuler",
+      "moving_title": "Déplacement de tes fichiers",
+      "moving_desc": "Liner redémarre dès que c'est fini. Cela peut prendre une minute."
     },
     "theme": {
       "title": "Thème",
@@ -1238,19 +1312,15 @@
         "connected": "@{username} · badges sur ton profil",
         "note": "Rich Presence a juste besoin que Discord soit ouvert. Lier ton compte est indépendant et ajoute seulement des badges à ton profil.",
         "note_account": "Rich Presence a juste besoin que Discord soit ouvert. Connecte ton compte Discord dans Paramètres → Compte pour afficher tes rôles du serveur en badges."
+      },
+      "show_profile_link": {
+        "title": "Bouton vers ton profil",
+        "description": "Ajoute un bouton qui mène vers ton profil Liner."
+      },
+      "show_idle": {
+        "title": "Afficher en veille",
+        "description": "Garde Rich Presence actif avec un lien vers ton profil quand rien ne joue."
       }
-    },
-    "hidden": {
-      "title": "Masqués des recommandations",
-      "description": "Titres et artistes à ne plus recommander",
-      "manage": "Gérer",
-      "dialog_description": "La radio, Ma Vague et tes mix les ignorent. Tu peux toujours les trouver et les écouter.",
-      "empty": "Rien de masqué. Fais un clic droit sur un titre et choisis Ne plus recommander.",
-      "song": "Titre",
-      "artist": "Artiste",
-      "restore": "Restaurer",
-      "count_one": "{count} titre masqué",
-      "count_other": "{count} titres masqués"
     },
     "connectors": {
       "connect": "Connecter",
@@ -1391,6 +1461,10 @@
         "title": "Seulement les playlists épinglées",
         "description": "N'affiche que les playlists que tu as épinglées. Les titres aimés restent toujours visibles."
       }
+    },
+    "popup_morph": {
+      "title": "Ouverture des popups depuis leur bouton",
+      "description": "La recherche, l'égaliseur et la vitesse s'ouvrent depuis le bouton cliqué. Désactive pour un simple fondu."
     }
   },
   "toast": {
@@ -1812,7 +1886,11 @@
       "lyric_no_results": "Aucun titre trouvé",
       "lyric_search_error": "Recherche impossible pour le moment",
       "lyric_filter": "Chercher une ligne",
-      "lyric_no_match": "Aucune ligne ne correspond"
+      "lyric_no_match": "Aucune ligne ne correspond",
+      "playlist_empty": "Playlist vide",
+      "publish_title": "Rendre les playlists publiques ?",
+      "publish_body": "Pour les épingler, ces playlists seront rendues publiques : tout le monde pourra les voir et les ouvrir.",
+      "publish_confirm": "Rendre publiques et épingler"
     },
     "layout_errors": {
       "lyrics_not_found": "Choisis la ligne à nouveau : ses paroles sont introuvables",
@@ -2003,5 +2081,16 @@
     "requests_count_many": "{count} demandes",
     "requests_count_other": "{count} demandes",
     "just_now": "à l'instant"
+  },
+  "share": {
+    "empty_text": "Ajoute des amis pour leur envoyer de la musique",
+    "send": "Envoyer",
+    "sent": "Envoyé",
+    "open": "Ouvrir",
+    "kind_track": "Titre",
+    "kind_album": "Album",
+    "kind_playlist": "Playlist",
+    "kind_artist": "Artiste",
+    "kind_profile": "Profil"
   }
 }

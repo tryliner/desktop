@@ -13,6 +13,7 @@ describe("edge headers", () => {
   it("covers the api hosts over https only", () => {
     expect(isEdgeUrl("https://api.tryliner.fun/v1/me")).toBe(true);
     expect(isEdgeUrl("https://staging.tryliner.fun/v1/me")).toBe(true);
+    expect(isEdgeUrl("https://api.liner.wtf/v1/me")).toBe(true);
     expect(isEdgeUrl("http://api.tryliner.fun/v1/me")).toBe(false);
     expect(isEdgeUrl("https://link.tryliner.fun/track?id=x")).toBe(false);
     expect(isEdgeUrl("https://api.tryliner.fun.evil.example/")).toBe(false);

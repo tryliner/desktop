@@ -1,6 +1,6 @@
 // The realtime socket protocol, copied from the api (`src/modules/realtime/protocol`) without the
 // listening rooms: staging answers `room.*` with `unknown_type`, they live in the Plus build.
-import type { Notification } from "@/shared/contracts";
+import type { Notification, Share } from "@/shared/contracts";
 
 export const PROTOCOL_VERSION = 1;
 export const WS_PATH = "/v1/realtime/ws";
@@ -94,6 +94,7 @@ export interface ServerEventMap {
   };
   "np.revoked": { userId: string };
   "notification.new": { notification: Notification; unreadCount: number };
+  "share.new": { share: Share };
   "session.expiring": { tokenExpiresAt: number };
 }
 

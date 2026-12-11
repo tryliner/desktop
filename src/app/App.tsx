@@ -6,6 +6,7 @@ import {
   RootErrorBoundary,
   GlobalTooltip,
   WindowAnimationContainer,
+  OverlayScrollbar,
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
@@ -15,6 +16,7 @@ import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
 import { useRealtimeSync } from "@/shared/realtime";
 import { NotificationToastBridge } from "@/features/notifications";
+import { ShareModal, ShareToastBridge } from "@/features/share";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
@@ -93,7 +95,10 @@ export default function App() {
           <I18nProvider>
             <ToastProvider>
               <RealtimeSync />
+              <OverlayScrollbar />
               <NotificationToastBridge />
+              <ShareToastBridge />
+              <ShareModal />
               <RootErrorBoundary>
                 <WindowAnimationContainer>
                   <DeeplinkHandler />

@@ -63,17 +63,6 @@ interface WasmSignerExports {
     nonce_ptr: number,
     nonce_len: number,
   ) => number;
-  liner_sign_monitor_request: (
-    method_ptr: number,
-    method_len: number,
-    path_ptr: number,
-    path_len: number,
-    body_ptr: number,
-    body_len: number,
-    timestamp: bigint,
-    nonce_ptr: number,
-    nonce_len: number,
-  ) => number;
   liner_sign_raw_payload: (ptr: number, len: number) => number;
   memory: WebAssembly.Memory;
 }
@@ -191,50 +180,6 @@ export function signRequest(input: SignRequestInput): SignedRequestHeaders {
 
     if (code !== 0) {
       throw new Error(`wasm sign_request failed with code ${code}`);
-    }
-
-    const signature = readResultFromWasm(wasm);
-    return {
-      signature,
-      timestamp,
-      nonce,
-    };
-  } finally {
-    methodBuf.free();
-    pathBuf.free();
-    bodyBuf.free();
-    nonceBuf.free();
-  }
-}
-
-// signs monitor telemetry request using server-adjusted timestamp
-export function signMonitorRequest(
-  input: SignRequestInput,
-): SignedRequestHeaders {
-  const wasm = getWasmExports();
-  const timestamp = input.timestamp ?? getAdjustedTimestamp();
-  const nonce = crypto.randomBytes(8).toString("hex");
-
-  const methodBuf = passStringToWasm(wasm, input.method);
-  const pathBuf = passStringToWasm(wasm, input.path);
-  const bodyBuf = passStringToWasm(wasm, input.body ?? "");
-  const nonceBuf = passStringToWasm(wasm, nonce);
-
-  try {
-    const code = wasm.liner_sign_monitor_request(
-      methodBuf.ptr,
-      methodBuf.len,
-      pathBuf.ptr,
-      pathBuf.len,
-      bodyBuf.ptr,
-      bodyBuf.len,
-      BigInt(timestamp),
-      nonceBuf.ptr,
-      nonceBuf.len,
-    );
-
-    if (code !== 0) {
-      throw new Error(`wasm sign_monitor_request failed with code ${code}`);
     }
 
     const signature = readResultFromWasm(wasm);

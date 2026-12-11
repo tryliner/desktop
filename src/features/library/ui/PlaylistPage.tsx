@@ -27,6 +27,7 @@ import {
   HERO_GLASS_BUTTON_CLASS,
   HERO_GLASS_CLASS,
   ListPanel,
+  overlayScrollbar,
 } from "@/shared/ui";
 import { useLikesCover } from "../hooks/useLikesCover";
 import { useSavedTracksStore } from "../saved";
@@ -42,6 +43,8 @@ import {
 } from "@mingcute/react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  LuImageOff,
+  LuImagePlus,
   LuPencil,
   LuTrash2,
   LuText,
@@ -56,6 +59,7 @@ import DropdownMenu from "@/shared/ui/DropdownMenu";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useModalStore } from "../store/modalStore";
+import { usePlaylistCover } from "../hooks/usePlaylistCover";
 import {
   usePlaylist,
   usePlaylistsList,
@@ -67,7 +71,7 @@ import {
 } from "../hooks";
 import { statusOf } from "@/features/connectivity";
 import { useListReorder } from "@/shared/hooks";
-import { playerEngine } from "@/features/player";
+import { playerEngine, usePlayerStore } from "@/features/player";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
@@ -103,6 +107,9 @@ const TrackItem = memo(function TrackItem({
   onGrabStart,
   highlight,
 }: TrackItemProps) {
+  const isCurrent = usePlayerStore(
+    (state) => state.currentTrack?.id === track.id,
+  );
   const handlePlay = useCallback(() => {
     if (typeof window !== "undefined" && window.__linerWasDragging) return;
     const context = playlistId ? `playlist:${playlistId}` : playlistTitle;
@@ -110,9 +117,12 @@ const TrackItem = memo(function TrackItem({
   }, [track, allTracks, playlistId, playlistTitle, playlistCoverUrl]);
 
   return (
-    <div style={style} data-reorder-item>
+    <div style={style} data-reorder-item className="py-[2px]">
       <SongCardWithMenu
         id={track.id}
+        className={`rounded-item transition-colors duration-150 ${
+          isCurrent ? "bg-fill" : "bg-transparent hover:bg-fill-subtle"
+        }`}
         title={track.title}
         artists={track.artists}
         artistId={track.artistId}
@@ -417,6 +427,9 @@ function LibraryPlaylistContent() {
       ? playlistDetail.ownerId === currentUser?.id
       : Boolean(summary));
   const isVisitor = !isLikesMode && !canEdit && Boolean(playlistDetail);
+  const cover = usePlaylistCover(canEdit ? decodedId : null);
+  const hasCustomCover =
+    summary?.customCover ?? playlistDetail?.customCover ?? false;
   const savedCopy = isVisitor
     ? playlistList?.playlists?.find(
         (playlist) => playlist.sourcePlaylistId === decodedId,
@@ -439,8 +452,10 @@ function LibraryPlaylistContent() {
   }, [savedCopy, decodedId, navigate, copyPlaylist]);
 
   const handleShare = useCallback(() => {
-    if (decodedId) sharePlaylist(decodedId, isPublic, viewData?.title);
-  }, [decodedId, isPublic, sharePlaylist, viewData?.title]);
+    if (decodedId) {
+      sharePlaylist(decodedId, isPublic, viewData?.title, viewData?.coverUrl);
+    }
+  }, [decodedId, isPublic, sharePlaylist, viewData?.title, viewData?.coverUrl]);
 
   const handleReorderCommit = useCallback(
     (fromIndex: number, toIndex: number, movingTrack: Track) => {
@@ -479,7 +494,7 @@ function LibraryPlaylistContent() {
     items: currentTracks,
     scrollContainerRef: scrollRef,
     listContainerRef: trackListContainerRef,
-    itemHeight: 64,
+    itemHeight: 68,
     onReorder: handleReorderCommit,
     edgeThreshold: 80,
     maxScrollSpeed: 22,
@@ -505,7 +520,7 @@ function LibraryPlaylistContent() {
     scrollMargin: listScrollMargin,
     count: visibleTracks.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 64,
+    estimateSize: () => 68,
     overscan: 25,
     getItemKey: (index) =>
       visibleTracks[index]?.track.playlistItemId ??
@@ -587,6 +602,23 @@ function LibraryPlaylistContent() {
     return () => clearTimeout(timer);
   }, [isReady, skeletonExited, swapsInPlace]);
 
+  const playingId = usePlayerStore((state) => state.currentTrack?.id ?? null);
+  const playingIdRef = useRef(playingId);
+  playingIdRef.current = playingId;
+  const scrolledToPlayingFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!skeletonExited || scrolledToPlayingFor.current === id) return;
+    scrolledToPlayingFor.current = id;
+    const current = playingIdRef.current;
+    if (!current) return;
+    const index = visibleTracks.findIndex(
+      (entry) => entry.track.id === current,
+    );
+    if (index < 0) return;
+    rowVirtualizer.scrollToIndex(index, { align: "center" });
+  }, [skeletonExited, id, visibleTracks, rowVirtualizer]);
+
   if (!isLoading && loadFailed) {
     return (
       <div className="h-full w-full bg-transparent flex flex-col items-center justify-center gap-[6px] px-[24px] text-center">
@@ -623,6 +655,7 @@ function LibraryPlaylistContent() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
+      {cover.elements}
       <div className="relative z-1 grid grid-cols-1 w-full h-full min-h-0 overflow-hidden">
         {viewData && (
           <div
@@ -644,6 +677,7 @@ function LibraryPlaylistContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(sortedTracks.length)}
               className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
@@ -656,11 +690,38 @@ function LibraryPlaylistContent() {
                         (viewData.coverUrl || undefined))
                   }
                   artwork={
-                    <PlaylistHeroCover
-                      urls={viewData.coverUrls}
-                      title={viewData.title}
-                      likesCover={isLikesMode ? likesCover : undefined}
-                    />
+                    <div
+                      className="absolute inset-0"
+                      {...(canEdit ? cover.dropProps : {})}
+                    >
+                      <PlaylistHeroCover
+                        urls={viewData.coverUrls}
+                        title={viewData.title}
+                        likesCover={isLikesMode ? likesCover : undefined}
+                      />
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={cover.pick}
+                          aria-label={t("playlist.cover.change")}
+                          className={`absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-[8px] bg-black/50 text-white outline-none transition-opacity duration-200 ease-out hover:opacity-100 focus-visible:opacity-100 ${cover.busy ? "opacity-100" : "opacity-0"}`}
+                        >
+                          {cover.busy ? (
+                            <span
+                              aria-hidden
+                              className="inline-block h-[22px] w-[22px] rounded-full border-[2px] border-current border-t-transparent animate-spin"
+                            />
+                          ) : (
+                            <>
+                              <LuImagePlus size={24} />
+                              <span className="text-label font-[500]">
+                                {t("playlist.cover.change")}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
                   }
                   title={
                     <h1
@@ -861,7 +922,6 @@ function LibraryPlaylistContent() {
                           // optical centring: with three icon buttons beside it the label reads 1px right
                           !isLikesMode ? "[&>*]:-translate-x-px" : ""
                         }`}
-                        title={t("common.add_to_queue")}
                       >
                         <AnimatePresence mode="wait">
                           {addedToQueue ? (
@@ -925,6 +985,22 @@ function LibraryPlaylistContent() {
                               onClick: () => setIsEditingTitle(true),
                             },
                             {
+                              id: "change-cover",
+                              icon: <LuImagePlus size={15} />,
+                              label: t("playlist.cover.change"),
+                              onClick: cover.pick,
+                            },
+                            ...(hasCustomCover
+                              ? [
+                                  {
+                                    id: "remove-cover",
+                                    icon: <LuImageOff size={15} />,
+                                    label: t("playlist.cover.remove"),
+                                    onClick: () => void cover.remove(),
+                                  },
+                                ]
+                              : []),
+                            {
                               id: "edit-description",
                               icon: <LuText size={15} />,
                               label: t("common.edit_description"),
@@ -977,7 +1053,8 @@ function LibraryPlaylistContent() {
                 />
               </div>
 
-              <ListPanel>
+              {/* the banner's own 20px is the gap, the same as in the skeleton */}
+              <ListPanel className="mt-0">
                 {currentTracks.length === 0 ? (
                   <div className="flex min-h-[50vh] flex-col items-center justify-center gap-[12px] text-center">
                     <PlaylistFill size={40} className="text-border-alpha-33" />
@@ -1010,8 +1087,8 @@ function LibraryPlaylistContent() {
                           top: 0,
                           left: 0,
                           width: "100%",
-                          height: "64px",
-                          transform: `translateY(${dropIndex * 64}px)`,
+                          height: "68px",
+                          transform: `translateY(${dropIndex * 68}px)`,
                           transition:
                             "transform 180ms cubic-bezier(0.2, 0, 0, 1)",
                           pointerEvents: "none",
@@ -1040,10 +1117,10 @@ function LibraryPlaylistContent() {
                       ) {
                         if (dragIndex < dropIndex) {
                           if (index > dragIndex && index <= dropIndex)
-                            shiftY = -64;
+                            shiftY = -68;
                         } else if (dragIndex > dropIndex) {
                           if (index >= dropIndex && index < dragIndex)
-                            shiftY = 64;
+                            shiftY = 68;
                         }
                       }
 

@@ -408,6 +408,21 @@
     "previous": "Vorher",
     "open_player": "Player öffnen",
     "next": "Weiter",
+    "report_lyrics": {
+      "menu": "Songtext melden",
+      "title": "Songtext melden",
+      "wrong_song": "Falscher Song",
+      "wrong_song_hint": "Dieser Text gehört zu einem anderen Titel",
+      "wrong_words": "Falsche Wörter",
+      "wrong_words_hint": "Einige Wörter sind falsch oder fehlen",
+      "out_of_sync": "Nicht synchron",
+      "out_of_sync_hint": "Der Text kommt zu früh oder zu spät",
+      "note": "Details (optional)",
+      "send": "Senden",
+      "sent": "Danke, die Moderation prüft diesen Text",
+      "error": "Senden fehlgeschlagen. Versuche es erneut.",
+      "limit": "Zu viele Meldungen. Versuche es später erneut."
+    },
     "lyrics_upgraded": "Songtext verbessert!",
     "playing_from": "Wiedergabe von",
     "autoplay_radio": "Autoplay-Radio",
@@ -434,6 +449,7 @@
     "track_unavailable": "„{title}“ ist nicht verfügbar und wird übersprungen…",
     "track_unavailable_title": "Titel nicht verfügbar",
     "not_out_yet": "Noch nicht erschienen",
+    "premium_only": "Nur mit Premium",
     "playback_stopped_too_many_errors": "Wiedergabe gestoppt – zu viele Titel konnten nicht geladen werden.",
     "youtube_refused_title": "YouTube lehnt diese Verbindung ab",
     "youtube_refused_description": "Audio von YouTube ist in diesem Netzwerk blockiert. Schalte VPN oder Proxy aus oder nutze eine andere Verbindung.",
@@ -470,6 +486,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Deine Kopie öffnen",
     "originally_by": "Ursprünglich von",
     "saved_to_library": "In deiner Bibliothek gespeichert",
@@ -605,12 +638,6 @@
       "description": "Stelle beim Start deine letzte Warteschlange wieder her oder starte leer.",
       "resume": "Letzte Warteschlange fortsetzen",
       "empty": "Leer starten"
-    },
-    "telemetry": {
-      "title": "Anonyme Telemetrie & Diagnose",
-      "description": "Hilft dabei, Wiedergabefehler, Pufferunterbrechungen und Netzwerkprobleme zu erkennen und zu beheben. Es werden niemals persönliche Daten, Tokens, Passwörter oder lokale Dateipfade erfasst.",
-      "enabled": "Anonyme Telemetrie aktiviert",
-      "disabled": "Telemetrie vollständig deaktiviert"
     },
     "cache": {
       "title": "Cache & Speicher",
@@ -1002,5 +1029,16 @@
     "online": "Online",
     "by": "{artist}",
     "paused": "Pausiert"
+  },
+  "share": {
+    "empty_text": "Füge Freunde hinzu, um ihnen Musik zu senden",
+    "send": "Senden",
+    "sent": "Gesendet",
+    "open": "Öffnen",
+    "kind_track": "Titel",
+    "kind_album": "Album",
+    "kind_playlist": "Playlist",
+    "kind_artist": "Künstler",
+    "kind_profile": "Profil"
   }
 }

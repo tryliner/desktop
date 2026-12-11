@@ -3,9 +3,11 @@ import { useTheme } from "next-themes";
 import { useTranslation, LOCALE_OPTIONS } from "@/languages";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { revealThemeChange } from "@/shared/lib";
-import { SegmentedControl, SettingRow, SettingSection } from "../controls";
+import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
+import { ThemePicker, type ThemeMode } from "./ThemePicker";
 import { useAccentStore } from "../../store/accentStore";
+import { useMotionPrefsStore } from "../../store/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
 
 function SidebarSection({ searchQuery }: { searchQuery?: string }) {
@@ -47,15 +49,26 @@ function SidebarSection({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
-type ThemeMode = "system" | "light" | "dark";
+let rememberBoundsCache: boolean | null = null;
 
 export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const { t, locale, setLocale } = useTranslation();
   const { theme, setTheme } = useTheme();
   const electron = typeof window !== "undefined" ? window.linerElectron : null;
-  const [rememberWindowBounds, setRememberWindowBounds] = useState(false);
+  const [rememberWindowBounds, setRememberWindowBoundsState] = useState(
+    rememberBoundsCache ?? false,
+  );
+  const [boundsLoaded, setBoundsLoaded] = useState(
+    rememberBoundsCache !== null,
+  );
+  const setRememberWindowBounds = (enabled: boolean) => {
+    rememberBoundsCache = enabled;
+    setRememberWindowBoundsState(enabled);
+  };
   const accent = useAccentStore((state) => state.accent);
   const setAccent = useAccentStore((state) => state.setAccent);
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const setPopupMorph = useMotionPrefsStore((state) => state.setPopupMorph);
 
   const themeOptions = [
     { value: "system", label: t("settings.theme.system") },
@@ -84,9 +97,12 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
     electron
       ?.getRememberWindowBounds?.()
       .then((enabled) => {
-        if (!cancelled) setRememberWindowBounds(enabled);
+        if (cancelled) return;
+        rememberBoundsCache = enabled;
+        setRememberWindowBoundsState(enabled);
+        setBoundsLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => setBoundsLoaded(true));
     return () => {
       cancelled = true;
     };
@@ -120,21 +136,20 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
           }
         />
 
-        <SettingRow
+        <SettingBlock
           title={t("settings.theme.title")}
           description={t("settings.theme.description")}
           titleKey="settings.theme.title"
           descKey="settings.theme.description"
           searchQuery={searchQuery}
-          control={
-            <SegmentedControl<ThemeMode>
-              options={themeOptions}
-              value={(theme as ThemeMode | undefined) ?? "system"}
-              onChange={changeTheme}
-              ariaLabel={t("settings.theme.title")}
-            />
-          }
-        />
+        >
+          <ThemePicker
+            options={themeOptions}
+            value={(theme as ThemeMode | undefined) ?? "system"}
+            onChange={changeTheme}
+            label={t("settings.theme.title")}
+          />
+        </SettingBlock>
 
         <SettingRow
           title={t("settings.accent.title")}
@@ -151,6 +166,17 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
           }
         />
 
+        <SettingRow
+          title={t("settings.popup_morph.title")}
+          description={t("settings.popup_morph.description")}
+          titleKey="settings.popup_morph.title"
+          descKey="settings.popup_morph.description"
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch checked={popupMorph} onChange={setPopupMorph} />
+          }
+        />
+
         {electron?.setRememberWindowBounds ? (
           <SettingRow
             title={t("settings.remember_window_bounds.title")}
@@ -159,10 +185,14 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
             descKey="settings.remember_window_bounds.description"
             searchQuery={searchQuery}
             control={
-              <ToggleSwitch
-                checked={rememberWindowBounds}
-                onChange={changeRememberWindowBounds}
-              />
+              boundsLoaded ? (
+                <ToggleSwitch
+                  checked={rememberWindowBounds}
+                  onChange={changeRememberWindowBounds}
+                />
+              ) : (
+                <span aria-hidden className="block h-[22px] w-[38px]" />
+              )
             }
           />
         ) : null}

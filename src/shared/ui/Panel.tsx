@@ -13,7 +13,7 @@ export interface PanelProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * The two surfaces everything sits on (see docs/DESIGN.md): glass for
+ * The two surfaces everything sits on: glass for
  * containers, fill for blocks inside them. Spacing stays with the caller.
  */
 export default function Panel({

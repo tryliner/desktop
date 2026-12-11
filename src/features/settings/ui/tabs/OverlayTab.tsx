@@ -76,6 +76,20 @@ export function OverlayTab({ searchQuery }: { searchQuery?: string }) {
   );
 
   const mascotUnlocked = useOverlaySettingsStore((s) => s.mascotUnlocked);
+  const autoShowOnBlur = useOverlaySettingsStore((s) => s.autoShowOnBlur);
+  const setAutoShowOnBlur = useOverlaySettingsStore((s) => s.setAutoShowOnBlur);
+  const rememberPosition = useOverlaySettingsStore((s) => s.rememberPosition);
+  const setRememberPosition = useOverlaySettingsStore(
+    (s) => s.setRememberPosition,
+  );
+  const showLyrics = useOverlaySettingsStore((s) => s.showLyrics);
+  const setShowLyrics = useOverlaySettingsStore((s) => s.setShowLyrics);
+  const openMainOnDoubleClick = useOverlaySettingsStore(
+    (s) => s.openMainOnDoubleClick,
+  );
+  const setOpenMainOnDoubleClick = useOverlaySettingsStore(
+    (s) => s.setOpenMainOnDoubleClick,
+  );
   const alwaysOnTop = useOverlaySettingsStore((s) => s.alwaysOnTop);
   const setAlwaysOnTop = useOverlaySettingsStore((s) => s.setAlwaysOnTop);
 
@@ -378,6 +392,87 @@ export function OverlayTab({ searchQuery }: { searchQuery?: string }) {
               <ToggleSwitch
                 checked={alwaysOnTop}
                 onChange={setAlwaysOnTop}
+                disabled={!enabled}
+              />
+            }
+          />
+
+          <SettingRow
+            title={
+              t("settings.overlay.auto_show_on_blur.title") ||
+              "Open when the app is not in focus"
+            }
+            description={
+              t("settings.overlay.auto_show_on_blur.description") ||
+              "Bring the overlay up whenever the main window loses focus."
+            }
+            titleKey="settings.overlay.auto_show_on_blur.title"
+            descKey="settings.overlay.auto_show_on_blur.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={autoShowOnBlur}
+                onChange={setAutoShowOnBlur}
+                disabled={!enabled}
+              />
+            }
+          />
+
+          <SettingRow
+            title={
+              t("settings.overlay.remember_position.title") ||
+              "Remember position"
+            }
+            description={
+              t("settings.overlay.remember_position.description") ||
+              "Reopen the overlay where you last left it instead of the chosen corner."
+            }
+            titleKey="settings.overlay.remember_position.title"
+            descKey="settings.overlay.remember_position.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={rememberPosition}
+                onChange={setRememberPosition}
+                disabled={!enabled}
+              />
+            }
+          />
+
+          <SettingRow
+            title={t("settings.overlay.show_lyrics.title") || "Show lyrics"}
+            description={
+              t("settings.overlay.show_lyrics.description") ||
+              "Show the line being sung under the overlay."
+            }
+            titleKey="settings.overlay.show_lyrics.title"
+            descKey="settings.overlay.show_lyrics.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={showLyrics}
+                onChange={setShowLyrics}
+                disabled={!enabled}
+              />
+            }
+          />
+
+          <SettingRow
+            title={
+              t("settings.overlay.open_main_on_double_click.title") ||
+              "Open the app on double click"
+            }
+            description={
+              t("settings.overlay.open_main_on_double_click.description") ||
+              "Double click the overlay to bring up the main window."
+            }
+            titleKey="settings.overlay.open_main_on_double_click.title"
+            descKey="settings.overlay.open_main_on_double_click.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={openMainOnDoubleClick}
+                onChange={setOpenMainOnDoubleClick}
                 disabled={!enabled}
               />
             }

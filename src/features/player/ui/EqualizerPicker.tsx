@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AddLine, CheckLine, CloseLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { usePlayerState } from "../hooks/usePlayerState";
+import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import {
   EQ_BANDS,
@@ -147,10 +147,15 @@ export const EqualizerPicker = memo(function EqualizerPicker({
   className,
 }: EqualizerPickerProps) {
   const { t } = useTranslation();
-  const player = usePlayerState();
-  const isEqEnabled = player.isEqEnabled ?? false;
-  const eqGains = player.eqGains ?? FLAT_EQ;
-  const customPresets = player.eqCustomPresets ?? [];
+  // field selectors, not usePlayerState: that re-rendered the picker on every
+  // playback position tick, mid open / close animation
+  const isEqEnabled = usePlayerStore((s) => s.isEqEnabled) ?? false;
+  const eqGains = usePlayerStore((s) => s.eqGains) ?? FLAT_EQ;
+  const customPresets = usePlayerStore((s) => s.eqCustomPresets);
+  const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
+  const isSavedForSong = usePlayerStore((s) =>
+    Boolean(currentTrackId && s.trackAudioOverrides?.[currentTrackId]?.eq),
+  );
   const activePreset = findEqPreset(eqGains);
   const activeCustom = activePreset
     ? null
@@ -397,6 +402,21 @@ export const EqualizerPicker = memo(function EqualizerPicker({
             onChange={(db) => setBand(i, db)}
           />
         ))}
+      </div>
+
+      <div className="pt-[12px]">
+        <OptionToggle
+          title={t("player.save_for_this_song")}
+          hint={
+            currentTrackId
+              ? t("player.save_eq_for_song_hint")
+              : t("player.save_for_song_no_track")
+          }
+          checked={isSavedForSong}
+          ariaLabel={t("player.save_for_this_song")}
+          disabled={!currentTrackId}
+          onChange={(saved) => playerEngine.setTrackEqSaved(saved)}
+        />
       </div>
     </div>
   );

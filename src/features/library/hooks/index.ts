@@ -21,6 +21,7 @@ export { useYoutubeLibraryItems } from "./useYoutubeLibraryItems";
 export { useIsTrackLiked } from "./useIsTrackLiked";
 export {
   useAddPlaylistTracks,
+  useAddPlaylistTrackList,
   useRemovePlaylistTracks,
   useReorderPlaylistTracks,
   useCreatePlaylist,

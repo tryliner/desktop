@@ -63,7 +63,7 @@ function load(): YoutubeAuthTokens | null {
   } catch (err) {
     console.error("[YouTube] reading the stored session failed:", err);
   }
-  // older builds kept the tokens in plain localStorage: move them to main once
+
   const legacy = readLocal();
   if (legacy) {
     dropLocal();

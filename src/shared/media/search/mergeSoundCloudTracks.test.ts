@@ -162,4 +162,44 @@ describe("mergeSoundCloudTracks", () => {
     const merged = ids(mergeSoundCloudTracks("bye bay", [], soundcloud));
     expect(merged[0]).toBe("sc:2424339549");
   });
+
+  it("ranks official catalog tracks ahead of matching soundcloud uploads", () => {
+    const youtube = [
+      hit("yt1", "Enjoy the Silence", "Depeche Mode", 256_000),
+      hit("yt2", "Enjoy the Silence", "Depeche Mode", 373_000),
+      hit("yt3", "Enjoy the Silence", "Swift", 720_000),
+      hit("yt4", "Enjoy The Silence", "Tulia", 267_000),
+    ];
+    const soundcloud = [
+      upload("sc:1", "enjoy the silence", "fiestaparrot", 60_000, {
+        plays: 50_000,
+      }),
+      upload("sc:2", "enjoy the silence", "muxisium", 38_000, {
+        plays: 25_000,
+      }),
+    ];
+    const merged = ids(
+      mergeSoundCloudTracks("enjoy the silence", youtube, soundcloud),
+    );
+    expect(merged[0]).toBe("yt1");
+    expect(merged.slice(0, 4)).toContain("sc:1");
+  });
+
+  it("still ranks a soundcloud track first when the query names its uploader", () => {
+    const youtube = [hit("yt1", "Enjoy the Silence", "Depeche Mode", 256_000)];
+    const soundcloud = [
+      upload("sc:1", "enjoy the silence", "fiestaparrot", 60_000, {
+        plays: 50_000,
+      }),
+    ];
+    expect(
+      ids(
+        mergeSoundCloudTracks(
+          "enjoy the silence fiestaparrot",
+          youtube,
+          soundcloud,
+        ),
+      ),
+    ).toEqual(["sc:1", "yt1"]);
+  });
 });

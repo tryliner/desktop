@@ -403,6 +403,21 @@
     "choose_track": "Aramadan bir parça seç",
     "queue": "Sıra",
     "lyrics": "Şarkı sözleri",
+    "report_lyrics": {
+      "menu": "Sözleri bildir",
+      "title": "Sözleri bildir",
+      "wrong_song": "Yanlış şarkı",
+      "wrong_song_hint": "Bunlar başka bir şarkının sözleri",
+      "wrong_words": "Yanlış kelimeler",
+      "wrong_words_hint": "Bazı kelimeler yanlış veya eksik",
+      "out_of_sync": "Senkron değil",
+      "out_of_sync_hint": "Sözler erken veya geç geliyor",
+      "note": "Ayrıntı ekle (isteğe bağlı)",
+      "send": "Gönder",
+      "sent": "Teşekkürler, moderatörler sözleri kontrol edecek",
+      "error": "Gönderilemedi. Tekrar dene.",
+      "limit": "Çok fazla bildirim. Daha sonra dene."
+    },
     "lyrics_upgraded": "Şarkı sözleri güncellendi!",
     "playing_from": "Çalınan yer",
     "autoplay_radio": "Otomatik radyo",
@@ -429,6 +444,7 @@
     "track_unavailable": "\"{title}\" kullanılamıyor, atlanıyor...",
     "track_unavailable_title": "Parça kullanılamıyor",
     "not_out_yet": "Henüz çıkmadı",
+    "premium_only": "Yalnızca Premium",
     "playback_stopped_too_many_errors": "Çalma durduruldu: çok fazla parça yüklenemedi.",
     "youtube_refused_title": "YouTube bu bağlantıyı reddediyor",
     "youtube_refused_description": "YouTube sesi bu ağda engelleniyor. VPN'i veya proxy'yi kapatın ya da başka bir bağlantı deneyin.",
@@ -465,6 +481,23 @@
     }
   },
   "playlist": {
+    "cover": {
+      "unavailable": "Cover saved, but the image isn't available yet",
+      "change": "Change cover",
+      "remove": "Remove cover",
+      "updated": "Cover updated",
+      "removed": "Cover removed",
+      "errors": {
+        "image_type": "Use a PNG, JPEG or WebP image",
+        "image_animated": "Animated images can't be used as a cover",
+        "image_too_big": "This image is too large",
+        "image_too_small": "This image is too small",
+        "media_unavailable": "Cover uploads are unavailable right now",
+        "rate_limited": "Too many uploads, try again later",
+        "upload_failed": "The upload didn't go through, try again",
+        "failed": "Couldn't change the cover"
+      }
+    },
     "open_copy": "Kopyanı aç",
     "originally_by": "Orijinali oluşturan",
     "saved_to_library": "Kitaplığına kaydedildi",
@@ -660,12 +693,6 @@
       "description": "Açılışta son sırayı geri yükle veya boş başla.",
       "resume": "Son sıradan devam et",
       "empty": "Boş başla"
-    },
-    "telemetry": {
-      "title": "Anonim Telemetri ve Tanılama",
-      "description": "Çalma hatalarını, arabelleğe alma takılmalarını ve ağ sorunlarını bulup düzeltmeye yardımcı olur. Asla kişisel veri, token, şifre veya yerel dosya yolu toplamaz.",
-      "enabled": "Anonim telemetri açık",
-      "disabled": "Telemetri tamamen kapalı"
     },
     "cache": {
       "title": "Önbellek ve Depolama",
@@ -1058,5 +1085,16 @@
     "online": "Çevrimiçi",
     "by": "{artist}",
     "paused": "Duraklatıldı"
+  },
+  "share": {
+    "empty_text": "Onlara müzik göndermek için arkadaş ekle",
+    "send": "Gönder",
+    "sent": "Gönderildi",
+    "open": "Aç",
+    "kind_track": "Parça",
+    "kind_album": "Albüm",
+    "kind_playlist": "Çalma listesi",
+    "kind_artist": "Sanatçı",
+    "kind_profile": "Profil"
   }
 }

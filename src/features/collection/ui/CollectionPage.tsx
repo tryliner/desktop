@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { isUserPlaylistId } from "@/shared/contracts";
+import { isPersonalYoutubeSystemPlaylist } from "@/shared/youtube";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useCallback,
@@ -17,6 +18,7 @@ import {
   ShareForwardLine,
   CheckLine,
   More1Fill,
+  PlaylistLine,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
@@ -38,11 +40,12 @@ import {
   HERO_GLASS_BUTTON_CLASS,
   HERO_GLASS_CLASS,
   ListPanel,
+  overlayScrollbar,
 } from "@/shared/ui";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import { useCollection } from "../hooks/useCollection";
 import { readCollectionPreview } from "../lib/collectionPreview";
@@ -99,6 +102,10 @@ function CollectionContent() {
     entityType === "album"
       ? savedAlbums.some((album) => album.id === decodedId)
       : savedPlaylists.some((playlist) => playlist.id === decodedId);
+
+  const isPersonalYoutube =
+    entityType === "playlist" && isPersonalYoutubeSystemPlaylist(decodedId);
+  const canSaveToLibrary = !isPersonalYoutube || inLibrary;
 
   const [imagesLoaded, setImagesLoaded] = useState(() => !loading && !!data);
   const [skeletonExited, setSkeletonExited] = useState(
@@ -254,13 +261,30 @@ function CollectionContent() {
     }
   };
 
+  const handleAddToPlaylist = () => {
+    if (!data || data.tracks.length === 0) return;
+    useModalStore.getState().openAddAlbumToPlaylist({
+      id: decodedId,
+      title: data.title,
+      artists:
+        data.author ??
+        data.artists?.map((artist) => artist.name).join(", ") ??
+        "",
+      coverUrl: data.coverUrl,
+      trackIds: [...new Set(data.tracks.map((track) => track.id))],
+    });
+  };
+
   const handleShare = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && decodedId) {
-      navigator.clipboard.writeText(buildShareUrl(entityType, decodedId));
-      toast(t("common.link_copied"), "checkmark", {
-        description: data?.title || undefined,
-      });
-    }
+    if (!decodedId) return;
+    openShare({
+      kind: entityType,
+      itemId: decodedId,
+      title: data?.title ?? "",
+      subtitle:
+        data?.author ?? data?.artists?.map((artist) => artist.name).join(", "),
+      artworkUrl: data?.coverUrl,
+    });
   };
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -303,6 +327,7 @@ function CollectionContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(sortedTracks.length)}
               className="relative z-10 flex flex-col h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
@@ -429,7 +454,6 @@ function CollectionContent() {
                           // optical centring: with three icon buttons beside it the label reads 1px right
                           !isDailyMix ? "[&>*]:-translate-x-px" : ""
                         }`}
-                        title={t("common.add_to_queue")}
                       >
                         <AnimatePresence mode="wait">
                           {addedToQueue ? (
@@ -464,45 +488,65 @@ function CollectionContent() {
                         sort={sort}
                         disabled={!data || data.tracks.length < 2}
                       />
-                      {!isDailyMix && (
-                        <DropdownMenu
-                          trigger={
-                            <Button
-                              variant="secondary"
-                              className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
-                              title={t("common.more")}
-                            >
-                              <More1Fill size={20} />
-                            </Button>
-                          }
-                          items={[
-                            {
-                              id: "library",
-                              icon: inLibrary ? (
-                                <FolderCheckFill size={16} />
-                              ) : (
-                                <NewFolderLine size={16} />
-                              ),
-                              label: inLibrary
-                                ? t("common.remove_from_library")
-                                : t("common.save_to_library"),
-                              onClick: handleSaveToLibrary,
-                            },
-                            {
-                              id: "share",
-                              icon: <ShareForwardLine size={16} />,
-                              label: t("common.share"),
-                              onClick: handleShare,
-                            },
-                          ]}
-                        />
-                      )}
+                      {!isDailyMix &&
+                        (canSaveToLibrary || !isPersonalYoutube) && (
+                          <DropdownMenu
+                            trigger={
+                              <Button
+                                variant="secondary"
+                                className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
+                                title={t("common.more")}
+                              >
+                                <More1Fill size={20} />
+                              </Button>
+                            }
+                            items={[
+                              ...(canSaveToLibrary
+                                ? [
+                                    {
+                                      id: "library",
+                                      icon: inLibrary ? (
+                                        <FolderCheckFill size={16} />
+                                      ) : (
+                                        <NewFolderLine size={16} />
+                                      ),
+                                      label: inLibrary
+                                        ? t("common.remove_from_library")
+                                        : t("common.save_to_library"),
+                                      onClick: handleSaveToLibrary,
+                                    },
+                                  ]
+                                : []),
+                              ...(isAlbum && data.tracks.length > 0
+                                ? [
+                                    {
+                                      id: "add-to-playlist",
+                                      icon: <PlaylistLine size={16} />,
+                                      label: t("common.add_album_to_playlist"),
+                                      onClick: handleAddToPlaylist,
+                                    },
+                                  ]
+                                : []),
+                              ...(!isPersonalYoutube
+                                ? [
+                                    {
+                                      id: "share",
+                                      icon: <ShareForwardLine size={16} />,
+                                      label: t("common.share"),
+                                      onClick: handleShare,
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        )}
                     </>
                   }
                 />
               </div>
 
-              <ListPanel>
+              {/* the banner's own 20px is the gap, the same as in the skeleton */}
+              <ListPanel className="mt-0">
                 <section>
                   {search.matches && search.matches.length === 0 ? (
                     <TrackSearchEmpty
@@ -537,6 +581,8 @@ function CollectionContent() {
                           }
                           durationMs={track.durationMs}
                           explicit={track.explicit}
+                          unavailable={track.unavailable}
+                          unavailableReason={track.unavailableReason}
                           hideArtists={
                             albumArtists !== null &&
                             track.artists === albumArtists

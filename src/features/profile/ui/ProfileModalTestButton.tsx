@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "@/features/auth";
 import { useMyBadges } from "@/features/discord";
 import { LinerBadges } from "@/entities/badge";
@@ -7,8 +7,11 @@ import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
-import { buildShareUrl } from "@/shared/utils/share";
-import { requestOpenProfile } from "@/shared/utils/openProfile";
+import { openShare } from "@/features/share/store/shareStore";
+import {
+  onOpenOwnProfileRequest,
+  requestOpenProfile,
+} from "@/shared/utils/openProfile";
 import { FriendsModal, type FriendsTab } from "@/features/friends";
 import type { ProfileCard, ProfileModule } from "../model/types";
 import { cardFromIdentity, saveMyProfile } from "../api/saveMyProfile";
@@ -56,6 +59,8 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const [friendsTab, setFriendsTab] = useState<FriendsTab | null>(null);
   const [local, setLocal] = useState<Partial<ProfileCard>>({});
 
+  useEffect(() => onOpenOwnProfileRequest(() => setOpen(true)), []);
+
   const mine = useMyProfile(user.id, open);
   const controls = useModuleControls(mine);
   const { identity, reload } = mine;
@@ -79,14 +84,18 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const shareProfile = useMemo(
     () =>
       username && navigator.clipboard
-        ? () => {
-            void navigator.clipboard
-              .writeText(buildShareUrl("profile", username))
-              .then(() => showToast(t("common.link_copied"), "checkmark"))
-              .catch(() => showToast(t("profile.share_failed"), "error"));
-          }
+        ? () =>
+            openShare(
+              {
+                kind: "profile",
+                itemId: username,
+                title: profile.displayName || username,
+                subtitle: `@${username}`,
+              },
+              t("profile.share_failed"),
+            )
         : undefined,
-    [username, t],
+    [username, profile.displayName, t],
   );
 
   const connectDiscord = useCallback(() => {

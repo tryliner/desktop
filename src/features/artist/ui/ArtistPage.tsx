@@ -27,20 +27,21 @@ import { playerEngine } from "@/features/player";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Track } from "@/shared/types";
 import {
-  useToast,
   HERO_SUBTITLE_CLASS,
   HERO_BUTTON_CLASS,
   HERO_GLASS_BUTTON_CLASS,
+  overlayScrollbar,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
-import { buildShareUrl } from "@/shared/utils/share";
+import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "./ArtistAboutText";
 import ArtistLink from "./ArtistLink";
 import ArtistBanner from "./ArtistBanner";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
+import LatestReleaseCard from "./LatestReleaseCard";
 import { useArtist } from "../hooks/useArtist";
 
 function ArtistAlbumCard({
@@ -91,8 +92,24 @@ function formatDuration(durationMs?: number): string | undefined {
   return `${mins}:${secs}`;
 }
 
+function releaseYear(release?: { releaseDate?: string }): number {
+  return Number(release?.releaseDate) || 0;
+}
+
+// the first release of the newest year: only the year is known, so within a year the
+// catalog's own order (newest first) decides; releases without a year are skipped
+function newestRelease<T extends { releaseDate?: string }>(
+  releases: T[],
+): T | undefined {
+  return releases.reduce<T | undefined>(
+    (best, release) =>
+      releaseYear(release) > releaseYear(best) ? release : best,
+    undefined,
+  );
+}
+
 function ArtistContent() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
@@ -152,6 +169,15 @@ function ArtistContent() {
     };
   }, [loading, data, urlsToPreload]);
 
+  // an album wins a tie with a single of the same year
+  const latestRelease = useMemo(() => {
+    if (!data) return null;
+    const album = newestRelease(data.albums);
+    const single = newestRelease(data.singles);
+    if (single && releaseYear(single) > releaseYear(album)) return single;
+    return album ? { ...album, releaseType: "album" as const } : null;
+  }, [data]);
+
   const isReady = !loading && !!data && imagesLoaded;
 
   useEffect(() => {
@@ -186,8 +212,6 @@ function ArtistContent() {
     void playerEngine.playShuffled(data.tracks, data.title, data.coverUrl);
   }, [data]);
 
-  const { toast } = useToast();
-
   const handleSaveToLibrary = () => {
     if (!data || !id) return;
     const decoded = decodeURIComponent(id);
@@ -209,12 +233,13 @@ function ArtistContent() {
   };
 
   const handleShare = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && decodedId) {
-      navigator.clipboard.writeText(buildShareUrl("artist", decodedId));
-      toast(t("common.link_copied"), "checkmark", {
-        description: data?.title || undefined,
-      });
-    }
+    if (!decodedId) return;
+    openShare({
+      kind: "artist",
+      itemId: decodedId,
+      title: data?.title ?? "",
+      artworkUrl: data?.coverUrl,
+    });
   };
 
   if (!loading && !data) {
@@ -273,16 +298,7 @@ function ArtistContent() {
             {plays && <span className="shrink-0 whitespace-pre">, </span>}
           </>
         )}
-        {plays && (
-          <span
-            className="shrink-0 whitespace-nowrap"
-            title={t("artist.plays", {
-              count: new Intl.NumberFormat(locale).format(track.plays ?? 0),
-            })}
-          >
-            {plays}
-          </span>
-        )}
+        {plays && <span className="shrink-0 whitespace-nowrap">{plays}</span>}
       </>
     );
   };
@@ -319,6 +335,7 @@ function ArtistContent() {
             <div
               ref={scrollRef}
               data-no-window-drag
+              {...overlayScrollbar(data.tracks.length)}
               className="relative z-10 h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
@@ -415,6 +432,20 @@ function ArtistContent() {
                         <ShareForwardLine size={18} />
                       </Button>
                     </>
+                  }
+                  aside={
+                    latestRelease && (
+                      <LatestReleaseCard
+                        id={latestRelease.id}
+                        title={latestRelease.title}
+                        artist={data.title}
+                        coverUrl={latestRelease.coverUrl}
+                        releaseType={latestRelease.releaseType}
+                        year={latestRelease.releaseDate}
+                        trackCount={latestRelease.totalTracks}
+                        explicit={latestRelease.explicit}
+                      />
+                    )
                   }
                 />
               </div>

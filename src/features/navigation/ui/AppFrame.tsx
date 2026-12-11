@@ -14,7 +14,7 @@ import {
   collectionPreviewState,
 } from "@/features/collection/lib/collectionPreview";
 import { openRelease } from "@/features/collection/lib/openRelease";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Search3Line,
   CloseCircleFill,
@@ -67,7 +67,11 @@ import {
   CreatePlaylistModal,
   useModalStore,
 } from "@/features/library";
-import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
+import {
+  SettingsModal,
+  useEffectiveCoverGlow,
+  useMotionPrefsStore,
+} from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
@@ -83,6 +87,37 @@ const RIGHT_DRAWER_TRANSITION = {
   duration: 0.28,
   ease: [0.22, 1, 0.36, 1],
 } as const;
+const SEARCH_POPUP_LEFT = SIDEBAR_WIDTH + SHELL_EDGE_GAP;
+const SEARCH_POPUP_TOP = 6;
+// critically damped (damping = 2 * sqrt(stiffness * mass)): an overshoot past the
+// final size settles back by a few pixels at the end, which reads as shrinking
+const SEARCH_POPUP_SPRING = {
+  type: "spring",
+  stiffness: 520,
+  damping: 41,
+  mass: 0.8,
+} as const;
+const SEARCH_CONTENT_HIDDEN = { opacity: 0, filter: "blur(6px)" } as const;
+const SEARCH_CONTENT_IN = {
+  opacity: 1,
+  filter: "blur(0px)",
+  transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
+} as const;
+const SEARCH_CONTENT_OUT = {
+  ...SEARCH_CONTENT_HIDDEN,
+  transition: { duration: 0.08, ease: "easeIn" },
+} as const;
+// with the grow turned off in settings: the plain drop and fade search had before
+const SEARCH_SLIDE_EASE = [0.16, 1, 0.3, 1] as const;
+const SEARCH_SLIDE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
+const SEARCH_BAR_SLIDE_HIDDEN = { opacity: 0, y: -12, scale: 0.99 } as const;
+const SEARCH_ISLAND_SLIDE_HIDDEN = { opacity: 0, y: -6, scale: 0.99 } as const;
+// when the bar is already open (switching history / results), the island's
+// background starts as a sliver at the bar's bottom edge, across the 8px gap
+const SEARCH_ISLAND_FROM_BAR = { top: -8, height: 8, opacity: 0 } as const;
+// morph: grows out of the sidebar button; slide: the setting is off;
+// fade: the system asks for reduced motion
+type SearchMotionMode = "morph" | "slide" | "fade";
 const SEARCH_QUERY_CACHE_TTL_MS = 60_000;
 const LEGACY_LAYOUT_STORAGE_KEYS = [
   "liner_right_sidebar",
@@ -90,6 +125,72 @@ const LEGACY_LAYOUT_STORAGE_KEYS = [
   "liner_sidebar_width",
   "liner_queue_popup_open",
 ] as const;
+
+// the panel under the search bar: its background flies out of the sidebar search
+// button together with the bar (or out of the bar, if it appears once search is
+// already open) and back into the button on close; its content fades in on top
+function SearchIsland({
+  motionMode,
+  from,
+  exitTo,
+  className,
+  children,
+}: {
+  motionMode: SearchMotionMode;
+  from: Record<string, number>;
+  exitTo: Record<string, number>;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const morph = motionMode === "morph";
+  const slide = motionMode === "slide";
+  return (
+    <motion.div
+      initial={slide ? SEARCH_ISLAND_SLIDE_HIDDEN : false}
+      animate={slide ? SEARCH_SLIDE_SHOWN : undefined}
+      exit={slide ? SEARCH_ISLAND_SLIDE_HIDDEN : undefined}
+      transition={{ duration: 0.1, ease: SEARCH_SLIDE_EASE }}
+      className={cn(
+        "relative w-[min(660px,calc(100vw-72px))] mt-[8px] pointer-events-auto flex flex-col",
+        className,
+      )}
+    >
+      <motion.div
+        aria-hidden="true"
+        initial={morph ? from : false}
+        animate={{
+          left: 0,
+          top: 0,
+          width: "100%",
+          height: "100%",
+          borderRadius: 8,
+          opacity: 1,
+        }}
+        exit={
+          morph
+            ? {
+                ...exitTo,
+                transition: {
+                  ...SEARCH_POPUP_SPRING,
+                  opacity: { duration: 0.1, delay: 0.12 },
+                },
+              }
+            : undefined
+        }
+        transition={{ ...SEARCH_POPUP_SPRING, opacity: { duration: 0.08 } }}
+        className="absolute bg-bg-panel border border-border-primary/50"
+      />
+      <motion.div
+        initial={morph ? SEARCH_CONTENT_HIDDEN : false}
+        animate={SEARCH_CONTENT_IN}
+        exit={morph ? SEARCH_CONTENT_OUT : undefined}
+        className="relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-control"
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
 
 const AppOverlays = memo(function AppOverlays() {
   return (
@@ -214,7 +315,12 @@ export default function AppFrame({ children }: AppFrameProps) {
       return () => clearTimeout(timeoutId);
     }
     const id = requestAnimationFrame(updateSearchMask);
-    requestAnimationFrame(() => searchInputRef.current?.focus());
+    requestAnimationFrame(() => {
+      const input = searchInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.select();
+    });
     return () => cancelAnimationFrame(id);
   }, [searchOpen, updateSearchMask]);
 
@@ -327,6 +433,11 @@ export default function AppFrame({ children }: AppFrameProps) {
   });
   const [searchScrollMask, setSearchScrollMask] = useState(
     "linear-gradient(to bottom, black 0%, black 100%)",
+  );
+  // one object per mask, so the memoized lists skip the frame's other re-renders
+  const searchMaskStyle = useMemo(
+    () => ({ WebkitMaskImage: searchScrollMask, maskImage: searchScrollMask }),
+    [searchScrollMask],
   );
   const addHistoryItem = useSearchHistoryStore((state) => state.addItem);
   const historyItems = useSearchHistoryStore((state) => state.items);
@@ -634,6 +745,54 @@ export default function AppFrame({ children }: AppFrameProps) {
   const handleSearchToggle = useCallback(() => {
     toggleSearch();
   }, [toggleSearch]);
+
+  // the search bar's background grows out of the sidebar search button and shrinks
+  // back into it; the button rect is measured when search opens (from any entry
+  // point), relative to the bar, and kept for the exit
+  const reduceMotion = useReducedMotion();
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const searchMotion: SearchMotionMode = reduceMotion
+    ? "fade"
+    : popupMorph
+      ? "morph"
+      : "slide";
+  const morphSearch = searchMotion === "morph";
+  // a ref, not state: it is only read when the island mounts, and setting state
+  // re-rendered the whole frame right in the middle of the island's animation
+  const searchBarGrownRef = useRef(false);
+  const searchMorphFromRef = useRef({ left: 0, top: 0, width: 0, height: 0 });
+  const searchWasOpenRef = useRef(false);
+  if (searchOpen && !searchWasOpenRef.current) {
+    const frame = appFrameRef.current?.getBoundingClientRect();
+    const trigger = sidebarRef.current
+      ?.querySelector("[data-search-trigger]")
+      ?.getBoundingClientRect();
+    if (frame && trigger) {
+      // mirrors the bar's w-[min(660px,calc(100vw-72px))], centred in the wrapper,
+      // and the wrapper's pt-[54px]
+      const wrapperWidth = frame.width - SEARCH_POPUP_LEFT - SHELL_EDGE_GAP;
+      const barWidth = Math.min(660, window.innerWidth - 72);
+      const barLeft = SEARCH_POPUP_LEFT + (wrapperWidth - barWidth) / 2;
+      const barTop = SEARCH_POPUP_TOP + 54;
+      searchMorphFromRef.current = {
+        left: trigger.left - frame.left - barLeft,
+        top: trigger.top - frame.top - barTop,
+        width: trigger.width,
+        height: trigger.height,
+      };
+    }
+  }
+  searchWasOpenRef.current = searchOpen;
+  // the results island waits for the bar to finish growing only on open
+  if (!searchOpen) searchBarGrownRef.current = false;
+  const searchMorphFrom = searchMorphFromRef.current;
+  // the island sits under the bar: 54px bar + 8px gap
+  const searchIslandFromButton = {
+    ...searchMorphFrom,
+    top: searchMorphFrom.top - 62,
+    borderRadius: 9,
+    opacity: 0,
+  };
 
   const handlePlayFromSearch = useCallback(
     (track: any) => {
@@ -967,7 +1126,7 @@ export default function AppFrame({ children }: AppFrameProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0 z-[50] bg-black/20 pointer-events-none rounded-[inherit]"
           />
         )}
@@ -978,114 +1137,196 @@ export default function AppFrame({ children }: AppFrameProps) {
           <motion.div
             key="search-popup-wrapper"
             ref={searchPopupRef}
-            initial={{ opacity: 0, y: -12, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.99 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`absolute right-0 z-[60] flex flex-col items-center pointer-events-none pt-[54px]`}
+            initial={
+              morphSearch
+                ? false
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            animate={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_SLIDE_SHOWN
+                  : { opacity: 1 }
+            }
+            exit={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            transition={{ duration: 0.18, ease: SEARCH_SLIDE_EASE }}
+            className="absolute right-0 z-[60] flex flex-col items-center pointer-events-none pt-[54px]"
             style={{
-              left: SIDEBAR_WIDTH + SHELL_EDGE_GAP,
+              left: SEARCH_POPUP_LEFT,
               right: SHELL_EDGE_GAP,
-              top: 6,
+              top: SEARCH_POPUP_TOP,
             }}
           >
-            <div className="w-[min(660px,calc(100vw-72px))] h-[54px] rounded-control pointer-events-auto flex items-center px-[18px] gap-[14px] bg-bg-panel border border-border-primary/50">
-              <span className="shrink-0 flex items-center justify-center text-text-tertiary">
-                <AnimatePresence mode="wait" initial={false}>
-                  {searchLoading ? (
-                    <motion.span
-                      key="loader"
-                      initial={{ opacity: 0, scale: 0.8 }}
+            <div className="relative w-[min(660px,calc(100vw-72px))] h-[54px] pointer-events-auto">
+              <motion.div
+                aria-hidden="true"
+                initial={
+                  morphSearch
+                    ? { ...searchMorphFrom, borderRadius: 9, opacity: 0 }
+                    : false
+                }
+                animate={{
+                  left: 0,
+                  top: 0,
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: 8,
+                  opacity: 1,
+                }}
+                exit={
+                  morphSearch
+                    ? {
+                        ...searchMorphFrom,
+                        borderRadius: 9,
+                        opacity: 0,
+                        transition: {
+                          ...SEARCH_POPUP_SPRING,
+                          opacity: { duration: 0.1, delay: 0.12 },
+                        },
+                      }
+                    : undefined
+                }
+                transition={{
+                  ...SEARCH_POPUP_SPRING,
+                  opacity: { duration: 0.08 },
+                }}
+                onAnimationComplete={() => {
+                  if (searchOpen) searchBarGrownRef.current = true;
+                }}
+                className="absolute bg-bg-panel border border-border-primary/50"
+              />
+              <motion.div
+                initial={morphSearch ? SEARCH_CONTENT_HIDDEN : false}
+                animate={SEARCH_CONTENT_IN}
+                exit={morphSearch ? SEARCH_CONTENT_OUT : undefined}
+                className="relative h-full flex items-center px-[18px] gap-[14px]"
+              >
+                {/* fixed to the icon's size so swapping to the smaller spinner doesn't shift the input */}
+                <span className="shrink-0 size-[19px] flex items-center justify-center text-text-tertiary">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {searchLoading ? (
+                      <motion.span
+                        key="loader"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        transition={{ duration: 0.1 }}
+                        className="inline-block h-[17px] w-[17px] rounded-full border-[1.5px] border-text-secondary border-t-transparent animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <motion.span
+                        key="icon"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        transition={{ duration: 0.1 }}
+                        className="inline-flex text-text-tertiary"
+                      >
+                        <Search3Line size={19} />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </span>
+
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder={t("common.search")}
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submitSearchQuery(searchQuery);
+                      runSearchNow();
+                    }
+                  }}
+                  className="w-full flex-1 bg-transparent border-none outline-none text-text-primary text-[16px] placeholder:text-text-tertiary font-[400] tracking-tight"
+                  style={{
+                    lineHeight: "1.2",
+                  }}
+                />
+
+                <AnimatePresence>
+                  {searchQuery.length > 0 && (
+                    <motion.button
+                      key="clear-btn"
+                      initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      transition={{ duration: 0.1 }}
-                      className="inline-block h-[17px] w-[17px] rounded-full border-[1.5px] border-text-secondary border-t-transparent animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <motion.span
-                      key="icon"
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      transition={{ duration: 0.1 }}
-                      className="inline-flex text-text-tertiary"
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.12 }}
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setSearchQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      className="shrink-0 text-text-tertiary hover:text-text-primary transition-colors border-none bg-transparent p-0 flex items-center justify-center cursor-pointer"
                     >
-                      <Search3Line size={19} />
-                    </motion.span>
+                      <CloseCircleFill size={18} />
+                    </motion.button>
                   )}
                 </AnimatePresence>
-              </span>
-
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder={t("common.search")}
-                autoFocus
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    submitSearchQuery(searchQuery);
-                    runSearchNow();
-                  }
-                }}
-                className="w-full flex-1 bg-transparent border-none outline-none text-text-primary text-[16px] placeholder:text-text-tertiary font-[400] tracking-tight"
-                style={{
-                  lineHeight: "1.2",
-                }}
-              />
-
-              <AnimatePresence>
-                {searchQuery.length > 0 && (
-                  <motion.button
-                    key="clear-btn"
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 0.12 }}
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => {
-                      setSearchQuery("");
-                      searchInputRef.current?.focus();
-                    }}
-                    className="shrink-0 text-text-tertiary hover:text-text-primary transition-colors border-none bg-transparent p-0 flex items-center justify-center cursor-pointer"
-                  >
-                    <CloseCircleFill size={18} />
-                  </motion.button>
-                )}
-              </AnimatePresence>
+              </motion.div>
             </div>
 
-            <AnimatePresence mode="wait">
-              {hasSearchQuery ? (
-                <motion.div
-                  key="search-results-island"
-                  initial={{ opacity: 0, y: -6, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.99 }}
-                  transition={{ duration: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                  className="w-[min(660px,calc(100vw-72px))] mt-[8px] max-h-[500px] h-[500px] rounded-control pointer-events-auto flex flex-col overflow-hidden bg-bg-panel border border-border-primary/50"
+            {/* propagate: without it closing search drops the island instantly instead
+                of running its exit back into the sidebar button */}
+            <AnimatePresence propagate>
+              {(hasSearchQuery || historyItems.length > 0) && (
+                <SearchIsland
+                  key="search-island"
+                  motionMode={searchMotion}
+                  from={
+                    searchBarGrownRef.current
+                      ? SEARCH_ISLAND_FROM_BAR
+                      : searchIslandFromButton
+                  }
+                  exitTo={searchIslandFromButton}
+                  className={
+                    hasSearchQuery
+                      ? "max-h-[500px] h-[500px]"
+                      : "max-h-[480px] h-auto"
+                  }
                 >
-                  <div className="flex gap-[6px] px-[14px] pt-[12px] pb-[6px] shrink-0 overflow-x-auto">
-                    {filterKeys.map((key) => {
-                      const label = filterLabels[key];
-                      const isActive = activeFilter === key;
-                      let Icon = GridFill;
-                      if (key === "tracks") Icon = Music2Fill;
-                      else if (key === "artists") Icon = User2Fill;
-                      else if (key === "albums") Icon = AlbumFill;
-                      else if (key === "playlists") Icon = PlaylistFill;
-                      else if (key === "users") Icon = Group2Fill;
+                  <AnimatePresence mode="wait" initial={false}>
+                    {hasSearchQuery ? (
+                      <motion.div
+                        key="search-results"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.08 }}
+                        className="flex-1 min-h-0 flex flex-col"
+                      >
+                        <div className="flex gap-[6px] px-[14px] pt-[12px] pb-[6px] shrink-0 overflow-x-auto">
+                          {filterKeys.map((key) => {
+                            const label = filterLabels[key];
+                            const isActive = activeFilter === key;
+                            let Icon = GridFill;
+                            if (key === "tracks") Icon = Music2Fill;
+                            else if (key === "artists") Icon = User2Fill;
+                            else if (key === "albums") Icon = AlbumFill;
+                            else if (key === "playlists") Icon = PlaylistFill;
+                            else if (key === "users") Icon = Group2Fill;
 
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setActiveFilter(key)}
-                          className={`
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => setActiveFilter(key)}
+                                className={`
                             relative flex items-center gap-[7px] px-[13px] py-[7px] rounded-item text-[13.5px] font-normal transition-colors border-none bg-transparent cursor-pointer select-none shrink-0
                             ${
                               isActive
@@ -1093,99 +1334,98 @@ export default function AppFrame({ children }: AppFrameProps) {
                                 : "text-text-secondary hover:text-text-primary hover:bg-border-alpha-14"
                             }
                           `}
-                          style={{
-                            lineHeight: "1.2",
-                          }}
-                        >
-                          {isActive && (
-                            <motion.div
-                              layoutId="activeFilterPill"
-                              className="absolute inset-0 rounded-item bg-border-alpha-14 pointer-events-none z-0"
-                              transition={{
-                                type: "spring",
-                                stiffness: 450,
-                                damping: 35,
-                              }}
-                            />
-                          )}
-                          <span className="relative z-[1] flex items-center gap-[7px]">
-                            <Icon size={15} />
-                            <span>{label}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                                style={{
+                                  lineHeight: "1.2",
+                                }}
+                              >
+                                {isActive && (
+                                  <motion.div
+                                    layoutId="activeFilterPill"
+                                    className="absolute inset-0 rounded-item bg-border-alpha-14 pointer-events-none z-0"
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 450,
+                                      damping: 35,
+                                    }}
+                                  />
+                                )}
+                                <span className="relative z-[1] flex items-center gap-[7px]">
+                                  <Icon size={15} />
+                                  <span>{label}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                  <div className="relative flex-1 min-h-0 overflow-hidden">
-                    <AnimatePresence mode="wait">
-                      {isSearchEmpty ? (
-                        <motion.div
-                          key="search-empty"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.08 }}
-                          className="flex h-full flex-col items-center justify-center gap-[6px] px-[20px] text-center"
-                        >
-                          <p className="m-0 text-label text-text-primary font-medium">
-                            {t("common.no_results")}
-                          </p>
-                          <p className="m-0 text-caption text-text-tertiary">
-                            {t("common.try_another_search")}
-                          </p>
-                        </motion.div>
-                      ) : searchResults.length > 0 ? (
-                        <motion.div
-                          key={`search-results-${activeFilter}`}
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.08 }}
-                          className="h-full w-full"
-                        >
-                          <SearchResultsList
-                            items={searchResults}
-                            isArtistSearchFilter={isArtistSearchFilter}
-                            isPlaylistSearchFilter={isPlaylistSearchFilter}
-                            isUserSearchFilter={isUserSearchFilter}
-                            onPlayFromSearch={handlePlayFromSearch}
-                            onNavigateItem={handleNavigateItem}
-                            onScroll={updateSearchMask}
-                            scrollRef={searchScrollRef}
-                            maskStyle={{
-                              WebkitMaskImage: searchScrollMask,
-                              maskImage: searchScrollMask,
-                            }}
-                            partialWarning={partialWarning}
-                          />
-                        </motion.div>
-                      ) : null}
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
-              ) : historyItems.length > 0 ? (
-                <motion.div
-                  key="search-history-island"
-                  initial={{ opacity: 0, y: -6, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.99 }}
-                  transition={{ duration: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                  className="w-[min(660px,calc(100vw-72px))] mt-[8px] max-h-[480px] h-auto rounded-control pointer-events-auto flex flex-col overflow-hidden bg-bg-panel border border-border-primary/50"
-                >
-                  <SearchHistoryList
-                    onSelectQuery={handleSelectHistoryQuery}
-                    onPlayTrack={handlePlayFromSearch}
-                    onNavigateItem={handleNavigateItem}
-                    onScroll={updateSearchMask}
-                    scrollRef={searchScrollRef}
-                    maskStyle={{
-                      WebkitMaskImage: searchScrollMask,
-                      maskImage: searchScrollMask,
-                    }}
-                  />
-                </motion.div>
-              ) : null}
+                        <div className="relative flex-1 min-h-0 overflow-hidden">
+                          <AnimatePresence mode="wait">
+                            {isSearchEmpty ? (
+                              <motion.div
+                                key="search-empty"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.08 }}
+                                className="flex h-full flex-col items-center justify-center gap-[6px] px-[20px] text-center"
+                              >
+                                <p className="m-0 text-label text-text-primary font-medium">
+                                  {t("common.no_results")}
+                                </p>
+                                <p className="m-0 text-caption text-text-tertiary">
+                                  {t("common.try_another_search")}
+                                </p>
+                              </motion.div>
+                            ) : searchResults.length > 0 ? (
+                              <motion.div
+                                key={`search-results-${activeFilter}`}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.08 }}
+                                className="h-full w-full"
+                              >
+                                <SearchResultsList
+                                  items={searchResults}
+                                  isArtistSearchFilter={isArtistSearchFilter}
+                                  isPlaylistSearchFilter={
+                                    isPlaylistSearchFilter
+                                  }
+                                  isUserSearchFilter={isUserSearchFilter}
+                                  onPlayFromSearch={handlePlayFromSearch}
+                                  onNavigateItem={handleNavigateItem}
+                                  onScroll={updateSearchMask}
+                                  scrollRef={searchScrollRef}
+                                  maskStyle={searchMaskStyle}
+                                  partialWarning={partialWarning}
+                                />
+                              </motion.div>
+                            ) : null}
+                          </AnimatePresence>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="search-history"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.08 }}
+                        className="flex-1 min-h-0 flex flex-col"
+                      >
+                        <SearchHistoryList
+                          onSelectQuery={handleSelectHistoryQuery}
+                          onPlayTrack={handlePlayFromSearch}
+                          onNavigateItem={handleNavigateItem}
+                          onScroll={updateSearchMask}
+                          scrollRef={searchScrollRef}
+                          maskStyle={searchMaskStyle}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </SearchIsland>
+              )}
             </AnimatePresence>
           </motion.div>
         )}

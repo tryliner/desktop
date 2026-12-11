@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { audioVariantOf, isUnplayableRow } from "../src/mappers/audioVariant";
+import {
+  audioVariantOf,
+  isPremiumUpsellRow,
+  isUnplayableRow,
+} from "../src/mappers/audioVariant";
 
 const row = (renderer: Record<string, unknown>) => ({
   musicResponsiveListItemRenderer: {
@@ -63,6 +67,41 @@ describe("audioVariantOf", () => {
 
   it("leaves songs alone", () => {
     expect(audioVariantOf(row({}))).toBeUndefined();
+  });
+});
+
+describe("isPremiumUpsellRow", () => {
+  const upsell = {
+    flexColumns: [
+      {
+        text: {
+          runs: [
+            {
+              text: "Keep The Family Close",
+              navigationEndpoint: {
+                showDialogCommand: {
+                  panelLoadingStrategy: {
+                    requestTemplate: { panelId: "PApremium_upsell" },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  it("is an unplayable row that opens the Premium upsell", () => {
+    expect(isPremiumUpsellRow(row({ ...GREYED, ...upsell }))).toBe(true);
+  });
+
+  it("is not a row that is just not out yet", () => {
+    expect(isPremiumUpsellRow(notOutYet)).toBe(false);
+  });
+
+  it("is not a playable row", () => {
+    expect(isPremiumUpsellRow(row({ ...upsell, ...playButton }))).toBe(false);
   });
 });
 

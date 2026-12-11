@@ -4,7 +4,6 @@ const PROBE_OFFSET = 1_048_576 + 4096;
 const REJECTED_PREFIX = "stream url rejected with";
 const UNREACHABLE_PREFIX = "stream url unreachable:";
 
-/** googlevideo answered 403 to a stream url it handed out: the network is refused, not the track */
 export function isStreamRefused(error: unknown): boolean {
   if (!(error instanceof InnertubeError)) return false;
   if (error.message.startsWith(UNREACHABLE_PREFIX)) return true;

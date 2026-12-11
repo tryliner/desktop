@@ -1,5 +1,24 @@
 import { rethrowIfAborted } from "@/shared/utils/abort";
 
+const WEB_ALIAS_HOSTS = new Set([
+  "www.soundcloud.com",
+  "m.soundcloud.com",
+  "mobi.soundcloud.com",
+]);
+
+export function canonicalSoundCloudUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (WEB_ALIAS_HOSTS.has(parsed.hostname.toLowerCase())) {
+      parsed.hostname = "soundcloud.com";
+    }
+    parsed.search = "";
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 export async function resolveSoundCloudUrl(
   rawUrl: string,
   signal?: AbortSignal,
@@ -16,13 +35,7 @@ export async function resolveSoundCloudUrl(
       rethrowIfAborted(signal);
     }
   }
-  try {
-    const parsed = new URL(url);
-    parsed.search = "";
-    return parsed.toString();
-  } catch {
-    return url;
-  }
+  return canonicalSoundCloudUrl(url);
 }
 
 export function isSoundCloudLikesUrl(canonicalUrl: string): boolean {

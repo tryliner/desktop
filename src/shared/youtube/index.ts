@@ -94,6 +94,7 @@ export {
 } from "./tv/tvAudio";
 export {
   fetchYoutubeAccountPlaylists,
+  isPersonalYoutubeSystemPlaylist,
   type YoutubeAccountPlaylist,
 } from "./account/accountPlaylists";
 export { isAlbumPlaylistId } from "@liner/ytmusic";

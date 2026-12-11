@@ -6,6 +6,10 @@ export interface OverlaySettings {
   shortcut: string;
   autoShowOnMinimize: boolean;
   alwaysOnTop: boolean;
+  /** also bring the overlay up whenever the main window loses focus */
+  autoShowOnBlur: boolean;
+  /** show the overlay where it was last dragged instead of at the chosen corner */
+  rememberPosition: boolean;
 }
 
 export interface OverlayTrackInfo {
@@ -34,6 +38,8 @@ export interface OverlayStatePayload {
   /** the pixel mascot easter egg dances on the lyrics tray */
   mascot?: boolean;
   accent?: string;
+  /** a double click on the card brings the main window up */
+  openMainOnDoubleClick?: boolean;
 }
 
 export interface OverlayLyricWord {
@@ -78,5 +84,19 @@ export interface OverlayAction {
     | "dragEnd"
     // the lyrics tray under the card needs the window taller ({ open: boolean })
     | "lyricsTray";
-  payload?: any;
+  payload?: OverlayActionPayload;
+}
+
+/** the fields overlay actions carry; each handler reads the one its action uses (and checks it) */
+export interface OverlayActionPayload {
+  /** seek */
+  positionMs?: number;
+  /** seekBy */
+  deltaMs?: number;
+  /** setVolume, 0..1 */
+  volume?: number;
+  /** lyricsTray */
+  open?: boolean;
+  /** like from the global shortcut while the main window is hidden */
+  fromGlobalShortcut?: boolean;
 }

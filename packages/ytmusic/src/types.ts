@@ -37,6 +37,8 @@ export interface Track {
    * track of an upcoming album that is not out yet. Left out for every playable track.
    */
   unavailable?: true;
+  /** why `unavailable`: "premium" when youtube music offers the row to Premium only; else not out yet */
+  unavailableReason?: "premium";
   /**
    * How often it was played as youtube music shows it next to the row ("1.6B plays" on artist
    * pages, albums and song results; "884M views" for videos), as a number. Rounded by youtube;

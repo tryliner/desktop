@@ -118,8 +118,17 @@ import { OverlayManager } from "./overlay";
 
 type Win = InstanceType<typeof electron.FakeWindow>;
 
+let current: OverlayManager | null = null;
+
+// the pointer reached the window controls: the overlay gets built ahead of a minimize
+async function warm() {
+  current?.warmForMinimize();
+  await vi.advanceTimersByTimeAsync(0);
+}
+
 function setup(signedIn = true) {
   const manager = new OverlayManager("/preload.cjs", "/dist");
+  current = manager;
   const main = new electron.FakeWindow({ show: true }) as Win;
   manager.setMainWindow(main as never);
   manager.bindAuthSource(
@@ -145,10 +154,17 @@ describe("OverlayManager", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps a hidden overlay warm once signed in, on every platform", async () => {
-    const { overlays } = setup();
+  it("does not build a hidden overlay just for being signed in", async () => {
+    const { main, overlays } = setup();
+    main.focused = true;
+    main.emit("focus");
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(overlays()).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(600);
+  });
+
+  it("builds a hidden overlay once the pointer heads for minimize", async () => {
+    const { overlays } = setup();
+    await warm();
     expect(overlays()).toHaveLength(1);
     expect(overlays()[0].isVisible()).toBe(false);
   });
@@ -166,7 +182,7 @@ describe("OverlayManager", () => {
 
   it("never reveals a half-loaded window, and the warm one shows at once", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(100);
@@ -176,7 +192,7 @@ describe("OverlayManager", () => {
     expect(overlays()).toHaveLength(1);
   });
 
-  it("still shows with an older ui bundle that never signals ready", async () => {
+  it("still shows when the page loads but never signals ready", async () => {
     const { manager, overlays } = setup();
     manager.showOverlay();
     const [overlay] = overlays();
@@ -224,38 +240,12 @@ describe("OverlayManager", () => {
     expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(1);
   });
 
-  it("loads the same ui bundle as the main window", async () => {
-    const { manager, overlays } = setup();
-    manager.setIndexPathResolver(() => "/bundles/v42/dist/index.html");
-    manager.showOverlay();
-    expect(overlays()[0].loadFile).toHaveBeenCalledWith(
-      "/bundles/v42/dist/index.html",
-      { hash: "/overlay" },
-    );
-  });
-
-  it("rebuilds the hidden overlay when the main window switches ui bundles", async () => {
-    const { manager, main, overlays } = setup();
-    let bundle = "/bundles/v1/dist/index.html";
-    manager.setIndexPathResolver(() => bundle);
-    await vi.advanceTimersByTimeAsync(600);
-    const [old] = overlays();
-    bundle = "/bundles/v2/dist/index.html";
-    main.webContents.emit("did-finish-load");
-    expect(old.isDestroyed()).toBe(true);
-    await vi.advanceTimersByTimeAsync(600);
-    const fresh = overlays().find((w) => !w.isDestroyed())!;
-    expect(fresh.loadFile).toHaveBeenCalledWith("/bundles/v2/dist/index.html", {
-      hash: "/overlay",
-    });
-  });
-
   it("primes a new overlay invisibly so the first minimize hand-off has a painted surface", async () => {
     const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
     Object.defineProperty(process, "platform", { value: "win32" });
     try {
       const { manager, overlays, ready } = setup();
-      await vi.advanceTimersByTimeAsync(600);
+      await warm();
       const [overlay] = overlays();
       expect(manager.isReadyForTransition()).toBe(false);
       ready(overlay);
@@ -276,7 +266,7 @@ describe("OverlayManager", () => {
     Object.defineProperty(process, "platform", { value: "win32" });
     try {
       const { manager, overlays, ready } = setup();
-      await vi.advanceTimersByTimeAsync(600);
+      await warm();
       const [overlay] = overlays();
       ready(overlay);
       manager.showOverlay();
@@ -290,7 +280,7 @@ describe("OverlayManager", () => {
 
   it("a hidden overlay never pops up from the always-on-top setup or a settings sync", async () => {
     const { overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     electron.ipcOn.get("overlay:update-settings")?.(
       {},
@@ -304,7 +294,7 @@ describe("OverlayManager", () => {
 
   it("revealing always really shows the window, even if windows already reports it visible", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -322,7 +312,7 @@ describe("OverlayManager", () => {
   });
   it("forwards player state only while the overlay is on screen and replays the latest on show", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -366,7 +356,7 @@ describe("OverlayManager", () => {
 
   it("stays closed on minimize and shortcut while nothing is playing", async () => {
     const { manager, main, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(200);
@@ -386,7 +376,7 @@ describe("OverlayManager", () => {
 
   it("skips the animated minimize hand-off while nothing is playing", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(200);
@@ -405,7 +395,7 @@ describe("OverlayManager", () => {
 
   it("opens again once a track is loaded", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     await vi.advanceTimersByTimeAsync(200);
@@ -420,7 +410,7 @@ describe("OverlayManager", () => {
 
   it("closes an open overlay when playback is cleared", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     const update = electron.ipcOn.get("overlay:update-state")!;
@@ -435,20 +425,20 @@ describe("OverlayManager", () => {
     expect(overlay.isVisible()).toBe(false);
   });
 
-  it("does not keep a hidden overlay warm when auto-show on minimize is off", async () => {
+  it("does not warm a hidden overlay when auto-show on minimize is off", async () => {
     const { overlays } = setup();
     electron.ipcOn.get("overlay:update-settings")?.(
       {},
       { autoShowOnMinimize: false },
     );
-    await vi.advanceTimersByTimeAsync(5_000);
+    await warm();
     expect(overlays()).toHaveLength(0);
 
     electron.ipcOn.get("overlay:update-settings")?.(
       {},
       { autoShowOnMinimize: true },
     );
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     expect(overlays()).toHaveLength(1);
   });
 
@@ -477,60 +467,60 @@ describe("OverlayManager", () => {
     expect(fresh.isVisible()).toBe(true);
   });
 
-  it("keeps the warm overlay around while the main window is focused", async () => {
+  it("drops a warmed overlay after a minute when the user did not minimize", async () => {
+    const { overlays, ready } = setup();
+    await warm();
+    const [overlay] = overlays();
+    ready(overlay);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(overlay.isDestroyed()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(overlay.isDestroyed()).toBe(true);
+  });
+
+  it("another hint keeps the warmed overlay for another minute", async () => {
+    const { overlays, ready } = setup();
+    await warm();
+    const [overlay] = overlays();
+    ready(overlay);
+    await vi.advanceTimersByTimeAsync(50_000);
+    await warm();
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(overlay.isDestroyed()).toBe(false);
+    expect(overlays()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(overlay.isDestroyed()).toBe(true);
+  });
+
+  it("releases a closed overlay a few minutes later, even with the main window focused", async () => {
     const { manager, main, overlays, ready } = setup();
     main.focused = true;
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     manager.showOverlay();
     manager.closeOverlay();
-    await vi.advanceTimersByTimeAsync(10 * 60_000);
-    expect(overlay.isDestroyed()).toBe(false);
-  });
-
-  it("releases the warm overlay once the main window has been left alone", async () => {
-    const { overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
-    const [overlay] = overlays();
-    ready(overlay);
     await vi.advanceTimersByTimeAsync(3 * 60_000);
     expect(overlay.isDestroyed()).toBe(true);
   });
 
-  it("does not release the overlay while the user keeps coming back", async () => {
-    const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
-    const [overlay] = overlays();
-    ready(overlay);
-    for (let i = 0; i < 5; i++) {
-      await vi.advanceTimersByTimeAsync(2 * 60_000);
-      manager.noteMainPresence();
-    }
-    expect(overlay.isDestroyed()).toBe(false);
-  });
-
-  it("rewarms right away when the user comes back to the main window", async () => {
+  it("coming back to the main window never builds an overlay by itself", async () => {
     const { manager, main, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     ready(overlays()[0]);
-    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(overlays()[0].isDestroyed()).toBe(true);
 
     manager.noteMainPresence();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(1);
-
-    await vi.advanceTimersByTimeAsync(3 * 60_000);
     main.focused = true;
     main.emit("focus");
-    await vi.advanceTimersByTimeAsync(0);
-    expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(overlays().filter((w) => !w.isDestroyed())).toHaveLength(0);
   });
 
   it("never releases the overlay while it is on screen", async () => {
     const { manager, overlays, ready } = setup();
-    await vi.advanceTimersByTimeAsync(600);
+    await warm();
     const [overlay] = overlays();
     ready(overlay);
     manager.showOverlay();

@@ -56,7 +56,7 @@ Set `LINER_SIMULATE` before `pnpm dev`, or put it in `.env.local`, to test how t
 | `liner-timeout`   | Requests to `*.tryliner.fun` and `VITE_API_URL` hang until the caller gives up.                                        |
 | `liner-down`      | Requests to `*.tryliner.fun` and `VITE_API_URL` fail at once.                                                          |
 
-Combine values with commas, for example `LINER_SIMULATE=liner-down,youtube-blocked`. `LINER_SIMULATE_COUNTRY=RU` makes the network probe report that country, which the "YouTube isn't available in …" modal names. To test the device-offline modal, open DevTools (`Ctrl+Shift+I`), choose Network, then Offline, or turn off Wi-Fi. The switch lives in `electron/netsim/` and cancels matching requests in the default session, so renderer fetches, `<audio>` streams and main-process `net.fetch` calls all see the failure. Node `fetch` calls in the main process, such as the bundle updater, are not affected.
+Combine values with commas, for example `LINER_SIMULATE=liner-down,youtube-blocked`. `LINER_SIMULATE_COUNTRY=RU` makes the network probe report that country, which the "YouTube isn't available in …" modal names. To test the device-offline modal, open DevTools (`Ctrl+Shift+I`), choose Network, then Offline, or turn off Wi-Fi. The switch lives in `electron/netsim/` and cancels matching requests in the default session, so renderer fetches, `<audio>` streams and main-process `net.fetch` calls all see the failure. Node `fetch` calls in the main process are not affected.
 
 Packaging is optional. You only need it when the change is in the installer or the packaged window:
 
@@ -83,7 +83,6 @@ Match the style of the file you are editing. Do not add a new pattern for one ca
 
 More guides in `docs/`:
 
-- [DESIGN.md](./docs/DESIGN.md): tokens, glass surfaces, motion and the shared building blocks. Follow it for anything visual.
 - [STORAGE.md](./docs/STORAGE.md): where data lives on the device and what "Clear cache" removes.
 - [PRIVACY.md](./docs/PRIVACY.md): what the app sends off the device. Update it when you change that.
 - [I18N.md](./docs/I18N.md): adding strings, plurals and new languages.

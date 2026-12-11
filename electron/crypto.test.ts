@@ -3,7 +3,6 @@ import nodeCrypto from "node:crypto";
 import {
   signCoverUrl,
   signRequest,
-  signMonitorRequest,
   syncServerTime,
   getServerTimeOffset,
   setServerTimeOffset,
@@ -44,19 +43,6 @@ describe("Electron Crypto Signer", () => {
       method: "post",
       path: "/v1/playlists",
       body: JSON.stringify({ name: "Favorites" }),
-    });
-
-    expect(res.signature).toBeDefined();
-    expect(res.signature.length).toBeGreaterThan(0);
-    expect(res.timestamp).toBeGreaterThan(0);
-    expect(res.nonce).toMatch(/^[0-9a-f]{16}$/);
-  });
-
-  it("signs monitor telemetry request with canonical format", () => {
-    const res = signMonitorRequest({
-      method: "post",
-      path: "/v1/ingest",
-      body: JSON.stringify({ events: [{ title: "Playback started" }] }),
     });
 
     expect(res.signature).toBeDefined();

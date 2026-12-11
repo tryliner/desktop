@@ -17,6 +17,13 @@ import {
 } from "@/shared/ui";
 import { useListReorder } from "@/shared/hooks";
 import RightDrawerHeader from "./RightDrawerHeader";
+import { useAuthStore } from "@/features/auth";
+import { useFriendsStore } from "@/features/friends";
+import { userDisplayName } from "@/entities/user";
+import QueueRoomCard, {
+  QueueRoomCardSkeleton,
+  type QueueRoomCardProps,
+} from "./QueueRoomCard";
 
 const QUEUE_ITEM_HEIGHT = 68;
 const REMOVE_FADE_MS = 180;
@@ -313,7 +320,7 @@ const QueueList = memo(function QueueList({
   );
 });
 
-function RightDrawer() {
+function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
   const player = usePlayerState();
   const { t } = useTranslation();
   const queueScrollRef = useRef<HTMLDivElement>(null);
@@ -326,6 +333,56 @@ function RightDrawer() {
     ),
   );
   const [isQueueScrolled, setIsQueueScrolled] = useState(false);
+  // rooms live in the Plus build: dev builds show a demo card with the real
+  // profile and friends to work on the layout
+  const showDemoRoom = import.meta.env.DEV && !room;
+  const user = useAuthStore((state) => state.user);
+  const friends = useFriendsStore((state) => state.friends);
+  const friendsTotal = useFriendsStore((state) => state.friendsTotal);
+  const friendsLoading = useFriendsStore(
+    (state) => state.friendsStatus === "loading" && state.friends.length === 0,
+  );
+  const [demoAllowControl, setDemoAllowControl] = useState(true);
+  const [demoRemoved, setDemoRemoved] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [demoControllers, setDemoControllers] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+
+  useEffect(() => {
+    if (!showDemoRoom || !user) return;
+    if (useFriendsStore.getState().friendsStatus !== "ready")
+      void useFriendsStore.getState().load();
+  }, [showDemoRoom, user]);
+
+  const roomLoading = showDemoRoom && Boolean(user) && friendsLoading;
+  const roomCard: QueueRoomCardProps | null =
+    room ??
+    (showDemoRoom && user && !roomLoading
+      ? {
+          host: user,
+          name: userDisplayName(user) ?? "Liner",
+          participants: friends
+            .map((entry) => entry.user)
+            .filter((person) => !demoRemoved.has(person.id)),
+          participantCount: Math.max(0, friendsTotal - demoRemoved.size),
+          allowControl: demoAllowControl,
+          onAllowControlChange: setDemoAllowControl,
+          onCopyLink: () => {},
+          onInvite: () => {},
+          onEnd: () => {},
+          onRemoveParticipant: (id) =>
+            setDemoRemoved((prev) => new Set(prev).add(id)),
+          controllerIds: demoControllers,
+          onToggleParticipantControl: (id) =>
+            setDemoControllers((prev) => {
+              const next = new Set(prev);
+              if (!next.delete(id)) next.add(id);
+              return next;
+            }),
+        }
+      : null);
 
   useEffect(() => {
     if (player.currentIndex >= 0) {
@@ -390,6 +447,16 @@ function RightDrawer() {
         }
         onClear={() => playerEngine.clearQueue()}
       />
+
+      {(roomCard || roomLoading) && (
+        <div className="relative z-20 shrink-0 px-[10px] pb-[6px]">
+          {roomCard ? (
+            <QueueRoomCard {...roomCard} />
+          ) : (
+            <QueueRoomCardSkeleton />
+          )}
+        </div>
+      )}
 
       <div className="flex-1 overflow-hidden relative z-10">
         <div
