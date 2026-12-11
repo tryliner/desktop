@@ -1,90 +1,25 @@
-import type { Track, TrackArtist } from "@/shared/types";
-import type {
-  LyricsCandidate,
-  LyricsSyncLevel,
-} from "@/shared/contracts/lyrics";
+import type { Track } from "@/shared/types";
 import { bestEffort, bestEffortAsync } from "@/shared/lib/bestEffort";
 
-export interface LyricsProviderOption {
-  provider: string;
-  syncLevel: LyricsSyncLevel;
-  quality: number;
-  candidate: LyricsCandidate;
-}
-
-export interface CachedTrackRecord {
-  id: string;
-  title: string;
-  artists: string;
-  artistId?: string;
-  artistList?: TrackArtist[];
-  albumTitle?: string;
-  albumId?: string;
-  coverUrl?: string;
-  durationMs: number;
-  savedAt: number;
-}
-
-export interface CachedAudioRecord {
-  trackId: string;
-  blob: Blob;
-  mimeType: string;
-  byteSize: number;
-  savedAt: number;
-  lastPlayedAt?: number;
-}
-
-export type CachedAudioEntry = Pick<
+import type {
+  CachedArtistRecord,
+  CachedAudioEntry,
   CachedAudioRecord,
-  "trackId" | "byteSize" | "savedAt" | "lastPlayedAt"
->;
-
-export interface CachedLyricsRecord {
-  trackId: string;
-  syncLevel: LyricsSyncLevel;
-  quality: number;
-  activeProvider: string;
-  availableProviders: LyricsProviderOption[];
-  rawLyrics: string;
-  rawFormat: string;
-  candidate: LyricsCandidate;
-  providers?: Record<string, LyricsCandidate>;
-  etag?: string;
-  lastCheckedAt: number;
-  updatedAt: number;
-  userLocked?: boolean;
-  stale?: boolean;
-}
-
-export interface CachedArtistRecord {
-  id: string;
-  data: any;
-  savedAt: number;
-  lastCheckedAt: number;
-}
-
-const DB_NAME = "liner_db_v1";
-const DB_VERSION = 4;
+  CachedLyricsRecord,
+  CachedTrackRecord,
+} from "./linerDbTypes";
+import {
+  DB_NAME,
+  DB_VERSION,
+  rememberLimited,
+  upgradeLinerDb,
+} from "./linerDbSchema";
+export type * from "./linerDbTypes";
 
 const MEM_AUDIO_LIMIT = 3;
 const MEM_TRACK_LIMIT = 500;
 const MEM_LYRICS_LIMIT = 100;
 const MEM_ARTIST_LIMIT = 100;
-
-function rememberLimited<T>(
-  map: Map<string, T>,
-  key: string,
-  value: T,
-  limit: number,
-): void {
-  map.delete(key);
-  map.set(key, value);
-  while (map.size > limit) {
-    const oldest = map.keys().next().value;
-    if (oldest === undefined) break;
-    map.delete(oldest);
-  }
-}
 
 class LinerDb {
   private dbPromise: Promise<IDBDatabase> | null = null;
@@ -116,53 +51,8 @@ class LinerDb {
         return;
       }
 
-      request.onupgradeneeded = (event) => {
-        const db = request.result;
-
-        if (!db.objectStoreNames.contains("tracks")) {
-          const trackStore = db.createObjectStore("tracks", { keyPath: "id" });
-          trackStore.createIndex("savedAt", "savedAt", { unique: false });
-        }
-
-        if (!db.objectStoreNames.contains("audio")) {
-          const audioStore = db.createObjectStore("audio", {
-            keyPath: "trackId",
-          });
-          audioStore.createIndex("savedAt", "savedAt", { unique: false });
-          audioStore.createIndex("byteSize", "byteSize", { unique: false });
-          audioStore.createIndex("lastPlayedAt", "lastPlayedAt", {
-            unique: false,
-          });
-        } else {
-          const audioStore = request.transaction?.objectStore("audio");
-          if (audioStore && !audioStore.indexNames.contains("lastPlayedAt")) {
-            audioStore.createIndex("lastPlayedAt", "lastPlayedAt", {
-              unique: false,
-            });
-          }
-        }
-
-        if (!db.objectStoreNames.contains("lyrics")) {
-          const lyricsStore = db.createObjectStore("lyrics", {
-            keyPath: "trackId",
-          });
-          lyricsStore.createIndex("lastCheckedAt", "lastCheckedAt", {
-            unique: false,
-          });
-          lyricsStore.createIndex("syncLevel", "syncLevel", { unique: false });
-        } else if (event.oldVersion < 4) {
-          bestEffort(() => request.transaction?.objectStore("lyrics").clear());
-        }
-
-        if (!db.objectStoreNames.contains("artists")) {
-          const artistStore = db.createObjectStore("artists", {
-            keyPath: "id",
-          });
-          artistStore.createIndex("lastCheckedAt", "lastCheckedAt", {
-            unique: false,
-          });
-        }
-      };
+      request.onupgradeneeded = (event) =>
+        upgradeLinerDb(request, event.oldVersion);
 
       request.onsuccess = () => {
         const db = request.result;
