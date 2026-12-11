@@ -2,10 +2,14 @@ import type { RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search3Line, CloseCircleFill } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { SEARCH_CONTENT_IN, SEARCH_CONTENT_OUT } from "./searchMotion";
+import {
+  SEARCH_CONTENT_HIDDEN,
+  SEARCH_CONTENT_IN,
+  SEARCH_CONTENT_OUT,
+} from "./searchMotion";
 
 interface SearchInputRowProps {
-  reduceMotion: boolean | null;
+  morph: boolean;
   searchLoading: boolean;
   searchQuery: string;
   setSearchQuery: (value: string) => void;
@@ -14,7 +18,7 @@ interface SearchInputRowProps {
 }
 
 export function SearchInputRow({
-  reduceMotion,
+  morph,
   searchLoading,
   searchQuery,
   setSearchQuery,
@@ -25,9 +29,9 @@ export function SearchInputRow({
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, filter: "blur(6px)" }}
+      initial={morph ? SEARCH_CONTENT_HIDDEN : false}
       animate={SEARCH_CONTENT_IN}
-      exit={reduceMotion ? undefined : SEARCH_CONTENT_OUT}
+      exit={morph ? SEARCH_CONTENT_OUT : undefined}
       className="relative h-full flex items-center px-[18px] gap-[14px]"
     >
       <span className="shrink-0 size-[19px] flex items-center justify-center text-text-tertiary">

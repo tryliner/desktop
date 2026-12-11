@@ -136,6 +136,7 @@ class QueryCacheStore {
         const freshData = await fetcher();
         this.set(key, freshData, staleTimeMs, gcTimeMs);
       } catch {
+        return;
       } finally {
         this.inFlight.delete(key);
       }

@@ -4,5 +4,6 @@ export * from "./ui/tabs";
 
 export * from "./store/customizationStore";
 export * from "./store/accentStore";
+export * from "./store/motionPrefsStore";
 export * from "./hooks/useThemeCustomizationSync";
 export * from "./hooks/useAccentSync";

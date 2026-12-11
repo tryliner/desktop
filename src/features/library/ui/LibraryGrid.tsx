@@ -209,7 +209,7 @@ function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
         title={item.title}
         coverUrl={item.imageUrl}
         trackCount={item.trackCount}
-        subtitle={item.source ? item.subtitle : undefined}
+        subtitle={item.subtitle || undefined}
         badge={<ItemBadge item={item} />}
         menuItems={menuItems}
       />

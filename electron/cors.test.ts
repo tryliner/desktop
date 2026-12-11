@@ -134,6 +134,8 @@ describe("withOpenCors on an edge refusal", () => {
 describe("keepsOwnCors", () => {
   it("keeps cors only for liner hosts and the dev loopback", () => {
     expect(keepsOwnCors("https://api.tryliner.fun/v1/auth/login")).toBe(true);
+    expect(keepsOwnCors("https://api.liner.wtf/v1/charts/albums")).toBe(true);
+    expect(keepsOwnCors("https://liner.wtf.evil.example/")).toBe(false);
     expect(
       keepsOwnCors("https://rr4---sn-x.googlevideo.com/videoplayback"),
     ).toBe(false);
@@ -151,6 +153,7 @@ describe("needsOpenCors", () => {
       true,
     );
     expect(needsOpenCors("https://api.tryliner.fun/v1/me")).toBe(true);
+    expect(needsOpenCors("https://api.liner.wtf/v1/me")).toBe(true);
     expect(needsOpenCors("https://cf-hls-media.sndcdn.com/a.m3u8")).toBe(true);
   });
 

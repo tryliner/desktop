@@ -29,12 +29,6 @@ interface CachedTracksState {
   remove: (trackId: string) => Promise<void>;
 }
 
-function hasArtistIds(track: Track): boolean {
-  return Boolean(
-    track.artistId || track.artistList?.some((artist) => artist.id),
-  );
-}
-
 async function readCachedTracks(): Promise<CachedTrack[]> {
   const entries = await linerDb.listAudioEntries();
   const items = await Promise.all(
@@ -61,14 +55,20 @@ async function readCachedTracks(): Promise<CachedTrack[]> {
       };
     }),
   );
-  const kept = items.filter((item): item is CachedTrack => item !== null);
-  const stale = kept.filter((item) => !hasArtistIds(item.track));
-  await Promise.all(
-    stale.map((item) => audioCache.deleteAudio(item.track.id).catch(() => {})),
-  );
-  return kept
-    .filter((item) => hasArtistIds(item.track))
+  return items
+    .filter((item): item is CachedTrack => item !== null)
     .sort((a, b) => b.lastPlayedAt - a.lastPlayedAt);
+}
+
+let watchingCache = false;
+let reloadQueued = false;
+
+function watchCache(): void {
+  if (watchingCache) return;
+  watchingCache = true;
+  audioCache.subscribeCachedIds(() => {
+    void useCachedTracksStore.getState().load();
+  });
 }
 
 export const useCachedTracksStore = create<CachedTracksState>((set, get) => ({
@@ -83,12 +83,20 @@ export const useCachedTracksStore = create<CachedTracksState>((set, get) => ({
     set({ visibleOnline: visible });
   },
   load: async () => {
-    if (get().loading) return;
+    watchCache();
+    if (get().loading) {
+      reloadQueued = true;
+      return;
+    }
     set({ loading: true });
     try {
       set({ items: await readCachedTracks(), loaded: true });
     } finally {
       set({ loading: false });
+      if (reloadQueued) {
+        reloadQueued = false;
+        void get().load();
+      }
     }
   },
   remove: async (trackId) => {

@@ -7,7 +7,10 @@ interface TooltipTargetData {
   text: string;
 }
 
-// follows the pointer over its element, up and to its left (CursorFloat), trailing it smoothly
+interface ActiveTooltip extends TooltipTargetData {
+  id: number;
+}
+
 function GlobalTooltipPortal({ text }: TooltipTargetData) {
   return (
     <CursorFloat className="z-[9999]">
@@ -29,16 +32,11 @@ function GlobalTooltipPortal({ text }: TooltipTargetData) {
   );
 }
 
-/**
- * Global lightweight tooltip manager:
- * 1. Proactively intercepts and neutralizes native HTML `title` attributes across the app,
- *    preventing Chromium's default OS tooltip from ever showing up.
- * 2. Displays a clean, custom, theme-consistent floating tooltip for `[title]` and `[data-tooltip]`.
- */
 export function GlobalTooltip() {
-  const [activeTooltip, setActiveTooltip] = useState<TooltipTargetData | null>(
+  const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(
     null,
   );
+  const showIdRef = useRef(0);
   const currentTargetRef = useRef<HTMLElement | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isWarmRef = useRef(false);
@@ -65,7 +63,6 @@ export function GlobalTooltip() {
     if (typeof window === "undefined" || typeof document === "undefined")
       return;
 
-    // Helper to strip title attribute and store in data-tooltip
     const neutralizeElement = (el: HTMLElement) => {
       const raw = el.getAttribute("title");
       if (raw && raw.trim()) {
@@ -76,6 +73,18 @@ export function GlobalTooltip() {
         }
         el.removeAttribute("title");
       }
+    };
+
+    const refreshText = (el: HTMLElement) => {
+      if (el !== currentTargetRef.current) return;
+      const text = el.getAttribute("data-tooltip")?.trim();
+      if (!text) {
+        close();
+        return;
+      }
+      setActiveTooltip((prev) =>
+        prev && prev.text !== text ? { ...prev, text } : prev,
+      );
     };
 
     const neutralizeSubtree = (root: ParentNode) => {
@@ -91,10 +100,8 @@ export function GlobalTooltip() {
       }
     };
 
-    // Strip titles initially
     neutralizeSubtree(document.body);
 
-    // Observe future DOM insertions or title mutations
     const observer = new MutationObserver((mutations) => {
       for (let i = 0; i < mutations.length; i++) {
         const mutation = mutations[i];
@@ -105,14 +112,12 @@ export function GlobalTooltip() {
               neutralizeSubtree(node as HTMLElement);
             }
           }
-        } else if (
-          mutation.type === "attributes" &&
-          mutation.attributeName === "title"
-        ) {
+        } else if (mutation.type === "attributes") {
           const el = mutation.target as HTMLElement;
           if (el.hasAttribute("title")) {
             neutralizeElement(el);
           }
+          refreshText(el);
         }
       }
     });
@@ -121,14 +126,13 @@ export function GlobalTooltip() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["title"],
+      attributeFilter: ["title", "data-tooltip"],
     });
 
     const handlePointerOver = (e: PointerEvent) => {
       const rawTarget = e.target as HTMLElement | null;
       if (!rawTarget) return;
 
-      // Immediately neutralize any title on hover (in case it wasn't stripped yet)
       const targetWithTitle = rawTarget.closest<HTMLElement>("[title]");
       if (targetWithTitle) {
         neutralizeElement(targetWithTitle);
@@ -155,9 +159,12 @@ export function GlobalTooltip() {
         if (currentTargetRef.current !== target) return;
         const rect = target.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
+        const text = target.getAttribute("data-tooltip")?.trim();
+        if (!text) return;
 
         isWarmRef.current = true;
-        setActiveTooltip({ text: tooltipText.trim() });
+        showIdRef.current += 1;
+        setActiveTooltip({ id: showIdRef.current, text });
       };
 
       const delay = isWarmRef.current ? 40 : 250;
@@ -205,7 +212,7 @@ export function GlobalTooltip() {
   return createPortal(
     <AnimatePresence>
       {activeTooltip && (
-        <GlobalTooltipPortal key={activeTooltip.text} {...activeTooltip} />
+        <GlobalTooltipPortal key={activeTooltip.id} text={activeTooltip.text} />
       )}
     </AnimatePresence>,
     document.body,

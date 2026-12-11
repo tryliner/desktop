@@ -1,6 +1,12 @@
 import type { Session } from "electron";
 
-export const EDGE_HOSTS = ["api.tryliner.fun", "staging.tryliner.fun"];
+export const EDGE_HOSTS = [
+  "api.tryliner.fun",
+  "staging.tryliner.fun",
+  "api.liner.wtf",
+];
+
+const EDGE_ZONES = ["tryliner.fun", "liner.wtf"];
 
 export const EDGE_REQUEST_URLS = EDGE_HOSTS.map((host) => `*://${host}/*`);
 
@@ -97,7 +103,7 @@ export function withEdgeHeaders(
 
 function isZoneCookie(domain: string | undefined): boolean {
   const bare = (domain ?? "").replace(/^\./, "");
-  return bare === "tryliner.fun" || EDGE_HOSTS.includes(bare);
+  return EDGE_ZONES.includes(bare) || EDGE_HOSTS.includes(bare);
 }
 
 export function watchClearance(session: Session): void {

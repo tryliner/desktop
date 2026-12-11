@@ -114,7 +114,8 @@ export class TrackLyricsLoader {
         if (bestCandidate && shouldCacheLyricsCandidate(bestCandidate)) {
           void storeLyrics(trackId, bestCandidate, providers, etag);
         }
-      } catch {
+      } catch (error) {
+        logger.warn("lyrics", "prefetch failed:", error);
       } finally {
         this.inFlightLyricsPrefetches.delete(trackId);
       }

@@ -1,3 +1,4 @@
+import { logger } from "@/shared/utils/logger";
 import { api } from "@/shared/api";
 import { getValidAccessToken } from "@/shared/api/auth-session";
 import { lyricsCache } from "@/features/lyrics";
@@ -41,7 +42,8 @@ async function check() {
       writeCursor,
       now: () => Date.now(),
     });
-  } catch {
+  } catch (error) {
+    logger.warn("lyrics-sync", "sync failed:", error);
   } finally {
     running = false;
   }

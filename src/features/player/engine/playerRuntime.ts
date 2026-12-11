@@ -473,6 +473,7 @@ export class PlayerRuntime {
       this.audio.load();
       this.attachedTrackId = null;
     } catch {
+      return;
     } finally {
       this.isResetting = false;
     }
@@ -485,6 +486,7 @@ export class PlayerRuntime {
       this.cancelFade();
       this.audio.pause();
     } catch {
+      return;
     } finally {
       this.isResetting = false;
     }
@@ -535,6 +537,8 @@ export class PlayerRuntime {
 
         const blob = await downloadAudioBlob(stream, controller.signal);
         if (!blob || controller.signal.aborted) return;
+        if (generation !== audioCache.currentGeneration()) return;
+        await linerDb.putTrack(track);
         if (
           !(await audioCache.saveAudioBlob(
             track.id,
@@ -544,13 +548,13 @@ export class PlayerRuntime {
           ))
         )
           return;
-        await linerDb.putTrack(track);
         log(
           "green",
           "preload",
           `preloaded audio: "${track.title}" (${Math.round(blob.size / 1024)} KB)`,
         );
       } catch {
+        return;
       } finally {
         if (this.preloadingTrackId === track.id) {
           this.preloadingTrackId = null;

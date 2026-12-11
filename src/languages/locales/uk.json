@@ -542,6 +542,24 @@
     "back": "Назад",
     "tracks": "треків",
     "queue_saved": "Чергу збережено",
+    "room": {
+      "title": "Кімната {name}",
+      "copy_link": "Скопіювати посилання",
+      "members": "Учасники",
+      "host": "Хост",
+      "remove_member": "Прибрати з кімнати",
+      "give_control": "Дати керування",
+      "revoke_control": "Забрати керування",
+      "has_control": "Керує",
+      "listening_one": "{count} слухає",
+      "listening_few": "{count} слухають",
+      "listening_many": "{count} слухають",
+      "listening_other": "{count} слухають",
+      "control_shared": "Учасники можуть керувати відтворенням",
+      "control_host_only": "Відтворенням керуєш лише ти",
+      "invite": "Запросити",
+      "end": "Завершити"
+    },
     "instrumental": "♪ інструментал",
     "no_lyrics_found": "Схоже, для цього треку поки немає тексту.",
     "close_fullscreen": "Закрити повноекранний режим",
@@ -1002,6 +1020,10 @@
     "language": {
       "label": "Мова",
       "description": "Виберіть мову інтерфейсу"
+    },
+    "popup_morph": {
+      "title": "Попапи виростають із кнопки",
+      "description": "Пошук, еквалайзер і швидкість розкриваються з натиснутої кнопки. Якщо вимкнути, вони просто плавно з'являтимуться."
     },
     "remember_window_bounds": {
       "title": "Запам'ятовувати розмір і положення вікна",

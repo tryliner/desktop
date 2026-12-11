@@ -306,7 +306,9 @@ body {
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  /* geometricPrecision: subpixel glyph positioning and no hinting in Chromium,
+     so Windows text is not snapped to the pixel grid */
+  text-rendering: geometricPrecision;
   font-optical-sizing: auto;
   font-kerning: normal;
   /* no faux bold or italic when a weight is missing */
@@ -329,6 +331,14 @@ input,
 textarea,
 [contenteditable="true"] {
   user-select: text;
+  caret-color: var(--accent-brand);
+}
+
+::selection {
+  background-color: var(--accent-brand);
+  color: var(--btn-primary-text);
+  text-decoration: underline 2px
+    color-mix(in srgb, var(--btn-primary-text) 50%, transparent);
 }
 
 /* Hide Edge / IE / Chromium native password reveal button and clear button */

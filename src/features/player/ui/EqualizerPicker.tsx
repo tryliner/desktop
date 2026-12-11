@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AddLine, CheckLine, CloseLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { usePlayerState } from "../hooks/usePlayerState";
+import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import {
   EQ_BANDS,
@@ -147,27 +147,24 @@ export const EqualizerPicker = memo(function EqualizerPicker({
   className,
 }: EqualizerPickerProps) {
   const { t } = useTranslation();
-  const player = usePlayerState();
-  const isEqEnabled = player.isEqEnabled ?? false;
-  const eqGains = player.eqGains ?? FLAT_EQ;
-  const customPresets = player.eqCustomPresets ?? [];
-  const currentTrackId = player.currentTrack?.id;
-  const isSavedForSong = Boolean(
-    currentTrackId && player.trackAudioOverrides?.[currentTrackId]?.eq,
+  const isEqEnabled = usePlayerStore((s) => s.isEqEnabled) ?? false;
+  const eqGains = usePlayerStore((s) => s.eqGains) ?? FLAT_EQ;
+  const customPresets = usePlayerStore((s) => s.eqCustomPresets);
+  const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
+  const isSavedForSong = usePlayerStore((s) =>
+    Boolean(currentTrackId && s.trackAudioOverrides?.[currentTrackId]?.eq),
   );
   const activePreset = findEqPreset(eqGains);
   const activeCustom = activePreset
     ? null
     : findEqCustomPreset(customPresets, eqGains);
 
-  // open on the tab that holds the curve in use
   const [tab, setTab] = useState<EqTab>(() =>
     activeCustom ? "custom" : (activePreset?.category ?? "enhance"),
   );
   const [isNaming, setIsNaming] = useState(false);
   const [draftName, setDraftName] = useState("");
 
-  // touching a band or a preset means "I want the EQ": switch it on
   const applyGains = (gains: number[]) => {
     playerEngine.setEqGains(gains);
     if (!isEqEnabled) playerEngine.setIsEqEnabled(true);

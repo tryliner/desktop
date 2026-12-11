@@ -46,7 +46,6 @@ import {
 } from "@/features/library";
 import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
-import { AnnouncementHost } from "@/features/announcements";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
 
@@ -74,7 +73,6 @@ const AppOverlays = memo(function AppOverlays() {
       <LocalDropZone />
       <SettingsModal />
       <UpdateModal />
-      <AnnouncementHost />
       <YoutubeSignInNotice />
       <HumanCheckNotice />
       <UpdateToastBridge />

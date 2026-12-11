@@ -106,7 +106,7 @@ function newestRelease<T extends { releaseDate?: string }>(
 }
 
 function ArtistContent() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
@@ -292,16 +292,7 @@ function ArtistContent() {
             {plays && <span className="shrink-0 whitespace-pre">, </span>}
           </>
         )}
-        {plays && (
-          <span
-            className="shrink-0 whitespace-nowrap"
-            title={t("artist.plays", {
-              count: new Intl.NumberFormat(locale).format(track.plays ?? 0),
-            })}
-          >
-            {plays}
-          </span>
-        )}
+        {plays && <span className="shrink-0 whitespace-nowrap">{plays}</span>}
       </>
     );
   };

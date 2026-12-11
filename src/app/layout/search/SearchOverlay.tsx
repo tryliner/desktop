@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type RefObject,
@@ -13,12 +14,17 @@ import { SearchHistoryList, useSearchHistoryStore } from "@/features/search";
 import { useTranslation } from "@/languages";
 import { SHELL_EDGE_GAP } from "../layoutMetrics";
 import {
+  SEARCH_BAR_SLIDE_HIDDEN,
   SEARCH_ISLAND_FROM_BAR,
   SEARCH_POPUP_LEFT,
   SEARCH_POPUP_SPRING,
   SEARCH_POPUP_TOP,
   SEARCH_QUERY_CACHE_TTL_MS,
+  SEARCH_SLIDE_EASE,
+  SEARCH_SLIDE_SHOWN,
+  type SearchMotionMode,
 } from "./searchMotion";
+import { useMotionPrefsStore } from "@/features/settings";
 import { SearchIsland } from "./SearchIsland";
 import { SearchInputRow } from "./SearchInputRow";
 import { SearchFilterTabs } from "./SearchFilterTabs";
@@ -62,6 +68,10 @@ export function SearchOverlay({
     runSearchNow,
     partialWarning,
   } = useGlobalSearch(searchQuery, searchOpen);
+  const searchMaskStyle = useMemo(
+    () => ({ WebkitMaskImage: searchScrollMask, maskImage: searchScrollMask }),
+    [searchScrollMask],
+  );
   const hasSearchQuery = searchQuery.trim().length > 0;
 
   useEffect(() => {
@@ -97,12 +107,24 @@ export function SearchOverlay({
       return () => clearTimeout(timeoutId);
     }
     const id = requestAnimationFrame(updateSearchMask);
-    requestAnimationFrame(() => searchInputRef.current?.focus());
+    requestAnimationFrame(() => {
+      const input = searchInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.select();
+    });
     return () => cancelAnimationFrame(id);
   }, [searchOpen, updateSearchMask]);
 
   const reduceMotion = useReducedMotion();
-  const [searchBarGrown, setSearchBarGrown] = useState(false);
+  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
+  const searchMotion: SearchMotionMode = reduceMotion
+    ? "fade"
+    : popupMorph
+      ? "morph"
+      : "slide";
+  const morphSearch = searchMotion === "morph";
+  const searchBarGrownRef = useRef(false);
   const searchMorphFromRef = useRef({ left: 0, top: 0, width: 0, height: 0 });
   const searchWasOpenRef = useRef(false);
   if (searchOpen && !searchWasOpenRef.current) {
@@ -124,7 +146,7 @@ export function SearchOverlay({
     }
   }
   searchWasOpenRef.current = searchOpen;
-  if (!searchOpen && searchBarGrown) setSearchBarGrown(false);
+  if (!searchOpen) searchBarGrownRef.current = false;
   const searchMorphFrom = searchMorphFromRef.current;
   const searchIslandFromButton = {
     ...searchMorphFrom,
@@ -180,10 +202,28 @@ export function SearchOverlay({
           <motion.div
             key="search-popup-wrapper"
             ref={popupRef}
-            initial={reduceMotion ? { opacity: 0 } : false}
-            animate={reduceMotion ? { opacity: 1 } : undefined}
-            exit={reduceMotion ? { opacity: 0 } : undefined}
-            transition={{ duration: 0.18 }}
+            initial={
+              morphSearch
+                ? false
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            animate={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_SLIDE_SHOWN
+                  : { opacity: 1 }
+            }
+            exit={
+              morphSearch
+                ? undefined
+                : searchMotion === "slide"
+                  ? SEARCH_BAR_SLIDE_HIDDEN
+                  : { opacity: 0 }
+            }
+            transition={{ duration: 0.18, ease: SEARCH_SLIDE_EASE }}
             className="absolute right-0 z-[60] flex flex-col items-center pointer-events-none pt-[54px]"
             style={{
               left: SEARCH_POPUP_LEFT,
@@ -195,9 +235,9 @@ export function SearchOverlay({
               <motion.div
                 aria-hidden="true"
                 initial={
-                  reduceMotion
-                    ? false
-                    : { ...searchMorphFrom, borderRadius: 9, opacity: 0 }
+                  morphSearch
+                    ? { ...searchMorphFrom, borderRadius: 9, opacity: 0 }
+                    : false
                 }
                 animate={{
                   left: 0,
@@ -208,9 +248,8 @@ export function SearchOverlay({
                   opacity: 1,
                 }}
                 exit={
-                  reduceMotion
-                    ? undefined
-                    : {
+                  morphSearch
+                    ? {
                         ...searchMorphFrom,
                         borderRadius: 9,
                         opacity: 0,
@@ -219,18 +258,19 @@ export function SearchOverlay({
                           opacity: { duration: 0.1, delay: 0.12 },
                         },
                       }
+                    : undefined
                 }
                 transition={{
                   ...SEARCH_POPUP_SPRING,
                   opacity: { duration: 0.08 },
                 }}
                 onAnimationComplete={() => {
-                  if (searchOpen) setSearchBarGrown(true);
+                  if (searchOpen) searchBarGrownRef.current = true;
                 }}
                 className="absolute bg-bg-panel border border-border-primary/50"
               />
               <SearchInputRow
-                reduceMotion={reduceMotion}
+                morph={morphSearch}
                 searchLoading={searchLoading}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -245,9 +285,10 @@ export function SearchOverlay({
             <AnimatePresence propagate>
               {(hasSearchQuery || historyItems.length > 0) && (
                 <SearchIsland
+                  motionMode={searchMotion}
                   key="search-island"
                   from={
-                    searchBarGrown
+                    searchBarGrownRef.current
                       ? SEARCH_ISLAND_FROM_BAR
                       : searchIslandFromButton
                   }
@@ -311,10 +352,7 @@ export function SearchOverlay({
                                   onNavigateItem={handleNavigateItem}
                                   onScroll={updateSearchMask}
                                   scrollRef={searchScrollRef}
-                                  maskStyle={{
-                                    WebkitMaskImage: searchScrollMask,
-                                    maskImage: searchScrollMask,
-                                  }}
+                                  maskStyle={searchMaskStyle}
                                   partialWarning={partialWarning}
                                 />
                               </motion.div>
@@ -337,10 +375,7 @@ export function SearchOverlay({
                           onNavigateItem={handleNavigateItem}
                           onScroll={updateSearchMask}
                           scrollRef={searchScrollRef}
-                          maskStyle={{
-                            WebkitMaskImage: searchScrollMask,
-                            maskImage: searchScrollMask,
-                          }}
+                          maskStyle={searchMaskStyle}
                         />
                       </motion.div>
                     )}

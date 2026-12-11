@@ -26,7 +26,7 @@ const YOUTUBE_DOMAINS = [
   "ggpht.com",
 ];
 
-const LINER_DOMAINS = ["tryliner.fun"];
+const LINER_DOMAINS = ["tryliner.fun", "liner.wtf"];
 
 const COUNTRY_RE = /^[A-Z]{2}$/;
 

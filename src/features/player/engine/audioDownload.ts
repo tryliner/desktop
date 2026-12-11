@@ -58,11 +58,12 @@ export function cacheAudioInBackground(
     try {
       const blob = await downloadAudioBlob(stream, signal);
       if (!blob || signal.aborted) return;
+      if (generation !== audioCache.currentGeneration()) return;
+      await linerDb.putTrack(track);
       if (
         !(await audioCache.saveAudioBlob(track.id, blob, blob.type, generation))
       )
         return;
-      await linerDb.putTrack(track);
       log(
         "green",
         "playback",
