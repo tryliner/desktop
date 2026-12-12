@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
 import { useOnlineFirstFriends } from "../hooks/useOnlineFirstFriends";
+import { openPersonProfile } from "../lib/openPersonProfile";
 import type { FriendEntry } from "../model/types";
 import { useFriendsStore } from "../store/useFriendsStore";
 import { FriendsModalShell } from "./FriendsModalShell";
@@ -74,6 +75,10 @@ export function RoomInviteModal({
             onSend={invite}
             sendLabel={t("player.room.invite")}
             sentLabel={t("player.room.invited")}
+            onOpen={(person) => {
+              onClose();
+              openPersonProfile(person);
+            }}
           />
         )}
         status={status}

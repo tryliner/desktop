@@ -202,6 +202,7 @@ interface SendRowProps {
   onSend: (userId: string) => void;
   sendLabel?: string;
   sentLabel?: string;
+  onOpen?: (person: FriendPerson) => void;
 }
 
 export function SendRow({
@@ -210,11 +211,12 @@ export function SendRow({
   onSend,
   sendLabel,
   sentLabel,
+  onOpen,
 }: SendRowProps) {
   const { t } = useTranslation();
   const sent = state === "sent";
   return (
-    <RowFrame person={entry.user} online={entry.online}>
+    <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
       <motion.button
         type="button"
         layout
@@ -224,7 +226,10 @@ export function SendRow({
           layout: { duration: 0.24, ease: EASE },
           scale: { duration: 0.14, ease: EASE },
         }}
-        onClick={() => onSend(entry.user.id)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSend(entry.user.id);
+        }}
         className={cn(
           VISITOR_PILL_CLASS,
           "cursor-pointer disabled:cursor-default",
@@ -255,10 +260,16 @@ export function SendRow({
   );
 }
 
-export function PendingInviteRow({ person }: { person: FriendPerson }) {
+export function PendingInviteRow({
+  person,
+  onOpen,
+}: {
+  person: FriendPerson;
+  onOpen?: (person: FriendPerson) => void;
+}) {
   const { t } = useTranslation();
   return (
-    <RowFrame person={person} dimmed>
+    <RowFrame person={person} onOpen={onOpen} dimmed>
       <span className="shrink-0 text-caption font-[500] text-text-tertiary">
         {t("player.room.invite_pending")}
       </span>

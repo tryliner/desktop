@@ -7,6 +7,7 @@ import {
   PendingInviteRow,
   PersonList,
   RoomMemberRow,
+  openPersonProfile,
   type FriendPerson,
 } from "@/features/friends";
 
@@ -57,6 +58,11 @@ export function RoomMembersModal({
     [pending],
   );
 
+  const openProfile = (person: FriendPerson) => {
+    onClose();
+    openPersonProfile(person);
+  };
+
   return (
     <FriendsModalShell
       open={open}
@@ -79,7 +85,11 @@ export function RoomMembersModal({
           personOf={personOf}
           renderRow={(person) =>
             pendingIds.has(person.id) ? (
-              <PendingInviteRow key={person.id} person={person} />
+              <PendingInviteRow
+                key={person.id}
+                person={person}
+                onOpen={openProfile}
+              />
             ) : (
               <RoomMemberRow
                 key={person.id}
@@ -91,6 +101,7 @@ export function RoomMembersModal({
                 onToggleControl={onToggleControl}
                 onToggleForbid={onToggleForbid}
                 onRemove={onRemove}
+                onOpen={openProfile}
               />
             )
           }

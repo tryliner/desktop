@@ -15,3 +15,4 @@ export { PersonList } from "./ui/PersonList";
 export type { FriendEntry, FriendPerson } from "./model/types";
 export { formatAgo } from "./lib/format";
 export { useFriendsStore } from "./store/useFriendsStore";
+export { openPersonProfile } from "./lib/openPersonProfile";
