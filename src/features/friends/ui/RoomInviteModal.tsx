@@ -13,6 +13,7 @@ interface RoomInviteModalProps {
   open: boolean;
   onClose: () => void;
   excludedIds: ReadonlySet<string>;
+  invitedIds: ReadonlySet<string>;
   onInvite: (userId: string) => Promise<void>;
 }
 
@@ -22,6 +23,7 @@ export function RoomInviteModal({
   open,
   onClose,
   excludedIds,
+  invitedIds,
   onInvite,
 }: RoomInviteModalProps) {
   const { t } = useTranslation();
@@ -45,7 +47,7 @@ export function RoomInviteModal({
     (userId: string) => {
       mark(userId, "sending");
       onInvite(userId).then(
-        () => mark(userId, "sent"),
+        () => mark(userId, "idle"),
         () => {
           mark(userId, "idle");
           showToast(t("friends.action_failed"), "error");
@@ -56,6 +58,10 @@ export function RoomInviteModal({
   );
 
   const hasFriends = entries.length > 0;
+  const stateOf = (userId: string): SendState => {
+    if (sent[userId] === "sending") return "sending";
+    return invitedIds.has(userId) ? "sent" : "idle";
+  };
 
   return (
     <FriendsModalShell
@@ -71,7 +77,7 @@ export function RoomInviteModal({
           <SendRow
             key={entry.user.id}
             entry={entry}
-            state={sent[entry.user.id] ?? "idle"}
+            state={stateOf(entry.user.id)}
             onSend={invite}
             sendLabel={t("player.room.invite")}
             sentLabel={t("player.room.invited")}
