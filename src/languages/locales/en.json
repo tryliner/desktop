@@ -1006,7 +1006,7 @@
     },
     "minimize_to_tray": {
       "title": "Minimize to tray",
-      "description": "Minimizing or closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, right-click it to quit."
+      "description": "Minimizing or closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, or right-click it and choose Quit Liner to quit."
     },
     "autoplay_similar": {
       "title": "Autoplay similar tracks",

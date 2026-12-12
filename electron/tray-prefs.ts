@@ -24,13 +24,10 @@ export function createTrayPrefsStore(filePath: string) {
   return {
     minimizeToTray: () => prefs.minimizeToTray,
     setMinimizeToTray(enabled: boolean) {
-      prefs = { minimizeToTray: enabled };
-      try {
-        fs.mkdirSync(path.dirname(filePath), { recursive: true });
-        fs.writeFileSync(filePath, JSON.stringify(prefs));
-      } catch (error) {
-        console.warn("tray prefs save failed", error);
-      }
+      const next = { minimizeToTray: enabled };
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, JSON.stringify(next));
+      prefs = next;
       return prefs.minimizeToTray;
     },
   };

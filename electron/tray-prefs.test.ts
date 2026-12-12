@@ -45,4 +45,11 @@ describe("createTrayPrefsStore", () => {
     createTrayPrefsStore(file).setMinimizeToTray(false);
     expect(createTrayPrefsStore(file).minimizeToTray()).toBe(false);
   });
+
+  it("keeps the old value when saving fails", () => {
+    const dir = path.dirname(tempFile());
+    const store = createTrayPrefsStore(dir);
+    expect(() => store.setMinimizeToTray(true)).toThrow();
+    expect(store.minimizeToTray()).toBe(false);
+  });
 });

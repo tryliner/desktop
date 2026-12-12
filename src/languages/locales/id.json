@@ -753,7 +753,7 @@
     },
     "minimize_to_tray": {
       "title": "Minimalkan ke tray",
-      "description": "Saat diminimalkan atau ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, klik kanan untuk keluar."
+      "description": "Saat diminimalkan atau ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, atau klik kanan lalu pilih \"Quit Liner\" untuk keluar."
     },
     "autoplay_similar": {
       "title": "Putar otomatis lagu serupa",

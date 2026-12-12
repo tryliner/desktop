@@ -48,7 +48,11 @@ export function MinimizeToTrayRow({ searchQuery }: { searchQuery?: string }) {
       searchQuery={searchQuery}
       control={
         loaded ? (
-          <ToggleSwitch checked={enabled} onChange={change} />
+          <ToggleSwitch
+            checked={enabled}
+            onChange={change}
+            ariaLabel={t("settings.minimize_to_tray.title")}
+          />
         ) : (
           <span aria-hidden className="block h-[22px] w-[38px]" />
         )

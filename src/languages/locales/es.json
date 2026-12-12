@@ -875,7 +875,7 @@
     },
     "minimize_to_tray": {
       "title": "Minimizar a la bandeja",
-      "description": "Al minimizar o cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho para salir."
+      "description": "Al minimizar o cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho y elige «Quit Liner» para salir."
     },
     "autoplay_similar": {
       "title": "Reproducir canciones similares automáticamente",

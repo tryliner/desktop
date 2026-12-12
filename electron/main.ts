@@ -211,6 +211,9 @@ function syncTray() {
   } else if (!minimizesToTray() && appTray) {
     appTray.destroy();
     appTray = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setSkipTaskbar(false);
+    }
   }
 }
 

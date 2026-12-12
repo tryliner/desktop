@@ -743,7 +743,7 @@
     },
     "minimize_to_tray": {
       "title": "Minimizar para a bandeja",
-      "description": "Ao minimizar ou fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou com o botão direito para sair."
+      "description": "Ao minimizar ou fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito e escolha \"Quit Liner\" para sair."
     },
     "autoplay_similar": {
       "title": "Reproduzir faixas similares automaticamente",
