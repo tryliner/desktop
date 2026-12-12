@@ -9,7 +9,7 @@ import { SavedLikesPage } from "@/pages/saved-likes";
 import { ArtistPage } from "@/pages/artist";
 import { CollectionPage } from "@/pages/collection";
 import { LoginPage } from "@/pages/login";
-import { PlayerPage } from "@/features/player";
+import { PlayerPage } from "@/widgets/fullscreen-player";
 import { FullscreenRouteContext } from "@/features/navigation";
 import KeepAlivePage from "./KeepAlivePage";
 

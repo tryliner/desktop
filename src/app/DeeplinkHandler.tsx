@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, toClientTrack } from "@/shared/api";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
-import { SharedProfileModal } from "@/features/profile";
+import { SharedProfileModal } from "@/widgets/profile";
 import { useRoomJoinLink } from "@/features/rooms";
 import { useAuthStore } from "@/entities/session";
 import {

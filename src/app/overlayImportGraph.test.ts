@@ -42,12 +42,15 @@ describe("overlay window bundle", () => {
   const graph = importGraph(path.join(src, "app/OverlayApp.tsx"));
 
   it.each([
-    "features/player/engine/",
+    "shared/playback/",
     "shared/api/api.ts",
+    "shared/library/",
+    "shared/lyrics/",
+    "entities/session/",
     "features/auth/",
-    "features/settings/ui/",
     "features/library/",
     "features/lyrics/",
+    "widgets/",
   ])("never pulls in %s", (heavy) => {
     expect(graph.filter((file) => file.startsWith(heavy))).toEqual([]);
   });

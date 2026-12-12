@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { SongCard } from "@/entities/track";
+import SongCard from "@/features/player/ui/SongCard";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";

@@ -9,13 +9,6 @@ export {
 
 export { default as MiniPlayer, type MiniPlayerProps } from "./ui/MiniPlayer";
 export {
-  FullscreenPlayer,
-  default as PlayerPage,
-  type FullscreenPlayerProps,
-} from "./ui/FullscreenPlayer";
-export { PlayerUiElements } from "./ui/PlayerUiElements";
-export { KawarpWrapper } from "./ui/KawarpWrapper";
-export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
@@ -24,3 +17,5 @@ export {
   SpeedPitchPicker,
   type SpeedPitchPickerProps,
 } from "./ui/SpeedPitchPicker";
+export { TimelineSlider } from "./ui/TimelineSlider";
+export { formatPlaybackTime } from "./ui/TimelineSlider";

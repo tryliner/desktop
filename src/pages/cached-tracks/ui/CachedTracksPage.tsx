@@ -28,7 +28,7 @@ import {
 import { TrackSortMenu, useTrackSort } from "@/features/library";
 import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
 import { CachedSongsCover } from "@/features/library";
-import { CachedTrackList } from "@/features/library";
+import CachedTrackList from "@/pages/cached-tracks/ui/CachedTrackList";
 
 const PAGE_KEY = "cached";
 const SANS_FONT = { fontFamily: "var(--font-sf)" };

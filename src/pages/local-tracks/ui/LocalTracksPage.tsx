@@ -10,7 +10,7 @@ import { useTranslation } from "@/languages";
 import { HERO_GLASS_CLASS, ListPanel, overlayScrollbar } from "@/shared/ui";
 import { useLocalImport } from "@/features/library";
 import { useLocalTracks } from "@/features/library";
-import { LocalTrackList } from "@/features/library";
+import LocalTrackList from "@/pages/local-tracks/ui/LocalTrackList";
 import { LocalTracksEmpty } from "@/features/library";
 import { LocalTracksHero } from "@/features/library";
 import { RemoveAllLocalDialog } from "@/features/library";

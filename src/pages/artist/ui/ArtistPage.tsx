@@ -18,7 +18,7 @@ import Button from "@/shared/ui/Button";
 import { SongCardWithMenu } from "@/features/player";
 import { AlbumCard, type AlbumCardProps } from "@/features/collection";
 import { useSongMenuItems } from "@/features/player";
-import { ReleaseCard } from "@/features/collection";
+import ReleaseCard from "@/pages/artist/ui/ReleaseCard";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { preloadCoverArt } from "@/shared/cover/coverArt";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
@@ -39,7 +39,7 @@ import { ArtistLink } from "@/entities/artist";
 import { ArtistBanner } from "@/features/artist";
 import { ArtistProfileModal } from "@/features/artist";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
-import { LatestReleaseCard } from "@/features/artist";
+import LatestReleaseCard from "@/pages/artist/ui/LatestReleaseCard";
 import { useArtist } from "@/features/artist";
 
 function ArtistAlbumCard({

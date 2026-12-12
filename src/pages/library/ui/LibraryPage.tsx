@@ -2,7 +2,9 @@ import { useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LibraryControls } from "@/features/library";
-import { LibraryGrid, LibraryGridSkeleton } from "@/features/library";
+import LibraryGrid, {
+  LibraryGridSkeleton,
+} from "@/pages/library/ui/LibraryGrid";
 import { LibraryTabs } from "@/features/library";
 import type {
   LibraryItemViewModel,

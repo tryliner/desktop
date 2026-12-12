@@ -9,8 +9,8 @@ import {
 import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useModalStore } from "@/shared/library/modalStore";
-import { SearchResultsList } from "@/features/search";
-import { SearchHistoryList } from "@/features/search";
+import { SearchResultsList } from "@/widgets/search-results";
+import { SearchHistoryList } from "@/widgets/search-results";
 import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 import { useTranslation } from "@/languages";
 import { SHELL_EDGE_GAP } from "../layoutMetrics";

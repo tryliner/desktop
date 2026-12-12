@@ -17,16 +17,18 @@ import {
 } from "./layoutMetrics";
 import Header from "@/widgets/header";
 import Sidebar from "@/widgets/sidebar";
+import { ProfileModalTestButton } from "@/widgets/profile";
 import { cn } from "@/shared/lib";
 import { WindowControlsNotch } from "@/features/navigation";
-import { RightDrawer } from "@/features/navigation";
+import { RightDrawer } from "@/widgets/right-drawer";
 import { FullscreenRouteContext } from "@/features/navigation";
 import { DynamicBlurBackground } from "@/features/navigation";
-import { useGlobalShortcuts } from "@/features/navigation";
+import { useGlobalShortcuts } from "@/app/useGlobalShortcuts";
 import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
 import { useWindowPresence } from "@/features/navigation";
 import { useWindowState } from "@/features/navigation";
-import { FullscreenPlayer, MiniPlayer } from "@/features/player";
+import { FullscreenPlayer } from "@/widgets/fullscreen-player";
+import { MiniPlayer } from "@/features/player";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTheme } from "next-themes";
@@ -41,7 +43,7 @@ import {
   CreatePlaylistModal,
 } from "@/features/library";
 import { useModalStore } from "@/shared/library/modalStore";
-import { SettingsModal } from "@/features/settings";
+import { SettingsModal } from "@/widgets/settings";
 import { useEffectiveCoverGlow } from "@/shared/preferences/customizationStore";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import {
@@ -51,6 +53,8 @@ import {
 } from "@/features/rooms";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
+
+const sidebarProfileButton = <ProfileModalTestButton />;
 
 interface AppFrameProps {
   children: React.ReactNode;
@@ -327,6 +331,7 @@ export default function AppFrame({ children }: AppFrameProps) {
           <Sidebar
             searchOpen={searchOpen}
             onSearchToggle={handleSearchToggle}
+            profileButton={sidebarProfileButton}
           />
         </aside>
 
