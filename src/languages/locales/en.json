@@ -1004,6 +1004,10 @@
       "title": "Remember window size and position",
       "description": "Reopen the window at the size and place you left it."
     },
+    "minimize_to_tray": {
+      "title": "Minimize to tray",
+      "description": "Minimizing or closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, right-click it to quit."
+    },
     "autoplay_similar": {
       "title": "Autoplay similar tracks",
       "description": "Automatically add similar songs when your queue ends."

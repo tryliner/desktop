@@ -751,6 +751,10 @@
       "title": "Ingat ukuran dan posisi jendela",
       "description": "Buka kembali jendela dengan ukuran dan posisi terakhir."
     },
+    "minimize_to_tray": {
+      "title": "Minimalkan ke tray",
+      "description": "Saat diminimalkan atau ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, klik kanan untuk keluar."
+    },
     "autoplay_similar": {
       "title": "Putar otomatis lagu serupa",
       "description": "Tambahkan lagu serupa secara otomatis saat antreanmu habis."

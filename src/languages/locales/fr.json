@@ -804,6 +804,10 @@
       "title": "Mémoriser la taille et la position de la fenêtre",
       "description": "Rouvrir la fenêtre à la taille et à l'endroit où vous l'avez laissée."
     },
+    "minimize_to_tray": {
+      "title": "Réduire dans la zone de notification",
+      "description": "Réduire ou fermer Liner le cache dans la zone de notification et la musique continue. Clique sur l'icône pour le faire revenir, clic droit pour quitter."
+    },
     "autoplay_similar": {
       "title": "Lecture automatique de titres similaires",
       "description": "Ajoute automatiquement des titres similaires quand la file d'attente se termine."

@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { create } from "zustand";
 
 export type WindowAnimationPhase = "idle" | "closing";
@@ -39,6 +39,14 @@ export function WindowAnimationContainer({
   children: ReactNode;
 }) {
   const phase = useWindowAnimationStore((s) => s.phase);
+
+  useEffect(
+    () =>
+      window.linerElectron?.onWindowRestored?.(() =>
+        useWindowAnimationStore.setState({ phase: "idle" }),
+      ),
+    [],
+  );
 
   let transform = "none";
   let opacity = 1;

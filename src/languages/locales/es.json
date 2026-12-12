@@ -873,6 +873,10 @@
       "title": "Recordar tamaño y posición de la ventana",
       "description": "Abrir la ventana con el mismo tamaño y en el mismo lugar donde la dejaste."
     },
+    "minimize_to_tray": {
+      "title": "Minimizar a la bandeja",
+      "description": "Al minimizar o cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho para salir."
+    },
     "autoplay_similar": {
       "title": "Reproducir canciones similares automáticamente",
       "description": "Añade canciones similares de forma automática cuando finalice la cola."

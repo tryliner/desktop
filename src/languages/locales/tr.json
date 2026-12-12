@@ -678,6 +678,10 @@
       "title": "Pencere boyutunu ve konumunu hatırla",
       "description": "Pencereyi kapattığınız boyut ve konumda yeniden açın."
     },
+    "minimize_to_tray": {
+      "title": "Sistem tepsisine küçült",
+      "description": "Liner küçültüldüğünde veya kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye, çıkmak için sağ tıkla."
+    },
     "autoplay_similar": {
       "title": "Benzer parçaları otomatik çal",
       "description": "Sıra bittiğinde benzer şarkıları otomatik olarak ekler."

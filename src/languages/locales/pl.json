@@ -682,6 +682,10 @@
       "title": "Zapamiętuj rozmiar i położenie okna",
       "description": "Otwieraj okno w tym samym rozmiarze i miejscu, w którym zostało zamknięte."
     },
+    "minimize_to_tray": {
+      "title": "Minimalizuj do zasobnika",
+      "description": "Po zminimalizowaniu lub zamknięciu Liner chowa się do zasobnika, a muzyka gra dalej. Kliknij ikonę, aby go przywrócić, prawym przyciskiem, aby zakończyć."
+    },
     "autoplay_similar": {
       "title": "Automatycznie odtwarzaj podobne utwory",
       "description": "Automatycznie dodaje podobne utwory, gdy kolejka się skończy."
