@@ -46,7 +46,11 @@ import {
 } from "@/features/library";
 import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
-import { useRoomCard, useRoomLobby } from "@/features/rooms";
+import {
+  useRoomCard,
+  useRoomInviteToast,
+  useRoomLobby,
+} from "@/features/rooms";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
 
@@ -88,6 +92,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   const { isEdgeToEdge } = useWindowState();
   const room = useRoomCard();
   const roomLobby = useRoomLobby();
+  useRoomInviteToast();
 
   const searchOpen = useModalStore((state) => state.searchOpen);
   const openSearch = useModalStore((state) => state.openSearch);
