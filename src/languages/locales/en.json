@@ -964,6 +964,7 @@
         "title": "“Listen on Liner” button",
         "description": "Add an interactive button linking to the song on Liner."
       },
+      "button_limit": "Discord allows only two buttons. Turn one off to use this one.",
       "show_download_button": {
         "title": "“Download Liner” button",
         "description": "Add an interactive button linking to tryliner.fun to download the app."

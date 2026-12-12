@@ -5,8 +5,42 @@ import {
   useDiscordSettingsStore,
   type DiscordStatusDisplayType,
 } from "@/features/discord";
-import { ToggleSwitch, MenuSelect } from "@/shared/ui";
+import { ToggleSwitch, MenuSelect, Tooltip } from "@/shared/ui";
 import { SettingRow, SettingSection } from "../controls";
+
+function ProfileButtonToggle({
+  checked,
+  onChange,
+  enabled,
+  limitReached,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  enabled: boolean;
+  limitReached: boolean;
+}) {
+  const { t } = useTranslation();
+  const blocked = !checked && limitReached;
+
+  return (
+    <Tooltip
+      content={t("settings.discord.button_limit")}
+      disabled={!enabled || !blocked}
+      multiline
+      wrapperClassName={
+        enabled && blocked
+          ? "cursor-not-allowed [&>button]:pointer-events-none"
+          : ""
+      }
+    >
+      <ToggleSwitch
+        checked={checked}
+        onChange={onChange}
+        disabled={!enabled || blocked}
+      />
+    </Tooltip>
+  );
+}
 
 export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
   const { t } = useTranslation();
@@ -252,10 +286,11 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
           descKey="settings.discord.show_button.description"
           searchQuery={searchQuery}
           control={
-            <ToggleSwitch
+            <ProfileButtonToggle
               checked={showButton}
               onChange={setShowButton}
-              disabled={!enabled || (!showButton && buttonCount >= 2)}
+              enabled={enabled}
+              limitReached={buttonCount >= 2}
             />
           }
         />
@@ -273,10 +308,11 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
           descKey="settings.discord.show_profile_link.description"
           searchQuery={searchQuery}
           control={
-            <ToggleSwitch
+            <ProfileButtonToggle
               checked={showProfileLink}
               onChange={setShowProfileLink}
-              disabled={!enabled || (!showProfileLink && buttonCount >= 2)}
+              enabled={enabled}
+              limitReached={buttonCount >= 2}
             />
           }
         />
@@ -295,10 +331,11 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
           descKey="settings.discord.show_download_button.description"
           searchQuery={searchQuery}
           control={
-            <ToggleSwitch
+            <ProfileButtonToggle
               checked={showDownloadButton}
               onChange={setShowDownloadButton}
-              disabled={!enabled || (!showDownloadButton && buttonCount >= 2)}
+              enabled={enabled}
+              limitReached={buttonCount >= 2}
             />
           }
         />
