@@ -123,6 +123,17 @@ export interface LinerElectronApi {
       next: { accessToken: string; refreshToken: string } | null,
     ) => Promise<StoredAuthSession | null>;
   };
+  youtubeWebSession?: {
+    status: () => Promise<{ connected: boolean }>;
+    connect: (pastedHeaders: string) => Promise<{ connected: boolean }>;
+    disconnect: () => Promise<{ connected: boolean }>;
+    player: (request: {
+      videoId: string;
+      cpn: string;
+      clientVersion: string;
+    }) => Promise<unknown>;
+    ping: (request: { url: string; clientVersion: string }) => Promise<void>;
+  };
   onDeeplink: (cb: (target: DeeplinkTarget) => void) => () => void;
   takeDeeplink: () => Promise<DeeplinkTarget | null>;
   diagnoseNetwork: (hosts: string[]) => Promise<MainNetResult>;
@@ -314,6 +325,14 @@ const api: LinerElectronApi = {
   youtubeAuthSession: {
     get: () => ipcRenderer.sendSync("youtube-auth:get-session") ?? null,
     set: (next) => ipcRenderer.invoke("youtube-auth:set-session", next),
+  },
+  youtubeWebSession: {
+    status: () => ipcRenderer.invoke("youtube-web:status"),
+    connect: (pastedHeaders) =>
+      ipcRenderer.invoke("youtube-web:connect", pastedHeaders),
+    disconnect: () => ipcRenderer.invoke("youtube-web:disconnect"),
+    player: (request) => ipcRenderer.invoke("youtube-web:player", request),
+    ping: (request) => ipcRenderer.invoke("youtube-web:ping", request),
   },
   diagnoseNetwork: (hosts) => ipcRenderer.invoke("net:diagnose", hosts),
   probeNetwork: (options) => ipcRenderer.invoke("net:probe", options),

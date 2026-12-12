@@ -10,6 +10,8 @@ interface YoutubePreferencesState {
   setPromptSignIn: (promptSignIn: boolean) => void;
   setSyncLibrary: (syncLibrary: boolean) => void;
   setSignOutWithLiner: (signOutWithLiner: boolean) => void;
+  reportHistory: boolean;
+  setReportHistory: (reportHistory: boolean) => void;
 }
 
 export const useYoutubePreferences = create<YoutubePreferencesState>()(
@@ -23,6 +25,8 @@ export const useYoutubePreferences = create<YoutubePreferencesState>()(
       setPromptSignIn: (promptSignIn) => set({ promptSignIn }),
       setSyncLibrary: (syncLibrary) => set({ syncLibrary }),
       setSignOutWithLiner: (signOutWithLiner) => set({ signOutWithLiner }),
+      reportHistory: false,
+      setReportHistory: (reportHistory) => set({ reportHistory }),
     }),
     {
       name: "liner_youtube_preferences",
@@ -41,4 +45,8 @@ export function prefersSignInPrompt(): boolean {
 
 export function prefersSignOutWithLiner(): boolean {
   return useYoutubePreferences.getState().signOutWithLiner;
+}
+
+export function prefersHistoryReporting(): boolean {
+  return useYoutubePreferences.getState().reportHistory;
 }

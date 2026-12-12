@@ -84,6 +84,7 @@ import {
 import { DiscordRpcManager } from "./discord.js";
 import { PoTokenService } from "./youtube/potoken.js";
 import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
+import { registerYoutubeWebSessionIpc } from "./youtube/web-session-ipc.js";
 import { setupLocalTracks } from "./local-tracks/ipc.js";
 import {
   createSavedTrackLibrary,
@@ -1488,6 +1489,7 @@ if (!gotTheLock) {
     });
 
     const authSessions = registerAuthSessionIpc();
+    registerYoutubeWebSessionIpc();
     overlayManager?.bindAuthSource(
       () => Boolean(authSessions.get()),
       (listener) => authSessions.onChange(() => listener()),

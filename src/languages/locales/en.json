@@ -898,6 +898,18 @@
         "title": "Sign out with Liner",
         "description": "Also sign out of YouTube when you sign out of your Liner account."
       },
+      "report_history": {
+        "title": "Add plays to YouTube history",
+        "description": "Tell YouTube Music what you listen to and for how long, so it shows up in your history, recommendations and Recap."
+      },
+      "web_session": {
+        "title": "YouTube Music browser session",
+        "description": "For history that counts toward Recap, report plays the way music.youtube.com does. Open music.youtube.com signed in, press F12, go to Network, click a request to music.youtube.com/youtubei, copy its request headers and paste them here.",
+        "connected": "Connected. Plays are reported with your browser session. Signing out of YouTube in that browser ends it.",
+        "placeholder": "Paste request headers or the cookie header",
+        "connect": "Connect",
+        "remove": "Remove session"
+      },
       "sign_out": "Sign out",
       "sign_in": "Sign in",
       "signed_out_title": "Not signed in",
