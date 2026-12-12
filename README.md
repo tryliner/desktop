@@ -64,7 +64,7 @@ liner/desktop/
 │   ├── features/            # player, lyrics, library, search, collection, settings, overlay, …
 │   ├── entities/            # track, playlist, artist, user
 │   ├── shared/              # API client, storage, UI kit, contracts, utilities
-│   ├── languages/           # Translations for 11 languages
+│   ├── languages/           # Translations for 12 languages
 │   └── main.tsx             # Vite entry point
 ├── docs/                    # Design, storage, privacy, translations, FAQ
 ├── package.json
