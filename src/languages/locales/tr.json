@@ -542,6 +542,7 @@
     "reset_defaults": "Varsayılanlara sıfırla",
     "save_preferences": "Tercihleri kaydet",
     "groups": {
+      "account": "Hesap",
       "preferences": "Tercihler",
       "player": "Oynatıcı",
       "interface": "Arayüz",
@@ -562,6 +563,8 @@
       "playback": "Çalma",
       "shortcuts": "Kısayollar",
       "overlay": "Katman",
+      "discord": "Discord RPC",
+      "youtube": "YouTube",
       "privacy": "Gizlilik"
     },
     "playback": {
@@ -579,6 +582,9 @@
       "toggle_overlay_desc": "Yüzen masaüstü katmanını sistemin her yerinden göster veya gizle.",
       "quick_like_song": "Çalan şarkıyı hızlıca beğen",
       "quick_like_song_desc": "Oynatıcıya geçmeden, çalan parçayı sistem genelinde beğen veya beğenmekten vazgeç.",
+      "show_main_window": "Liner'ı göster",
+      "show_main_window_desc": "Ana Liner penceresini her yerden öne getirir.",
+      "not_set": "Atanmadı",
       "play_pause": "Çal / Duraklat",
       "play_pause_desc": "Sesi çalar veya duraklatır.",
       "next_track": "Sonraki parça",
@@ -621,7 +627,22 @@
       "scope_global": "Genel",
       "scope_main_app": "Ana Uygulama",
       "scope_overlay": "Katman",
-      "reset_section": "Bölümü sıfırla"
+      "reset_section": "Bölümü sıfırla",
+      "taken_by_other_app": "Sistem veya başka bir uygulama kullanıyor",
+      "invalid_global": "Genel kısayol olarak kullanılamaz",
+      "taken_not_saved": "{shortcut} sistem veya başka bir uygulama tarafından kullanılıyor. Başka bir tane seç.",
+      "invalid_not_saved": "{shortcut} genel kısayol olarak kullanılamaz. Başka bir tane seç.",
+      "volume_section": "Ses tuşları",
+      "volume_hold": {
+        "title": "Tuş basılı tutulduğunda",
+        "description": "Ses tuşu basılı tutulduğu sürece sesi değiştirmeye devam et ya da her basışta bir kez değiştir.",
+        "hold": "Değiştirmeye devam et",
+        "press": "Her basışta bir kez"
+      },
+      "volume_step": {
+        "title": "Ses adımı",
+        "description": "Ses tuşuna bir basışın sesi ne kadar değiştireceği."
+      }
     },
     "overlay": {
       "description": "Masaüstü katmanı davranışı, genel kısayol ve konum ayarları.",
@@ -648,9 +669,126 @@
         "title": "Simge durumunda otomatik göster",
         "description": "Liner simge durumuna küçültüldüğünde katmanı otomatik gösterir."
       },
+      "auto_show_on_blur": {
+        "title": "Uygulama odakta değilken aç",
+        "description": "Ana pencere odağı kaybettiğinde katmanı gösterir."
+      },
+      "remember_position": {
+        "title": "Konumu hatırla",
+        "description": "Katmanı seçilen köşe yerine en son bıraktığın yerde açar."
+      },
+      "show_lyrics": {
+        "title": "Şarkı sözlerini göster",
+        "description": "Söylenen satırı katmanın altında gösterir."
+      },
+      "open_main_on_double_click": {
+        "title": "Çift tıklamayla uygulamayı aç",
+        "description": "Ana pencereyi getirmek için katmana çift tıkla."
+      },
       "always_on_top": {
         "title": "Her zaman üstte",
         "description": "Katmanı diğer pencerelerin üstünde tutar."
+      },
+      "mascot": {
+        "title": "Claude my beloved",
+        "description": "Minik bir Claude katmanın altında şarkı sözlerinle eğlenir ve her yeni satırda döner. Bu uygulamanın yarısını yazdı, şimdi diğer yarısında dans ediyor."
+      }
+    },
+    "youtube": {
+      "description": "Çalma hatalarını önlemek için YouTube hesabına giriş yap.",
+      "section_account": "Hesap",
+      "section_playback": "Çalma",
+      "account_playback": {
+        "title": "Hesabın üzerinden çal",
+        "description": "Akışlar engellenmesin diye YouTube sesini giriş yaptığın hesapla ister."
+      },
+      "prompt_sign_in": {
+        "title": "Giriş yapmayı iste",
+        "description": "YouTube çalmayı engellediğinde şarkıyı atlamak yerine giriş kartını gösterir."
+      },
+      "sync_library": {
+        "title": "Kitaplığı eşitle",
+        "description": "YouTube hesabındaki çalma listelerini kitaplıkta Liner çalma listelerinin yanında gösterir."
+      },
+      "sign_out_with_liner": {
+        "title": "Liner ile çıkış yap",
+        "description": "Liner hesabından çıkış yaptığında YouTube'dan da çıkış yapar."
+      },
+      "sign_out": "Çıkış yap",
+      "sign_in": "Giriş yap",
+      "signed_out_title": "Giriş yapılmadı",
+      "signed_out_description": "YouTube çalmanın çalışması için giriş yap"
+    },
+    "discord": {
+      "description": "Discord'da ne dinlediğini kapak, sanatçı rozeti ve ilerleme çubuğuyla göster.",
+      "section_display": "Görünüm",
+      "section_buttons": "Profil düğmeleri",
+      "enable": {
+        "title": "Rich Presence",
+        "description": "Dinlediğin müziği Discord profilinde gösterir."
+      },
+      "status_display": {
+        "title": "Durum satırı",
+        "description": "Discord'un \"Dinliyor...\" durumunda ne görüneceğini seç.",
+        "artist": "Sanatçı",
+        "song": "Şarkı adı",
+        "artist_song": "Sanatçı - Şarkı",
+        "song_artist": "Şarkı - Sanatçı",
+        "app": "Liner"
+      },
+      "show_timeline": {
+        "title": "Çalma zaman çizelgesi",
+        "description": "Geçen ve kalan süreyle bir ilerleme çubuğu gösterir."
+      },
+      "show_artwork": {
+        "title": "Şarkı kapağı",
+        "description": "Discord etkinlik kartında şarkı veya albüm kapağını gösterir."
+      },
+      "show_artist_image": {
+        "title": "Sanatçı fotoğrafı",
+        "description": "Kapak kapalıyken sanatçı fotoğrafını ya da kapağın üzerinde küçük bir rozet olarak gösterir."
+      },
+      "show_paused": {
+        "title": "Duraklatıldığında göster",
+        "description": "Müzik duraklatıldığında durum, duraklatma göstergesiyle Discord'da görünür kalır."
+      },
+      "show_button": {
+        "title": "“Listen on Liner” düğmesi",
+        "description": "Şarkıya Liner'da giden bir düğme ekler."
+      },
+      "show_download_button": {
+        "title": "“Download Liner” düğmesi",
+        "description": "Uygulamayı indirmek için tryliner.fun'a giden bir düğme ekler."
+      },
+      "status": {
+        "connected": "Discord'a bağlı ({user})",
+        "disconnected": "Discord bağlı değil",
+        "ready": "Hazır",
+        "waiting": "Discord bekleniyor",
+        "disabled": "Kapalı",
+        "via_arrpc": "arRPC üzerinden bağlı"
+      },
+      "app": {
+        "title": "Discord uygulaması",
+        "on": "Rich Presence açık",
+        "on_as": "Rich Presence {user} olarak açık",
+        "waiting": "Rich Presence açık, Discord uygulaması bekleniyor",
+        "off": "Rich Presence kapalı"
+      },
+      "link": {
+        "title": "Hesap bağlantısı",
+        "description": "İsteğe bağlı. Liner sunucu rollerini rozet olarak ekler",
+        "connected": "@{username} · profilinde rozetler",
+        "note": "Rich Presence için yalnızca Discord uygulamasının açık olması yeterli. Hesabını bağlamak ayrı bir şey ve yalnızca profiline rozet ekler.",
+        "note_account": "Rich Presence için yalnızca Discord uygulamasının açık olması yeterli. Sunucu rollerini rozet olarak göstermek için Discord hesabını Ayarlar → Hesap bölümünden bağla."
+      },
+      "show_profile_link": {
+        "title": "Profil bağlantısı düğmesi",
+        "description": "Liner profiline giden bir düğme ekler."
+      },
+      "show_idle": {
+        "title": "Boştayken göster",
+        "description": "Hiçbir şey çalmıyorken Rich Presence'ı profil bağlantısıyla görünür tutar."
       }
     },
     "audio_data": {
@@ -673,6 +811,10 @@
     "language": {
       "label": "Dil",
       "description": "Arayüz dilini seç"
+    },
+    "popup_morph": {
+      "title": "Açılır pencereler düğmesinden çıkar",
+      "description": "Arama, ekolayzer ve hız, bastığın düğmeden açılır. Basit bir geçiş için kapat."
     },
     "remember_window_bounds": {
       "title": "Pencere boyutunu ve konumunu hatırla",
@@ -742,17 +884,106 @@
       "clearing_subtitle": "Liner önbelleği temizlerken lütfen bu pencereyi açık tut.",
       "cleared_title": "Depolama Temizlendi",
       "cleared_subtitle": "Önbelleğin temizlendi. Yeni medya otomatik olarak yayınlanıp önbelleğe alınacak.",
+      "removing_liked_title": "İndirilen beğenilen şarkılar kaldırılıyor...",
+      "removing_local_title": "İçe aktarılan dosyalar kaldırılıyor...",
+      "removing_subtitle": "Liner bitirene kadar bu pencereyi açık tut.",
+      "removed_title": "Kaldırıldı",
+      "removed_liked_subtitle": "Beğenilen şarkıların hâlâ kitaplığında. İndirme açıksa çevrimiçi olduğunda yeniden indirilirler.",
+      "removed_local_subtitle": "Liner'ın kopyaları silindi. Bilgisayarındaki orijinal dosyalara dokunulmadı.",
       "done_button": "Tamam",
       "categories": {
         "covers": "Kapak Görselleri",
         "audio": "Ses Parçaları",
         "lyrics": "Şarkı Sözleri",
         "metadata": "Katalog ve Arama",
-        "local": "Yerel Müzik"
+        "local": "Yerel Müzik",
+        "liked": "Beğenilen şarkılar",
+        "shared": "Önceki girişlerden saklananlar"
       },
       "local_confirm_title": "Yerel müziğin de silinsin mi?",
       "local_confirm_desc": "Yerel Müzik, içe aktardığın kitaplığındır, önbellek değil. {tracks} ({size}) kapaklarıyla birlikte Liner'dan silinecek. Orijinal dosyaların yerinde kalır.",
-      "local_confirm_button": "Yerel müziği sil"
+      "local_confirm_button": "Yerel müziği sil",
+      "total_on_device": "Bu cihazda {size}",
+      "music_title": "Müziğin",
+      "music_desc": "Sen kaldırana kadar bu cihazda kalır. Önbelleği temizlemek ona asla dokunmaz.",
+      "cache_title": "Önbellek",
+      "cache_desc": "Daha hızlı çalma için geçici kopyalar. Güvenle temizlenebilir, Liner gerektiğinde yeniden indirir.",
+      "liked_count": "{total} şarkıdan {saved} tanesi indirildi",
+      "liked_toggle": "Otomatik indir",
+      "liked_limit": "İndirme sınırı",
+      "liked_status": {
+        "starting": "Birazdan başlıyor",
+        "saving": "İndiriliyor… {count} kaldı",
+        "waiting": "Duraklatıldı, {time} saatinde devam eder",
+        "offline": "Bağlantı bekleniyor",
+        "limit": "Sınıra ulaşıldı · {count} indirilmedi",
+        "disk": "Yeterli boş disk alanı yok",
+        "disabled": "İndirme kapalı",
+        "idle": "Hepsi indirildi"
+      },
+      "remove": "Kaldır",
+      "manage": "Aç",
+      "liked_confirm_title": "İndirilen şarkılar kaldırılsın mı?",
+      "liked_confirm_desc": "{tracks} ({size}) bu cihazdan silinecek ve beğenilen şarkıların indirilmesi kapatılacak. Beğenilerinde kalırlar.",
+      "liked_confirm_button": "İndirilenleri kaldır",
+      "free_on_disk": "{size} boş",
+      "local_empty": "İçe aktardığın ses dosyaları burada görünür",
+      "freed_title": "{size} boşaltıldı",
+      "downloads_title": "İndirilenler",
+      "liked_desc": "{songs} · yeni beğeniler de indirilir",
+      "local_desc": "{songs} · orijinaller olduğu yerde kalır",
+      "downloads_limit": "İndirmeler için alan",
+      "cache_row_title": "Şarkılar, sözler ve kapaklar",
+      "cache_row_desc": "Dinlerken kaydedilir. Liner gerektiğinde yeniden alır.",
+      "clear": "Temizle",
+      "cache_limit_hint": "Yaklaşık {count} şarkı. En eskiler önce kaldırılır.",
+      "cache_limit_unlimited": "Sen temizleyene kadar büyür",
+      "remove_size": "{size} kaldır",
+      "clear_size": "{size} temizle",
+      "downloads_limit_hint": "Yaklaşık {count} şarkı. Dolunca indirme duraklar.",
+      "downloads_limit_unlimited": "İndirmeler disk dolana kadar devam eder",
+      "open_folder_short": "Klasörü aç",
+      "cached_in_library": "Önbellekteki şarkıları kitaplıkta göster",
+      "cached_in_library_desc": "Kapalıyken yalnızca çevrimdışı modda görünürler.",
+      "remove_failed": "Bu dosyalar kaldırılamadı. Tekrar dene.",
+      "shared_desc": "{songs} · bir hesap beğendiğinde yeniden kullanılır",
+      "removing_shared_title": "Saklanan şarkılar kaldırılıyor...",
+      "removed_shared_subtitle": "Bu hesapta beğendiğin şarkılara dokunulmadı.",
+      "sign_out_choice": "Çıkış yaparken indirilenler",
+      "sign_out_choice_ask": "Liner her çıkışta sorar.",
+      "sign_out_choice_remove": "İndirilen şarkılar çıkış yaptığında kaldırılır.",
+      "sign_out_choice_keep": "Şarkılar bir sonraki giriş için kalır. Her hesap beğendiklerini yeniden kullanır.",
+      "sign_out_option_ask": "Sor",
+      "sign_out_option_remove": "Kaldır",
+      "sign_out_option_keep": "Sakla",
+      "sign_out_title": "Liner'dan çıkış yapılsın mı?",
+      "sign_out_desc_remove": "İndirdiğin {songs} ({size}) bu cihazdan kaldırılacak.",
+      "sign_out_desc_keep": "İndirdiğin {songs} ({size}) bir sonraki giriş için bu cihazda kalacak.",
+      "sign_out_keep_toggle": "İndirilenleri sakla",
+      "sign_out_confirm": "Çıkış yap",
+      "sign_out_dont_ask": "Bir daha sorma",
+      "location": "Depolama konumu",
+      "location_desc": "Önbellekteki ve indirilen şarkıların tutulduğu yer.",
+      "location_change": "Değiştir",
+      "location_reset": "Sıfırla",
+      "location_unwritable": "Bu klasöre yazılamadı. Başka bir tane seç.",
+      "location_default": "Varsayılan",
+      "location_same": "Zaten mevcut konum bu.",
+      "location_nested": "Mevcut depolama klasörünün dışında bir klasör seç.",
+      "location_no_space": "Orada yeterli alan yok: {need} gerekli, {free} boş.",
+      "location_unavailable": "Depolama klasörüne ulaşılamıyor. Geri gelene kadar varsayılan kullanılıyor.",
+      "location_moved": "Depolama {path} konumuna taşındı",
+      "location_moved_default": "Depolama varsayılan klasöre geri taşındı",
+      "location_move_failed": "Depolama taşınamadı. Her şey olduğu yerde kalıyor.",
+      "move_title": "Depolama buraya taşınsın mı?",
+      "move_reset_title": "Depolama varsayılana geri taşınsın mı?",
+      "move_desc": "{size} önbellek ve indirme {path} konumuna taşınacak. Liner bitirmek için yeniden başlar.",
+      "move_desc_empty": "Liner {path} konumuna geçmek için yeniden başlar.",
+      "move_existing": "O klasörde aynı ada sahip dosyalar değiştirilecek.",
+      "move_confirm": "Taşı ve yeniden başlat",
+      "move_cancel": "İptal",
+      "moving_title": "Dosyaların taşınıyor",
+      "moving_desc": "Liner bittiğinde yeniden başlar. Bu bir dakika sürebilir."
     },
     "theme": {
       "title": "Tema",
@@ -783,6 +1014,11 @@
       "vhs": "Krom"
     },
     "audio": {
+      "output_device": {
+        "title": "Ses çıkış cihazı",
+        "description": "Liner'ın sesi nerede çalacağını seç.",
+        "system_default": "Sistem varsayılanı"
+      },
       "pause_on_device_change": {
         "title": "Cihaz değişince duraklat",
         "description": "Ses çıkış cihazı değiştiğinde çalmayı otomatik olarak duraklatır."
@@ -886,6 +1122,143 @@
     },
     "connection": {
       "open_folder": "Kaydedilen konumu aç"
+    },
+    "connectors": {
+      "connect": "Bağla",
+      "reopen": "Yeniden aç",
+      "disconnect": "Bağlantıyı kes",
+      "discord": {
+        "waiting": "Tarayıcıda bitir, sonra buraya dön",
+        "sign_in_required": "Discord'u bağlamak için Liner'a giriş yap",
+        "not_configured": "Discord bağlama bu sunucuda kullanılamıyor",
+        "timeout": "Çok uzun sürdü. Tekrar dene",
+        "failed": "Discord'a ulaşılamadı. Tekrar dene"
+      }
+    },
+    "account": {
+      "description": "E-postan, şifren ve Liner'a giriş yapmış cihazlar.",
+      "change": "Değiştir",
+      "email": {
+        "title": "E-posta",
+        "dialog_title": "E-postayı değiştir",
+        "dialog_description": "Mevcut e-posta: {email}. Yenisiyle giriş yapacaksın.",
+        "new": "Yeni e-posta",
+        "submit": "E-postayı değiştir",
+        "needs_password": "{email} · değiştirmek için bir şifre belirle"
+      },
+      "password": {
+        "title": "Şifre",
+        "changed": "{date} tarihinde değiştirildi",
+        "never_changed": "Kayıttan beri değiştirilmedi",
+        "dialog_title": "Şifreyi değiştir",
+        "dialog_description": "Mevcut şifreni, sonra yenisini iki kez gir.",
+        "current": "Mevcut şifre",
+        "new": "Yeni şifre",
+        "new_hint": "En az 8 karakter",
+        "repeat": "Yeni şifreyi tekrarla",
+        "sign_out_others": "Diğer cihazlardan çıkış yap",
+        "submit": "Şifreyi değiştir",
+        "set": "Belirle",
+        "set_title": "Şifre belirle",
+        "set_description": "E-postanla da giriş yapmak için bir şifre ekle.",
+        "set_submit": "Şifre belirle",
+        "not_set": "Belirlenmedi · Google veya Discord ile giriş yapıyorsun",
+        "forgot": "Şifreni mi unuttun?",
+        "reset_sending": "Bağlantı gönderiliyor…",
+        "reset_sent": "{email} adresine bir sıfırlama bağlantısı gönderdik. {minutes} dakika geçerli.",
+        "reset_limited": "Çok fazla bağlantı istendi. Daha sonra tekrar dene.",
+        "reset_failed": "Bağlantı gönderilemedi. Tekrar dene."
+      },
+      "devices": {
+        "title": "Cihazlar",
+        "end": "Çıkış yap",
+        "end_others": "Diğerlerinden çıkış yap",
+        "unknown": "Bilinmeyen cihaz",
+        "loading": "Cihazlar yükleniyor…",
+        "failed": "Cihazlar yüklenemedi",
+        "retry": "Tekrar dene",
+        "now": "Şimdi",
+        "this_device_since": "Bu cihaz · {date} tarihinden beri giriş yapılmış",
+        "signed_in": "{date} tarihinden beri giriş yapılmış",
+        "end_named": "{device} cihazından çıkış yap",
+        "end_others_count": "{count} cihazdan daha çıkış yap"
+      },
+      "errors": {
+        "wrong_password": "Mevcut şifre yanlış",
+        "email_taken": "Bu e-posta başka bir hesap tarafından kullanılıyor",
+        "invalid_input": "Alanları kontrol et ve tekrar dene",
+        "invalid_email": "Geçerli bir e-posta gir",
+        "same_email": "Bu zaten senin e-postan",
+        "current_required": "Mevcut şifreni gir",
+        "too_short": "Yeni şifre en az 8 karakter olmalı",
+        "mismatch": "Yeni şifreler eşleşmiyor",
+        "too_many_attempts": "Çok fazla deneme. 15 dakika sonra tekrar dene",
+        "offline": "Sunucuya ulaşılamadı. Bağlantını kontrol et",
+        "unknown": "Bir şeyler ters gitti. Tekrar dene",
+        "password_required": "Önce bir şifre belirle",
+        "confirmation_mismatch": "Bu, kullanıcı adınla eşleşmiyor"
+      },
+      "methods": {
+        "title": "Giriş yöntemleri",
+        "errors": {
+          "not_configured": "Bu sunucuda henüz kullanılamıyor",
+          "last_method": "Önce bir şifre belirle veya başka bir hesap bağla",
+          "timeout": "Çok uzun sürdü. Tekrar dene",
+          "failed": "Sağlayıcıya ulaşılamadı. Tekrar dene"
+        },
+        "not_connected": "Bağlı değil",
+        "unavailable": "Henüz kullanılamıyor",
+        "waiting_short": "Tarayıcı bekleniyor…",
+        "only_method": "{name} · tek giriş yolun",
+        "disconnect_title": "{provider} bağlantısı kesilsin mi?",
+        "disconnect_description": "Yeniden bağlayana kadar {provider} ile giriş yapamazsın.",
+        "disconnect_discord_description": "Yeniden bağlayana kadar Discord ile giriş yapamazsın ve sunucu rozetlerin profilinden kalkar."
+      },
+      "delete": {
+        "title": "Hesabı sil",
+        "description": "Profil, çalma listeleri, beğeniler ve geçmiş kalıcı olarak silinir",
+        "dialog_title": "Hesabın silinsin mi?",
+        "dialog_description": "Profilin, çalma listelerin, beğenilerin, dinleme geçmişin ve bağlı hesapların silinir ve geri getirilemez. Tüm cihazlarda oturum kapanır.",
+        "type_handle": "Onaylamak için {handle} yaz",
+        "submit": "Hesabı sil",
+        "link": "Hesabı sil…"
+      },
+      "sign_in_title": "Giriş",
+      "member_since": "{date} tarihinden beri Liner'da",
+      "profile_title": "Profil",
+      "name": {
+        "title": "Ad ve kullanıcı adı",
+        "dialog_title": "Ad ve kullanıcı adı",
+        "dialog_description": "Adın herhangi bir şey olabilir. Kullanıcı adı senin @handle'ın ve profil bağlantın, bu yüzden boşta olmalı.",
+        "display_name": "Ad",
+        "handle": "Kullanıcı adı",
+        "handle_current": "Bu senin kullanıcı adın",
+        "handle_rules": "3–30 karakter: a–z, 0–9 ve _",
+        "handle_checking": "Kontrol ediliyor…",
+        "handle_available": "Boşta, senin olabilir",
+        "handle_taken": "Zaten alınmış",
+        "submit": "Kaydet",
+        "errors": {
+          "taken": "Bu kullanıcı adı zaten alınmış",
+          "invalid_username": "3–30 karakter kullan: a–z, 0–9 ve _",
+          "empty_name": "Bir ad gir"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Kenar çubuğu",
+      "show_cached": {
+        "title": "Önbellekteki şarkılar",
+        "description": "Kenar çubuğunda önbellekteki şarkılar kısayolunu gösterir."
+      },
+      "show_local": {
+        "title": "Bu cihazdaki dosyalar",
+        "description": "Kenar çubuğunda yerel dosyalar kısayolunu gösterir."
+      },
+      "pinned_only": {
+        "title": "Yalnızca sabitlenen çalma listeleri",
+        "description": "Yalnızca sabitlediğin çalma listelerini gösterir. Beğenilen şarkılar her zaman kalır."
+      }
     },
     "hidden": {
       "title": "Önerilerden gizlenenler",
