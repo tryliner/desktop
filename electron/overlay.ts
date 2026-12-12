@@ -1,91 +1,32 @@
-import { BrowserWindow, screen, globalShortcut, app } from "electron";
-import type {
-  OverlayAction,
-  OverlayStatePayload,
-} from "../src/shared/contracts/overlay";
-import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
-import path from "node:path";
+import type { BrowserWindow } from "electron";
+import type { OverlayStatePayload } from "../src/shared/contracts/overlay";
 import {
   readOverlaySettings,
   writeOverlaySettings,
-  type OverlayPosition,
-  type OverlaySettings,
 } from "./overlay-settings.js";
-import { normalizeShortcut } from "./overlay-shortcut.js";
 import {
   createCompositorBridge,
   type CompositorBridge,
 } from "./compositor/index.js";
-import {
-  MEDIA_SHORTCUT_ACTIONS,
-  MediaShortcuts,
-  REPEATABLE_MEDIA_ACTIONS,
-  createHeldKeyFilter,
-  mediaActionFromCompositor,
-  sanitizeMediaBindings,
-  type MediaShortcutAction,
-  type ShortcutRegistrationState,
-} from "./mediaShortcuts.js";
 import { logger } from "./logger.js";
-import { bestEffort, bestEffortAsync } from "./best-effort.js";
+import { bestEffort } from "./best-effort.js";
+import { OverlayContent } from "./overlay-content.js";
+import { registerOverlayIpc } from "./overlay-ipc.js";
+import { OverlayPlacement } from "./overlay-placement.js";
+import { OverlayShortcuts } from "./overlay-shortcuts.js";
+import {
+  CrashGuard,
+  createOverlayBrowserWindow,
+  loadOverlayRoute,
+} from "./overlay-window.js";
 
 export type { OverlayPosition, OverlaySettings } from "./overlay-settings.js";
 
-const OVERLAY_TITLE = "Liner Overlay";
-const OVERLAY_MARGIN = 20;
-const TOGGLE_ACTION = "toggle-overlay";
-const LIKE_ACTION = "like-track";
-const COMPOSITOR_SETTLE_MS = 300;
-const SEEK_STEP_MS = 5_000;
 const SHORTCUT_STATUS_CHANNEL = "shortcuts:status";
-
-export type GlobalShortcutStatus = Partial<
-  Record<
-    MediaShortcutAction | "toggleOverlay" | "quickLikeSong",
-    ShortcutRegistrationState
-  >
->;
-
-const MEDIA_OVERLAY_ACTIONS: Record<
-  Exclude<MediaShortcutAction, "showMainWindow">,
-  { type: string; payload?: Record<string, unknown> }
-> = {
-  playPause: { type: "togglePlay" },
-  nextTrack: { type: "next" },
-  prevTrack: { type: "prev" },
-  seekForward: { type: "seekBy", payload: { deltaMs: SEEK_STEP_MS } },
-  seekBackward: { type: "seekBy", payload: { deltaMs: -SEEK_STEP_MS } },
-  volumeUp: { type: "volumeUp" },
-  volumeDown: { type: "volumeDown" },
-  toggleMute: { type: "toggleMute" },
-};
-
 const REVEAL_FALLBACK_MS = 2_500;
-const READY_FALLBACK_MS = 1_500;
 const TRANSITION_READY_WAIT_MS = 1_200;
-const OVERLAY_HEIGHT = 56;
-const LYRICS_TRAY_HEIGHT = 30;
-const POINTER_DRAG_INTERVAL_MS = 8;
-const CRASH_WINDOW_MS = 60_000;
-const MAX_CRASHES_PER_WINDOW = 3;
-const PRIME_PAINT_WAIT_MS = 600;
-const PRIME_SETTLE_MS = 50;
 const INTENT_IDLE_MS = 60_000;
 const IDLE_DESTROY_MS = 3 * 60_000;
-
-function waitForFrame(win: BrowserWindow, timeoutMs: number): Promise<void> {
-  const painted = win.webContents
-    .executeJavaScript(
-      "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))",
-      false,
-    )
-    .then(() => undefined)
-    .catch(() => undefined);
-  return Promise.race([
-    painted,
-    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
-  ]);
-}
 
 export class OverlayManager {
   private mainWindow: BrowserWindow | null = null;
@@ -95,53 +36,47 @@ export class OverlayManager {
   private rendererDist: string;
 
   private enabled = true;
-  private position: OverlayPosition = "top-center";
-  private shortcut = "Alt+Shift+O";
-  private likeShortcut = "Alt+Shift+L";
-  private shortcutsPaused = false;
-  private currentRegisteredShortcut: string | null = null;
-  private currentRegisteredLikeShortcut: string | null = null;
-  private readonly mediaShortcuts = new MediaShortcuts(
-    () => this.compositor,
-    (action) => this.handleMediaShortcut(action),
-    (action, state) => this.setShortcutStatus(action, state),
-  );
-  private shortcutStatus: GlobalShortcutStatus = {};
-  private volumeHoldRepeats = true;
-  private readonly heldKeys = createHeldKeyFilter((action) =>
-    this.dispatchMediaShortcut(action as MediaShortcutAction),
-  );
   private autoShowOnMinimize = true;
   private autoShowOnBlur = false;
   private autoOpenedOnBlur = false;
   private blurTimer: NodeJS.Timeout | null = null;
-  private rememberPosition = false;
-  private customPosition: { x: number; y: number } | null = null;
-  private alwaysOnTop = true;
   private wasAutoOpened = false;
   private isAuthenticated = false;
   private disposed = false;
 
-  private moveAnimationTimer: NodeJS.Timeout | null = null;
-  private pointerDragTimer: NodeJS.Timeout | null = null;
-  private lyricsTrayOpen = false;
-  private currentAnimatedX: number | null = null;
   private closeTimeout: NodeJS.Timeout | null = null;
   private compositor: CompositorBridge | null = null;
   private rendererAuthenticated = false;
   private authSource: (() => boolean) | null = null;
-  private contentReady = false;
   private pendingShow = false;
-  private readyWaiters: Array<() => void> = [];
   private warmTimer: NodeJS.Timeout | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
-  private readyFallbackTimer: NodeJS.Timeout | null = null;
   private revealFallbackTimer: NodeJS.Timeout | null = null;
-  private crashTimes: number[] = [];
-  private crashCooldownUntil = 0;
-  private primed = false;
-  private priming = false;
+  private readonly crashGuard = new CrashGuard();
   private wantVisible = false;
+
+  private readonly shortcuts = new OverlayShortcuts({
+    compositor: () => this.compositor,
+    isDisposed: () => this.disposed,
+    isEnabled: () => this.enabled,
+    isAuthenticated: () => this.isAuthenticated,
+    toggleOverlay: () => this.toggleOverlay(),
+    focusMainWindow: () => this.focusMainWindow(),
+    sendToMain: (action) => this.sendToMain("overlay:action", action),
+    publishStatus: (status) => this.sendToMain(SHORTCUT_STATUS_CHANNEL, status),
+  });
+  private readonly placement = new OverlayPlacement({
+    window: () => this.overlayWindow,
+    mainWindow: () => this.mainWindow,
+    compositor: () => this.compositor,
+    wantsVisible: () => this.wantVisible,
+    persist: () => this.savePersistedSettings(),
+  });
+  private readonly content = new OverlayContent({
+    window: () => this.overlayWindow,
+    wantsVisible: () => this.wantVisible,
+    reveal: () => this.reveal(),
+  });
 
   constructor(preloadPath: string, rendererDist: string) {
     this.preloadPath = preloadPath;
@@ -149,61 +84,13 @@ export class OverlayManager {
     this.loadPersistedSettings();
     this.registerIpcHandlers();
     this.compositor = createCompositorBridge((action) =>
-      this.handleCompositorAction(action),
+      this.shortcuts.handleCompositorAction(action),
     );
   }
 
-  private handleCompositorAction(action: string) {
-    if (action === TOGGLE_ACTION) {
-      if (this.isAuthenticated && this.enabled) this.toggleOverlay();
-      return;
-    }
-    if (action === LIKE_ACTION) {
-      this.triggerLike();
-      return;
-    }
-    const media = mediaActionFromCompositor(action);
-    if (media) this.handleMediaShortcut(media);
-  }
-
-  private handleMediaShortcut(action: MediaShortcutAction) {
-    if (!this.isAuthenticated) return;
-    if (!this.volumeHoldRepeats && REPEATABLE_MEDIA_ACTIONS.includes(action)) {
-      this.heldKeys(action, Date.now());
-      return;
-    }
-    this.dispatchMediaShortcut(action);
-  }
-
-  private dispatchMediaShortcut(action: MediaShortcutAction) {
-    if (!this.isAuthenticated) return;
-    if (action === "showMainWindow") {
-      this.focusMainWindow();
-      return;
-    }
+  private sendToMain(channel: string, payload: unknown) {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
-    this.mainWindow.webContents.send(
-      "overlay:action",
-      MEDIA_OVERLAY_ACTIONS[action],
-    );
-  }
-
-  public getShortcutStatus(): GlobalShortcutStatus {
-    return { ...this.shortcutStatus };
-  }
-
-  private setShortcutStatus(
-    key: keyof GlobalShortcutStatus,
-    state: ShortcutRegistrationState | null,
-  ) {
-    if ((this.shortcutStatus[key] ?? null) === state) return;
-    const next = { ...this.shortcutStatus };
-    if (state) next[key] = state;
-    else delete next[key];
-    this.shortcutStatus = next;
-    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-      this.mainWindow.webContents.send(SHORTCUT_STATUS_CHANNEL, next);
-    }
+    this.mainWindow.webContents.send(channel, payload);
   }
 
   private focusMainWindow() {
@@ -222,81 +109,40 @@ export class OverlayManager {
     else restore();
   }
 
-  private triggerLike() {
-    if (!this.isAuthenticated) return;
-    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-      this.mainWindow.webContents.send("overlay:action", {
-        type: "like",
-        payload: { fromGlobalShortcut: true },
-      } satisfies OverlayAction);
-    }
-  }
-
-  private placeWithCompositor(): Promise<boolean> {
-    if (!this.compositor) return Promise.resolve(false);
-    const { width, height } = this.getWindowBounds();
-    return this.compositor.placeOverlay({
-      title: OVERLAY_TITLE,
-      width,
-      height,
-      anchor: this.position,
-      pinned: this.alwaysOnTop,
-      margin: OVERLAY_MARGIN,
-    });
-  }
-
-  private revealWindow() {
-    const win = this.overlayWindow;
-    if (!win || win.isDestroyed()) return;
-    const compositor = this.compositor;
-    if (!compositor) {
-      win.showInactive();
-      this.applyAlwaysOnTop();
-      return;
-    }
-    void compositor.captureFocus().finally(() => {
-      if (win.isDestroyed()) return;
-      win.showInactive();
-      void this.placeWithCompositor().then(() => {
-        setTimeout(() => {
-          if (!win.isDestroyed() && win.isVisible()) {
-            void this.placeWithCompositor();
-          }
-        }, COMPOSITOR_SETTLE_MS);
-      });
-    });
-  }
-
   private loadPersistedSettings() {
     const stored = readOverlaySettings();
     if (!stored) return;
-    this.mediaShortcuts.setBindings(stored.mediaShortcuts);
+    const { shortcuts, placement } = this;
+    shortcuts.loadMediaBindings(stored.mediaShortcuts);
     this.enabled = stored.enabled ?? this.enabled;
-    this.position = stored.position ?? this.position;
-    this.shortcut = stored.shortcut ?? this.shortcut;
-    this.likeShortcut = stored.likeShortcut ?? this.likeShortcut;
-    this.volumeHoldRepeats = stored.volumeHoldRepeats ?? this.volumeHoldRepeats;
+    placement.position = stored.position ?? placement.position;
+    shortcuts.toggle = stored.shortcut ?? shortcuts.toggle;
+    shortcuts.like = stored.likeShortcut ?? shortcuts.like;
+    shortcuts.volumeHoldRepeats =
+      stored.volumeHoldRepeats ?? shortcuts.volumeHoldRepeats;
     this.autoShowOnMinimize =
       stored.autoShowOnMinimize ?? this.autoShowOnMinimize;
-    this.alwaysOnTop = stored.alwaysOnTop ?? this.alwaysOnTop;
+    placement.alwaysOnTop = stored.alwaysOnTop ?? placement.alwaysOnTop;
     this.autoShowOnBlur = stored.autoShowOnBlur ?? this.autoShowOnBlur;
-    this.rememberPosition = stored.rememberPosition ?? this.rememberPosition;
-    if (stored.customPosition) this.customPosition = stored.customPosition;
+    placement.rememberPosition =
+      stored.rememberPosition ?? placement.rememberPosition;
+    if (stored.customPosition) placement.customPosition = stored.customPosition;
   }
 
   private savePersistedSettings() {
+    const { shortcuts, placement } = this;
     writeOverlaySettings({
       enabled: this.enabled,
-      position: this.position,
-      shortcut: this.shortcut,
-      likeShortcut: this.likeShortcut,
-      mediaShortcuts: this.mediaShortcuts.getBindings(),
-      volumeHoldRepeats: this.volumeHoldRepeats,
+      position: placement.position,
+      shortcut: shortcuts.toggle,
+      likeShortcut: shortcuts.like,
+      mediaShortcuts: shortcuts.mediaBindings(),
+      volumeHoldRepeats: shortcuts.volumeHoldRepeats,
       autoShowOnMinimize: this.autoShowOnMinimize,
-      alwaysOnTop: this.alwaysOnTop,
+      alwaysOnTop: placement.alwaysOnTop,
       autoShowOnBlur: this.autoShowOnBlur,
-      rememberPosition: this.rememberPosition,
-      customPosition: this.customPosition,
+      rememberPosition: placement.rememberPosition,
+      customPosition: placement.customPosition,
     });
   }
 
@@ -342,17 +188,15 @@ export class OverlayManager {
 
   public destroy() {
     this.cancelBlurShow();
-    this.stopMoveAnimation();
+    this.placement.stopMoveAnimation();
     if (this.closeTimeout) {
       clearTimeout(this.closeTimeout);
       this.closeTimeout = null;
     }
     this.clearLifecycleTimers();
     this.pendingShow = false;
-    this.resetContentReady();
-    this.unregisterShortcut();
-    this.unregisterLikeShortcut();
-    this.mediaShortcuts.unregister();
+    this.content.reset();
+    this.shortcuts.unregisterAll();
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
       bestEffort(() => this.overlayWindow?.destroy());
     }
@@ -361,293 +205,19 @@ export class OverlayManager {
   }
 
   public dispose() {
-    this.stopPointerDrag();
+    this.placement.stopPointerDrag();
     this.disposed = true;
     this.destroy();
     void this.compositor?.dispose();
     this.compositor = null;
   }
 
-  public pauseShortcuts(paused: boolean) {
-    if (this.shortcutsPaused === paused) return;
-    this.shortcutsPaused = paused;
-    if (paused) {
-      this.unregisterShortcut();
-      this.unregisterLikeShortcut();
-      this.mediaShortcuts.unregister();
-    } else {
-      if (this.enabled) {
-        this.registerShortcut();
-      } else {
-        this.registerLikeShortcut();
-      }
-      this.registerMediaShortcuts();
-    }
-  }
-
   public registerMediaShortcuts() {
-    if (this.disposed || this.shortcutsPaused) return;
-    this.mediaShortcuts.register();
+    this.shortcuts.registerMedia();
   }
 
   public registerShortcut(newShortcut?: string) {
-    if (this.disposed) return;
-    if (newShortcut) {
-      this.shortcut = normalizeShortcut(newShortcut);
-    } else if (this.shortcut) {
-      this.shortcut = normalizeShortcut(this.shortcut);
-    }
-
-    this.unregisterShortcut();
-
-    if (this.shortcutsPaused) return;
-    if (!this.enabled || !this.shortcut) {
-      this.setShortcutStatus("toggleOverlay", null);
-      return;
-    }
-
-    const shortcut = this.shortcut;
-    if (this.compositor) {
-      void this.compositor.bindShortcut(TOGGLE_ACTION, shortcut).then((ok) => {
-        if (this.disposed || this.shortcut !== shortcut) return;
-        if (ok) this.setShortcutStatus("toggleOverlay", "ok");
-        else this.registerGlobalToggle();
-      });
-    } else {
-      this.registerGlobalToggle();
-    }
-
-    this.registerLikeShortcut();
-  }
-
-  private registerGlobalToggle() {
-    try {
-      const ok = globalShortcut.register(this.shortcut, () => {
-        if (!this.isAuthenticated || !this.enabled) return;
-        this.toggleOverlay();
-      });
-      if (ok) {
-        this.currentRegisteredShortcut = this.shortcut;
-      } else {
-        logger.warn(
-          "overlay",
-          "Failed to register global shortcut:",
-          this.shortcut,
-        );
-      }
-      this.setShortcutStatus("toggleOverlay", ok ? "ok" : "taken");
-    } catch (e) {
-      logger.error("overlay", "Error registering global shortcut:", e);
-      this.setShortcutStatus("toggleOverlay", "invalid");
-    }
-  }
-
-  public unregisterShortcut() {
-    if (this.compositor) void this.compositor.unbindShortcut(TOGGLE_ACTION);
-    const registered = this.currentRegisteredShortcut;
-    if (registered) {
-      bestEffort(() => globalShortcut.unregister(registered));
-      this.currentRegisteredShortcut = null;
-    }
-    const configured = this.shortcut;
-    if (configured) {
-      bestEffort(() => globalShortcut.unregister(configured));
-    }
-  }
-
-  public registerLikeShortcut(newShortcut?: string) {
-    if (this.disposed) return;
-    if (newShortcut) {
-      this.likeShortcut = normalizeShortcut(newShortcut);
-    } else if (this.likeShortcut) {
-      this.likeShortcut = normalizeShortcut(this.likeShortcut);
-    }
-
-    this.unregisterLikeShortcut();
-
-    if (this.shortcutsPaused) return;
-    if (!this.likeShortcut) {
-      this.setShortcutStatus("quickLikeSong", null);
-      return;
-    }
-
-    if (this.compositor) {
-      const likeShortcut = this.likeShortcut;
-      void this.compositor
-        .bindShortcut(LIKE_ACTION, likeShortcut)
-        .then((ok) => {
-          if (this.disposed || this.likeShortcut !== likeShortcut) return;
-          if (ok) this.setShortcutStatus("quickLikeSong", "ok");
-          else this.registerGlobalLike();
-        });
-      return;
-    }
-
-    this.registerGlobalLike();
-  }
-
-  private registerGlobalLike() {
-    if (!this.likeShortcut) return;
-    try {
-      const ok = globalShortcut.register(this.likeShortcut, () =>
-        this.triggerLike(),
-      );
-      if (ok) {
-        this.currentRegisteredLikeShortcut = this.likeShortcut;
-      } else {
-        logger.warn(
-          "overlay",
-          "Failed to register global like shortcut:",
-          this.likeShortcut,
-        );
-      }
-      this.setShortcutStatus("quickLikeSong", ok ? "ok" : "taken");
-    } catch (e) {
-      logger.error("overlay", "Error registering global like shortcut:", e);
-      this.setShortcutStatus("quickLikeSong", "invalid");
-    }
-  }
-
-  public unregisterLikeShortcut() {
-    if (this.compositor) void this.compositor.unbindShortcut(LIKE_ACTION);
-    const registered = this.currentRegisteredLikeShortcut;
-    if (registered) {
-      bestEffort(() => globalShortcut.unregister(registered));
-      this.currentRegisteredLikeShortcut = null;
-    }
-    const configured = this.likeShortcut;
-    if (configured) {
-      bestEffort(() => globalShortcut.unregister(configured));
-    }
-  }
-
-  private getTargetHeight(): number {
-    return OVERLAY_HEIGHT + (this.lyricsTrayOpen ? LYRICS_TRAY_HEIGHT : 0);
-  }
-
-  private setLyricsTray(open: boolean) {
-    if (this.lyricsTrayOpen === open) return;
-    this.lyricsTrayOpen = open;
-    const win = this.overlayWindow;
-    if (!win || win.isDestroyed()) return;
-    if (this.compositor) {
-      if (win.isVisible()) void this.placeWithCompositor();
-      return;
-    }
-    const bounds = win.getBounds();
-    const height = this.getTargetHeight();
-    if (bounds.height !== height) win.setBounds({ ...bounds, height });
-  }
-
-  private getWindowBounds(width = 320, height?: number) {
-    let targetDisplay = screen.getPrimaryDisplay();
-    try {
-      if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-        targetDisplay = screen.getDisplayMatching(
-          this.overlayWindow.getBounds(),
-        );
-      } else if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        targetDisplay = screen.getDisplayMatching(this.mainWindow.getBounds());
-      }
-    } catch {
-      targetDisplay = screen.getPrimaryDisplay();
-    }
-
-    const finalHeight = height ?? this.getTargetHeight();
-    const remembered = this.rememberPosition ? this.customPosition : null;
-    if (remembered) {
-      const display = screen.getDisplayMatching({
-        ...remembered,
-        width,
-        height: finalHeight,
-      });
-      const area = display.workArea;
-      return {
-        x: Math.round(
-          Math.min(Math.max(remembered.x, area.x), area.x + area.width - width),
-        ),
-        y: Math.round(
-          Math.min(
-            Math.max(remembered.y, area.y),
-            area.y + area.height - finalHeight,
-          ),
-        ),
-        width,
-        height: finalHeight,
-      };
-    }
-
-    const { workArea } = targetDisplay;
-    const padding = 20;
-
-    let x: number;
-    const y = Math.round(workArea.y + padding);
-
-    switch (this.position) {
-      case "top-left":
-        x = Math.round(workArea.x + padding);
-        break;
-      case "top-right":
-        x = Math.round(workArea.x + workArea.width - width - padding);
-        break;
-      case "top-center":
-      default:
-        x = Math.round(workArea.x + (workArea.width - width) / 2);
-        break;
-    }
-
-    return { x, y, width, height: finalHeight };
-  }
-
-  private stopMoveAnimation() {
-    if (this.moveAnimationTimer) {
-      clearInterval(this.moveAnimationTimer);
-      this.moveAnimationTimer = null;
-    }
-  }
-
-  private startPointerDrag() {
-    const win = this.overlayWindow;
-    if (!win || win.isDestroyed() || this.compositor) return;
-    this.stopPointerDrag();
-    this.stopMoveAnimation();
-    this.currentAnimatedX = null;
-    const start = win.getBounds();
-    const cursor = screen.getCursorScreenPoint();
-    const offsetX = cursor.x - start.x;
-    const offsetY = cursor.y - start.y;
-    this.pointerDragTimer = setInterval(() => {
-      if (win.isDestroyed() || !win.isVisible()) {
-        this.stopPointerDrag();
-        return;
-      }
-      const point = screen.getCursorScreenPoint();
-      const x = point.x - offsetX;
-      const y = point.y - offsetY;
-      const current = win.getBounds();
-      if (current.x === x && current.y === y) return;
-      win.setBounds({
-        x,
-        y,
-        width: start.width,
-        height: this.getTargetHeight(),
-      });
-    }, POINTER_DRAG_INTERVAL_MS);
-  }
-
-  private stopPointerDrag() {
-    if (!this.pointerDragTimer) return;
-    clearInterval(this.pointerDragTimer);
-    this.pointerDragTimer = null;
-    this.rememberDraggedPosition();
-  }
-
-  private rememberDraggedPosition() {
-    const win = this.overlayWindow;
-    if (!this.rememberPosition || !win || win.isDestroyed()) return;
-    const { x, y } = win.getBounds();
-    this.customPosition = { x, y };
-    this.savePersistedSettings();
+    this.shortcuts.registerToggle(newShortcut);
   }
 
   private scheduleBlurShow() {
@@ -669,54 +239,6 @@ export class OverlayManager {
     this.blurTimer = null;
   }
 
-  private animateWindowBounds(
-    targetBounds: { x: number; y: number; width: number; height: number },
-    durationMs = 140,
-  ) {
-    if (!this.overlayWindow || this.overlayWindow.isDestroyed()) return;
-
-    this.stopMoveAnimation();
-
-    const startX = this.currentAnimatedX ?? this.overlayWindow.getBounds().x;
-
-    if (startX === targetBounds.x) {
-      this.currentAnimatedX = null;
-      return;
-    }
-
-    const startTime = performance.now();
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-    const interval = 8;
-
-    this.moveAnimationTimer = setInterval(() => {
-      if (!this.overlayWindow || this.overlayWindow.isDestroyed()) {
-        this.stopMoveAnimation();
-        this.currentAnimatedX = null;
-        return;
-      }
-
-      const elapsed = performance.now() - startTime;
-      const progress = Math.min(1, elapsed / durationMs);
-      const eased = easeOutCubic(progress);
-
-      const currentX = Math.round(startX + (targetBounds.x - startX) * eased);
-      this.currentAnimatedX = currentX;
-
-      this.overlayWindow.setBounds({
-        x: currentX,
-        y: targetBounds.y,
-        width: targetBounds.width,
-        height: targetBounds.height,
-      });
-
-      if (progress >= 1) {
-        this.stopMoveAnimation();
-        this.currentAnimatedX = null;
-        this.overlayWindow.setBounds(targetBounds);
-      }
-    }, interval);
-  }
-
   public getPillBounds(): {
     x: number;
     y: number;
@@ -730,7 +252,7 @@ export class OverlayManager {
     ) {
       return this.overlayWindow.getBounds();
     }
-    return this.getWindowBounds();
+    return this.placement.bounds();
   }
 
   public willShowOnMinimize(): boolean {
@@ -756,7 +278,7 @@ export class OverlayManager {
     const win = this.ensureWindow();
     if (!win) return null;
     beforeShow(win);
-    if (!this.contentReady) await this.waitForContent(TRANSITION_READY_WAIT_MS);
+    if (!this.content.ready) await this.content.wait(TRANSITION_READY_WAIT_MS);
     if (win.isDestroyed() || this.overlayWindow !== win) return null;
     this.pendingShow = true;
     this.reveal();
@@ -789,31 +311,8 @@ export class OverlayManager {
 
   public isReadyForTransition(): boolean {
     const win = this.getWindow();
-    return Boolean(win) && this.contentReady && this.primed && !this.priming;
-  }
-
-  private primeSurface(win: BrowserWindow) {
-    if (process.platform !== "win32" || this.primed || this.priming) return;
-    if (win.isVisible()) {
-      this.primed = true;
-      return;
-    }
-    this.priming = true;
-    void (async () => {
-      await bestEffortAsync(async () => {
-        win.setOpacity(0);
-        win.showInactive();
-        await waitForFrame(win, PRIME_PAINT_WAIT_MS);
-        await new Promise<void>((resolve) =>
-          setTimeout(resolve, PRIME_SETTLE_MS),
-        );
-      });
-      this.priming = false;
-      if (win.isDestroyed() || this.overlayWindow !== win) return;
-      if (!this.wantVisible) win.hide();
-      win.setOpacity(1);
-      this.primed = true;
-    })();
+    const { ready, primed, priming } = this.content;
+    return Boolean(win) && ready && primed && !priming;
   }
 
   public bindAuthSource(
@@ -865,7 +364,7 @@ export class OverlayManager {
       this.pendingShow = false;
       return;
     }
-    if (this.contentReady) {
+    if (this.content.ready) {
       this.reveal();
       return;
     }
@@ -888,7 +387,7 @@ export class OverlayManager {
     if (!win || win.isDestroyed() || !this.isAuthenticated || !this.enabled)
       return;
     this.wantVisible = true;
-    const bounds = this.getWindowBounds();
+    const bounds = this.placement.bounds();
     const currentBounds = win.getBounds();
     if (
       currentBounds.x !== bounds.x ||
@@ -903,13 +402,13 @@ export class OverlayManager {
     }
     win.webContents.send("overlay:visibility", true);
     win.setOpacity(1);
-    this.primed = true;
-    this.revealWindow();
+    this.content.primed = true;
+    this.placement.present();
   }
 
   private ensureWindow(): BrowserWindow | null {
     if (this.disposed || !this.isAuthenticated || !this.enabled) return null;
-    if (Date.now() < this.crashCooldownUntil) return null;
+    if (this.crashGuard.isCoolingDown()) return null;
     if (!this.overlayWindow || this.overlayWindow.isDestroyed()) {
       this.createOverlayWindow();
     }
@@ -960,56 +459,20 @@ export class OverlayManager {
       const win = this.overlayWindow;
       if (!win || win.isDestroyed() || this.wantVisible || this.pendingShow)
         return;
-      if (this.priming) {
+      if (this.content.priming) {
         this.scheduleIdleDestroy(delayMs);
         return;
       }
       this.overlayWindow = null;
-      this.resetContentReady();
+      this.content.reset();
       bestEffort(() => win.destroy());
     }, delayMs);
   }
 
-  private markContentReady() {
-    if (this.readyFallbackTimer) {
-      clearTimeout(this.readyFallbackTimer);
-      this.readyFallbackTimer = null;
-    }
-    if (this.contentReady) return;
-    this.contentReady = true;
-    const waiters = this.readyWaiters;
-    this.readyWaiters = [];
-    for (const resolve of waiters) resolve();
-    this.reveal();
-    const win = this.overlayWindow;
-    if (win && !win.isDestroyed()) this.primeSurface(win);
-  }
-
-  private resetContentReady() {
-    this.contentReady = false;
-    this.primed = false;
-    this.priming = false;
-    const waiters = this.readyWaiters;
-    this.readyWaiters = [];
-    for (const resolve of waiters) resolve();
-  }
-
-  private waitForContent(timeoutMs: number): Promise<void> {
-    if (this.contentReady) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      const done = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(done, timeoutMs);
-      this.readyWaiters.push(done);
-    });
-  }
-
   private clearLifecycleTimers() {
+    this.content.cancelFallback();
     for (const timer of [
       this.warmTimer,
-      this.readyFallbackTimer,
       this.revealFallbackTimer,
       this.idleTimer,
     ]) {
@@ -1017,7 +480,6 @@ export class OverlayManager {
     }
     this.warmTimer = null;
     this.idleTimer = null;
-    this.readyFallbackTimer = null;
     this.revealFallbackTimer = null;
   }
 
@@ -1025,18 +487,13 @@ export class OverlayManager {
     if (this.overlayWindow !== win) return;
     logger.warn("overlay", `renderer gone (${reason}), rebuilding the overlay`);
     this.overlayWindow = null;
-    this.resetContentReady();
+    this.content.reset();
     bestEffort(() => win.destroy());
-    const now = Date.now();
-    this.crashTimes = this.crashTimes.filter((t) => now - t < CRASH_WINDOW_MS);
-    this.crashTimes.push(now);
-    if (this.crashTimes.length > MAX_CRASHES_PER_WINDOW) {
+    if (this.crashGuard.recordCrash()) {
       logger.error(
         "overlay",
         "renderer keeps crashing, not rebuilding it for now",
       );
-      this.crashTimes = [];
-      this.crashCooldownUntil = now + CRASH_WINDOW_MS;
       this.pendingShow = false;
       this.clearLifecycleTimers();
       return;
@@ -1066,7 +523,7 @@ export class OverlayManager {
   }
 
   public closeOverlay() {
-    this.stopPointerDrag();
+    this.placement.stopPointerDrag();
     this.wasAutoOpened = false;
     this.autoOpenedOnBlur = false;
     this.pendingShow = false;
@@ -1096,49 +553,7 @@ export class OverlayManager {
     this.scheduleIdleDestroy();
   }
 
-  private applyAlwaysOnTop() {
-    if (!this.overlayWindow || this.overlayWindow.isDestroyed()) return;
-
-    if (this.compositor) {
-      if (this.overlayWindow.isVisible()) void this.placeWithCompositor();
-      return;
-    }
-
-    if (!this.alwaysOnTop) {
-      try {
-        this.overlayWindow.setAlwaysOnTop(false, "normal");
-      } catch {
-        bestEffort(() => this.overlayWindow?.setAlwaysOnTop(false));
-      }
-      return;
-    }
-
-    bestEffort(() => {
-      this.overlayWindow?.setVisibleOnAllWorkspaces(true, {
-        visibleOnFullScreen: true,
-      });
-    });
-
-    const elevate = () => {
-      if (!this.overlayWindow || this.overlayWindow.isDestroyed()) return;
-      try {
-        this.overlayWindow.setAlwaysOnTop(true, "screen-saver", 1);
-      } catch {
-        try {
-          this.overlayWindow.setAlwaysOnTop(true, "floating");
-        } catch {
-          this.overlayWindow.setAlwaysOnTop(true);
-        }
-      }
-      if (!this.wantVisible) return;
-      bestEffort(() => this.overlayWindow?.moveTop());
-    };
-
-    elevate();
-    setTimeout(elevate, 100);
-  }
-
-  public setAuthenticated(authenticated: boolean) {
+  private setAuthenticated(authenticated: boolean) {
     this.rendererAuthenticated = Boolean(authenticated);
     this.refreshAuth();
   }
@@ -1151,55 +566,24 @@ export class OverlayManager {
 
   private createOverlayWindow() {
     if (this.disposed || !this.isAuthenticated || !this.enabled) return;
-    this.lyricsTrayOpen = false;
-    const bounds = this.getWindowBounds();
+    this.placement.resetLyricsTray();
 
-    this.overlayWindow = new BrowserWindow({
-      title: OVERLAY_TITLE,
-      width: bounds.width,
-      height: bounds.height,
-      x: bounds.x,
-      y: bounds.y,
-      frame: false,
-      transparent: true,
-      backgroundColor: "#00000000",
-      show: false,
-      alwaysOnTop: this.alwaysOnTop,
-      resizable: false,
-      skipTaskbar: true,
-      hasShadow: false,
-      webPreferences: {
-        preload: this.preloadPath,
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
-        devTools: !app.isPackaged,
-        backgroundThrottling: false,
-      },
+    this.overlayWindow = createOverlayBrowserWindow({
+      bounds: this.placement.bounds(),
+      alwaysOnTop: this.placement.alwaysOnTop,
+      preloadPath: this.preloadPath,
     });
 
     const win = this.overlayWindow;
-    confineToApp(win.webContents);
-    this.resetContentReady();
+    this.content.reset();
     win.webContents.on("render-process-gone", (_event, details) =>
       this.handleRendererGone(win, details.reason),
     );
-    win.webContents.on("did-finish-load", () => {
-      if (this.overlayWindow !== win || this.contentReady) return;
-      if (this.readyFallbackTimer) clearTimeout(this.readyFallbackTimer);
-      this.readyFallbackTimer = setTimeout(() => {
-        this.readyFallbackTimer = null;
-        if (this.overlayWindow === win) this.markContentReady();
-      }, READY_FALLBACK_MS);
-    });
+    win.webContents.on("did-finish-load", () =>
+      this.content.scheduleFallback(win),
+    );
 
-    if (process.env.VITE_DEV_SERVER_URL) {
-      void win.loadURL(`${process.env.VITE_DEV_SERVER_URL}#/overlay`);
-    } else {
-      void win.loadFile(path.join(this.rendererDist, "index.html"), {
-        hash: "/overlay",
-      });
-    }
+    loadOverlayRoute(win, this.rendererDist);
 
     this.overlayWindow.webContents.on("did-finish-load", () => {
       if (
@@ -1218,214 +602,61 @@ export class OverlayManager {
     this.overlayWindow.on("closed", () => {
       if (this.overlayWindow !== win) return;
       this.overlayWindow = null;
-      this.resetContentReady();
+      this.content.reset();
     });
   }
 
-  private registerIpcHandlers() {
-    onTrusted("overlay:set-authenticated", (_event, authenticated: boolean) => {
-      this.setAuthenticated(authenticated);
-    });
+  private receiveState(state: OverlayStatePayload) {
+    this.latestState = state;
+    if (this.hasNothingToShow()) {
+      if (this.pendingShow || this.isOnScreen()) this.closeOverlay();
+      return;
+    }
 
-    onTrusted("overlay:ready", (event) => {
-      if (
-        this.overlayWindow &&
-        !this.overlayWindow.isDestroyed() &&
-        event.sender === this.overlayWindow.webContents
-      ) {
-        this.markContentReady();
-      }
-    });
+    if (this.isOnScreen()) {
+      this.overlayWindow!.webContents.send("overlay:state", state);
+    }
+  }
 
-    onTrusted("overlay:update-state", (_event, state: OverlayStatePayload) => {
-      if (!this.isAuthenticated || !state || typeof state !== "object") return;
-      this.latestState = state;
-      if (this.hasNothingToShow()) {
-        if (this.pendingShow || this.isOnScreen()) this.closeOverlay();
-        return;
-      }
-
-      if (this.isOnScreen()) {
-        this.overlayWindow!.webContents.send("overlay:state", state);
-      }
-    });
-
-    onTrusted("overlay:send-action", (event, action: OverlayAction) => {
-      if (!action || typeof action.type !== "string") return;
-      if (
-        action.type === "dragStart" ||
-        action.type === "dragEnd" ||
-        action.type === "lyricsTray"
-      ) {
-        if (
-          !this.overlayWindow ||
-          this.overlayWindow.isDestroyed() ||
-          event.sender !== this.overlayWindow.webContents
-        )
-          return;
-        if (action.type === "dragStart") this.startPointerDrag();
-        else if (action.type === "dragEnd") this.stopPointerDrag();
-        else this.setLyricsTray(Boolean(action.payload?.open));
-        return;
-      }
-      if (action.type === "closeOverlay") {
-        this.closeOverlay();
-        return;
-      }
-      if (action.type === "focusMainWindow") {
-        this.focusMainWindow();
-        return;
-      }
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.webContents.send("overlay:action", action);
-      }
-    });
-
-    handleTrusted("overlay:get-initial-state", () => {
-      if (!this.isAuthenticated || !this.latestState) return null;
-      return { ...this.latestState, visible: this.isOnScreen() };
-    });
-
-    handleTrusted("overlay:toggle", () => {
-      if (!this.isAuthenticated) return false;
-      return this.toggleOverlay();
-    });
-
-    handleTrusted("overlay:is-open", () => {
-      return Boolean(
-        this.overlayWindow &&
-        !this.overlayWindow.isDestroyed() &&
-        this.overlayWindow.isVisible(),
-      );
-    });
-
-    onTrusted("overlay:close", () => {
+  private setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    if (!this.enabled) {
       this.closeOverlay();
+      this.shortcuts.unregisterToggle();
+    } else {
+      this.shortcuts.registerToggle();
+    }
+  }
+
+  private setAutoShowOnMinimize(enabled: boolean) {
+    this.autoShowOnMinimize = enabled;
+    if (!this.isOnScreen()) this.scheduleIdleDestroy();
+  }
+
+  private setAutoShowOnBlur(enabled: boolean) {
+    this.autoShowOnBlur = enabled;
+    if (!this.autoShowOnBlur) this.cancelBlurShow();
+  }
+
+  private registerIpcHandlers() {
+    registerOverlayIpc({
+      shortcuts: this.shortcuts,
+      placement: this.placement,
+      window: () => this.getWindow(),
+      isAuthenticated: () => this.isAuthenticated,
+      isOnScreen: () => this.isOnScreen(),
+      latestState: () => this.latestState,
+      setAuthenticated: (authenticated) => this.setAuthenticated(authenticated),
+      markContentReady: () => this.content.markReady(),
+      receiveState: (state) => this.receiveState(state),
+      toggleOverlay: () => this.toggleOverlay(),
+      closeOverlay: () => this.closeOverlay(),
+      focusMainWindow: () => this.focusMainWindow(),
+      sendToMain: (action) => this.sendToMain("overlay:action", action),
+      setEnabled: (enabled) => this.setEnabled(enabled),
+      setAutoShowOnMinimize: (enabled) => this.setAutoShowOnMinimize(enabled),
+      setAutoShowOnBlur: (enabled) => this.setAutoShowOnBlur(enabled),
+      persist: () => this.savePersistedSettings(),
     });
-
-    onTrusted("overlay:pause-shortcuts", (_event, paused: boolean) => {
-      this.pauseShortcuts(Boolean(paused));
-    });
-
-    handleTrusted("shortcuts:get-status", () => this.getShortcutStatus());
-
-    onTrusted(
-      "overlay:update-settings",
-      (_event, settings: Partial<OverlaySettings>) => {
-        if (!settings || typeof settings !== "object") return;
-
-        if (typeof settings.enabled === "boolean") {
-          this.enabled = settings.enabled;
-          if (!this.enabled) {
-            this.closeOverlay();
-            this.unregisterShortcut();
-          } else {
-            this.registerShortcut();
-          }
-        }
-
-        let shouldAnimate = false;
-        if (
-          settings.position === "top-left" ||
-          settings.position === "top-center" ||
-          settings.position === "top-right"
-        ) {
-          const changed = this.position !== settings.position;
-          this.position = settings.position;
-          if (changed) this.customPosition = null;
-          if (
-            changed &&
-            this.overlayWindow &&
-            !this.overlayWindow.isDestroyed() &&
-            this.overlayWindow.isVisible()
-          ) {
-            shouldAnimate = true;
-          }
-        }
-
-        if (typeof settings.shortcut === "string" && settings.shortcut.trim()) {
-          const nextShortcut = settings.shortcut.trim();
-          if (nextShortcut !== this.shortcut) {
-            this.setShortcutStatus("toggleOverlay", null);
-            this.shortcut = nextShortcut;
-            if (this.enabled) {
-              this.registerShortcut();
-            }
-          }
-        }
-
-        if (
-          typeof settings.likeShortcut === "string" &&
-          settings.likeShortcut.trim()
-        ) {
-          const nextLikeShortcut = settings.likeShortcut.trim();
-          if (nextLikeShortcut !== this.likeShortcut) {
-            this.setShortcutStatus("quickLikeSong", null);
-            this.likeShortcut = nextLikeShortcut;
-            this.registerLikeShortcut();
-          }
-        }
-
-        if (
-          settings.mediaShortcuts &&
-          typeof settings.mediaShortcuts === "object"
-        ) {
-          const nextMedia = sanitizeMediaBindings(
-            settings.mediaShortcuts,
-            normalizeShortcut,
-          );
-          if (!this.mediaShortcuts.matches(nextMedia)) {
-            const current = this.mediaShortcuts.getBindings();
-            for (const action of MEDIA_SHORTCUT_ACTIONS) {
-              if ((current[action] ?? "") !== (nextMedia[action] ?? "")) {
-                this.setShortcutStatus(action, null);
-              }
-            }
-            this.mediaShortcuts.setBindings(nextMedia);
-            this.registerMediaShortcuts();
-          }
-        }
-
-        if (typeof settings.volumeHoldRepeats === "boolean") {
-          this.volumeHoldRepeats = settings.volumeHoldRepeats;
-        }
-
-        if (typeof settings.autoShowOnMinimize === "boolean") {
-          this.autoShowOnMinimize = settings.autoShowOnMinimize;
-          if (!this.isOnScreen()) this.scheduleIdleDestroy();
-        }
-        if (typeof settings.autoShowOnBlur === "boolean") {
-          this.autoShowOnBlur = settings.autoShowOnBlur;
-          if (!this.autoShowOnBlur) this.cancelBlurShow();
-        }
-        if (typeof settings.rememberPosition === "boolean") {
-          this.rememberPosition = settings.rememberPosition;
-          if (!this.rememberPosition) this.customPosition = null;
-        }
-
-        if (typeof settings.alwaysOnTop === "boolean") {
-          this.alwaysOnTop = settings.alwaysOnTop;
-          this.applyAlwaysOnTop();
-        }
-
-        if (this.compositor) {
-          if (
-            this.overlayWindow &&
-            !this.overlayWindow.isDestroyed() &&
-            this.overlayWindow.isVisible()
-          ) {
-            void this.placeWithCompositor();
-          }
-        } else if (shouldAnimate) {
-          const targetBounds = this.getWindowBounds();
-          this.animateWindowBounds(targetBounds);
-        } else if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-          const bounds = this.getWindowBounds();
-          this.overlayWindow.setBounds(bounds);
-        }
-
-        this.savePersistedSettings();
-      },
-    );
   }
 }
