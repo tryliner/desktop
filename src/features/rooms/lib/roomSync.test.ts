@@ -55,6 +55,7 @@ const silent: LocalPlayback = {
   playing: false,
   loading: false,
   positionMs: 0,
+  upcoming: [],
 };
 
 function setup(userId: string, room: RoomView, local: LocalPlayback) {
@@ -67,6 +68,8 @@ function setup(userId: string, room: RoomView, local: LocalPlayback) {
     now: () => state.now,
     request: vi.fn(async () => ({ itemId: "item-2", version: 2 })),
     load: vi.fn(),
+    cue: vi.fn(),
+    setUpcoming: vi.fn(),
     resume: vi.fn(),
     pause: vi.fn(),
     seek: vi.fn(),
@@ -145,7 +148,7 @@ describe("room sync as a listener", () => {
     const { state, deps, tick } = setup("guest", playingRoom(), silent);
 
     tick();
-    expect(deps.load).toHaveBeenCalledWith(trackOfRef(item.track));
+    expect(deps.load).toHaveBeenCalledWith(trackOfRef(item.track), []);
 
     state.local = { ...silent, track, playing: true };
     tick();
@@ -193,5 +196,169 @@ describe("room sync as a listener", () => {
 describe("room track conversion", () => {
   it("keeps local files out of rooms", () => {
     expect(trackRefOf({ ...track, id: "local:abc" })).toBeNull();
+  });
+});
+
+describe("room queue", () => {
+  const next: Track = { ...track, id: "nextnextnex", title: "Next" };
+  const nextItem = { ...item, itemId: "item-next", track: trackRefOf(next)! };
+  const hosting = {
+    ...silent,
+    track,
+    playing: true,
+    positionMs: 10_000,
+    upcoming: [next],
+  };
+
+  it("sends the host's upcoming tracks, and waits for the room to catch up", async () => {
+    const { deps, tick } = setup("host", playingRoom(), hosting);
+
+    tick();
+    await settle();
+    tick();
+
+    expect(deps.request.mock.calls).toEqual([
+      ["room.queue.add", { track: nextItem.track, afterItemId: null }],
+    ]);
+  });
+
+  it("drops tracks the host no longer has coming up", () => {
+    const room = { ...playingRoom(), queue: [nextItem] };
+    const { deps, tick } = setup("host", room, { ...hosting, upcoming: [] });
+
+    tick();
+
+    expect(deps.request).toHaveBeenCalledWith("room.queue.remove", {
+      itemId: "item-next",
+    });
+  });
+
+  it("jumps to a queued track instead of adding it again", async () => {
+    const room = { ...playingRoom(), queue: [nextItem] };
+    const { deps, tick } = setup("host", room, {
+      ...hosting,
+      track: next,
+      upcoming: [],
+    });
+
+    tick();
+    await settle();
+
+    expect(deps.request.mock.calls).toEqual([
+      ["room.jump", { itemId: "item-next" }],
+    ]);
+  });
+
+  it("shows the host's upcoming tracks to a listener", () => {
+    const room = { ...playingRoom(), queue: [nextItem] };
+    const { deps, tick } = setup("guest", room, {
+      ...silent,
+      track,
+      playing: true,
+      positionMs: 10_000,
+    });
+
+    tick();
+
+    expect(deps.setUpcoming).toHaveBeenCalledWith([trackOfRef(nextItem.track)]);
+  });
+
+  it("loads the track paused for someone who joins a paused room", () => {
+    const room = roomWith({
+      current: item,
+      queue: [nextItem],
+      playback: {
+        itemId: "item-1",
+        positionMs: 30_000,
+        serverTime: 100_000,
+        playing: false,
+      },
+    });
+    const { deps, tick } = setup("guest", room, silent);
+
+    tick();
+
+    expect(deps.cue).toHaveBeenCalledWith(
+      trackOfRef(item.track),
+      [trackOfRef(nextItem.track)],
+      30_000,
+    );
+  });
+});
+
+describe("room control for guests", () => {
+  const member = {
+    userId: "guest",
+    displayName: "Guest",
+    avatarUrl: null,
+    joinedAt: 0,
+    online: true,
+    control: "granted" as const,
+  };
+  const controlled = (patch: Partial<RoomView> = {}) => ({
+    ...playingRoom(),
+    members: [member],
+    ...patch,
+  });
+  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
+
+  it("sends a granted guest's pause to the room", () => {
+    const { state, deps, tick } = setup("guest", controlled(), listening);
+    tick();
+
+    state.local = { ...listening, playing: false };
+    tick();
+
+    expect(deps.request).toHaveBeenCalledWith("room.pause", {});
+    expect(deps.resume).not.toHaveBeenCalled();
+  });
+
+  it("sends a seek from a guest when everyone may control", () => {
+    const room = controlled({
+      settings: { controlMode: "members", maxMembers: 50 },
+      members: [{ ...member, control: "none" as const }] as never,
+    });
+    const { state, deps, tick } = setup("guest", room, listening);
+    tick();
+
+    state.local = { ...listening, positionMs: 90_000 };
+    tick();
+
+    expect(deps.request).toHaveBeenCalledWith("room.seek", {
+      positionMs: 90_000,
+    });
+  });
+
+  it("keeps a guest without controls from changing the room", () => {
+    const room = controlled({
+      members: [{ ...member, control: "forbidden" as const }] as never,
+    });
+    const { state, deps, tick } = setup("guest", room, listening);
+    tick();
+
+    state.local = { ...listening, playing: false };
+    tick();
+
+    expect(deps.request).not.toHaveBeenCalled();
+  });
+
+  it("makes the host follow a guest's pause instead of undoing it", () => {
+    const { state, deps, tick } = setup("host", playingRoom(), listening);
+    tick();
+
+    state.room = {
+      ...playingRoom(),
+      version: 2,
+      playback: {
+        itemId: "item-1",
+        positionMs: 10_000,
+        serverTime: 101_000,
+        playing: false,
+      },
+    };
+    tick();
+
+    expect(deps.pause).toHaveBeenCalledTimes(1);
+    expect(deps.request).not.toHaveBeenCalled();
   });
 });

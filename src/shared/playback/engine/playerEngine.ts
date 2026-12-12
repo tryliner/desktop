@@ -843,6 +843,17 @@ class PlayerEngine {
     await reported;
   }
 
+  public setUpcoming(tracks: Track[]): void {
+    const store = usePlayerStore.getState();
+    if (store.currentIndex < 0) return;
+    const queue = [...store.queue.slice(0, store.currentIndex + 1), ...tracks];
+    this.masterPlaylist = [...queue];
+    this.originalUpcomingQueue = [];
+    this.playlistSource = null;
+    store.setQueue(queue);
+    this.preloadNextTrack(usePlayerStore.getState());
+  }
+
   public clearQueue(): void {
     usePlayerStore.getState().clearQueue();
     this.masterPlaylist = [];

@@ -170,6 +170,7 @@ export interface ClientRequestMap {
   "room.pause": { payload: Empty; result: VersionResult };
   "room.seek": { payload: { positionMs: number }; result: VersionResult };
   "room.jump": { payload: { itemId: string }; result: VersionResult };
+  "room.queue.remove": { payload: { itemId: string }; result: VersionResult };
   "room.queue.add": {
     payload: { track: TrackRef; afterItemId?: string | null };
     result: VersionResult & { itemId: string };
