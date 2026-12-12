@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: desktop
 
@@ -66,7 +66,7 @@ jobs:
           fi
 
       - name: Checkout the api contract
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tryliner/api
           ref: ${{ steps.api.outputs.ref }}
