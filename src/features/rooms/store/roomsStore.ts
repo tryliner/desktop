@@ -35,6 +35,7 @@ export interface RoomsState {
   setControlMode: (controlMode: ControlMode) => Promise<void>;
   setMemberControl: (userId: string, control: MemberControl) => Promise<void>;
   acceptInvite: (roomId: string) => Promise<void>;
+  joinByLink: (roomId: string) => Promise<void>;
   declineInvite: (roomId: string) => Promise<void>;
   dismissEnded: () => void;
   reset: () => void;
@@ -45,6 +46,8 @@ const EMPTY = {
   invites: [] as RoomInvite[],
   ended: null as RoomEnded | null,
 };
+
+const CONNECT_WAIT_MS = 10_000;
 
 export function createRoomsStore(client: RealtimeClient) {
   const expiries = new Map<string, ReturnType<typeof setTimeout>>();
@@ -90,6 +93,20 @@ export function createRoomsStore(client: RealtimeClient) {
         invites: state.invites.filter((invite) => invite.roomId !== roomId),
       }));
     };
+
+    const connected = () =>
+      new Promise<void>((resolve, reject) => {
+        if (client.state === "open") return resolve();
+        const off = client.onOpen(() => {
+          clearTimeout(timer);
+          off();
+          resolve();
+        });
+        const timer = setTimeout(() => {
+          off();
+          reject(new RealtimeError("closed", "socket did not open"));
+        }, CONNECT_WAIT_MS);
+      });
 
     const refresh = async () => {
       try {
@@ -208,6 +225,13 @@ export function createRoomsStore(client: RealtimeClient) {
 
       setMemberControl: async (userId, control) => {
         await client.request("room.member.control", { userId, control });
+      },
+
+      joinByLink: async (roomId) => {
+        await connected();
+        const { room } = await client.request("room.join", { roomId });
+        dropInvite(roomId);
+        adopt(room);
       },
 
       acceptInvite: async (roomId) => {

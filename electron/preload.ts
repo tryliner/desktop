@@ -36,7 +36,7 @@ export interface DiscordStatus {
 }
 
 export interface DeeplinkTarget {
-  type: "artist" | "album" | "playlist" | "track" | "profile";
+  type: "artist" | "album" | "playlist" | "track" | "profile" | "room";
   id: string;
 }
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "@/languages";
 import type { RoomMember } from "@/shared/realtime/protocol";
 import { showToast } from "@/shared/ui";
-import { buildShareUrl } from "@/shared/utils/share";
+import { buildRoomUrl } from "@/shared/utils/share";
 import { useRoomsStore } from "../store/useRoomsStore";
 import { useRoomFailure } from "./useRoomFailure";
 import { useSignedInUserId } from "./useSignedInUserId";
@@ -70,8 +70,7 @@ export function useRoomCard() {
       allowControl: room.settings.controlMode === "members",
       onAllowControlChange: (allow: boolean) =>
         guard(store().setControlMode(allow ? "members" : "host")),
-      onCopyLink: () =>
-        navigator.clipboard.writeText(buildShareUrl("profile", room.hostId)),
+      onCopyLink: () => navigator.clipboard.writeText(buildRoomUrl(room.id)),
       inviteMember: (id: string) => store().invite(id),
       onEnd: () => guard(isHost ? store().end() : store().leave()),
       onRemoveParticipant: (id: string) => guard(store().kick(id)),

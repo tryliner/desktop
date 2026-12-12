@@ -83,3 +83,15 @@ describe("parseDeeplink", () => {
     expect(findDeeplinkArg(["/usr/bin/liner", "--no-sandbox"])).toBeUndefined();
   });
 });
+
+describe("room links", () => {
+  it("accepts a room id and nothing else", () => {
+    const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+    expect(parseDeeplink(`liner://room?id=${id}`)).toEqual({
+      type: "room",
+      id,
+    });
+    expect(parseDeeplink("liner://room?id=not-a-room")).toBeNull();
+  });
+});

@@ -158,6 +158,7 @@ export interface ClientRequestMap {
   "room.leave": { payload: Empty; result: Empty };
   "room.end": { payload: Empty; result: Empty };
   "room.snapshot": { payload: Empty; result: { room: RoomView } };
+  "room.join": { payload: { roomId: string }; result: { room: RoomView } };
   "room.invite": { payload: { userId: string }; result: Empty };
   "room.invite.accept": {
     payload: { roomId: string };

@@ -3,3 +3,4 @@ export { useRoomInviteToast } from "./hooks/useRoomInviteToast";
 export { useRoomLobby } from "./hooks/useRoomLobby";
 export { useRoomsStore } from "./store/useRoomsStore";
 export { createRoomSync } from "./lib/roomSync";
+export { useRoomJoinLink } from "./hooks/useRoomJoinLink";
