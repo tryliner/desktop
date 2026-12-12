@@ -49,6 +49,7 @@ import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import {
   useRoomCard,
   useRoomInviteToast,
+  useRoomJoined,
   useRoomLobby,
 } from "@/features/rooms";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
@@ -196,6 +197,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const openRightPanel = useCallback(() => setQueuePopupOpen(true), []);
   const closeRightPanel = useCallback(() => setQueuePopupOpen(false), []);
+  useRoomJoined(openRightPanel);
 
   const isBackNavigableRoute =
     pathname === "/artist" ||
