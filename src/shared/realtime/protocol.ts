@@ -165,6 +165,14 @@ export interface ClientRequestMap {
   };
   "room.invite.decline": { payload: { roomId: string }; result: Empty };
   "room.kick": { payload: { userId: string }; result: Empty };
+  "room.play": { payload: Empty; result: VersionResult };
+  "room.pause": { payload: Empty; result: VersionResult };
+  "room.seek": { payload: { positionMs: number }; result: VersionResult };
+  "room.jump": { payload: { itemId: string }; result: VersionResult };
+  "room.queue.add": {
+    payload: { track: TrackRef; afterItemId?: string | null };
+    result: VersionResult & { itemId: string };
+  };
   "room.settings": {
     payload: { controlMode: ControlMode };
     result: VersionResult;

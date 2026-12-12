@@ -7,11 +7,14 @@ import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
 import { useRoomsStore } from "@/features/rooms";
+import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient } from "@/shared/realtime/realtime";
 
 export function useRealtimeSync(): void {
+  useRoomPlayback();
+
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
     realtimeClient.start();
