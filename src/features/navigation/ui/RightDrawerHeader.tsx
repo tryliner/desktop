@@ -1,9 +1,17 @@
-import type { ReactNode } from "react";
-import { Repeat, RepeatOne, Shuffle, TrashBin2 } from "@solar-icons/react";
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Repeat,
+  RepeatOne,
+  Shuffle,
+  TrashBin2,
+  UsersGroupRounded,
+} from "@solar-icons/react";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 import type { RepeatMode } from "@/features/player";
+import { ROOM_EASE } from "../lib/roomMotion";
 
 export interface RightDrawerHeaderProps {
   trackCount: number;
@@ -13,6 +21,7 @@ export interface RightDrawerHeaderProps {
   onShuffleToggle: () => void;
   onRepeatCycle: () => void;
   onClear: () => void;
+  onHostRoom?: () => Promise<void>;
 }
 
 interface QueueActionProps {
@@ -60,8 +69,16 @@ export function RightDrawerHeader({
   onShuffleToggle,
   onRepeatCycle,
   onClear,
+  onHostRoom,
 }: RightDrawerHeaderProps) {
   const { t } = useTranslation();
+  const [hosting, setHosting] = useState(false);
+
+  const hostRoom = () => {
+    if (!onHostRoom) return;
+    setHosting(true);
+    void onHostRoom().finally(() => setHosting(false));
+  };
   const RepeatIcon = repeat === "one" ? RepeatOne : Repeat;
 
   return (
@@ -74,6 +91,29 @@ export function RightDrawerHeader({
           {t("common.tracks", { count: trackCount })}
         </span>
       </div>
+
+      <AnimatePresence initial={false}>
+        {onHostRoom ? (
+          <motion.div
+            key="host-room"
+            initial={{ opacity: 0, scale: 0.9, width: 0 }}
+            animate={{ opacity: 1, scale: 1, width: "auto" }}
+            exit={{ opacity: 0, scale: 0.9, width: 0 }}
+            transition={{ duration: 0.28, ease: ROOM_EASE }}
+            className="shrink-0 overflow-hidden py-[2px]"
+          >
+            <button
+              type="button"
+              onClick={hostRoom}
+              disabled={hosting}
+              className="inline-flex h-[28px] cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full border-0 bg-fill px-[12px] text-caption font-[600] text-text-primary transition-[background-color,opacity,transform] duration-150 hover:bg-fill-hover active:scale-[0.96] disabled:cursor-default disabled:opacity-60 disabled:active:scale-100"
+            >
+              <UsersGroupRounded size={15} weight="Outline" />
+              {t("player.room.host_room")}
+            </button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
         <QueueAction

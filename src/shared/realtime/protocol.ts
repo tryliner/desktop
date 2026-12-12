@@ -1,5 +1,3 @@
-// The realtime socket protocol, copied from the api (`src/modules/realtime/protocol`) without the
-// listening rooms: staging answers `room.*` with `unknown_type`, they live in the Plus build.
 import type { Notification, Share } from "@/shared/contracts";
 
 export const PROTOCOL_VERSION = 1;
@@ -40,7 +38,78 @@ export interface NowPlaying {
   updatedAt: number;
 }
 
+export interface TrackRef {
+  id: string;
+  title: string;
+  artists: TrackArtistRef[];
+  durationMs: number | null;
+  coverUrl?: string;
+  explicit?: boolean;
+}
+
+export interface PlaybackState {
+  itemId: string | null;
+  positionMs: number;
+  serverTime: number;
+  playing: boolean;
+}
+
+export interface QueueItem {
+  itemId: string;
+  track: TrackRef;
+  addedBy: string;
+  addedAt: number;
+}
+
+export type MemberControl = "none" | "granted" | "forbidden";
+
+export interface RoomMember {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  joinedAt: number;
+  online: boolean;
+  control: MemberControl;
+}
+
+export type ControlMode = "host" | "members";
+
+export interface RoomSettings {
+  controlMode: ControlMode;
+  maxMembers: number;
+}
+
+export interface RoomPerson {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface RoomInvitee extends RoomPerson {
+  expiresAt: number;
+}
+
+export interface RoomView {
+  id: string;
+  version: number;
+  hostId: string;
+  hostOnline: boolean;
+  createdAt: number;
+  settings: RoomSettings;
+  members: RoomMember[];
+  invites: RoomInvitee[];
+  current: QueueItem | null;
+  queue: QueueItem[];
+  playback: PlaybackState;
+}
+
+export type RoomEndReason = "host_left" | "host_disconnected" | "removed";
+
 type Empty = Record<string, never>;
+
+interface VersionResult {
+  version: number;
+}
 
 export interface HelloPayload {
   token: string;
@@ -78,6 +147,32 @@ export interface ClientRequestMap {
     result: { userId: string; online: boolean; nowPlaying: NowPlaying | null };
   };
   "np.unwatch": { payload: { userId: string }; result: Empty };
+  "presence.query": {
+    payload: { userIds: string[] };
+    result: { online: string[] };
+  };
+  "room.create": {
+    payload: { controlMode?: ControlMode };
+    result: { room: RoomView };
+  };
+  "room.leave": { payload: Empty; result: Empty };
+  "room.end": { payload: Empty; result: Empty };
+  "room.snapshot": { payload: Empty; result: { room: RoomView } };
+  "room.invite": { payload: { userId: string }; result: Empty };
+  "room.invite.accept": {
+    payload: { roomId: string };
+    result: { room: RoomView };
+  };
+  "room.invite.decline": { payload: { roomId: string }; result: Empty };
+  "room.kick": { payload: { userId: string }; result: Empty };
+  "room.settings": {
+    payload: { controlMode: ControlMode };
+    result: VersionResult;
+  };
+  "room.member.control": {
+    payload: { userId: string; control: MemberControl };
+    result: VersionResult;
+  };
 }
 
 export type ClientRequestType = keyof ClientRequestMap;
@@ -93,6 +188,24 @@ export interface ServerEventMap {
     nowPlaying: NowPlaying | null;
   };
   "np.revoked": { userId: string };
+  "room.playback": {
+    roomId: string;
+    version: number;
+    current: QueueItem | null;
+    playback: PlaybackState;
+  };
+  "room.queue": { roomId: string; version: number; queue: QueueItem[] };
+  "room.members": {
+    roomId: string;
+    version: number;
+    hostId: string;
+    hostOnline: boolean;
+    members: RoomMember[];
+    invites: RoomInvitee[];
+  };
+  "room.settings": { roomId: string; version: number; settings: RoomSettings };
+  "room.ended": { roomId: string; reason: RoomEndReason };
+  "room.invited": { roomId: string; host: RoomPerson; expiresAt: number };
   "notification.new": { notification: Notification; unreadCount: number };
   "share.new": { share: Share };
   "session.expiring": { tokenExpiresAt: number };
@@ -109,6 +222,15 @@ export type ErrorCode =
   | "forbidden"
   | "not_found"
   | "rate_limited"
+  | "room_full"
+  | "room_not_found"
+  | "not_in_room"
+  | "already_in_room"
+  | "not_friends"
+  | "not_host"
+  | "queue_full"
+  | "item_not_found"
+  | "nothing_to_play"
   | "watch_limit"
   | "profile_private"
   | "plus_required"

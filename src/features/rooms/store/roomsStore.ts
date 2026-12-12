@@ -1,0 +1,244 @@
+import { create } from "zustand";
+import type {
+  ControlMode,
+  MemberControl,
+  RoomEndReason,
+  RoomInvitee,
+  RoomPerson,
+  RoomView,
+} from "@/shared/realtime/protocol";
+import {
+  RealtimeError,
+  type RealtimeClient,
+} from "@/shared/realtime/realtimeClient";
+
+export interface RoomInvite {
+  roomId: string;
+  host: RoomPerson;
+  expiresAt: number;
+}
+
+export interface RoomEnded {
+  roomId: string;
+  reason: RoomEndReason;
+}
+
+export interface RoomsState {
+  room: RoomView | null;
+  invites: RoomInvite[];
+  ended: RoomEnded | null;
+  create: () => Promise<void>;
+  leave: () => Promise<void>;
+  end: () => Promise<void>;
+  invite: (userId: string) => Promise<void>;
+  kick: (userId: string) => Promise<void>;
+  setControlMode: (controlMode: ControlMode) => Promise<void>;
+  setMemberControl: (userId: string, control: MemberControl) => Promise<void>;
+  acceptInvite: (roomId: string) => Promise<void>;
+  declineInvite: (roomId: string) => Promise<void>;
+  dismissEnded: () => void;
+  reset: () => void;
+}
+
+const EMPTY = {
+  room: null as RoomView | null,
+  invites: [] as RoomInvite[],
+  ended: null as RoomEnded | null,
+};
+
+export function createRoomsStore(client: RealtimeClient) {
+  const expiries = new Map<string, ReturnType<typeof setTimeout>>();
+
+  let sweepTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const store = create<RoomsState>()((set, get) => {
+    const localize = (invites: RoomInvitee[] = []): RoomInvitee[] =>
+      invites.map((invitee) => ({
+        ...invitee,
+        expiresAt: client.localTime(invitee.expiresAt),
+      }));
+
+    const sweep = () => {
+      clearTimeout(sweepTimer);
+      sweepTimer = undefined;
+      const current = get().room;
+      if (!current || current.invites.length === 0) return;
+      const now = Date.now();
+      const alive = current.invites.filter(
+        (invitee) => invitee.expiresAt > now,
+      );
+      if (alive.length !== current.invites.length) {
+        set({ room: { ...current, invites: alive } });
+      }
+      if (alive.length === 0) return;
+      const next = Math.min(...alive.map((invitee) => invitee.expiresAt));
+      sweepTimer = setTimeout(sweep, Math.max(50, next - now));
+    };
+
+    const adopt = (room: RoomView | null) => {
+      set({
+        room: room ? { ...room, invites: localize(room.invites) } : null,
+      });
+      sweep();
+    };
+
+    const dropInvite = (roomId: string) => {
+      const timer = expiries.get(roomId);
+      if (timer) clearTimeout(timer);
+      expiries.delete(roomId);
+      set((state) => ({
+        invites: state.invites.filter((invite) => invite.roomId !== roomId),
+      }));
+    };
+
+    const refresh = async () => {
+      try {
+        const { room } = await client.request("room.snapshot", {});
+        adopt(room);
+      } catch (error) {
+        if (error instanceof RealtimeError && error.code === "not_in_room") {
+          set({ room: null });
+        }
+      }
+    };
+
+    const follow = (
+      roomId: string,
+      version: number,
+      patch: Partial<RoomView>,
+    ) => {
+      const current = get().room;
+      if (!current || current.id !== roomId || version < current.version)
+        return;
+      if (version > current.version + 1) {
+        void refresh();
+        return;
+      }
+      set({ room: { ...current, ...patch, version } });
+      sweep();
+    };
+
+    client.on("room.playback", (event) =>
+      follow(event.roomId, event.version, {
+        current: event.current,
+        playback: event.playback,
+      }),
+    );
+    client.on("room.queue", (event) =>
+      follow(event.roomId, event.version, { queue: event.queue }),
+    );
+    client.on("room.members", (event) =>
+      follow(event.roomId, event.version, {
+        hostId: event.hostId,
+        hostOnline: event.hostOnline,
+        members: event.members,
+        invites: localize(event.invites),
+      }),
+    );
+    client.on("room.settings", (event) =>
+      follow(event.roomId, event.version, { settings: event.settings }),
+    );
+    client.on("room.ended", (event) => {
+      const current = get().room;
+      if (!current || current.id !== event.roomId) return;
+      set({
+        room: null,
+        ended: { roomId: event.roomId, reason: event.reason },
+      });
+    });
+    client.on("room.invited", (event) => {
+      const expiresAt = client.localTime(event.expiresAt);
+      const timer = expiries.get(event.roomId);
+      if (timer) clearTimeout(timer);
+      expiries.set(
+        event.roomId,
+        setTimeout(
+          () => dropInvite(event.roomId),
+          Math.max(0, expiresAt - Date.now()),
+        ),
+      );
+      set((state) => ({
+        invites: [
+          ...state.invites.filter((invite) => invite.roomId !== event.roomId),
+          { roomId: event.roomId, host: event.host, expiresAt },
+        ],
+      }));
+    });
+    client.onOpen(() => void refresh());
+
+    return {
+      ...EMPTY,
+
+      create: async () => {
+        try {
+          const { room } = await client.request("room.create", {});
+          adopt(room);
+        } catch (error) {
+          if (
+            !(error instanceof RealtimeError) ||
+            error.code !== "already_in_room"
+          )
+            throw error;
+          await refresh();
+          if (!get().room) throw error;
+        }
+      },
+
+      leave: async () => {
+        await client.request("room.leave", {});
+        set({ room: null });
+      },
+
+      end: async () => {
+        await client.request("room.end", {});
+        set({ room: null });
+      },
+
+      invite: async (userId) => {
+        await client.request("room.invite", { userId });
+      },
+
+      kick: async (userId) => {
+        await client.request("room.kick", { userId });
+      },
+
+      setControlMode: async (controlMode) => {
+        await client.request("room.settings", { controlMode });
+      },
+
+      setMemberControl: async (userId, control) => {
+        await client.request("room.member.control", { userId, control });
+      },
+
+      acceptInvite: async (roomId) => {
+        try {
+          const { room } = await client.request("room.invite.accept", {
+            roomId,
+          });
+          adopt(room);
+        } finally {
+          dropInvite(roomId);
+        }
+      },
+
+      declineInvite: async (roomId) => {
+        dropInvite(roomId);
+        await client.request("room.invite.decline", { roomId });
+      },
+
+      dismissEnded: () => set({ ended: null }),
+
+      reset: () => {
+        for (const timer of expiries.values()) clearTimeout(timer);
+        expiries.clear();
+        clearTimeout(sweepTimer);
+        sweepTimer = undefined;
+        set({ ...EMPTY });
+      },
+    };
+  });
+
+  return store;
+}
+
+export type RoomsStore = ReturnType<typeof createRoomsStore>;

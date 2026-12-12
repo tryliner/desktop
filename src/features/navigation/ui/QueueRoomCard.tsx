@@ -2,10 +2,12 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LinkLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
+import { cn } from "@/shared/lib";
 import {
   DialogActions,
   DialogButton,
   Tooltip,
+  showToast,
   UserAvatar,
   type UserAvatarProps,
 } from "@/shared/ui";
@@ -31,24 +33,34 @@ const AVATAR_FADE = {
 type RoomUser = NonNullable<UserAvatarProps["user"]> & { id: string };
 
 export interface QueueRoomCardProps {
+  isHost: boolean;
   host: RoomUser;
   name: string;
   participants: RoomUser[];
+  pending: RoomUser[];
   participantCount: number;
   allowControl: boolean;
   onAllowControlChange: (allow: boolean) => void;
-  onCopyLink: () => void;
+  onCopyLink: () => Promise<void>;
   onInvite: () => void;
   onEnd: () => void;
   onRemoveParticipant: (userId: string) => void;
   controllerIds: ReadonlySet<string>;
+  forbiddenIds: ReadonlySet<string>;
   onToggleParticipantControl: (userId: string) => void;
+  onToggleParticipantForbid: (userId: string) => void;
 }
 
+export type QueueRoomProps = Omit<QueueRoomCardProps, "onInvite"> & {
+  inviteMember: (userId: string) => Promise<void>;
+};
+
 export function QueueRoomCard({
+  isHost,
   host,
   name,
   participants,
+  pending,
   participantCount,
   allowControl,
   onAllowControlChange,
@@ -57,16 +69,29 @@ export function QueueRoomCard({
   onEnd,
   onRemoveParticipant,
   controllerIds,
+  forbiddenIds,
   onToggleParticipantControl,
+  onToggleParticipantForbid,
 }: QueueRoomCardProps) {
   const { t } = useTranslation();
   const [membersOpen, setMembersOpen] = useState(false);
-  const stacked = participants.slice(0, MAX_STACKED_AVATARS);
+  const copyLink = () =>
+    onCopyLink().then(
+      () => showToast(t("common.link_copied"), "checkmark"),
+      () => showToast(t("friends.action_failed"), "error"),
+    );
+  const stacked = [
+    ...participants.map((user) => ({ user, waiting: false })),
+    ...pending.map((user) => ({ user, waiting: true })),
+  ].slice(0, MAX_STACKED_AVATARS);
   const stackedCount = stacked.length;
+  const pendingCount = pending.length;
   const controlLabel = t(
     allowControl
       ? "player.room.control_shared"
-      : "player.room.control_host_only",
+      : isHost
+        ? "player.room.control_host_only"
+        : "player.room.control_host_only_member",
   );
 
   return (
@@ -85,11 +110,14 @@ export function QueueRoomCard({
           >
             <div className="flex shrink-0 items-center">
               <AnimatePresence initial={false}>
-                {stacked.map((user, i) => (
+                {stacked.map(({ user, waiting }, i) => (
                   <motion.div
                     key={user.id}
                     {...AVATAR_FADE}
-                    className="shrink-0 rounded-full"
+                    className={cn(
+                      "shrink-0 rounded-full transition-[opacity,filter] duration-300",
+                      waiting && "opacity-45 saturate-50",
+                    )}
                     style={{
                       marginLeft: i > 0 ? -STACK_OVERLAP : 0,
                       maskImage:
@@ -106,12 +134,21 @@ export function QueueRoomCard({
               </AnimatePresence>
             </div>
             <AnimatePresence initial={false}>
-              {participantCount > 0 && (
+              {participantCount + pendingCount > 0 && (
                 <motion.span
                   {...AVATAR_FADE}
                   className="truncate text-caption leading-[18px] tabular-nums text-text-tertiary"
                 >
-                  {t("player.room.listening", { count: participantCount })}
+                  {[
+                    participantCount > 0
+                      ? t("player.room.listening", { count: participantCount })
+                      : null,
+                    pendingCount > 0
+                      ? t("player.room.invited_count", { count: pendingCount })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -120,10 +157,11 @@ export function QueueRoomCard({
         <Tooltip content={controlLabel} side="bottom" sideOffset={8}>
           <button
             type="button"
+            disabled={!isHost}
             onClick={() => onAllowControlChange(!allowControl)}
             aria-label={controlLabel}
             aria-pressed={allowControl}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-[4px] text-text-secondary transition-[color,transform] duration-150 hover:text-text-primary active:scale-[0.9]"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-[4px] text-text-secondary transition-[color,transform] duration-150 hover:text-text-primary active:scale-[0.9] disabled:cursor-default disabled:hover:text-text-secondary disabled:active:scale-100"
           >
             <RoomControlMorphIcon shared={allowControl} size={20} />
           </button>
@@ -131,15 +169,19 @@ export function QueueRoomCard({
       </div>
 
       <DialogActions>
-        <DialogButton className={ACTION_CLASS} onClick={onCopyLink}>
-          <LinkLine size={14} />
-          {t("player.room.copy_link")}
-        </DialogButton>
-        <DialogButton className={ACTION_CLASS} onClick={onInvite}>
-          {t("player.room.invite")}
-        </DialogButton>
+        {isHost ? (
+          <>
+            <DialogButton className={ACTION_CLASS} onClick={copyLink}>
+              <LinkLine size={14} />
+              {t("player.room.copy_link")}
+            </DialogButton>
+            <DialogButton className={ACTION_CLASS} onClick={onInvite}>
+              {t("player.room.invite")}
+            </DialogButton>
+          </>
+        ) : null}
         <DialogButton variant="danger" className={ACTION_CLASS} onClick={onEnd}>
-          {t("player.room.end")}
+          {t(isHost ? "player.room.end" : "player.room.leave")}
         </DialogButton>
       </DialogActions>
 
@@ -148,36 +190,21 @@ export function QueueRoomCard({
         onClose={() => setMembersOpen(false)}
         host={host}
         members={participants}
+        pending={pending}
         memberCount={participantCount}
         controllerIds={controllerIds}
+        forbiddenIds={forbiddenIds}
+        allowControl={allowControl}
+        isHost={isHost}
         onToggleControl={onToggleParticipantControl}
+        onToggleForbid={onToggleParticipantForbid}
         onRemove={onRemoveParticipant}
+        onCopyLink={copyLink}
+        onInvite={() => {
+          setMembersOpen(false);
+          onInvite();
+        }}
       />
-    </div>
-  );
-}
-
-export function QueueRoomCardSkeleton() {
-  return (
-    <div
-      aria-hidden
-      className="flex flex-col gap-[8px] rounded-item bg-fill-subtle p-[10px]"
-    >
-      <div className="flex items-center gap-[10px]">
-        <div className="size-[40px] shrink-0 animate-pulse rounded-item bg-fill" />
-        <div className="flex flex-1 flex-col gap-[6px]">
-          <div className="h-[13px] w-[45%] animate-pulse rounded bg-fill" />
-          <div className="h-[11px] w-[30%] animate-pulse rounded bg-fill-subtle" />
-        </div>
-      </div>
-      <div className="flex gap-[8px]">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-[34px] flex-1 animate-pulse rounded-control bg-fill"
-          />
-        ))}
-      </div>
     </div>
   );
 }

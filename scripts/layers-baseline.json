@@ -57,7 +57,6 @@
   "cross-slice features/lyrics/ui/LyricsReportMenu.tsx -> @/features/player/store/playerStore",
   "cross-slice features/navigation/hooks/useGlobalShortcuts.ts -> @/features/player",
   "cross-slice features/navigation/hooks/useGlobalShortcuts.ts -> @/features/shortcuts",
-  "cross-slice features/navigation/ui/RightDrawer.tsx -> @/features/auth",
   "cross-slice features/navigation/ui/RightDrawer.tsx -> @/features/friends",
   "cross-slice features/navigation/ui/RightDrawer.tsx -> @/features/player",
   "cross-slice features/navigation/ui/RightDrawer.tsx -> @/features/player/ui/SongCardWithMenu",

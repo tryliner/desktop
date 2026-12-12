@@ -6,6 +6,7 @@ import {
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
+import { useRoomsStore } from "@/features/rooms";
 import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient } from "@/shared/realtime/realtime";
@@ -21,6 +22,7 @@ export function useRealtimeSync(): void {
         userId = next;
         useNotificationsStore.getState().reset();
         useSharesStore.getState().reset();
+        useRoomsStore.getState().reset();
         realtimeClient.stop();
         if (next) realtimeClient.start();
         return;

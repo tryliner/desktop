@@ -1,0 +1,92 @@
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "@/languages";
+import { showToast } from "@/shared/ui";
+import { useOnlineFirstFriends } from "../hooks/useOnlineFirstFriends";
+import type { FriendEntry } from "../model/types";
+import { useFriendsStore } from "../store/useFriendsStore";
+import { FriendsModalShell } from "./FriendsModalShell";
+import { PersonList } from "./PersonList";
+import { SendRow, type SendState } from "./PersonRows";
+
+interface RoomInviteModalProps {
+  open: boolean;
+  onClose: () => void;
+  excludedIds: ReadonlySet<string>;
+  onInvite: (userId: string) => Promise<void>;
+}
+
+const personOfEntry = (entry: FriendEntry) => entry.user;
+
+export function RoomInviteModal({
+  open,
+  onClose,
+  excludedIds,
+  onInvite,
+}: RoomInviteModalProps) {
+  const { t } = useTranslation();
+  const { entries, status } = useOnlineFirstFriends(open);
+  const cursor = useFriendsStore((state) => state.friendsCursor);
+  const loadMore = useFriendsStore((state) => state.loadMoreFriends);
+  const reload = useFriendsStore((state) => state.load);
+  const [sent, setSent] = useState<Record<string, SendState>>({});
+  const invitable = useMemo(
+    () => entries.filter((entry) => !excludedIds.has(entry.user.id)),
+    [entries, excludedIds],
+  );
+
+  const mark = useCallback(
+    (userId: string, next: SendState) =>
+      setSent((current) => ({ ...current, [userId]: next })),
+    [],
+  );
+
+  const invite = useCallback(
+    (userId: string) => {
+      mark(userId, "sending");
+      onInvite(userId).then(
+        () => mark(userId, "sent"),
+        () => {
+          mark(userId, "idle");
+          showToast(t("friends.action_failed"), "error");
+        },
+      );
+    },
+    [mark, onInvite, t],
+  );
+
+  const hasFriends = entries.length > 0;
+
+  return (
+    <FriendsModalShell
+      open={open}
+      onClose={onClose}
+      title={t("player.room.invite")}
+      count={invitable.length}
+    >
+      <PersonList
+        items={invitable}
+        personOf={personOfEntry}
+        renderRow={(entry) => (
+          <SendRow
+            key={entry.user.id}
+            entry={entry}
+            state={sent[entry.user.id] ?? "idle"}
+            onSend={invite}
+            sendLabel={t("player.room.invite")}
+            sentLabel={t("player.room.invited")}
+          />
+        )}
+        status={status}
+        hasMore={cursor !== null}
+        onLoadMore={loadMore}
+        onRetry={reload}
+        emptyTitle={t(
+          hasFriends
+            ? "player.room.invite_all_here"
+            : "friends.empty_friends_title",
+        )}
+        emptyText={hasFriends ? "" : t("player.room.invite_empty_text")}
+      />
+    </FriendsModalShell>
+  );
+}

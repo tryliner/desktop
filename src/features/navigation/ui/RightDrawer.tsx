@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, memo, useCallback, useMemo } from "react";
-import { useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Back2Line } from "@mingcute/react";
 import {
   usePlayerState,
@@ -18,15 +18,13 @@ import {
 import { useListReorder } from "@/shared/hooks";
 import RightDrawerHeader from "./RightDrawerHeader";
 import { isReorderDragActive } from "@/shared/hooks/useListReorder";
-import { useAuthStore } from "@/features/auth";
-import { useFriendsStore } from "@/features/friends";
-import { userDisplayName } from "@/entities/user";
-import QueueRoomCard, {
-  QueueRoomCardSkeleton,
-  type QueueRoomCardProps,
-} from "./QueueRoomCard";
+import { RoomInviteModal } from "@/features/friends";
+import QueueRoomCard, { type QueueRoomProps } from "./QueueRoomCard";
+import { RoomInvitesList, type RoomLobbyProps } from "./RoomInvitesList";
+import { ROOM_COLLAPSE_MOTION } from "../lib/roomMotion";
 
 const QUEUE_ITEM_HEIGHT = 68;
+const noop = () => {};
 const REMOVE_FADE_MS = 180;
 const REMOVE_SHIFT_DELAY_MS = 90;
 const REMOVE_SHIFT_MS = 260;
@@ -318,7 +316,12 @@ const QueueList = memo(function QueueList({
   );
 });
 
-function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
+interface RightDrawerProps {
+  room?: QueueRoomProps | null;
+  lobby?: RoomLobbyProps | null;
+}
+
+function RightDrawer({ room, lobby }: RightDrawerProps) {
   const player = usePlayerState();
   const { t } = useTranslation();
   const queueScrollRef = useRef<HTMLDivElement>(null);
@@ -331,54 +334,16 @@ function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
     ),
   );
   const [isQueueScrolled, setIsQueueScrolled] = useState(false);
-  const showDemoRoom = import.meta.env.DEV && !room;
-  const user = useAuthStore((state) => state.user);
-  const friends = useFriendsStore((state) => state.friends);
-  const friendsTotal = useFriendsStore((state) => state.friendsTotal);
-  const friendsLoading = useFriendsStore(
-    (state) => state.friendsStatus === "loading" && state.friends.length === 0,
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const inRoomIds = useMemo(
+    () =>
+      new Set(
+        room
+          ? [room.host.id, ...room.participants.map((person) => person.id)]
+          : [],
+      ),
+    [room],
   );
-  const [demoAllowControl, setDemoAllowControl] = useState(true);
-  const [demoRemoved, setDemoRemoved] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const [demoControllers, setDemoControllers] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-
-  useEffect(() => {
-    if (!showDemoRoom || !user) return;
-    if (useFriendsStore.getState().friendsStatus !== "ready")
-      void useFriendsStore.getState().load();
-  }, [showDemoRoom, user]);
-
-  const roomLoading = showDemoRoom && Boolean(user) && friendsLoading;
-  const roomCard: QueueRoomCardProps | null =
-    room ??
-    (showDemoRoom && user && !roomLoading
-      ? {
-          host: user,
-          name: userDisplayName(user) ?? "Liner",
-          participants: friends
-            .map((entry) => entry.user)
-            .filter((person) => !demoRemoved.has(person.id)),
-          participantCount: Math.max(0, friendsTotal - demoRemoved.size),
-          allowControl: demoAllowControl,
-          onAllowControlChange: setDemoAllowControl,
-          onCopyLink: () => {},
-          onInvite: () => {},
-          onEnd: () => {},
-          onRemoveParticipant: (id) =>
-            setDemoRemoved((prev) => new Set(prev).add(id)),
-          controllerIds: demoControllers,
-          onToggleParticipantControl: (id) =>
-            setDemoControllers((prev) => {
-              const next = new Set(prev);
-              if (!next.delete(id)) next.add(id);
-              return next;
-            }),
-        }
-      : null);
 
   useEffect(() => {
     if (player.currentIndex >= 0) {
@@ -442,17 +407,39 @@ function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
           )
         }
         onClear={() => playerEngine.clearQueue()}
+        onHostRoom={lobby?.onStart}
       />
 
-      {(roomCard || roomLoading) && (
-        <div className="relative z-20 shrink-0 px-[10px] pb-[6px]">
-          {roomCard ? (
-            <QueueRoomCard {...roomCard} />
-          ) : (
-            <QueueRoomCardSkeleton />
-          )}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {room ? (
+          <motion.div
+            key="room"
+            {...ROOM_COLLAPSE_MOTION}
+            className="relative z-20 shrink-0 overflow-hidden"
+          >
+            <div className="px-[10px] pb-[6px]">
+              <QueueRoomCard {...room} onInvite={() => setInviteOpen(true)} />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <div className="relative z-20 shrink-0 px-[10px]">
+        <RoomInvitesList
+          invites={lobby?.invites ?? []}
+          onAccept={lobby?.onAccept ?? noop}
+          onDecline={lobby?.onDecline ?? noop}
+        />
+      </div>
+
+      {room?.isHost ? (
+        <RoomInviteModal
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+          excludedIds={inRoomIds}
+          onInvite={room.inviteMember}
+        />
+      ) : null}
 
       <div className="flex-1 overflow-hidden relative z-10">
         <div
