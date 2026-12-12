@@ -133,7 +133,6 @@ export const VolumePicker = memo(function VolumePicker({
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
       e.stopPropagation();
-      e.preventDefault();
       const delta = e.deltaY < 0 ? 0.04 : -0.04;
       const nextLevel = Math.min(1, Math.max(0, currentLevel + delta));
       updateVolume(nextLevel);

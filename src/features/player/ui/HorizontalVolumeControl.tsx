@@ -72,7 +72,6 @@ export function HorizontalVolumeControl({
 
   const handleWheel = (event: React.WheelEvent) => {
     event.stopPropagation();
-    event.preventDefault();
     applyLevel(
       effectiveLevel +
         (event.deltaY < 0 ? VOLUME_WHEEL_STEP : -VOLUME_WHEEL_STEP),
