@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { useMyBadges } from "@/features/discord";
 import { LinerBadges } from "@/entities/badge";
 import type { ProfileBadge } from "@/shared/contracts";
@@ -7,7 +7,7 @@ import type { PublicUser } from "@/entities/user";
 import { useTranslation } from "@/languages";
 import { api, type ProfileIdentityFields } from "@/shared/api";
 import { showToast, UserAvatar } from "@/shared/ui";
-import { openShare } from "@/features/share";
+import { openShare } from "@/shared/share/shareStore";
 import {
   onOpenOwnProfileRequest,
   requestOpenProfile,

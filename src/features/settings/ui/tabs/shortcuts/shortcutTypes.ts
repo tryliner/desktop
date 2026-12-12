@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { GlobalShortcutState } from "./shortcutsFeature";
+import type { GlobalShortcutState } from "@/shared/shortcuts/shortcutsStore";
 
 export type ScopeFilter = "mainApp" | "miniplayer" | "global";
 

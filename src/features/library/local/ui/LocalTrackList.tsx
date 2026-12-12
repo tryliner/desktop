@@ -7,12 +7,13 @@ import {
   type RefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { SongCardWithMenu, playerEngine } from "@/features/player";
+import { SongCardWithMenu } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { localFileId } from "@/shared/media/local";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { formatTrackDuration } from "../lib/formatLocalDurations";
-import { useLocalLibraryStore } from "../store/localLibraryStore";
+import { useLocalLibraryStore } from "@/shared/library/local/store/localLibraryStore";
 
 const ROW_HEIGHT = 64;
 

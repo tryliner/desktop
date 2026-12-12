@@ -9,11 +9,11 @@ import { useToast } from "@/shared/ui";
 import TextInput from "@/shared/ui/TextInput";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton } from "@/shared/ui";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useTranslation } from "@/languages";
 import { usePlaylistsList } from "@/entities/playlist";
 import { useAddPlaylistTrackList, useAddPlaylistTracks } from "../../hooks";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 
 export default function AddToPlaylistModal() {
   const { toast } = useToast();

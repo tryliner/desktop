@@ -7,7 +7,7 @@ import { CheckCircle } from "@solar-icons/react";
 import { FolderOpenLine } from "@mingcute/react";
 import Button from "@/shared/ui/Button";
 import { ToggleSwitch, useToast } from "@/shared/ui";
-import { useCachedTracksStore } from "@/features/library/cached";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
 import { PresetPills } from "@/shared/ui/PresetPills";
 import { useTranslation } from "@/languages";
 import cleanDuckAnimationData from "@/assets/animations/clean_duck.json";
@@ -17,19 +17,23 @@ import {
   subscribeStorageAnalytics,
   clearStorageCategories,
   openCacheFolder,
+  getAudioCacheLimitBytes,
+  setAudioCacheLimitBytes,
+} from "@/shared/storage/manager/cacheManager";
+import {
   getStorageLocation,
   pickStorageLocation,
   planStorageReset,
   applyStorageLocation,
-  formatStorageBytes,
   type StorageLocation,
   type LocationPlan,
-  getAudioCacheLimitBytes,
-  setAudioCacheLimitBytes,
+} from "@/shared/storage/manager/storageLocation";
+import { formatStorageBytes } from "@/shared/storage/manager/storageAnalytics";
+import {
   type StorageAnalytics,
   LIBRARY_CATEGORY_IDS,
-} from "@/features/storage/lib/cacheManager";
-import { useSavedTracksStore } from "@/features/library/saved";
+} from "@/shared/storage/manager/storageTypes";
+import { useSavedTracksStore } from "@/shared/library/saved/store/savedTracksStore";
 import { SettingRow, SettingSection } from "../controls";
 import {
   SMOOTH_EASE,

@@ -13,7 +13,7 @@ import { useTranslation } from "@/languages";
 import { api, resolveApiErrorMessage, type AccountSession } from "@/shared/api";
 import { ConfirmPill, useToast } from "@/shared/ui";
 import { SettingSection } from "../controls";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import {
   useAccountCacheStore,
   useCachedAccount,

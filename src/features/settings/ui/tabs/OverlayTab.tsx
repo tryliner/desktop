@@ -2,15 +2,15 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Refresh1Line } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { usePlayerStore } from "@/features/player/store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { PixelMascot } from "@/features/overlay";
+import { useOverlaySettingsStore } from "@/shared/overlay/overlaySettingsStore";
+import { type OverlayPosition } from "@/shared/contracts/overlay";
 import {
-  PixelMascot,
-  useOverlaySettingsStore,
-  type OverlayPosition,
   getEnglishKeyFromEvent,
   normalizeShortcutToEnglish,
-} from "@/features/overlay";
-import { useShortcutsStore } from "@/features/shortcuts";
+} from "@/shared/shortcuts/shortcutUtils";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
 import { acquireEscapeGuard } from "@/shared/utils/escapeGuard";
 import { ToggleSwitch, Tooltip } from "@/shared/ui";
 import { SettingRow, SettingSection, SegmentedControl } from "../controls";

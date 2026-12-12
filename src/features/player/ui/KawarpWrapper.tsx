@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { KawarpEngine } from "../engine/kawarpEngine";
-import { getCoverElement, useCoverElement } from "@/entities/cover";
+import { getCoverElement, useCoverElement } from "@/shared/cover/coverArt";
 
 export const KAWARP_RESIZE_SETTLE_MS = 300;
 export const KAWARP_RENDER_SCALE = 0.5;

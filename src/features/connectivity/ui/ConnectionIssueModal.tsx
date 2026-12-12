@@ -4,13 +4,13 @@ import { useTranslation } from "@/languages";
 import { DialogActions, DialogButton } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
 import { cn } from "@/shared/lib";
-import { useConnectionStatusStore } from "../store/connectionStatusStore";
-import { retryConnection } from "../engine/connectionController";
+import { useConnectionStatusStore } from "@/shared/connectivity/store/connectionStatusStore";
+import { retryConnection } from "@/shared/connectivity/engine/connectionController";
 import {
   isBlockIssue,
   isOurSideIssue,
   type ConnectionIssue,
-} from "../lib/classify";
+} from "@/shared/connectivity/lib/classify";
 
 const font = { fontFamily: "var(--font-sf)" } as const;
 const DISCORD_URL = "https://discord.gg/liner";

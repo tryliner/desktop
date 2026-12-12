@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocalLibraryStore } from "../store/localLibraryStore";
+import { useLocalLibraryStore } from "@/shared/library/local/store/localLibraryStore";
 
 export function useLocalTracks() {
   const tracks = useLocalLibraryStore((state) => state.tracks);

@@ -1,7 +1,8 @@
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { userDisplayName } from "@/entities/user";
 import { usePlaylist, usePlaylistsList } from "@/entities/playlist";
-import { useLikedTracks, useLikesCover } from "./library";
+import { useLikedTracks } from "@/shared/library/useLikedTracks";
+import { useLikesCover } from "./library";
 import { statusOf } from "@/shared/api/http/failureKind";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";

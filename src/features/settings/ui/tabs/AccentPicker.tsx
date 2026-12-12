@@ -9,8 +9,8 @@ import {
   accentTones,
   isCustomAccent,
   type AccentColor,
-} from "../../store/accentStore";
-import { useIsDarkTheme } from "../../store/customizationStore";
+} from "@/shared/preferences/accentStore";
+import { useIsDarkTheme } from "@/shared/preferences/customizationStore";
 
 const SIZE = 22;
 const GAP = 10;

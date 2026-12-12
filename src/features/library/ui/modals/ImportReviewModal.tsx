@@ -11,9 +11,9 @@ import {
   TimeLine,
 } from "@mingcute/react";
 import Dialog from "@/shared/ui/Dialog";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useImportStore } from "../../store/importStore";
 import {
   api,
@@ -23,7 +23,8 @@ import {
   type ImportReview,
   type ImportReviewDecision,
 } from "@/shared/api";
-import { playerEngine, usePlayerState } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
 import {
   useToast,
   DialogActions,

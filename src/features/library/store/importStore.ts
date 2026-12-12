@@ -14,7 +14,7 @@ import {
   onLocalImportJobChange,
   updateLocalImportJob,
 } from "../services/import/manager/localImportJobs";
-import { useModalStore, type TrackDetail } from "./modalStore";
+import { useModalStore, type TrackDetail } from "@/shared/library/modalStore";
 import { watchPendingTrackAfterImport } from "./importPendingTrack";
 
 export interface ActiveImportState {

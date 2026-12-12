@@ -10,7 +10,7 @@ import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
 import type { SharedItem } from "@/shared/api/endpoints/shares";
 import { showToast } from "@/shared/ui";
-import { useShareStore } from "../store/shareStore";
+import { useShareStore } from "@/shared/share/shareStore";
 
 const personOfEntry = <T,>(entry: { user: T }) => entry.user;
 

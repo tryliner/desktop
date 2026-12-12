@@ -1,14 +1,14 @@
 import { useMemo, useState, useCallback } from "react";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
-import AlbumCard from "@/features/collection/ui/AlbumCard";
-import { openRelease } from "@/features/collection/lib/openRelease";
-import { collectionPreviewState } from "@/features/collection/lib/collectionPreview";
-import { prefetchCollection } from "@/features/collection/hooks/useCollection";
+import { AlbumCard } from "@/features/collection";
+import { openRelease } from "@/features/collection";
+import { collectionPreviewState } from "@/features/collection";
+import { prefetchCollection } from "@/features/collection";
 import PlaylistCard from "./PlaylistCard";
 import SourceBadge from "./SourceBadge";
 import { PinFill, PinLine } from "@mingcute/react";
 import { useSidebarPrefsStore } from "../store/sidebarPrefsStore";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type {
   LibraryItemViewModel,
@@ -16,9 +16,9 @@ import type {
   LibraryViewMode,
 } from "../types";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { LuGlobe, LuLock, LuTrash2 } from "react-icons/lu";
-import { usePlaylistVisibility } from "../hooks/usePlaylistVisibility";
+import { usePlaylistVisibility } from "@/entities/playlist";
 import { More2Fill, PlaylistFill, AddLine, Search3Fill } from "@mingcute/react";
 
 interface LibraryGridProps {

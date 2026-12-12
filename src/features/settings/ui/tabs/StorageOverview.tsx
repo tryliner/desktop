@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTweenedNumber } from "@/shared/hooks";
 import { UsageOverview } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { formatStorageBytes } from "@/features/storage/lib/cacheManager";
+import { formatStorageBytes } from "@/shared/storage/manager/storageAnalytics";
 
 const LOW_DISK_BYTES = 2 * 1024 * 1024 * 1024;
 

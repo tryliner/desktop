@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
 import type { LocalImportResult } from "@/shared/media/local";
-import { useLocalLibraryStore } from "../store/localLibraryStore";
+import { useLocalLibraryStore } from "@/shared/library/local/store/localLibraryStore";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 

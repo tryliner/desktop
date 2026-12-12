@@ -1,9 +1,9 @@
 import { useTranslation } from "@/languages";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
 import {
-  useShortcutsStore,
   VOLUME_STEP_OPTIONS,
   type VolumeStep,
-} from "./shortcutsFeature";
+} from "@/shared/shortcuts/volumeStep";
 import { SegmentedControl, SettingRow, SettingSection } from "../../controls";
 
 type VolumeStepOption = `${number}`;

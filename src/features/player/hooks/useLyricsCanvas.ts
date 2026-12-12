@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { LyricsCanvasRenderer } from "@/features/lyrics";
-import { usePlayerStore } from "../store/playerStore";
-import { playerEngine } from "../engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { shouldReleaseTopPin, startsPinnedToTop } from "../ui/lyricsTopPin";
 import { audioElement, createMediaClock } from "./mediaClock";
 import { snapStage } from "./pixelSnap";

@@ -3,17 +3,16 @@ import { HeartFill, Download2Line } from "@mingcute/react";
 import { ToggleSwitch } from "@/shared/ui";
 import { PresetPills } from "@/shared/ui/PresetPills";
 import { useTranslation } from "@/languages";
-import { LocalFilesIcon, useLocalLibraryStore } from "@/features/library/local";
+import { LocalFilesIcon } from "@/features/library";
+import { useLocalLibraryStore } from "@/shared/library/local/store/localLibraryStore";
 import {
   SIGN_OUT_CHOICES,
-  useSavedTracksStore,
   type SignOutChoice,
-} from "@/features/library/saved";
-import {
-  formatStorageBytes,
-  openDownloadsFolder,
-  type StorageCategoryItem,
-} from "@/features/storage/lib/cacheManager";
+} from "@/shared/library/saved/engine/signOutChoice";
+import { useSavedTracksStore } from "@/shared/library/saved/store/savedTracksStore";
+import { formatStorageBytes } from "@/shared/storage/manager/storageAnalytics";
+import { openDownloadsFolder } from "@/shared/storage/manager/storageLocation";
+import { type StorageCategoryItem } from "@/shared/storage/manager/storageTypes";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
 import { StorageSizeAction } from "./StorageSizeAction";
 import { StorageFolderButton } from "./StorageFolderButton";

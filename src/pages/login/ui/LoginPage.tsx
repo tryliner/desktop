@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import WindowControls from "@/features/navigation/ui/WindowControls";
-import LoginBrandPanel from "@/features/auth/ui/LoginBrandPanel";
-import { ProviderSignInButtons } from "@/features/auth/ui/ProviderSignInButtons";
-import { useWindowState } from "@/features/navigation/hooks/useWindowState";
+import { WindowControls } from "@/features/navigation";
+import { LoginBrandPanel } from "@/features/auth";
+import { ProviderSignInButtons } from "@/features/auth";
+import { useWindowState } from "@/features/navigation";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { useAuthForm } from "../model/useAuthForm";

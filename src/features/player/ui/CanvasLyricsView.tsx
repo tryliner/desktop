@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
 import { LyricsReportMenu } from "@/features/lyrics";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
-import { playerEngine } from "../engine/playerEngine";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 
 const FREE_SCROLL_MS = 6000;
 const LINE_DELTA_PX = 40;

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useOverlaySettingsStore } from "@/features/overlay";
+import { useOverlaySettingsStore } from "@/shared/overlay/overlaySettingsStore";
 import { motion } from "framer-motion";
 import {
   CloseLine,
@@ -19,8 +19,8 @@ import Dialog from "@/shared/ui/Dialog";
 import { DialogHeader } from "@/shared/ui";
 import { useScrollFade } from "@/shared/hooks";
 import { useTranslation, getTranslationsForAllLocales } from "@/languages";
-import { useModalStore } from "@/features/library";
-import { useAuthStore } from "@/features/auth";
+import { useModalStore } from "@/shared/library/modalStore";
+import { useAuthStore } from "@/entities/session";
 import {
   AccountTab,
   PlaybackTab,

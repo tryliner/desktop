@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useCallback, useState } from "react";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
-import CoverImage from "@/entities/cover/ui/CoverImage";
-import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
+import { CoverImage } from "@/entities/cover";
+import { useSongMenuItems } from "@/features/player";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { prefetchCollection } from "../hooks/useCollection";

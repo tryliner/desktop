@@ -18,16 +18,16 @@ import {
   FastRewindLine,
   ExternalLinkLine,
 } from "@mingcute/react";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
+import { normalizeShortcutToEnglish } from "@/shared/shortcuts/shortcutUtils";
 import {
-  useShortcutsStore,
-  normalizeShortcutToEnglish,
   DEFAULT_SHORTCUTS,
   OPTIONAL_GLOBAL_ACTIONS,
   type OptionalGlobalAction,
   type GlobalShortcutsSettings,
   type MainAppShortcutsSettings,
   type MiniplayerShortcutsSettings,
-} from "./shortcutsFeature";
+} from "@/shared/shortcuts/types";
 import type { ShortcutRowItem } from "./shortcutTypes";
 import type { useShortcutLabels } from "./useShortcutLabels";
 

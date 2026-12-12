@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import type { Track } from "@/shared/types";
 import type { PlaylistViewData } from "./playlistViewData";
 

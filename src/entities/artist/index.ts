@@ -4,4 +4,3 @@ export {
   type ArtistAvatarProps,
 } from "./ui/ArtistAvatar";
 export { useArtistAvatar } from "./hooks/useArtistAvatar";
-export { primaryArtistId, sizedAvatarUrl } from "./lib/artistAvatar";

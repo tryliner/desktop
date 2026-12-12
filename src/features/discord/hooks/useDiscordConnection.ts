@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/shared/api";
 import type { DiscordConnection } from "@/shared/contracts";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { useDiscordLinkStore } from "../store/discordLinkStore";
 
 const POLL_MS = 2_000;

@@ -2,8 +2,8 @@ import React, { act } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import CoverImage from "./CoverImage";
-import { clearCoverRegistry } from "../lib/coverArt";
-import { clearLocalCovers } from "../lib/coverLocal";
+import { clearCoverRegistry } from "@/shared/cover/coverArt";
+import { clearLocalCovers } from "@/shared/cover/coverLocal";
 
 const DIRECT = "https://i1.sndcdn.com/artworks-abc-t500x500.jpg";
 const PROXY = "https://covers.tryliner.fun/c/";

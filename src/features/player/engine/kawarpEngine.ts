@@ -1,4 +1,5 @@
-import { loadCoverElement, prepareCoverFallback } from "@/entities/cover";
+import { loadCoverElement } from "@/shared/cover/coverArt";
+import { prepareCoverFallback } from "@/shared/cover/coverSigner";
 import {
   isWindowVisible,
   onWindowVisibilityChange,

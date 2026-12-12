@@ -5,10 +5,17 @@ import {
   RepeatOne,
   Shuffle,
 } from "@solar-icons/react";
-import { PlayerMorphIcon, ICON_PLAY, ICON_PAUSE } from "./morphPlayerIcons";
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
-import { isRadioContext, nextRepeatMode } from "../engine/radioMode";
+import {
+  PlayerMorphIcon,
+  ICON_PLAY,
+  ICON_PAUSE,
+} from "@/shared/ui/morphPlayerIcons";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import {
+  isRadioContext,
+  nextRepeatMode,
+} from "@/shared/playback/engine/radioMode";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 

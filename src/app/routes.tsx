@@ -9,8 +9,8 @@ import { SavedLikesPage } from "@/pages/saved-likes";
 import { ArtistPage } from "@/pages/artist";
 import { CollectionPage } from "@/pages/collection";
 import { LoginPage } from "@/pages/login";
-import PlayerPage from "@/features/player/ui/FullscreenPlayer";
-import { FullscreenRouteContext } from "@/features/navigation/fullscreenRouteContext";
+import { PlayerPage } from "@/features/player";
+import { FullscreenRouteContext } from "@/features/navigation";
 import KeepAlivePage from "./KeepAlivePage";
 
 const KEPT_PAGES: ReadonlyArray<{ path: string; element: ReactElement }> = [

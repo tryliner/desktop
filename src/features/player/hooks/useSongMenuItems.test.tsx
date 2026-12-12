@@ -4,8 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { useSongMenuItems, SongMenuContext } from "./useSongMenuItems";
-import { useHiddenStore } from "../store/hiddenStore";
-import { useShareStore } from "@/features/share/store/shareStore";
+import { useHiddenStore } from "@/shared/playback/store/hiddenStore";
+import { useShareStore } from "@/shared/share/shareStore";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

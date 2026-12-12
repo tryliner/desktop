@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { api } from "@/shared/api";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { useDiscordLinkStore } from "../store/discordLinkStore";
 
 const WARMUP_DELAY_MS = 4_000;

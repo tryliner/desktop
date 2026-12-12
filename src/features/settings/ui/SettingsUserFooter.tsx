@@ -2,11 +2,10 @@ import { useState } from "react";
 import { ExitLine } from "@mingcute/react";
 import { UserAvatar } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { useAuthStore, SignOutDialog } from "@/features/auth";
-import {
-  shouldAskBeforeSignOut,
-  useSavedTracksStore,
-} from "@/features/library/saved";
+import { useAuthStore } from "@/entities/session";
+import { SignOutDialog } from "@/features/auth";
+import { shouldAskBeforeSignOut } from "@/shared/library/saved/engine/signOutChoice";
+import { useSavedTracksStore } from "@/shared/library/saved/store/savedTracksStore";
 import { userDisplayName } from "@/entities/user";
 
 interface SettingsUserFooterProps {

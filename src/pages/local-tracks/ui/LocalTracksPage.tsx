@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
   TrackSearchEmpty,
   TrackSearchField,
   useTrackSearch,
-} from "@/features/library/ui/TrackSearch";
-import { TrackSortMenu, useTrackSort } from "@/features/library/ui/TrackSort";
+} from "@/features/library";
+import { TrackSortMenu, useTrackSort } from "@/features/library";
 import { useTranslation } from "@/languages";
 import { HERO_GLASS_CLASS, ListPanel, overlayScrollbar } from "@/shared/ui";
-import { useLocalImport } from "@/features/library/local/hooks/useLocalImport";
-import { useLocalTracks } from "@/features/library/local/hooks/useLocalTracks";
-import LocalTrackList from "@/features/library/local/ui/LocalTrackList";
-import LocalTracksEmpty from "@/features/library/local/ui/LocalTracksEmpty";
-import LocalTracksHero from "@/features/library/local/ui/LocalTracksHero";
-import RemoveAllLocalDialog from "@/features/library/local/ui/RemoveAllLocalDialog";
+import { useLocalImport } from "@/features/library";
+import { useLocalTracks } from "@/features/library";
+import { LocalTrackList } from "@/features/library";
+import { LocalTracksEmpty } from "@/features/library";
+import { LocalTracksHero } from "@/features/library";
+import { RemoveAllLocalDialog } from "@/features/library";
 
 const PAGE_KEY = "local";
 

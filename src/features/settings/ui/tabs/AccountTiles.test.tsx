@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import { ExpandingAction } from "./AccountTiles";
-import { useDisableButtonFocus } from "@/features/navigation/hooks/useDisableButtonFocus";
+import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

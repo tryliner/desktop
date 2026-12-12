@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type ConnectionProvider } from "@/shared/api";
 import type { AuthTokens } from "@/shared/contracts";
-import { useAuthStore } from "../store/authStore";
+import { useAuthStore } from "@/entities/session";
 
 const POLL_MS = 2_000;
 const WAIT_LIMIT_MS = 10 * 60_000;

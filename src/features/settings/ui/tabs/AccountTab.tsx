@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LockLine, MailLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { SettingRow, SettingSection } from "../controls";
 import { AccountConfirmDialog } from "./AccountConfirmDialog";
 import { AccountDeleteDialog } from "./AccountDeleteDialog";

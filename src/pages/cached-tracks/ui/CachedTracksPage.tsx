@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import { Refresh2Line } from "@mingcute/react";
 import { LuShuffle, LuTrash2 } from "react-icons/lu";
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useTranslation } from "@/languages";
 import { usePageBackdrop } from "@/shared/lib";
-import { useCachedCover } from "@/features/library/hooks/useLikesCover";
+import { useCachedCover } from "@/features/library";
 import {
   EntityHero,
   HERO_BUTTON_CLASS,
@@ -18,19 +18,17 @@ import {
   overlayScrollbar,
 } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
-import {
-  clearStorageCategories,
-  formatStorageBytes,
-} from "@/features/storage/lib/cacheManager";
+import { clearStorageCategories } from "@/shared/storage/manager/cacheManager";
+import { formatStorageBytes } from "@/shared/storage/manager/storageAnalytics";
 import {
   TrackSearchEmpty,
   TrackSearchField,
   useTrackSearch,
-} from "@/features/library/ui/TrackSearch";
-import { TrackSortMenu, useTrackSort } from "@/features/library/ui/TrackSort";
-import { useCachedTracksStore } from "@/features/library/cached/store/cachedTracksStore";
-import CachedSongsCover from "@/features/library/cached/ui/CachedSongsCover";
-import CachedTrackList from "@/features/library/cached/ui/CachedTrackList";
+} from "@/features/library";
+import { TrackSortMenu, useTrackSort } from "@/features/library";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
+import { CachedSongsCover } from "@/features/library";
+import { CachedTrackList } from "@/features/library";
 
 const PAGE_KEY = "cached";
 const SANS_FONT = { fontFamily: "var(--font-sf)" };

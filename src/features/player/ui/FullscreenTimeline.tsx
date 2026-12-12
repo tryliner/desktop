@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { TimelineSlider, formatPlaybackTime } from "./TimelineSlider";
 
 export function FullscreenTimeline() {

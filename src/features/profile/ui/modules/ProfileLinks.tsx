@@ -8,13 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import { ArtistLink } from "@/entities/artist";
-import { prefetchCollection } from "@/features/collection/hooks/useCollection";
-import { openRelease } from "@/features/collection/lib/openRelease";
-import {
-  collectionPath,
-  collectionPreviewState,
-} from "@/features/collection/lib/collectionPreview";
-import { playerEngine, useSongMenuItems } from "@/features/player";
+import { prefetchCollection } from "@/features/collection";
+import { openRelease } from "@/features/collection";
+import { collectionPath, collectionPreviewState } from "@/features/collection";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { useSongMenuItems } from "@/features/player";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { cn } from "@/shared/lib";
 import { CardMenu } from "./CardMenu";

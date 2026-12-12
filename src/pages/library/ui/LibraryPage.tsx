@@ -1,37 +1,27 @@
 import { useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import LibraryControls from "@/features/library/ui/LibraryControls";
-import LibraryGrid, {
-  LibraryGridSkeleton,
-} from "@/features/library/ui/LibraryGrid";
-import LibraryTabs from "@/features/library/ui/LibraryTabs";
+import { LibraryControls } from "@/features/library";
+import { LibraryGrid, LibraryGridSkeleton } from "@/features/library";
+import { LibraryTabs } from "@/features/library";
 import type {
   LibraryItemViewModel,
   LibraryTab,
   LibraryViewMode,
-} from "@/features/library/types";
+} from "@/features/library";
 import { usePlaylistsList } from "@/entities/playlist";
-import {
-  useExternalItems,
-  useLikedTrackCount,
-  useYoutubeLibraryItems,
-} from "@/features/library/hooks";
-import { useLikesCover } from "@/features/library/hooks/useLikesCover";
+import { useExternalItems, useYoutubeLibraryItems } from "@/features/library";
+import { useLikedTrackCount } from "@/shared/library/useLikedTracks";
+import { useLikesCover } from "@/features/library";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "@/features/library/store/modalStore";
-import { useImportStore } from "@/features/library/store/importStore";
-import ImportingPlaylistCard from "@/features/library/ui/ImportingPlaylistCard";
-import { LocalFilesCard } from "@/features/library/local";
-import {
-  CachedSongsCard,
-  useCachedTracksStore,
-} from "@/features/library/cached";
-import {
-  pinnedFirst,
-  useSidebarPrefsStore,
-} from "@/features/library/store/sidebarPrefsStore";
-import { SidebarVisibilityMenu } from "@/features/library/ui/SidebarVisibilityMenu";
+import { useModalStore } from "@/shared/library/modalStore";
+import { useImportStore } from "@/features/library";
+import { ImportingPlaylistCard } from "@/features/library";
+import { LocalFilesCard } from "@/features/library";
+import { CachedSongsCard } from "@/features/library";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
+import { pinnedFirst, useSidebarPrefsStore } from "@/features/library";
+import { SidebarVisibilityMenu } from "@/features/library";
 
 const PAGE_SIZE = 24;
 

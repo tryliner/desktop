@@ -5,3 +5,8 @@ export {
   useWindowState,
   type WindowStateHookResult,
 } from "./hooks/useWindowState";
+export { default as WindowControlsNotch } from "./ui/WindowControlsNotch";
+export { FullscreenRouteContext } from "./fullscreenRouteContext";
+export { default as DynamicBlurBackground } from "./ui/DynamicBlurBackground";
+export { useGlobalShortcuts } from "./hooks/useGlobalShortcuts";
+export { useWindowPresence } from "./hooks/useWindowPresence";

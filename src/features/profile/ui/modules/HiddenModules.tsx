@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { useGlideHeight } from "./useGlideHeight";
+import { useGlideHeight } from "@/shared/hooks/useGlideHeight";
 import EyeSlashIcon from "~icons/ph/eye-slash";
 
 interface HiddenModulesProps {

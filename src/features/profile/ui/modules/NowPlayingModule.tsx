@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { HeadphoneLine } from "@mingcute/react";
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { ScrollableText, Tooltip } from "@/shared/ui";

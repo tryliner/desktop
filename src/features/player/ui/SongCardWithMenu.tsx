@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { SongCard } from "@/entities/track";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
-import { usePlayerStore } from "../store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 

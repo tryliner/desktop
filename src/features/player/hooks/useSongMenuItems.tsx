@@ -14,25 +14,23 @@ import {
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
-import { playerEngine } from "../engine/playerEngine";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { usePlaylistsList } from "@/entities/playlist";
-import {
-  useToggleTrackLike,
-  useIsTrackLiked,
-  useModalStore,
-} from "@/features/library";
+import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
-import { openShare } from "@/features/share";
+import { openShare } from "@/shared/share/shareStore";
 import { isLocalTrackId } from "@/shared/media/local";
-import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
-import { removeTrackFromCache } from "@/features/storage/lib/cacheManager";
-import { hasStoredLyrics } from "@/features/lyrics";
+import { useIsTrackCached } from "@/shared/library/cached/hooks/useIsTrackCached";
+import { removeTrackFromCache } from "@/shared/storage/manager/cacheManager";
+import { hasStoredLyrics } from "@/shared/lyrics/store/lyricsLibrary";
 import {
   firstArtist,
   isHiddenTrack,
   useHiddenStore,
-} from "../store/hiddenStore";
+} from "@/shared/playback/store/hiddenStore";
 
 const CLOUD_ONLY_ITEMS = new Set([
   "start-radio",

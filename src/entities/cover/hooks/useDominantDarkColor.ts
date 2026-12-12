@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadCoverElement } from "@/entities/cover/lib/coverArt";
+import { loadCoverElement } from "@/shared/cover/coverArt";
 import {
   extractDarkDominantRgb,
   type DominantDarkColor,

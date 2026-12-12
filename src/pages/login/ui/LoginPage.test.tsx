@@ -51,7 +51,7 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("@/features/auth/store/authStore", () => ({
+vi.mock("@/entities/session/model/authStore", () => ({
   useAuthStore: (selector: any) =>
     selector({
       login: mockLogin,

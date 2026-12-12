@@ -1,11 +1,12 @@
 import { useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
 import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import { useTranslation } from "@/languages";
 import { ScrollableText } from "@/shared/ui";
-import { usePlayerStore } from "../store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { cn } from "@/shared/lib";
 import { HeartFill, HeartLine } from "@mingcute/react";
 import { motion } from "framer-motion";

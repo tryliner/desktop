@@ -15,15 +15,13 @@ import {
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import AlbumCard, {
-  type AlbumCardProps,
-} from "@/features/collection/ui/AlbumCard";
-import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
-import ReleaseCard from "@/features/collection/ui/ReleaseCard";
+import { SongCardWithMenu } from "@/features/player";
+import { AlbumCard, type AlbumCardProps } from "@/features/collection";
+import { useSongMenuItems } from "@/features/player";
+import { ReleaseCard } from "@/features/collection";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
-import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
-import { playerEngine } from "@/features/player";
+import { preloadCoverArt } from "@/shared/cover/coverArt";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Track } from "@/shared/types";
 import {
@@ -33,16 +31,16 @@ import {
   overlayScrollbar,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "@/features/library";
-import { openShare } from "@/features/share";
-import { useExternalItems } from "@/features/library/hooks";
-import ArtistAboutText from "@/features/artist/ui/ArtistAboutText";
+import { useModalStore } from "@/shared/library/modalStore";
+import { openShare } from "@/shared/share/shareStore";
+import { useExternalItems } from "@/features/library";
+import { ArtistAboutText } from "@/features/artist";
 import { ArtistLink } from "@/entities/artist";
-import ArtistBanner from "@/features/artist/ui/ArtistBanner";
-import ArtistProfileModal from "@/features/artist/ui/ArtistProfileModal";
+import { ArtistBanner } from "@/features/artist";
+import { ArtistProfileModal } from "@/features/artist";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
-import LatestReleaseCard from "@/features/artist/ui/LatestReleaseCard";
-import { useArtist } from "@/features/artist/hooks/useArtist";
+import { LatestReleaseCard } from "@/features/artist";
+import { useArtist } from "@/features/artist";
 
 function ArtistAlbumCard({
   artist,

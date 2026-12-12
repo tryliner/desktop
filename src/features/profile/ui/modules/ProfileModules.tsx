@@ -18,7 +18,7 @@ import { HiddenModules } from "./HiddenModules";
 import { ProfileModuleView } from "./ProfileModuleView";
 import { boxOf, glideAligned, type Box } from "./dragMotion";
 import { useFollowWhileDragging } from "./useFollowWhileDragging";
-import { useGlideHeight } from "./useGlideHeight";
+import { useGlideHeight } from "@/shared/hooks/useGlideHeight";
 import { useModuleDrag } from "./useModuleDrag";
 
 // api modules are keyed by their id, fixtures by their kind (numbered when repeated)

@@ -4,9 +4,9 @@ import {
   markCoverReady,
   useCoverCrossOrigin,
   useRenderedCoverSrc,
-} from "../lib/coverArt";
-import { prepareCoverFallback } from "../lib/coverSigner";
-import { loadCoverLocally } from "../lib/coverLocal";
+} from "@/shared/cover/coverArt";
+import { prepareCoverFallback } from "@/shared/cover/coverSigner";
+import { loadCoverLocally } from "@/shared/cover/coverLocal";
 
 type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
   src: string;

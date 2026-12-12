@@ -1,12 +1,12 @@
 import {
   forgetStorageAnalytics,
   initBackgroundStorageAnalytics,
-} from "@/features/storage/lib/cacheManager";
+} from "@/shared/storage/manager/cacheManager";
 import { api, initEdgeKey, registerSignOutTask } from "@/shared/api";
 import { initClientVisitorSession } from "@/shared/youtube";
-import { initSavedTracks } from "@/features/library/saved";
-import { initConnectivity } from "@/features/connectivity";
-import { initLyricsChangeSync } from "@/features/player/engine/lyricsChangeSync";
+import { initSavedTracks } from "@/shared/library/saved/store/savedTracksStore";
+import { initConnectivity } from "@/shared/connectivity/engine/connectionController";
+import { initLyricsChangeSync } from "@/app/lyricsChangeSync";
 
 export function initMainWindowServices() {
   initBackgroundStorageAnalytics();

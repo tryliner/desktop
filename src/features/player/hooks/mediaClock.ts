@@ -1,5 +1,5 @@
 import type { LyricsClock } from "@/features/lyrics";
-import { usePlayerStore } from "../store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 
 const MAX_CARRY_MS = 100;
 

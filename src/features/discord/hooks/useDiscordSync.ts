@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { usePlayerState } from "@/features/player/hooks/usePlayerState";
-import { useCoverSrc } from "@/entities/cover";
-import {
-  primaryArtistId as resolvePrimaryArtistId,
-  useArtistAvatar,
-} from "@/entities/artist";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { useCoverSrc } from "@/shared/cover/coverArt";
+import { primaryArtistId as resolvePrimaryArtistId } from "@/shared/artist/artistAvatar";
+import { useArtistAvatar } from "@/entities/artist";
 import { api, mediaUrl, toMaxQualityAvatarUrl } from "@/shared/api";
 import {
   getAuthSession,
@@ -13,7 +11,7 @@ import {
 import type { DiscordRpcStatePayload } from "../contracts";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 import { isLocalTrackId } from "@/shared/media/local";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { trackArtistNames } from "@/shared/lib/trackArtistNames";
 
 const YTIMG_RE = /^https?:\/\/i\.ytimg\.com\//i;

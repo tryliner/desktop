@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { SearchHistoryList } from "./SearchHistoryList";
-import { useSearchHistoryStore } from "../store/searchHistoryStore";
+import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 
 vi.mock("@/features/player/ui/SongCardWithMenu", () => ({
   default: ({ title, icon }: { title: string; icon?: React.ReactNode }) => (

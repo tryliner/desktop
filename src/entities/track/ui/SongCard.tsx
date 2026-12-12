@@ -7,8 +7,8 @@ import { ArtistLink } from "@/entities/artist";
 import HighlightedText from "@/shared/ui/HighlightedText";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import SourceBadge from "@/shared/ui/SourceBadge";
-import CoverImage from "@/entities/cover/ui/CoverImage";
-import { isCoverReady } from "@/entities/cover/lib/coverArt";
+import { CoverImage } from "@/entities/cover";
+import { isCoverReady } from "@/shared/cover/coverArt";
 import type { TrackArtist } from "@/shared/types";
 import { isReorderDragActive } from "@/shared/hooks/useListReorder";
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { LuCheck, LuCopy } from "react-icons/lu";
 import { useTranslation } from "@/languages";
-import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
+import { useIsTrackCached } from "@/shared/library/cached/hooks/useIsTrackCached";
 import {
   DialogActions,
   DialogButton,
@@ -13,8 +13,9 @@ import { cn } from "@/shared/lib";
 import {
   listAudioOutputDevices,
   SYSTEM_DEFAULT_DEVICE_ID,
-} from "../engine/audioOutput";
-import { playerRuntime, type PlayerNerdStats } from "../engine/playerRuntime";
+} from "@/shared/playback/engine/audioOutput";
+import { playerRuntime } from "@/shared/playback/engine/playerRuntime";
+import { type PlayerNerdStats } from "@/shared/playback/engine/nerdStats";
 
 interface StatsForNerdsModalProps {
   open: boolean;

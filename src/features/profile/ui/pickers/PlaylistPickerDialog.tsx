@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LockLine, PlaylistLine, SearchLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
-import { usePlaylistVisibility } from "@/features/library/hooks/usePlaylistVisibility";
+import { usePlaylistVisibility } from "@/entities/playlist";
 import { cn } from "@/shared/lib";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton, DialogHeader } from "@/shared/ui";

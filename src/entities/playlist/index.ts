@@ -12,3 +12,4 @@ export type {
   LibraryPlaylistDetail,
   PlaylistList,
 } from "./model/types";
+export { usePlaylistVisibility } from "./model/usePlaylistVisibility";

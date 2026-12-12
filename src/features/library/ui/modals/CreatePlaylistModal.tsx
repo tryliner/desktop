@@ -18,7 +18,7 @@ import {
   DialogHeader,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useImportStore } from "../../store/importStore";
 import { resolveApiErrorMessage } from "@/shared/api";
 import { isYoutubeHost } from "@/shared/youtube";

@@ -6,10 +6,10 @@ import {
   ICON_VOLUME_MUTE,
   ICON_VOLUME_LOW,
   ICON_VOLUME_HIGH,
-} from "./morphPlayerIcons";
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
-import { toVolumeGain, toVolumeLevel } from "../engine/volume";
+} from "@/shared/ui/morphPlayerIcons";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { toVolumeGain, toVolumeLevel } from "@/shared/playback/engine/volume";
 import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface VolumePickerProps {

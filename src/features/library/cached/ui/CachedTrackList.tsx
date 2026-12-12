@@ -7,7 +7,8 @@ import {
   type RefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { SongCardWithMenu, playerEngine } from "@/features/player";
+import { SongCardWithMenu } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { formatTrackDuration } from "../../local/lib/formatLocalDurations";

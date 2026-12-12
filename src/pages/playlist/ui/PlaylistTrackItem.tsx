@@ -1,9 +1,7 @@
 import { memo, useCallback } from "react";
-import {
-  SongCardWithMenu,
-  playerEngine,
-  usePlayerStore,
-} from "@/features/player";
+import { SongCardWithMenu } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { isReorderDragActive } from "@/shared/hooks/useListReorder";
 import type { Track } from "@/shared/types";
 

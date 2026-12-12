@@ -13,7 +13,7 @@ import type { TouchBarAction, TouchBarStateUpdate } from "./touchbar";
 import type {
   OverlayAction,
   OverlayStatePayload,
-} from "../src/features/overlay/contracts";
+} from "../src/shared/contracts/overlay";
 import type { NetProbeOptions, NetProbeResult } from "./netprobe/types";
 import type {
   LocalImportResult,

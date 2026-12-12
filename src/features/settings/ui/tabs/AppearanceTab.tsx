@@ -6,8 +6,8 @@ import { revealThemeChange } from "@/shared/lib";
 import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
 import { ThemePicker, type ThemeMode } from "./ThemePicker";
-import { useAccentStore } from "../../store/accentStore";
-import { useMotionPrefsStore } from "../../store/motionPrefsStore";
+import { useAccentStore } from "@/shared/preferences/accentStore";
+import { useMotionPrefsStore } from "@/shared/preferences/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
 
 function SidebarSection({ searchQuery }: { searchQuery?: string }) {

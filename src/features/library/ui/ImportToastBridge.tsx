@@ -4,7 +4,7 @@ import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
 import type { ToastBridgeProps } from "@/shared/ui";
 import { useImportStore } from "../store/importStore";
-import { useModalStore } from "../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 
 function useSafeTranslation() {
   try {

@@ -1,18 +1,17 @@
 export {
   useLikedTracks,
   reloadLikedTracks,
-  useReorderPlaylistTracks,
-  usePlaylistVisibility,
-  useCopyPlaylist,
-} from "@/features/library/hooks";
-export { useLikesCover } from "@/features/library/hooks/useLikesCover";
-export { usePlaylistCover } from "@/features/library/hooks/usePlaylistCover";
+} from "@/shared/library/useLikedTracks";
+export { useReorderPlaylistTracks, useCopyPlaylist } from "@/features/library";
+export { usePlaylistVisibility } from "@/entities/playlist";
+export { useLikesCover } from "@/features/library";
+export { usePlaylistCover } from "@/features/library";
 export {
   useTrackSearch,
   TrackSearchField,
   TrackSearchEmpty,
-} from "@/features/library/ui/TrackSearch";
-export { useTrackSort, TrackSortMenu } from "@/features/library/ui/TrackSort";
-export { PlaylistByline } from "@/features/library/ui/PlaylistByline";
-export { useModalStore } from "@/features/library/store/modalStore";
-export { useSavedTracksStore } from "@/features/library/saved";
+} from "@/features/library";
+export { useTrackSort, TrackSortMenu } from "@/features/library";
+export { PlaylistByline } from "@/features/library";
+export { useModalStore } from "@/shared/library/modalStore";
+export { useSavedTracksStore } from "@/shared/library/saved/store/savedTracksStore";

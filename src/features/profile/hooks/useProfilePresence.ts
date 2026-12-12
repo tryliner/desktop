@@ -1,4 +1,4 @@
-import { usePlayerState } from "@/features/player/hooks/usePlayerState";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { mediaUrl } from "@/shared/api";
 import { isLocalTrackId } from "@/shared/media/local";
 import {

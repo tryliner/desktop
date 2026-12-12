@@ -6,7 +6,7 @@ import {
   useSearchAlbums,
   useSearchPlaylists,
   useSearchProfiles,
-} from "@/features/search/hooks";
+} from "@/features/search";
 import { mediaUrl, toClientTrack, toMaxQualityAvatarUrl } from "@/shared/api";
 
 export type SearchFilterKey =

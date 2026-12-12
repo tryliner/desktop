@@ -21,7 +21,7 @@ const playerState: {
   status: "idle",
 };
 
-vi.mock("@/features/player", () => ({
+vi.mock("@/shared/playback/engine/playerEngine", () => ({
   playerEngine: {
     togglePlayPause: vi.fn(),
     seek: vi.fn((ms: number) => {
@@ -31,13 +31,17 @@ vi.mock("@/features/player", () => ({
       playerState.volume = v;
     }),
   },
+}));
+vi.mock("@/shared/playback/store/playerStore", () => ({
   usePlayerStore: { getState: () => playerState },
+}));
+vi.mock("@/shared/playback/engine/volume", () => ({
   toVolumeGain: (level: number) => level,
   toVolumeLevel: (gain: number) => gain,
 }));
 
-import { playerEngine } from "@/features/player";
-import { useShortcutsStore } from "@/features/shortcuts";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
 
 function baseOptions(
   overrides: Partial<GlobalShortcutsOptions> = {},

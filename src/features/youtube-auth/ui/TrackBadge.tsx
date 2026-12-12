@@ -1,5 +1,5 @@
 import { CoverImage } from "@/entities/cover";
-import { usePlayerStore } from "@/features/player";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 
 export default function TrackBadge() {
   const coverUrl = usePlayerStore((state) => state.currentTrack?.coverUrl);

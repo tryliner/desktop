@@ -1,8 +1,9 @@
 import { MusicNote } from "@solar-icons/react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useCoverReady, CoverImage } from "@/entities/cover";
+import { useCoverReady } from "@/shared/cover/coverArt";
+import { CoverImage } from "@/entities/cover";
 import { cn } from "@/shared/lib";
-import { usePlayerStore } from "../store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 
 interface FullscreenCoverArtProps {
   sizes: string;

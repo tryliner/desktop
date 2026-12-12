@@ -3,20 +3,14 @@ import { useCallback, useState } from "react";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { useTranslation } from "@/languages";
-import { playerEngine } from "@/features/player";
-import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
-import {
-  fetchCollection,
-  prefetchCollection,
-} from "@/features/collection/hooks/useCollection";
-import {
-  collectionPath,
-  collectionPreviewState,
-} from "@/features/collection/lib/collectionPreview";
-import { openRelease } from "@/features/collection/lib/openRelease";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { useSongMenuItems } from "@/features/player";
+import { fetchCollection, prefetchCollection } from "@/features/collection";
+import { collectionPath, collectionPreviewState } from "@/features/collection";
+import { openRelease } from "@/features/collection";
 
 export interface LatestReleaseCardProps {
   id: string;

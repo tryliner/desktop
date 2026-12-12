@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import { preloadCoverArt } from "@/entities/cover";
-import { usePlayerStore } from "@/features/player";
+import { preloadCoverArt } from "@/shared/cover/coverArt";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import type { Track } from "@/shared/types";
 import type { PlaylistPreview, PlaylistViewData } from "./playlistViewData";
 

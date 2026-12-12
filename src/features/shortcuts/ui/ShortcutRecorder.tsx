@@ -12,10 +12,12 @@ import { useTranslation } from "@/languages";
 import {
   getEnglishKeyFromEvent,
   normalizeShortcutToEnglish,
+} from "@/shared/shortcuts/shortcutUtils";
+import {
   getAcceleratorKeycaps,
   isMacPlatform,
-} from "../utils/shortcutMatching";
-import { useShortcutsStore } from "../store/shortcutsStore";
+} from "@/shared/shortcuts/shortcutMatching";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
 import { acquireEscapeGuard } from "@/shared/utils/escapeGuard";
 import { useElementSize } from "@/shared/hooks/useElementSize";
 

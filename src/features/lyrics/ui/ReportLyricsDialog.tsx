@@ -12,7 +12,7 @@ import {
 import Dialog from "@/shared/ui/Dialog";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { useLyricsStore } from "../store/lyricsStore";
+import { useLyricsStore } from "@/shared/lyrics/store/lyricsStore";
 
 const REASONS: LyricsReportReason[] = [
   "wrong_song",

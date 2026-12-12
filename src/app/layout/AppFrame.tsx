@@ -18,20 +18,17 @@ import {
 import Header from "@/widgets/header";
 import Sidebar from "@/widgets/sidebar";
 import { cn } from "@/shared/lib";
-import WindowControlsNotch from "@/features/navigation/ui/WindowControlsNotch";
-import RightDrawer from "@/features/navigation/ui/RightDrawer";
-import { FullscreenRouteContext } from "@/features/navigation/fullscreenRouteContext";
-import DynamicBlurBackground from "@/features/navigation/ui/DynamicBlurBackground";
-import { useGlobalShortcuts } from "@/features/navigation/hooks/useGlobalShortcuts";
-import { useDisableButtonFocus } from "@/features/navigation/hooks/useDisableButtonFocus";
-import { useWindowPresence } from "@/features/navigation/hooks/useWindowPresence";
-import { useWindowState } from "@/features/navigation/hooks/useWindowState";
-import {
-  FullscreenPlayer,
-  playerEngine,
-  MiniPlayer,
-  usePlayerStore,
-} from "@/features/player";
+import { WindowControlsNotch } from "@/features/navigation";
+import { RightDrawer } from "@/features/navigation";
+import { FullscreenRouteContext } from "@/features/navigation";
+import { DynamicBlurBackground } from "@/features/navigation";
+import { useGlobalShortcuts } from "@/features/navigation";
+import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
+import { useWindowPresence } from "@/features/navigation";
+import { useWindowState } from "@/features/navigation";
+import { FullscreenPlayer, MiniPlayer } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTheme } from "next-themes";
 import {
   AddToPlaylistModal,
@@ -42,9 +39,10 @@ import {
   ImportReviewModal,
   LocalDropZone,
   CreatePlaylistModal,
-  useModalStore,
 } from "@/features/library";
-import { SettingsModal, useEffectiveCoverGlow } from "@/features/settings";
+import { useModalStore } from "@/shared/library/modalStore";
+import { SettingsModal } from "@/features/settings";
+import { useEffectiveCoverGlow } from "@/shared/preferences/customizationStore";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import {
   useRoomCard,

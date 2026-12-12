@@ -5,7 +5,7 @@ import {
   type AccountConnection,
   type ConnectionProvider,
 } from "@/shared/api";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import {
   useAccountCacheStore,
   useCachedAccount,

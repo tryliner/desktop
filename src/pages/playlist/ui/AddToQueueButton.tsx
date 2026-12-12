@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AddLine, CheckLine } from "@mingcute/react";
 import { useToast } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useTranslation } from "@/languages";
 import type { Track } from "@/shared/types";
 

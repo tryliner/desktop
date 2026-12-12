@@ -9,7 +9,7 @@ import {
   LuChevronDown,
   LuChevronUp,
 } from "react-icons/lu";
-import WindowControls from "@/features/navigation/ui/WindowControls";
+import { WindowControls } from "@/features/navigation";
 import Button from "@/shared/ui/Button";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { useWindowDrag } from "@/shared/hooks";

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { useTranslation } from "@/languages";
-import { useCachedTracksStore } from "../store/cachedTracksStore";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
 import CachedSongsCover from "./CachedSongsCover";
 
 const SANS_FONT = { fontFamily: "var(--font-sf)" };

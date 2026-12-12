@@ -10,7 +10,7 @@ vi.mock("@/entities/artist", () => ({
   ArtistLink: ({ name }: { name?: string }) => <span>{name}</span>,
 }));
 vi.mock("@/entities/cover/ui/CoverImage", () => ({ default: () => null }));
-vi.mock("@/entities/cover/lib/coverArt", () => ({ isCoverReady: () => true }));
+vi.mock("@/shared/cover/coverArt", () => ({ isCoverReady: () => true }));
 
 import SongCard from "./SongCard";
 

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { cachedArtistAvatar, loadArtistAvatar } from "../lib/artistAvatar";
+import {
+  cachedArtistAvatar,
+  loadArtistAvatar,
+} from "@/shared/artist/artistAvatar";
 
 interface LoadedAvatar {
   artistId: string;

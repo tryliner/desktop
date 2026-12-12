@@ -4,9 +4,9 @@ import {
   listAudioOutputDevices,
   supportsAudioOutputSelection,
   SYSTEM_DEFAULT_DEVICE_ID,
-  usePlayerStore,
   type AudioOutputSnapshot,
-} from "@/features/player";
+} from "@/shared/playback/engine/audioOutput";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { SettingRow, SettingSection, SegmentedControl } from "../controls";
 

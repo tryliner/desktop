@@ -8,9 +8,10 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useModalStore } from "@/features/library";
-import SearchResultsList from "@/features/search/ui/SearchResultsList";
-import { SearchHistoryList, useSearchHistoryStore } from "@/features/search";
+import { useModalStore } from "@/shared/library/modalStore";
+import { SearchResultsList } from "@/features/search";
+import { SearchHistoryList } from "@/features/search";
+import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 import { useTranslation } from "@/languages";
 import { SHELL_EDGE_GAP } from "../layoutMetrics";
 import {
@@ -24,7 +25,7 @@ import {
   SEARCH_SLIDE_SHOWN,
   type SearchMotionMode,
 } from "./searchMotion";
-import { useMotionPrefsStore } from "@/features/settings";
+import { useMotionPrefsStore } from "@/shared/preferences/motionPrefsStore";
 import { SearchIsland } from "./SearchIsland";
 import { SearchInputRow } from "./SearchInputRow";
 import { SearchFilterTabs } from "./SearchFilterTabs";

@@ -1,33 +1,6 @@
-export { playerRuntime, type PlayerNerdStats } from "./engine/playerRuntime";
-export {
-  playerEngine,
-  type PlayerStatus,
-  type PlayerStatus as PlaybackStatus,
-} from "./engine/playerEngine";
-export { toVolumeGain, toVolumeLevel } from "./engine/volume";
-export {
-  listAudioOutputDevices,
-  supportsAudioOutputSelection,
-  SYSTEM_DEFAULT_DEVICE_ID,
-  type AudioOutputDevice,
-  type AudioOutputSnapshot,
-} from "./engine/audioOutput";
-export {
-  isRadioContext,
-  isWaveContext,
-  nextRepeatMode,
-} from "./engine/radioMode";
-export {
-  usePlayerStore,
-  type AccentVariant,
-  type AudioQuality,
-  type MiniPlayerStyle,
-  type TrackDoubleClickBehavior,
-  type DefaultPlaybackContext,
-  type RepeatMode,
-} from "./store/playerStore";
-export { useHiddenStore } from "./store/hiddenStore";
-export { usePlayerState } from "./hooks/usePlayerState";
+export { playerEngine } from "@/shared/playback/engine/playerEngine";
+export { isWaveContext } from "@/shared/playback/engine/radioMode";
+export { usePlayerStore } from "@/shared/playback/store/playerStore";
 export { useAppIconSync } from "./hooks/useAppIconSync";
 export {
   useSongMenuItems,

@@ -2,7 +2,7 @@ import { BrowserWindow, screen, globalShortcut, app } from "electron";
 import type {
   OverlayAction,
   OverlayStatePayload,
-} from "../src/features/overlay/contracts";
+} from "../src/shared/contracts/overlay";
 import { confineToApp, handleTrusted, onTrusted } from "./ipc-guard.js";
 import path from "node:path";
 import {

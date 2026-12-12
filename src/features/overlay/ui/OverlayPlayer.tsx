@@ -5,23 +5,23 @@ import {
   PlayerMorphIcon,
   ICON_PLAY,
   ICON_PAUSE,
-} from "@/features/player/ui/morphPlayerIcons";
+} from "@/shared/ui/morphPlayerIcons";
 import { HeartFill, HeartLine } from "@mingcute/react";
-import {
-  CrossfadeCover,
-  TEXT_SWAP,
-  TRACK_SWAP_EASE,
-} from "@/features/player/ui/CrossfadeCover";
+import { CrossfadeCover, TEXT_SWAP, TRACK_SWAP_EASE } from "@/entities/cover";
 import { ScrollableText } from "@/shared/ui/ScrollableText";
-import { useDisableButtonFocus } from "@/features/navigation/hooks/useDisableButtonFocus";
-import type { OverlayAction, OverlayStatePayload } from "../contracts";
+import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
+import type {
+  OverlayAction,
+  OverlayStatePayload,
+} from "@/shared/contracts/overlay";
 import {
   lyricCursor,
   sameCursor,
   type LyricCursor,
 } from "../lib/overlayLyrics";
 import { OverlayLyricsTray } from "./OverlayLyricsTray";
-import { useShortcutsStore, matchesShortcut } from "@/features/shortcuts";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
+import { matchesShortcut } from "@/shared/shortcuts/shortcutMatching";
 import { isLocalTrackId } from "@/shared/media/local/localTrackIds";
 
 function sampledPositionMs({

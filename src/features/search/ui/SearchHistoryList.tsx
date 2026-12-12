@@ -1,8 +1,8 @@
 import { memo, useRef } from "react";
 import { CloseLine, Search3Line } from "@mingcute/react";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
+import { SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
-import { useSearchHistoryStore } from "../store/searchHistoryStore";
+import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 export interface SearchHistoryListProps {

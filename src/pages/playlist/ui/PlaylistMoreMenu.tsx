@@ -11,7 +11,7 @@ import {
 import Button from "@/shared/ui/Button";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { HERO_BUTTON_CLASS, HERO_GLASS_BUTTON_CLASS } from "@/shared/ui";
-import { useModalStore } from "../model/library";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useTranslation } from "@/languages";
 
 interface PlaylistMoreMenuProps {

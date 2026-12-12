@@ -1,0 +1,280 @@
+import { create } from "zustand";
+import { api, ApiError, HumanCheckCancelledError } from "@/shared/api";
+import {
+  clearAuthSession,
+  getAuthSession,
+  setAuthSession,
+  refreshAuthSession,
+  runSignOutTasks,
+  type AuthTokens,
+  type AuthUser,
+} from "@/shared/api";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { queryCache } from "@/shared/cache/queryCache";
+import { queryClient } from "@/shared/cache/queryClient";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
+import {
+  clearPersistedScreenCache,
+  clearScreenCache,
+} from "@/shared/cache/screenCache";
+import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
+import { prefersSignOutWithLiner, signOutYoutube } from "@/shared/youtube";
+import {
+  IS_BETA_MODE,
+  shouldResetSessionForBeta,
+} from "@/shared/config/channel";
+import { bestEffort } from "@/shared/lib/bestEffort";
+import { logger } from "@/shared/utils/logger";
+
+const SESSION_CHANNEL_KEY = "liner_auth_session_channel";
+
+function readSessionChannel(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(SESSION_CHANNEL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function markSessionChannel(): void {
+  if (typeof window === "undefined") return;
+  bestEffort(() => {
+    if (IS_BETA_MODE) localStorage.setItem(SESSION_CHANNEL_KEY, "beta");
+    else localStorage.removeItem(SESSION_CHANNEL_KEY);
+  });
+}
+
+function clearSessionChannel(): void {
+  if (typeof window === "undefined") return;
+  bestEffort(() => localStorage.removeItem(SESSION_CHANNEL_KEY));
+}
+
+export type AuthStatus = "initializing" | "authenticated" | "anonymous";
+export type AuthState = {
+  status: AuthStatus;
+  user: AuthUser | null;
+  initialize: () => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (
+    email: string,
+    password: string,
+    username: string,
+    displayName: string,
+  ) => Promise<void>;
+  patchUser: (patch: Partial<AuthUser>) => void;
+  refreshUser: () => Promise<AuthUser>;
+  logout: () => Promise<void>;
+  setUser: (user: AuthUser) => void;
+  acceptTokens: (tokens: AuthTokens) => void;
+};
+
+export const useAuthStore = create<AuthState>((set) => ({
+  status: "initializing",
+  user: null,
+  initialize: async () => {
+    const stored = getAuthSession();
+    if (!stored) {
+      set({ status: "anonymous", user: null });
+      return;
+    }
+    if (shouldResetSessionForBeta(readSessionChannel())) {
+      setAuthSession(null);
+      clearSessionChannel();
+      queryCache.clear();
+      queryClient.clear();
+      clearScreenCache();
+      clearPersistedScreenCache();
+      set({ status: "anonymous", user: null });
+      return;
+    }
+    if (stored.user) {
+      set({ status: "authenticated", user: stored.user });
+    }
+    try {
+      const getMePromise = api.getMe();
+      const timeoutPromise = new Promise<null>((_, reject) =>
+        setTimeout(() => reject(new Error("Auth initialize timeout")), 6000),
+      );
+      const user = await Promise.race([getMePromise, timeoutPromise]);
+      const current = getAuthSession();
+      if (current) setAuthSession({ ...current, user: user ?? current.user });
+      set({
+        status: "authenticated",
+        user: user ?? current?.user ?? stored.user,
+      });
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        (err.code === "BETA_REQUIRED" || err.code === "BETA_DISCORD_ONLY")
+      ) {
+        setAuthSession(null);
+        clearSessionChannel();
+        set({ status: "anonymous", user: null });
+        return;
+      }
+      if (
+        err instanceof ApiError &&
+        (err.status === 401 || err.status === 403)
+      ) {
+        const current = getAuthSession();
+        if (current?.refreshToken) {
+          try {
+            const refreshed = await refreshAuthSession();
+            if (refreshed) {
+              const retryUser = await api.getMe().catch(() => null);
+              const active = getAuthSession();
+              if (active)
+                setAuthSession({ ...active, user: retryUser ?? active.user });
+              set({
+                status: "authenticated",
+                user:
+                  retryUser ?? refreshed.user ?? current.user ?? stored.user,
+              });
+              return;
+            }
+          } catch (error) {
+            logger.warn("auth", "session refresh failed:", error);
+          }
+        }
+        const remaining = getAuthSession();
+        if (remaining?.refreshToken) {
+          set({ status: "authenticated", user: remaining.user ?? stored.user });
+          return;
+        }
+        setAuthSession(null);
+        set({ status: "anonymous", user: null });
+      } else {
+        if (stored.user || stored.accessToken) {
+          set({ status: "authenticated", user: stored.user });
+        } else {
+          setAuthSession(null);
+          set({ status: "anonymous", user: null });
+        }
+      }
+    }
+  },
+  login: async (email, password) => {
+    const result = await api.login(email, password);
+    markSessionChannel();
+    queryCache.clear();
+    queryClient.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
+    set({ status: "authenticated", user: result.user });
+    refreshLibrary();
+  },
+  register: async (email, password, username, displayName) => {
+    const result = await api.register(email, password, username, displayName);
+    markSessionChannel();
+    queryCache.clear();
+    queryClient.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
+    set({ status: "authenticated", user: result.user });
+    refreshLibrary();
+  },
+  patchUser: (patch) => {
+    const current = getAuthSession();
+    if (current) {
+      setAuthSession({ ...current, user: { ...current.user, ...patch } });
+    }
+    set((prev) => ({
+      user: prev.user ? { ...prev.user, ...patch } : prev.user,
+    }));
+  },
+  refreshUser: async () => {
+    const user = await api.getMe();
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
+    return user;
+  },
+  acceptTokens: (tokens) => {
+    setAuthSession(tokens);
+    markSessionChannel();
+    queryCache.clear();
+    queryClient.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
+    set({ status: "authenticated", user: tokens.user });
+    refreshLibrary();
+  },
+  setUser: (user) => {
+    const current = getAuthSession();
+    if (current) setAuthSession({ ...current, user });
+    set({ user });
+  },
+  logout: async () => {
+    await clearPlayback();
+    bestEffort(() => {
+      window.linerElectron?.closeOverlay?.();
+      window.linerElectron?.sendOverlayAction?.({ type: "closeOverlay" });
+    });
+    if (
+      typeof window !== "undefined" &&
+      window.location.hash.includes("/player")
+    ) {
+      window.location.hash = "#/";
+    }
+    clearSessionChannel();
+    await clearAuthSession();
+    if (prefersSignOutWithLiner()) void signOutYoutube().catch(() => {});
+    queryCache.clear();
+    queryClient.clear();
+    clearScreenCache();
+    clearPersistedScreenCache();
+    useSearchHistoryStore.getState().clearHistory();
+    await runSignOutTasks(SIGN_OUT_TASKS_TIMEOUT_MS);
+    set({ status: "anonymous", user: null });
+    refreshLibrary();
+  },
+}));
+
+const PLAYBACK_CLEAR_TIMEOUT_MS = 3_000;
+const SIGN_OUT_TASKS_TIMEOUT_MS = 10_000;
+
+async function clearPlayback(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, PLAYBACK_CLEAR_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([playerEngine.stopAndClear().catch(() => {}), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+useAuthStore.subscribe((state, previous) => {
+  if (state.status === "anonymous" && previous.status !== "anonymous") {
+    void clearPlayback();
+  }
+});
+
+export function getAuthErrorCode(error: unknown): string {
+  if (error instanceof HumanCheckCancelledError) return "human_check_cancelled";
+  if (!(error instanceof ApiError)) return "server_unavailable";
+  if (error.status === 0) return "server_unavailable";
+  if (error.status >= 500) return "server_error";
+  if (error.code === "INVALID_CREDENTIALS") return "invalid_credentials";
+  if (error.code === "EMAIL_ALREADY_USED") return "email_already_used";
+  if (error.code === "USERNAME_TAKEN") return "username_taken";
+  if (error.code === "INVALID_USERNAME") return "invalid_username";
+  if (error.code === "INVALID_INPUT") return "invalid_input";
+  if (error.code?.startsWith("TURNSTILE_")) return "human_check_failed";
+  return "unknown_error";
+}
+
+export function authErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return "Unable to reach the server.";
+  if (error.code === "INVALID_CREDENTIALS")
+    return "Email or password is incorrect.";
+  if (error.code === "EMAIL_ALREADY_USED")
+    return "This email is already in use.";
+  if (error.code === "USERNAME_TAKEN")
+    return "This username is already taken. Please choose another.";
+  if (error.code === "INVALID_USERNAME")
+    return "Username must be 3-30 lowercase characters (a-z, 0-9, _).";
+  return "Something went wrong. Please try again.";
+}

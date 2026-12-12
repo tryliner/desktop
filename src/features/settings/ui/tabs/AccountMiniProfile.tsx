@@ -1,5 +1,5 @@
 import { useTranslation } from "@/languages";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { useMyBadges } from "@/features/discord";
 import { useDevProfileArt } from "@/features/profile";
 import { badgeAlignOf, LinerBadges } from "@/entities/badge";

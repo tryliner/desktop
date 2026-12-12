@@ -21,7 +21,7 @@ import { ProfileOwnerContext } from "./modules/profileOwner";
 import { ProfileActions } from "./ProfileActions";
 import { LeaveProfileProvider } from "./modules/ProfileLinks";
 import { ProfileModules } from "./modules/ProfileModules";
-import { useGlideHeight } from "./modules/useGlideHeight";
+import { useGlideHeight } from "@/shared/hooks/useGlideHeight";
 import ProfileEditPanel, { EDIT_PANEL_WIDTH } from "./edit/ProfileEditPanel";
 import {
   useProfileEditor,

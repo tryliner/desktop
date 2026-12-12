@@ -1,5 +1,5 @@
 import { forwardRef, memo } from "react";
-import WindowControls from "@/features/navigation/ui/WindowControls";
+import { WindowControls } from "@/features/navigation";
 import { useWindowState } from "@/features/navigation";
 import { cn } from "@/shared/lib";
 import { HistoryNavIsland } from "./HistoryNavIsland";

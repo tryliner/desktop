@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { sizedAvatarUrl, useArtistAvatar } from "@/entities/artist";
+import { sizedAvatarUrl } from "@/shared/artist/artistAvatar";
+import { useArtistAvatar } from "@/entities/artist";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import type { ProfileArtist, ProfileRange } from "../../model/types";

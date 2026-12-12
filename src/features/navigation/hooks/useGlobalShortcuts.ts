@@ -1,20 +1,15 @@
 import { useEffect, useRef } from "react";
-import {
-  playerEngine,
-  usePlayerStore,
-  toVolumeGain,
-  toVolumeLevel,
-} from "@/features/player";
-import {
-  useShortcutsStore,
-  matchesShortcut,
-  stepVolumeLevel,
-} from "@/features/shortcuts";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { toVolumeGain, toVolumeLevel } from "@/shared/playback/engine/volume";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
+import { matchesShortcut } from "@/shared/shortcuts/shortcutMatching";
+import { stepVolumeLevel } from "@/shared/shortcuts/volumeStep";
 import {
   isBlockingOverlayOpen,
   isKeyHandledByFocusedControl,
   isTypingTarget,
-} from "../utils/shortcutGuards";
+} from "@/shared/shortcuts/shortcutGuards";
 
 const SEEK_STEP_MS = 5_000;
 const DEFAULT_UNMUTE_LEVEL = 0.7;

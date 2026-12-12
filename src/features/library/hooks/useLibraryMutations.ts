@@ -12,7 +12,7 @@ import {
   reloadSavedItems,
   type SavedItemInput,
 } from "./useExternalItems";
-import { setTrackLiked, toggleTrackLike } from "./useLikedTracks";
+import { setTrackLiked } from "@/shared/library/useLikedTracks";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
@@ -189,24 +189,4 @@ export function useLikeTrack() {
 
 export function useUnlikeTrack() {
   return useTrackLikeMutation(false);
-}
-
-export function useToggleTrackLike() {
-  return useCallback(
-    (
-      trackId: string,
-      options?: {
-        onSuccess?: (liked: boolean) => void;
-        onError?: (error: unknown) => void;
-      },
-    ): boolean => {
-      const { liked, settled } = toggleTrackLike(trackId);
-      settled.then(
-        () => options?.onSuccess?.(liked),
-        (error) => options?.onError?.(error),
-      );
-      return liked;
-    },
-    [],
-  );
 }

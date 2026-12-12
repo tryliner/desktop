@@ -1,6 +1,6 @@
 import { memo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
+import { SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
 import { ProfileAvatar } from "./ProfileAvatar";
 

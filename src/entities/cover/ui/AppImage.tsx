@@ -8,7 +8,7 @@ import {
   type SyntheticEvent,
   type CSSProperties,
 } from "react";
-import { isCoverReady } from "../lib/coverArt";
+import { isCoverReady } from "@/shared/cover/coverArt";
 
 export interface ImageProps extends Omit<
   ImgHTMLAttributes<HTMLImageElement>,

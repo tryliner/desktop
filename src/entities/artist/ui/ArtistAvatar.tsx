@@ -6,7 +6,7 @@ import {
   AVATAR_PIXELS,
   avatarArtistIds,
   sizedAvatarUrl,
-} from "../lib/artistAvatar";
+} from "@/shared/artist/artistAvatar";
 
 const STACK_OVERLAP = 0.35;
 const STACK_GAP_PX = 1.5;

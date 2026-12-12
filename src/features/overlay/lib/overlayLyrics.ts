@@ -2,7 +2,7 @@ import type {
   OverlayLyricLine,
   OverlayLyricWord,
   OverlayLyrics,
-} from "../contracts";
+} from "@/shared/contracts/overlay";
 
 /** the parts of a parsed synced line the overlay reads (see lyrics/engine/lyricsParser) */
 interface SourceLine {

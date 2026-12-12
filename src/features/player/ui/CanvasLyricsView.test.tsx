@@ -10,7 +10,7 @@ import { CanvasLyricsView } from "./CanvasLyricsView";
 
 const seek = vi.hoisted(() => vi.fn());
 
-vi.mock("../engine/playerEngine", () => ({
+vi.mock("@/shared/playback/engine/playerEngine", () => ({
   playerEngine: {
     seek,
     getSnapshot: () => ({ status: "paused" }),

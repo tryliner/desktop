@@ -3,7 +3,7 @@ import { useTranslation } from "@/languages";
 import { CloseLine } from "@mingcute/react";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogHeader, Panel, ScrollableText } from "@/shared/ui";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { toMaxQualityAvatarUrl } from "@/shared/api";
 
 interface ArtistProfileModalProps {

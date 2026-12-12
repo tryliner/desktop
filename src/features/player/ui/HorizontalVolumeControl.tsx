@@ -2,9 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { VolumeCross, VolumeSmall, VolumeLoud } from "@solar-icons/react";
 
-import { playerEngine } from "../engine/playerEngine";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useTranslation } from "@/languages";
-import { toVolumeGain } from "../engine/volume";
+import { toVolumeGain } from "@/shared/playback/engine/volume";
 
 const VOLUME_WHEEL_STEP = 0.04;
 const VOLUME_KEY_STEP = 0.05;

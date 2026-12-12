@@ -22,10 +22,10 @@ import {
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
-import CoverImage from "@/entities/cover/ui/CoverImage";
-import { preloadCoverArt } from "@/entities/cover/lib/coverArt";
-import { playerEngine } from "@/features/player";
+import { SongCardWithMenu } from "@/features/player";
+import { CoverImage } from "@/entities/cover";
+import { preloadCoverArt } from "@/shared/cover/coverArt";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { ArtistAvatar } from "@/entities/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -42,21 +42,18 @@ import {
 } from "@/shared/ui";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
-import {
-  CoverBanner,
-  BANNER_TITLE_CLASS,
-} from "@/entities/cover/ui/CoverBanner";
-import { useModalStore } from "@/features/library";
-import { openShare } from "@/features/share";
-import { useExternalItems } from "@/features/library/hooks";
-import { useCollection } from "@/features/collection/hooks/useCollection";
-import { readCollectionPreview } from "@/features/collection/lib/collectionPreview";
+import { CoverBanner, BANNER_TITLE_CLASS } from "@/entities/cover";
+import { useModalStore } from "@/shared/library/modalStore";
+import { openShare } from "@/shared/share/shareStore";
+import { useExternalItems } from "@/features/library";
+import { useCollection } from "@/features/collection";
+import { readCollectionPreview } from "@/features/collection";
 import {
   useTrackSearch,
   TrackSearchField,
   TrackSearchEmpty,
-} from "@/features/library/ui/TrackSearch";
-import { useTrackSort, TrackSortMenu } from "@/features/library/ui/TrackSort";
+} from "@/features/library";
+import { useTrackSort, TrackSortMenu } from "@/features/library";
 
 const NO_TRACKS: Track[] = [];
 

@@ -15,10 +15,7 @@ import { LuImagePlus, LuShuffle, LuPlus, LuArrowUpRight } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import { refreshLibrary } from "@/shared/cache/libraryCache";
 import { useTranslation } from "@/languages";
-import {
-  CoverBanner,
-  BANNER_TITLE_CLASS,
-} from "@/entities/cover/ui/CoverBanner";
+import { CoverBanner, BANNER_TITLE_CLASS } from "@/entities/cover";
 import { api } from "@/shared/api";
 import PlaylistPageSkeleton from "./PlaylistPageSkeleton";
 import { PlaylistHeroCover } from "./PlaylistHeroCover";
@@ -29,9 +26,9 @@ import {
   PlaylistByline,
   TrackSearchField,
   TrackSortMenu,
-  reloadLikedTracks,
-  useSavedTracksStore,
 } from "../model/library";
+import { reloadLikedTracks } from "@/shared/library/useLikedTracks";
+import { useSavedTracksStore } from "@/shared/library/saved/store/savedTracksStore";
 import { useCaretFocus } from "../model/useCaretFocus";
 import { usePlaylistAccess } from "../model/usePlaylistAccess";
 import { usePlaylistPlayback } from "../model/usePlaylistPlayback";

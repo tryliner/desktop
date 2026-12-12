@@ -5,9 +5,9 @@ import {
   authErrorMessage,
   getAuthErrorCode,
   useAuthStore,
-} from "@/features/auth/store/authStore";
+} from "@/entities/session";
 import { useTranslation } from "@/languages";
-import { EMAIL_RE, requestResetLink } from "@/features/auth/lib/passwordReset";
+import { EMAIL_RE, requestResetLink } from "@/features/auth";
 import { useUsernameAvailability } from "@/features/auth";
 
 const USERNAME_RE = /^[a-z0-9_]{3,30}$/;

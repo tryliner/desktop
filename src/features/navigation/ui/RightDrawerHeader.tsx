@@ -10,7 +10,7 @@ import {
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
-import type { RepeatMode } from "@/features/player";
+import type { RepeatMode } from "@/shared/playback/store/playerStoreTypes";
 import { ROOM_EASE } from "../lib/roomMotion";
 
 export interface RightDrawerHeaderProps {

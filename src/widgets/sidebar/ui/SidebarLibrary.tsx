@@ -8,13 +8,13 @@ import {
   useSidebarPrefsStore,
 } from "@/features/library";
 import { usePlaylistsList } from "@/entities/playlist";
-import { useCachedTracksStore } from "@/features/library/cached";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
 import {
   useCachedCover,
   useLikesCover,
   useLocalFilesCover,
-} from "@/features/library/hooks/useLikesCover";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+} from "@/features/library";
+import { CoverImage } from "@/entities/cover";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";

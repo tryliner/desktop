@@ -3,12 +3,12 @@ import {
   getAuthSession,
   subscribeAuthSession,
 } from "@/shared/api/auth-session";
-import { playerEngine } from "@/features/player/engine/playerEngine";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
 import { useRoomsStore } from "@/features/rooms";
 import { useRoomPlayback } from "./useRoomPlayback";
-import { useSharesStore } from "@/features/share/store/sharesStore";
+import { useSharesStore } from "@/features/share";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient } from "@/shared/realtime/realtime";
 

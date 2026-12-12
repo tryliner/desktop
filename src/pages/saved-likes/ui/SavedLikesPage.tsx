@@ -12,7 +12,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import { HeartLine } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
-import { playerEngine, SongCardWithMenu } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
 import { usePageBackdrop } from "@/shared/lib";
 import type { Track } from "@/shared/types";
@@ -32,11 +33,11 @@ import {
   TrackSearchEmpty,
   TrackSearchField,
   useTrackSearch,
-} from "@/features/library/ui/TrackSearch";
-import { TrackSortMenu, useTrackSort } from "@/features/library/ui/TrackSort";
-import { useLikesCover } from "@/features/library/hooks/useLikesCover";
-import { formatTrackDuration } from "@/features/library/local/lib/formatLocalDurations";
-import { useSavedTracks } from "@/features/library/saved/hooks/useSavedTracks";
+} from "@/features/library";
+import { TrackSortMenu, useTrackSort } from "@/features/library";
+import { useLikesCover } from "@/features/library";
+import { formatTrackDuration } from "@/features/library";
+import { useSavedTracks } from "@/shared/library/saved/hooks/useSavedTracks";
 
 const PAGE_KEY = "saved-likes";
 const ROW_HEIGHT = 64;

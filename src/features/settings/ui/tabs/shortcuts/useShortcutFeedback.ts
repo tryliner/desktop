@@ -3,9 +3,9 @@ import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import {
   useShortcutsStore,
-  formatAcceleratorForDisplay,
   subscribeToGlobalShortcutStatus,
-} from "./shortcutsFeature";
+} from "@/shared/shortcuts/shortcutsStore";
+import { formatAcceleratorForDisplay } from "@/shared/shortcuts/shortcutMatching";
 
 export function useShortcutFeedback() {
   const { t, locale } = useTranslation();

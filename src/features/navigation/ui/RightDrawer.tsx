@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef, memo, useCallback, useMemo } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Back2Line } from "@mingcute/react";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
-  usePlayerState,
-  usePlayerStore,
-  playerEngine,
   isRadioContext,
   nextRepeatMode,
-} from "@/features/player";
-import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
+} from "@/shared/playback/engine/radioMode";
+import { SongCardWithMenu } from "@/features/player";
 import { useTranslation } from "@/languages";
 import {
   ReorderDropPlaceholder,

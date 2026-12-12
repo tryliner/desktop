@@ -2,8 +2,8 @@ import React, { act } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
-import { playerEngine } from "../engine/playerEngine";
-import { usePlayerStore } from "../store/playerStore";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

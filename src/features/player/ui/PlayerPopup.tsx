@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { useMotionPrefsStore } from "@/features/settings";
+import { useMotionPrefsStore } from "@/shared/preferences/motionPrefsStore";
 
 const POPUP_SPRING = {
   type: "spring",

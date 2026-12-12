@@ -4,7 +4,7 @@ import type {
   GlobalShortcutsSettings,
   MainAppShortcutsSettings,
   MiniplayerShortcutsSettings,
-} from "./shortcutsFeature";
+} from "@/shared/shortcuts/types";
 import type { ShortcutScope } from "./shortcutTypes";
 
 export function useShortcutLabels() {

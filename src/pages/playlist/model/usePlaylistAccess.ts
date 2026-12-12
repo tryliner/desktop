@@ -1,11 +1,8 @@
 import { useCallback } from "react";
 import type { usePlaylist, usePlaylistsList } from "@/entities/playlist";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
-import {
-  useCopyPlaylist,
-  usePlaylistCover,
-  usePlaylistVisibility,
-} from "./library";
+import { useCopyPlaylist, usePlaylistCover } from "./library";
+import { usePlaylistVisibility } from "@/entities/playlist";
 import { useTranslation } from "@/languages";
 import type { PlaylistViewData } from "./playlistViewData";
 

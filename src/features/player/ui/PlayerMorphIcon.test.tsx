@@ -6,7 +6,7 @@ import {
   ICON_PLAY,
   ICON_PAUSE,
   ICON_VOLUME_MUTE,
-} from "./morphPlayerIcons";
+} from "@/shared/ui/morphPlayerIcons";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

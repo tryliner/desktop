@@ -16,27 +16,35 @@ import { HeartFill, HeartLine } from "@mingcute/react";
 import { LuActivity } from "react-icons/lu";
 import StatsForNerdsModal from "./StatsForNerdsModal";
 
-import { PlayerMorphIcon, ICON_PLAY, ICON_PAUSE } from "./morphPlayerIcons";
+import {
+  PlayerMorphIcon,
+  ICON_PLAY,
+  ICON_PAUSE,
+} from "@/shared/ui/morphPlayerIcons";
 
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
-import { isRadioContext, nextRepeatMode } from "../engine/radioMode";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import {
+  isRadioContext,
+  nextRepeatMode,
+} from "@/shared/playback/engine/radioMode";
 import { useTranslation } from "@/languages";
-import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
-import { usePlayerStore } from "../store/playerStore";
-import { toVolumeLevel } from "../engine/volume";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { toVolumeLevel } from "@/shared/playback/engine/volume";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
 import { EqualizerPicker } from "./EqualizerPicker";
-import { isEqActive } from "../engine/equalizer";
+import { isEqActive } from "@/shared/playback/engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
-import { useHasPageBackdrop } from "@/features/settings";
+import { useHasPageBackdrop } from "@/shared/preferences/customizationStore";
 import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { ExplicitBadge, ScrollableText } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
-import { CrossfadeCover, TEXT_SWAP } from "./CrossfadeCover";
+import { CrossfadeCover, TEXT_SWAP } from "@/entities/cover";
 
 export interface MiniPlayerProps {
   onQueueOpenChange?: (open: boolean) => void;

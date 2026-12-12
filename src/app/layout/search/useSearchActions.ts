@@ -1,13 +1,10 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  collectionPath,
-  collectionPreviewState,
-} from "@/features/collection/lib/collectionPreview";
-import { openRelease } from "@/features/collection/lib/openRelease";
+import { collectionPath, collectionPreviewState } from "@/features/collection";
+import { openRelease } from "@/features/collection";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
-import { playerEngine } from "@/features/player";
-import { useSearchHistoryStore } from "@/features/search";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 import { useTranslation } from "@/languages";
 import type { SearchFilterKey } from "./useGlobalSearch";
 

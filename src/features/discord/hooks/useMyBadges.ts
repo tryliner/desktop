@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { api } from "@/shared/api";
 import type { ProfileBadge } from "@/shared/contracts";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "@/entities/session";
 import { useDiscordLinkStore } from "../store/discordLinkStore";
 
 const NO_BADGES: ProfileBadge[] = [];

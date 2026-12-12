@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 import { motion } from "framer-motion";
-import CoverImage from "@/entities/cover/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { toneFromPixels } from "@/shared/lib/imageTone";
 
 const BANNER_EASE = [0.22, 1, 0.36, 1] as const;

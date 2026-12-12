@@ -3,8 +3,8 @@ import { motion } from "framer-motion";
 import { AddLine, CheckLine, CloseLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { usePlayerStore } from "../store/playerStore";
-import { playerEngine } from "../engine/playerEngine";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
   EQ_BANDS,
   EQ_MAX_CUSTOM_PRESETS,
@@ -19,7 +19,7 @@ import {
   findEqPreset,
   formatEqFrequency,
   type EqPresetCategory,
-} from "../engine/equalizer";
+} from "@/shared/playback/engine/equalizer";
 import { OptionToggle } from "./speed/OptionToggle";
 
 export interface EqualizerPickerProps {
