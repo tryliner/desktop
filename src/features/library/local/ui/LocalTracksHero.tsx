@@ -23,7 +23,7 @@ interface LocalTracksHeroProps {
   sort: ReactNode;
   onPlayAll: () => void;
   onShuffle: () => void;
-  onAddFiles: () => void;
+  onAddFiles?: () => void;
   onRemoveAll: () => void;
 }
 
@@ -87,7 +87,7 @@ export default function LocalTracksHero({
             <Button
               variant="secondary"
               onClick={onRemoveAll}
-              disabled={importing}
+              disabled={importing || !onAddFiles}
               className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
               title={t("library.local.remove_all")}
               aria-label={t("library.local.remove_all")}

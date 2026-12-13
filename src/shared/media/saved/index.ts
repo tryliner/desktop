@@ -1,6 +1,5 @@
 export {
   isSavedTrack,
-  readSavedLyrics,
   savedAudioUrl,
   savedCoverUrl,
   savedRecordToTrack,

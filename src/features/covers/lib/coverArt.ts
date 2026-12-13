@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { prepareCoverFallback } from "./coverSigner";
+import { prepareCoverFallback } from "./coverProxy";
 
 type CoverStatus = "loading" | "loaded" | "error";
 

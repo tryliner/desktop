@@ -1,7 +1,7 @@
 import type {
   NetFailureKind,
   RemoteStatusFeed,
-} from "../../../../electron/netprobe/types";
+} from "@/features/connectivity/probeContracts";
 
 export type ConnectionIssue =
   | "isp_blocked_all"

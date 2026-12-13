@@ -6,19 +6,6 @@ export function CoverSwRegistrar() {
       return;
     }
 
-    const isElectron =
-      window.location.protocol === "file:" ||
-      typeof (window as any).linerElectron !== "undefined";
-
-    if (isElectron) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const reg of registrations) {
-          void reg.unregister();
-        }
-      });
-      return;
-    }
-
     navigator.serviceWorker
       .register("/cover-sw.js", { scope: "/" })
       .catch(() => {

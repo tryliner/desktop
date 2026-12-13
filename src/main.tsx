@@ -6,15 +6,9 @@ import { applyStoredTheme } from "@/shared/utils/storedTheme";
 
 initGlobalErrorHandlers();
 
-const isOverlay = window.location.hash.startsWith("#/overlay");
-
-if (!isOverlay) applyStoredTheme();
+applyStoredTheme();
 
 async function loadRoot(): Promise<React.ReactElement> {
-  if (isOverlay) {
-    const { default: OverlayApp } = await import("./app/OverlayApp");
-    return <OverlayApp />;
-  }
   const [
     { initMainWindowServices },
     { default: App },

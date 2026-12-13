@@ -14,14 +14,9 @@ const KEY = "k".repeat(32);
 
 describe("edge key", () => {
   let stop: (() => void) | undefined;
-  const handed: (string | null)[] = [];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    handed.length = 0;
-    (window as unknown as { linerElectron: object }).linerElectron = {
-      setEdgeKey: (key: string | null) => handed.push(key),
-    };
   });
 
   afterEach(() => {
@@ -39,15 +34,14 @@ describe("edge key", () => {
     expect(nextRefreshDelay("soon", now)).toBe(10 * 60_000);
   });
 
-  it("asks for a key once signed in, hands it to the main process and keeps it fresh", async () => {
+  it("asks for a key once signed in, holds it and keeps it fresh", async () => {
     session.current = { accessToken: "a" };
     const fetchKey = vi.fn(async () => ({
       key: KEY,
       rotatesAt: new Date(Date.now() + 30 * 60_000).toISOString(),
     }));
     stop = initEdgeKey(fetchKey);
-    await vi.waitFor(() => expect(handed).toEqual([KEY]));
-    expect(heldEdgeKey()).toBe(KEY);
+    await vi.waitFor(() => expect(heldEdgeKey()).toBe(KEY));
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(fetchKey).toHaveBeenCalledTimes(2);
   });
@@ -60,7 +54,7 @@ describe("edge key", () => {
     stop = initEdgeKey(fetchKey);
     expect(await refreshEdgeKey()).toBe(false);
     expect(fetchKey).not.toHaveBeenCalled();
-    expect(handed.at(-1)).toBeNull();
+    expect(heldEdgeKey()).toBeNull();
   });
 
   it("keeps the old key when the server has none and tries again later", async () => {

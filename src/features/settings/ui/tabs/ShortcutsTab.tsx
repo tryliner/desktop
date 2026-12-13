@@ -36,7 +36,6 @@ import {
   type VolumeStep,
   VOLUME_STEP_OPTIONS,
   formatAcceleratorForDisplay,
-  subscribeToGlobalShortcutStatus,
 } from "@/features/shortcuts";
 import { ShortcutRecorder } from "@/features/shortcuts/ui/ShortcutRecorder";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
@@ -147,8 +146,6 @@ export function ShortcutsTab({
   const setVolumeHoldRepeats = useShortcutsStore(
     (state) => state.setVolumeHoldRepeats,
   );
-
-  useEffect(() => subscribeToGlobalShortcutStatus(), []);
 
   useEffect(() => {
     if (!rejectedGlobal) return;

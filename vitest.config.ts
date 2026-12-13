@@ -13,7 +13,6 @@ export default defineConfig({
     include: [
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
-      "electron/**/*.test.ts",
       "packages/*/test/**/*.test.ts",
     ],
   },

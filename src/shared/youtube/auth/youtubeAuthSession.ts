@@ -22,18 +22,9 @@ const TERMINAL_REFRESH_ERRORS = new Set([
   "unauthorized_client",
 ]);
 
-type MainYoutubeAuthBridge = NonNullable<
-  NonNullable<Window["linerElectron"]>["youtubeAuthSession"]
->;
-
 let session: YoutubeAuthTokens | null | undefined;
 let pageId: string | null | undefined;
 let pendingRefresh: Promise<YoutubeAuthTokens | null> | null = null;
-
-function mainBridge(): MainYoutubeAuthBridge | null {
-  if (typeof window === "undefined") return null;
-  return window.linerElectron?.youtubeAuthSession ?? null;
-}
 
 function readLocal(): YoutubeAuthTokens | null {
   try {
@@ -48,55 +39,14 @@ function notifyChanged(): void {
   globalThis.dispatchEvent?.(new Event("youtube-auth:changed"));
 }
 
-function dropLocal(): void {
-  try {
-    globalThis.localStorage?.removeItem(STORAGE_KEY);
-  } catch {}
-}
-
-function load(): YoutubeAuthTokens | null {
-  const bridge = mainBridge();
-  if (!bridge) return readLocal();
-  let stored: YoutubeAuthTokens | null = null;
-  try {
-    stored = bridge.get() as YoutubeAuthTokens | null;
-  } catch (err) {
-    console.error("[YouTube] reading the stored session failed:", err);
-  }
-
-  const legacy = readLocal();
-  if (legacy) {
-    dropLocal();
-    if (!stored && legacy.refreshToken) {
-      void bridge
-        .set(legacy)
-        .catch((err) =>
-          console.error("[YouTube] saving the session failed:", err),
-        );
-      stored = legacy;
-    }
-  }
-  return stored;
-}
-
 function save(next: YoutubeAuthTokens | null): void {
   session = next;
-  const bridge = mainBridge();
-  if (bridge) {
-    dropLocal();
-    void bridge
-      .set(next)
-      .catch((err) =>
-        console.error("[YouTube] saving the session failed:", err),
-      );
-  } else {
-    try {
-      if (next)
-        globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(next));
-      else globalThis.localStorage?.removeItem(STORAGE_KEY);
-    } catch {
-      return;
-    }
+  try {
+    if (next)
+      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(next));
+    else globalThis.localStorage?.removeItem(STORAGE_KEY);
+  } catch {
+    return;
   }
   notifyChanged();
 }
@@ -135,7 +85,7 @@ export function getYoutubeSessionKey(): string | null {
 }
 
 export function getYoutubeAuthTokens(): YoutubeAuthTokens | null {
-  if (session === undefined) session = load();
+  if (session === undefined) session = readLocal();
   return session;
 }
 

@@ -45,7 +45,7 @@ export const CYRILLIC_TO_QWERTY_MAP: Record<string, string> = {
 };
 
 /**
- * Maps a KeyboardEvent to a canonical English key suitable for Electron globalShortcut accelerators.
+ * Maps a KeyboardEvent to a canonical English key suitable for global shortcut accelerators.
  * Uses event.code first to ensure layout-independent physical key detection,
  * with fallbacks for non-standard environments.
  */
@@ -85,7 +85,7 @@ export function getEnglishKeyFromEvent(e: KeyboardEvent): string | null {
     return code.slice(6);
   }
 
-  // Named keys in Electron accelerator format
+  // Named keys in accelerator format
   switch (code) {
     case "Space":
       return "Space";
@@ -165,7 +165,7 @@ export function getEnglishKeyFromEvent(e: KeyboardEvent): string | null {
 }
 
 /**
- * Normalizes any shortcut string to ensure only canonical English keys and Electron modifiers.
+ * Normalizes any shortcut string to ensure only canonical English keys and accelerator modifiers.
  * Converts any Cyrillic or non-English characters to English QWERTY equivalents.
  */
 export function normalizeShortcutToEnglish(shortcut: string): string {

@@ -1,7 +1,4 @@
-import type {
-  SavedTrackMeta,
-  SavedTrackRecord,
-} from "../../../../electron/saved-tracks/types";
+import type { SavedTrackMeta, SavedTrackRecord } from "./types";
 import type { Track } from "@/shared/types";
 
 export type {
@@ -10,7 +7,7 @@ export type {
   SavedTrackInput,
   SavedTrackMeta,
   SavedTrackRecord,
-} from "../../../../electron/saved-tracks/types";
+} from "./types";
 
 let byTrackId = new Map<string, SavedTrackRecord>();
 
@@ -66,15 +63,4 @@ export function savedRecordToTrack(record: SavedTrackRecord): Track {
       ? { album: { id: record.albumId, title: record.album } }
       : {}),
   };
-}
-
-export async function readSavedLyrics<T>(
-  trackId: string,
-  isValid: (value: unknown) => value is T,
-): Promise<T | null> {
-  if (!isSavedTrack(trackId)) return null;
-  const stored = await window.linerElectron
-    ?.savedTracksGetLyrics(trackId)
-    .catch(() => null);
-  return isValid(stored) ? stored : null;
 }

@@ -352,46 +352,6 @@ img {
   user-drag: none;
 }
 
-/* linux window drag (useWindowDrag): the compositor moves the window, so the
-   drag areas are app-region boxes. later no-drag boxes win over earlier drag
-   ones, and pointer-events-none boxes are skipped like the js hit test does. */
-.native-window-drag #window-drag-strip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  -webkit-app-region: drag;
-}
-
-.native-window-drag [data-window-drag]:not(.pointer-events-none) {
-  -webkit-app-region: drag;
-}
-
-.native-window-drag
-  :is(
-    button,
-    a,
-    input,
-    textarea,
-    select,
-    label,
-    [role="button"],
-    [role="tab"],
-    [role="menuitem"],
-    [role="slider"],
-    [role="switch"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="option"],
-    [data-no-window-drag],
-    .no-drag,
-    [data-dialog-container],
-    [data-dropdown-menu]
-  ):not(.pointer-events-none) {
-  -webkit-app-region: no-drag;
-}
-
 /* route change: a short rise and fade on the standard curve.
    No blur: a filter on the page would switch off the glass inside it while
    the animation runs. Kept pages replay it when Activity shows them again,

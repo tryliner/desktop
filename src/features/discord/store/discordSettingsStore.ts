@@ -20,15 +20,6 @@ interface DiscordSettingsState extends DiscordRpcSettings {
   setShowIdle: (showIdle: boolean) => void;
 }
 
-function notifyElectron(patch: Partial<DiscordRpcSettings>) {
-  if (
-    typeof window !== "undefined" &&
-    window.linerElectron?.discordUpdateSettings
-  ) {
-    window.linerElectron.discordUpdateSettings(patch);
-  }
-}
-
 const VALID_STATUS_DISPLAY_TYPES: readonly DiscordStatusDisplayType[] = [
   "artist",
   "title",
@@ -43,43 +34,33 @@ export const useDiscordSettingsStore = create<DiscordSettingsState>()(
       ...DEFAULT_DISCORD_SETTINGS,
       setEnabled: (enabled) => {
         set({ enabled });
-        notifyElectron({ enabled });
       },
       setStatusDisplayType: (statusDisplayType) => {
         set({ statusDisplayType });
-        notifyElectron({ statusDisplayType });
       },
       setShowArtwork: (showArtwork) => {
         set({ showArtwork });
-        notifyElectron({ showArtwork });
       },
       setShowArtistSmallImage: (showArtistSmallImage) => {
         set({ showArtistSmallImage });
-        notifyElectron({ showArtistSmallImage });
       },
       setShowTime: (showTime) => {
         set({ showTime });
-        notifyElectron({ showTime });
       },
       setShowPaused: (showPaused) => {
         set({ showPaused });
-        notifyElectron({ showPaused });
       },
       setShowButton: (showButton) => {
         set({ showButton });
-        notifyElectron({ showButton });
       },
       setShowDownloadButton: (showDownloadButton) => {
         set({ showDownloadButton });
-        notifyElectron({ showDownloadButton });
       },
       setShowProfileLink: (showProfileLink) => {
         set({ showProfileLink });
-        notifyElectron({ showProfileLink });
       },
       setShowIdle: (showIdle) => {
         set({ showIdle });
-        notifyElectron({ showIdle });
       },
     }),
     {

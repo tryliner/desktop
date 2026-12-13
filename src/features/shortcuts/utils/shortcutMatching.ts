@@ -77,9 +77,6 @@ export function matchesShortcut(
 }
 
 export function isMacPlatform(): boolean {
-  if (typeof window !== "undefined" && window.linerElectron?.platform) {
-    return window.linerElectron.platform === "darwin";
-  }
   if (typeof navigator !== "undefined") {
     return (
       /mac|iphone|ipad|ipod/i.test(navigator.platform || "") ||

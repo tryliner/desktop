@@ -1,8 +1,6 @@
 import type { LyricsCandidate } from "@/shared/contracts/lyrics";
-import { isSavedTrack, readSavedLyrics } from "@/shared/media/saved";
 import { linerDb } from "@/shared/storage/linerDb";
 import {
-  isLyricsCandidate,
   isProvisionalLyricsCandidate,
   lyricsCache,
   lyricsTtlMs,
@@ -61,17 +59,7 @@ export async function readHeldLyrics(
       origin: "cache",
     };
   }
-  const saved = await readSavedLyrics(trackId, isLyricsCandidate);
-  if (!saved) return null;
-  return {
-    trackId,
-    candidate: saved,
-    availableProviders: [optionOf(saved)],
-    lastCheckedAt: 0,
-    userLocked: false,
-    stale: false,
-    origin: "device",
-  };
+  return null;
 }
 
 export async function storeLyrics(
@@ -99,13 +87,6 @@ export async function storeLyrics(
       updatedAt: now,
     })
     .catch(() => undefined);
-  const bridge =
-    typeof window === "undefined" ? undefined : window.linerElectron;
-  if (bridge && isSavedTrack(trackId)) {
-    void bridge
-      .savedTracksSetLyrics(trackId, "found", candidate)
-      .catch(() => false);
-  }
 }
 
 export async function markLyricsChecked(trackId: string): Promise<void> {

@@ -1,8 +1,7 @@
 node_modules
 dist
-dist-electron
 release
 pnpm-lock.yaml
-electron/signer.ts
+native/signer.ts
 src/assets/animations
 src/shared/contracts/api.generated.ts

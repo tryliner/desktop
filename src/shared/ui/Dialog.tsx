@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { isWindowDraggingActive } from "@/shared/hooks";
 import { isEscapeGuarded } from "@/shared/utils/escapeGuard";
 import { cn } from "@/shared/lib";
 import { PANEL_GLASS_CLASS } from "./Panel";
@@ -106,9 +105,6 @@ export default function Dialog({
   };
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isWindowDraggingActive()) {
-      return;
-    }
     const start = pointerStartRef.current;
     if (start) {
       const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);

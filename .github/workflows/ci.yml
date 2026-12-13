@@ -34,9 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check build icons
-        run: node scripts/verify-build-assets.mjs
-
       - name: Check
         run: pnpm check
 

@@ -18,14 +18,6 @@ const FULL_BLEED: IconLayout = {
   shadow: false,
 };
 
-const MAC_DOCK: IconLayout = {
-  canvas: 1024,
-  inset: 100,
-  radius: 185,
-  logo: { x: 280.25, y: 331.75, width: 463.5, height: 360.5 },
-  shadow: true,
-};
-
 function loadLogo(): Promise<HTMLImageElement> {
   const img = new Image();
   img.crossOrigin = "anonymous";
@@ -84,17 +76,8 @@ export function useAppIconSync() {
     const isLight = (resolvedTheme || theme) === "light";
     let active = true;
 
-    const layout =
-      window.linerElectron?.platform === "darwin" ? MAC_DOCK : FULL_BLEED;
-
-    void renderIconDataUrl(isLight, layout).then((dataUrl) => {
+    void renderIconDataUrl(isLight, FULL_BLEED).then((dataUrl) => {
       if (!active || !dataUrl) return;
-
-      if (window.linerElectron?.setAppIcon) {
-        window.linerElectron.setAppIcon(dataUrl, {
-          isDefault: true,
-        });
-      }
 
       let favicon =
         document.querySelector<HTMLLinkElement>("link[rel~='icon']");

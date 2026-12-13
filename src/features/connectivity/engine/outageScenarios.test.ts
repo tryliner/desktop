@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NetProbeResult } from "../../../../electron/netprobe/types";
+import type { NetProbeResult } from "@/features/connectivity/probeContracts";
 
 const showToast = vi.fn();
 
@@ -12,7 +12,12 @@ vi.mock("@/languages", () => ({
 
 function installProbe(result: NetProbeResult) {
   const probeNetwork = vi.fn(async () => result);
-  Object.assign(window, { linerElectron: { probeNetwork } });
+  vi.doMock("../lib/probe", () => ({
+    probeConnection: async () => ({
+      deviceOnline: true,
+      ...(await probeNetwork()),
+    }),
+  }));
   return probeNetwork;
 }
 
@@ -38,7 +43,6 @@ describe("connectivity scenarios", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    delete (window as { linerElectron?: unknown }).linerElectron;
   });
 
   it("Scenario 1: opens ISP-blocked modal once when Cloudflare/API and YouTube are reset", async () => {

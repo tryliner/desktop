@@ -8,7 +8,7 @@ import {
 import { TrackSortMenu, useTrackSort } from "../../ui/TrackSort";
 import { useTranslation } from "@/languages";
 import { HERO_GLASS_CLASS, ListPanel, overlayScrollbar } from "@/shared/ui";
-import { useLocalImport } from "../hooks/useLocalImport";
+import { useLocalLibraryStore } from "../store/localLibraryStore";
 import { useLocalTracks } from "../hooks/useLocalTracks";
 import LocalTrackList from "./LocalTrackList";
 import LocalTracksEmpty from "./LocalTracksEmpty";
@@ -17,11 +17,15 @@ import RemoveAllLocalDialog from "./RemoveAllLocalDialog";
 
 const PAGE_KEY = "local";
 
-export default function LocalTracksPage() {
+interface LocalTracksPageProps {
+  onAddFiles?: () => void;
+}
+
+export default function LocalTracksPage({ onAddFiles }: LocalTracksPageProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { tracks, isLoading } = useLocalTracks();
-  const { chooseFiles, importing } = useLocalImport();
+  const importing = useLocalLibraryStore((state) => state.importing);
   const [removeAllOpen, setRemoveAllOpen] = useState(false);
 
   const sort = useTrackSort(tracks, PAGE_KEY);
@@ -68,7 +72,7 @@ export default function LocalTracksPage() {
             importing={importing}
             onPlayAll={playAll}
             onShuffle={shuffle}
-            onAddFiles={() => void chooseFiles()}
+            onAddFiles={onAddFiles}
             onRemoveAll={() => setRemoveAllOpen(true)}
             search={
               <TrackSearchField
@@ -85,10 +89,7 @@ export default function LocalTracksPage() {
 
         <ListPanel>
           {isLoading ? null : tracks.length === 0 ? (
-            <LocalTracksEmpty
-              importing={importing}
-              onAddFiles={() => void chooseFiles()}
-            />
+            <LocalTracksEmpty importing={importing} onAddFiles={onAddFiles} />
           ) : search.matches && search.matches.length === 0 ? (
             <TrackSearchEmpty
               query={search.activeQuery}

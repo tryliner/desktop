@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
-import { ISLAND_SURFACE, useWindowAnimationStore } from "@/shared/ui";
+import { ISLAND_SURFACE } from "@/shared/ui";
 import { useWindowState } from "../hooks/useWindowState";
 import { CloseIcon, MaximizeIcon, MinimizeIcon } from "./WindowControlIcons";
 
@@ -18,6 +18,10 @@ export interface WindowControlsProps {
   isFullscreen?: boolean;
   embedded?: boolean;
   bare?: boolean;
+  isMaximized?: boolean;
+  onMinimize?: () => void;
+  onMaximize?: () => void;
+  onClose?: () => void;
 }
 
 // the window goes away right under the cursor (minimize / into the overlay), so
@@ -52,39 +56,19 @@ export default function WindowControls({
   embedded = false,
   bare = false,
   isFullscreen = false,
+  isMaximized: isWindowMaximized = false,
+  onMinimize,
+  onMaximize,
+  onClose,
 }: WindowControlsProps) {
   const { t } = useTranslation();
-  const {
-    isFullScreen: isWindowFullScreen,
-    isMaximized: isWindowMaximized,
-    usesNativeControls,
-  } = useWindowState();
-
-  const isHyprland = window.linerElectron?.isHyprland ?? false;
-  const isMinimizeDisabled = isWindowFullScreen || isHyprland;
-
-  // the minimize overlay is built on demand; heading for the controls gives it a
-  // head start so it is ready by the time the window actually goes down
-  const warmOverlay = () => {
-    if (!isMinimizeDisabled) window.linerElectron?.warmOverlay?.();
-  };
+  const { isFullScreen: isWindowFullScreen } = useWindowState();
+  const isMinimizeDisabled = isWindowFullScreen || !onMinimize;
 
   const handleMinimize = () => {
-    // macos fullscreen spaces and hyprland tiling wm prohibit/ignore minimizing
-    if (isWindowFullScreen || isHyprland) return;
     suppressStaleHover();
-    useWindowAnimationStore.getState().triggerMinimize();
+    onMinimize?.();
   };
-
-  const handleMaximize = () => {
-    window.linerElectron?.toggleMaximize();
-  };
-
-  const handleClose = () => {
-    useWindowAnimationStore.getState().triggerClose();
-  };
-
-  if (usesNativeControls) return null;
 
   const onDarkGlass = isFullscreen || !bare;
 
@@ -100,7 +84,6 @@ export default function WindowControls({
       <button
         type="button"
         onClick={isMinimizeDisabled ? undefined : handleMinimize}
-        onPointerEnter={warmOverlay}
         disabled={isMinimizeDisabled}
         aria-disabled={isMinimizeDisabled}
         data-no-tooltip="true"
@@ -116,7 +99,8 @@ export default function WindowControls({
 
       <button
         type="button"
-        onClick={handleMaximize}
+        onClick={onMaximize}
+        disabled={!onMaximize}
         data-no-tooltip="true"
         className={buttonClass}
         aria-label={
@@ -132,7 +116,8 @@ export default function WindowControls({
 
       <button
         type="button"
-        onClick={handleClose}
+        onClick={onClose}
+        disabled={!onClose}
         data-no-tooltip="true"
         className={cn(buttonClass, "hover:!bg-[#E81123] hover:!text-white")}
         aria-label="Close"
@@ -155,7 +140,6 @@ export default function WindowControls({
       data-no-window-drag
       data-window-controls
       data-no-tooltip="true"
-      onPointerEnter={warmOverlay}
       className={cn(
         ISLAND_SURFACE,
         "flex h-[32px] items-center gap-[2px] px-[3px] select-none pointer-events-auto",

@@ -27,7 +27,6 @@ import {
 } from "./playbackStream";
 import { findYoutubeStandIn } from "./youtubeStandIn";
 import { findExactSongVersion } from "./exactSongVersion";
-import { appAllowsAccountPlayback } from "./accountPlayback";
 
 export interface ResolveStreamOptions {
   progressive?: boolean;
@@ -58,11 +57,7 @@ async function resolveYoutubeAudio(
   signal?: AbortSignal,
 ): Promise<PlaybackStream> {
   let accountFailure: string | null = null;
-  if (
-    isYoutubeSignedIn() &&
-    prefersAccountPlayback() &&
-    (await appAllowsAccountPlayback())
-  ) {
+  if (isYoutubeSignedIn() && prefersAccountPlayback()) {
     try {
       const stream = await resolveTvAudio(videoId, progressive, signal);
       stream.resolvedVideoId = videoId;

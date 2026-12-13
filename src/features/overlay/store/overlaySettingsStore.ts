@@ -34,49 +34,32 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   rememberPosition: false,
 };
 
-function notifyElectron(patch: Partial<OverlaySettings>) {
-  if (
-    typeof window !== "undefined" &&
-    window.linerElectron?.updateOverlaySettings
-  ) {
-    window.linerElectron.updateOverlaySettings(patch);
-  }
-}
-
 export const useOverlaySettingsStore = create<OverlaySettingsState>()(
   persist(
     (set) => ({
       ...DEFAULT_SETTINGS,
       setEnabled: (enabled) => {
         set({ enabled });
-        notifyElectron({ enabled });
       },
       setPosition: (position) => {
         set({ position });
-        notifyElectron({ position });
       },
       setShortcut: (rawShortcut) => {
         const shortcut =
           normalizeShortcutToEnglish(rawShortcut) || DEFAULT_SETTINGS.shortcut;
         set({ shortcut });
-        notifyElectron({ shortcut });
       },
       setAutoShowOnMinimize: (autoShowOnMinimize) => {
         set({ autoShowOnMinimize });
-        notifyElectron({ autoShowOnMinimize });
       },
       setAlwaysOnTop: (alwaysOnTop) => {
         set({ alwaysOnTop });
-        notifyElectron({ alwaysOnTop });
       },
-      // the overlay page gets it with the player state (useOverlaySync), not through electron
       setAutoShowOnBlur: (autoShowOnBlur) => {
         set({ autoShowOnBlur });
-        notifyElectron({ autoShowOnBlur });
       },
       setRememberPosition: (rememberPosition) => {
         set({ rememberPosition });
-        notifyElectron({ rememberPosition });
       },
       showLyrics: true,
       setShowLyrics: (showLyrics) => set({ showLyrics }),

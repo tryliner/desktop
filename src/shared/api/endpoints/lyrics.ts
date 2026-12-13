@@ -4,7 +4,6 @@ import { getApiBaseUrl } from "../baseUrl";
 import { heldEdgeKey } from "../edgeKey";
 import { CLIENT_HEADERS } from "../http/clientHeaders";
 import { call } from "../call";
-import { signApiRequest, syncServerTime } from "../requestSigner";
 import { buildRoute } from "../route";
 import { instrumentalAnswer, readLyricsEvents } from "./lyricsEvents";
 import type {
@@ -38,7 +37,6 @@ async function connect(
   signal: AbortSignal | undefined,
   heldEtag: string | undefined,
 ): Promise<Response> {
-  const signedHeaders = await signApiRequest("GET", path);
   const accessToken = await getValidAccessToken();
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), LYRICS_CONNECT_TIMEOUT_MS);
@@ -55,7 +53,6 @@ async function connect(
         Accept: "application/json, text/event-stream",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(heldEtag ? { "If-None-Match": heldEtag } : {}),
-        ...signedHeaders,
       },
     });
   } catch (err) {
@@ -127,8 +124,6 @@ export const lyricsApi = {
       query: {},
     });
     const res = await connect(path, signal, heldEtag);
-    const date = res.headers?.get?.("date");
-    if (date) syncServerTime(date);
 
     if (res.status === 304) {
       yield { type: "unchanged" };

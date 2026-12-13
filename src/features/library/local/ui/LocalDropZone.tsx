@@ -3,14 +3,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
 import { isAudioFile, useAudioFileDrop } from "../hooks/useAudioFileDrop";
-import { useLocalImport } from "../hooks/useLocalImport";
 import LocalDropStack from "./LocalDropStack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export default function LocalDropZone() {
+interface LocalDropZoneProps {
+  onFiles: (files: File[]) => void;
+}
+
+export default function LocalDropZone({ onFiles }: LocalDropZoneProps) {
   const { t } = useTranslation();
-  const { importFiles } = useLocalImport();
 
   const handleDrop = useCallback(
     (files: File[]) => {
@@ -20,14 +22,12 @@ export default function LocalDropZone() {
           showToast(t("library.local.unsupported"), "error");
         return;
       }
-      void importFiles(audio);
+      onFiles(audio);
     },
-    [importFiles, t],
+    [onFiles, t],
   );
 
   const { dragging, fileCount } = useAudioFileDrop(handleDrop);
-
-  if (!window.linerElectron) return null;
 
   return (
     <AnimatePresence>

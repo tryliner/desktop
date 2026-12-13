@@ -3,7 +3,13 @@ import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useUpdaterStore } from "../store/updaterStore";
 
-export default function UpdateToastBridge() {
+interface UpdateToastBridgeProps {
+  onInstall?: () => void;
+}
+
+export default function UpdateToastBridge({
+  onInstall,
+}: UpdateToastBridgeProps) {
   const { toast, dismiss } = useToast();
   const { t } = useTranslation();
 
@@ -11,18 +17,7 @@ export default function UpdateToastBridge() {
   const updateInfo = useUpdaterStore((state) => state.updateInfo);
   const downloadProgress = useUpdaterStore((state) => state.downloadProgress);
   const error = useUpdaterStore((state) => state.error);
-  const installUpdate = useUpdaterStore((state) => state.installUpdate);
   const reset = useUpdaterStore((state) => state.reset);
-  const initUpdaterListeners = useUpdaterStore(
-    (state) => state.initUpdaterListeners,
-  );
-
-  // initialize ipc listeners from electron main process
-  useEffect(() => {
-    const cleanup = initUpdaterListeners();
-    return cleanup;
-  }, [initUpdaterListeners]);
-
   useEffect(() => {
     const TOAST_ID = "app-update-card";
 
@@ -55,12 +50,12 @@ export default function UpdateToastBridge() {
             version: updateInfo?.version || "",
           }) || "Restart Liner to complete installation.",
         duration: 999999,
-        action: {
-          label: t("updater.install_button") || "Install",
-          onClick: () => {
-            void installUpdate();
-          },
-        },
+        action: onInstall
+          ? {
+              label: t("updater.install_button") || "Install",
+              onClick: onInstall,
+            }
+          : undefined,
         onDismiss: reset,
       });
       return;
@@ -87,7 +82,7 @@ export default function UpdateToastBridge() {
     toast,
     dismiss,
     t,
-    installUpdate,
+    onInstall,
     reset,
   ]);
 
