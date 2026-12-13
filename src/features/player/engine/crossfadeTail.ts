@@ -90,7 +90,9 @@ export class CrossfadeTail {
     if (!input) return false;
     if (this.routedTo === input) return true;
     try {
-      this.node ??= input.context.createMediaElementSource(el);
+      this.node ??= (input.context as AudioContext).createMediaElementSource(
+        el,
+      );
       this.node.disconnect();
       this.node.connect(input);
       this.routedTo = input;
