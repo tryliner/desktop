@@ -1,0 +1,139 @@
+//! Everything the page and the app say to each other. The TypeScript side is
+//! generated from this file by `cargo test`.
+
+use std::time::{Duration, Instant};
+
+use liner_core::{self as core, State};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Request {
+    /// The page (re)loaded and wants the whole state, then every change.
+    Subscribe,
+    Command {
+        id: u32,
+        action: Action,
+    },
+}
+
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct Track {
+    id: String,
+    title: String,
+}
+
+#[derive(Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Action {
+    #[serde(rename_all = "camelCase")]
+    SetQueue {
+        tracks: Vec<Track>,
+        start: u32,
+    },
+    Play,
+    Pause,
+    TogglePlay,
+    Next,
+    Previous,
+    #[serde(rename_all = "camelCase")]
+    Seek {
+        position_ms: u32,
+    },
+    SetVolume {
+        volume: f32,
+    },
+    Stop,
+}
+
+impl From<Action> for core::Action {
+    fn from(action: Action) -> Self {
+        match action {
+            Action::SetQueue { tracks, start } => Self::SetQueue {
+                tracks: tracks
+                    .into_iter()
+                    .map(|Track { id, title }| core::Track { id, title })
+                    .collect(),
+                start: start as usize,
+            },
+            Action::Play => Self::Play,
+            Action::Pause => Self::Pause,
+            Action::TogglePlay => Self::TogglePlay,
+            Action::Next => Self::Next,
+            Action::Previous => Self::Previous,
+            Action::Seek { position_ms } => Self::Seek(Duration::from_millis(position_ms.into())),
+            Action::SetVolume { volume } => Self::SetVolume(volume),
+            Action::Stop => Self::Stop,
+        }
+    }
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Event {
+    State { state: PlayerState },
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerState {
+    rev: u32,
+    load_id: u32,
+    ack: u32,
+    #[ts(type = "\"idle\" | \"loading\" | \"playing\" | \"buffering\" | \"paused\" | \"failed\"")]
+    status: &'static str,
+    track_id: Option<String>,
+    title: Option<String>,
+    duration_ms: Option<u32>,
+    anchor: Anchor,
+    volume: f32,
+    error: Option<String>,
+}
+
+/// The position `age_ms` before this message was made.
+#[derive(Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct Anchor {
+    position_ms: u32,
+    age_ms: u32,
+    rate: f64,
+}
+
+fn millis(duration: Duration) -> u32 {
+    duration.as_millis().try_into().unwrap_or(u32::MAX)
+}
+
+impl From<&State> for PlayerState {
+    fn from(state: &State) -> Self {
+        Self {
+            rev: state.rev as u32,
+            load_id: state.load_id as u32,
+            ack: state.ack as u32,
+            status: match state.status {
+                core::Status::Idle => "idle",
+                core::Status::Loading => "loading",
+                core::Status::Playing => "playing",
+                core::Status::Buffering => "buffering",
+                core::Status::Paused => "paused",
+                core::Status::Failed => "failed",
+            },
+            track_id: state.track.as_ref().map(|track| track.id.clone()),
+            title: state.track.as_ref().map(|track| track.title.clone()),
+            duration_ms: state.duration.map(millis),
+            anchor: Anchor {
+                position_ms: millis(state.anchor.position),
+                age_ms: millis(Instant::now().saturating_duration_since(state.anchor.at)),
+                rate: state.anchor.rate,
+            },
+            volume: state.volume,
+            error: state.error.clone(),
+        }
+    }
+}

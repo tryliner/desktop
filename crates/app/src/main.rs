@@ -1,0 +1,135 @@
+//! `liner` opens the window. `liner --cli files...` plays in the terminal.
+
+mod contract;
+mod window;
+
+use std::io::BufRead;
+use std::process::ExitCode;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use liner_core::source::Files;
+use liner_core::{Action, AudioEngine, Player, State, Status, Track};
+
+const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · q quit";
+
+fn main() -> ExitCode {
+    // must come before anything else, see `liner_shell::init`
+    let shell = match liner_shell::init() {
+        Ok(shell) => shell,
+        Err(code) => return ExitCode::from(code as u8),
+    };
+
+    let mut volume = 1.0;
+    let mut ui = String::from("dist");
+    let mut cli = false;
+    let mut tracks = Vec::new();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--cli" => cli = true,
+            "--ui" => ui = args.next().unwrap_or(ui),
+            "--volume" => {
+                let value = args.next().and_then(|v| v.parse::<f32>().ok());
+                volume = value.unwrap_or(100.0) / 100.0;
+            }
+            // chromium's own switches
+            _ if arg.starts_with("--") => {}
+            _ => tracks.push(Track {
+                title: arg.rsplit('/').next().unwrap_or(&arg).to_owned(),
+                id: arg,
+            }),
+        }
+    }
+
+    let player = Player::spawn(AudioEngine::new(Files));
+    player.send(Action::SetVolume(volume));
+
+    if !cli {
+        if !tracks.is_empty() {
+            player.send(Action::SetQueue { tracks, start: 0 });
+        }
+        return match window::run(shell, player.remote(), &ui) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
+    if tracks.is_empty() {
+        eprintln!("usage: liner --cli [--volume 0-100] <audio files>");
+        return ExitCode::from(2);
+    }
+    let states = player.subscribe();
+    player.send(Action::SetQueue { tracks, start: 0 });
+    println!("{HELP}");
+
+    let remote = player.remote();
+    let input = thread::spawn(move || {
+        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            let mut words = line.split_whitespace();
+            let command = words.next();
+            let number = words.next().and_then(|n| n.parse::<f64>().ok());
+            let action = match (command, number) {
+                (Some("p"), _) => Action::TogglePlay,
+                (Some("n"), _) => Action::Next,
+                (Some("b"), _) => Action::Previous,
+                (Some("s"), Some(seconds)) => match Duration::try_from_secs_f64(seconds) {
+                    Ok(to) => Action::Seek(to),
+                    Err(_) => continue,
+                },
+                (Some("v"), Some(percent)) => Action::SetVolume(percent as f32 / 100.0),
+                (Some("q"), _) => Action::Stop,
+                _ => {
+                    println!("{HELP}");
+                    continue;
+                }
+            };
+            remote.send(action);
+        }
+    });
+
+    let mut printed = String::new();
+    let mut state: Option<State> = None;
+    let mut started = false;
+    let mut failed = false;
+    loop {
+        match states.recv_timeout(Duration::from_secs(1)) {
+            Ok(next) => state = Some(next),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(_) => break,
+        }
+        let Some(state) = &state else { continue };
+        started |= state.track.is_some();
+        let line = describe(state);
+        if started && line != printed {
+            println!("{line}");
+            printed = line;
+        }
+        // nobody is typing, so there is no one to fix a failed track
+        failed = state.status == Status::Failed;
+        if (failed && input.is_finished()) || (started && state.track.is_none()) {
+            break;
+        }
+    }
+    if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn describe(state: &State) -> String {
+    let clock = |d: Duration| format!("{}:{:02}", d.as_secs() / 60, d.as_secs() % 60);
+    let title = state.track.as_ref().map_or("-", |track| &track.title);
+    let position = clock(state.anchor.position_at(Instant::now()));
+    let duration = state.duration.map_or("?".into(), clock);
+    let error = state.error.as_deref().unwrap_or_default();
+    format!(
+        "{:?} {position}/{duration} vol {:.0} {title} {error}",
+        state.status,
+        state.volume * 100.0
+    )
+}

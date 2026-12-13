@@ -51,3 +51,6 @@ GEMINI.md
 
 brag-output/
 scratch/
+
+# Rust
+/target

@@ -1,0 +1,81 @@
+//! The window: connects the page to the player.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+
+use liner_core::{Command, Remote};
+use liner_shell::{Config, Content, Host, Page, Shell};
+
+use crate::contract::{Event, Request};
+
+struct Bridge {
+    player: Remote,
+    /// Bumped on every subscribe, so the thread feeding a reloaded page quits.
+    subscription: Arc<AtomicU64>,
+}
+
+impl Host for Bridge {
+    fn message(&self, page: Page, text: &str) {
+        match serde_json::from_str(text) {
+            Ok(Request::Subscribe) => self.subscribe(page),
+            Ok(Request::Command { id, action }) => self.player.command(Command {
+                id: id.into(),
+                action: action.into(),
+            }),
+            Err(error) => eprintln!("bad message from the page: {error}"),
+        }
+    }
+}
+
+impl Bridge {
+    fn subscribe(&self, page: Page) {
+        let states = self.player.subscribe();
+        let current = self.subscription.clone();
+        let mine = current.fetch_add(1, Ordering::SeqCst) + 1;
+        thread::spawn(move || {
+            for state in states {
+                if current.load(Ordering::SeqCst) != mine {
+                    break;
+                }
+                let event = Event::State {
+                    state: (&state).into(),
+                };
+                match serde_json::to_string(&event) {
+                    Ok(json) => page.emit(json),
+                    Err(error) => eprintln!("cannot encode state: {error}"),
+                }
+            }
+        });
+    }
+}
+
+fn data_dir() -> PathBuf {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("liner/webview")
+}
+
+pub fn run(shell: Shell, player: Remote, ui: &str) -> Result<(), String> {
+    let content = if ui.starts_with("http://") || ui.starts_with("https://") {
+        Content::Url(ui.to_owned())
+    } else {
+        Content::Dir(PathBuf::from(ui))
+    };
+    let config = Config {
+        title: "Liner".into(),
+        content,
+        data_dir: data_dir(),
+        devtools_port: std::env::var("LINER_DEVTOOLS_PORT")
+            .ok()
+            .and_then(|port| port.parse().ok()),
+    };
+    let bridge = Bridge {
+        player,
+        subscription: Arc::default(),
+    };
+    shell.run(config, bridge)
+}
