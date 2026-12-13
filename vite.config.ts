@@ -17,8 +17,6 @@ export default defineConfig(({ command, mode }) => {
     const devEnv = loadEnv(mode, process.cwd(), ["LINER_", "VITE_API_URL"]);
     for (const name of [
       "LINER_DEV_SIGNING_SECRET",
-      "LINER_SIMULATE",
-      "LINER_SIMULATE_COUNTRY",
       "VITE_API_URL",
     ]) {
       if (devEnv[name] && !process.env[name]) process.env[name] = devEnv[name];

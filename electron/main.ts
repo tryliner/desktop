@@ -90,10 +90,6 @@ import {
   setupSavedTracks,
 } from "./saved-tracks/ipc.js";
 import { setupNetProbe } from "./netprobe/ipc.js";
-import {
-  installNetSimulation,
-  simulatedResponseStatus,
-} from "./netsim/install.js";
 import { registerLocalTrackScheme } from "./local-tracks/protocol.js";
 import { attachZoomControls } from "./zoom.js";
 import {
@@ -667,7 +663,6 @@ if (!gotTheLock) {
     const savedTracks = createSavedTrackLibrary();
     setupLocalTracks(savedTracks);
     setupSavedTracks(savedTracks);
-    installNetSimulation(session.defaultSession);
     setupNetProbe();
     touchBarManager = new TouchBarManager(
       path.join(__dirname, "preload.cjs"),
@@ -998,16 +993,7 @@ if (!gotTheLock) {
               : undefined,
           )
         : {};
-      const statusLine = simulatedResponseStatus(details.url, details.method);
-      callback(
-        statusLine
-          ? {
-              responseHeaders: details.responseHeaders,
-              ...cors,
-              statusLine,
-            }
-          : cors,
-      );
+      callback(cors);
     });
 
     let lastSavedExportPath: string | null = null;
