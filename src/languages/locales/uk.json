@@ -555,6 +555,7 @@
       "listening_few": "{count} слухають",
       "listening_many": "{count} слухають",
       "listening_other": "{count} слухають",
+      "no_listeners": "Поки нікого немає",
       "control_shared": "Учасники можуть керувати відтворенням",
       "control_host_only": "Відтворенням керуєш лише ти",
       "invite": "Запросити",

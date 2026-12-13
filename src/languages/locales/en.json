@@ -558,6 +558,7 @@
       "has_control": "In control",
       "listening_one": "{count} listening",
       "listening_other": "{count} listening",
+      "no_listeners": "No listeners yet",
       "control_shared": "Listeners can control playback",
       "control_host_only": "Only you control playback",
       "invite": "Invite",

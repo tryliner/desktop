@@ -562,6 +562,7 @@
       "listening_few": "{count} слушают",
       "listening_many": "{count} слушают",
       "listening_other": "{count} слушают",
+      "no_listeners": "Пока никого нет",
       "control_shared": "Участники могут управлять воспроизведением",
       "control_host_only": "Воспроизведением управляешь только ты",
       "invite": "Пригласить",

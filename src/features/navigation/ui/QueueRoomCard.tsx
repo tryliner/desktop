@@ -15,8 +15,8 @@ import { RoomControlMorphIcon } from "./RoomControlMorphIcon";
 import { RoomMembersModal } from "./RoomMembersModal";
 
 const MAX_STACKED_AVATARS = 3;
-const STACK_AVATAR_SIZE = 18;
-const STACK_OVERLAP = 6;
+const STACK_AVATAR_SIZE = 16;
+const STACK_OVERLAP = 5;
 const STACK_GAP = 2;
 const STACK_CUTOUT_RADIUS = STACK_AVATAR_SIZE / 2 + STACK_GAP;
 const STACK_CUTOUT_MASK = `radial-gradient(circle ${STACK_CUTOUT_RADIUS}px at ${
@@ -106,7 +106,10 @@ export function QueueRoomCard({
             type="button"
             onClick={() => setMembersOpen(true)}
             aria-label={t("player.room.members")}
-            className="flex h-[18px] min-w-0 cursor-pointer items-center gap-[5px] self-start border-0 bg-transparent p-0 transition-opacity duration-150 hover:opacity-80"
+            className={cn(
+              "flex h-[16px] max-w-full min-w-0 cursor-pointer items-center self-start border-0 bg-transparent p-0 transition-opacity duration-150 hover:opacity-80",
+              stackedCount > 0 && "gap-[5px]",
+            )}
           >
             <div className="flex shrink-0 items-center">
               <AnimatePresence initial={false}>
@@ -133,11 +136,12 @@ export function QueueRoomCard({
                 ))}
               </AnimatePresence>
             </div>
-            <AnimatePresence initial={false}>
-              {participantCount + pendingCount > 0 && (
+            <AnimatePresence mode="popLayout" initial={false}>
+              {participantCount + pendingCount > 0 ? (
                 <motion.span
+                  key="counts"
                   {...AVATAR_FADE}
-                  className="truncate text-caption leading-[18px] tabular-nums text-text-tertiary"
+                  className="truncate text-caption leading-[16px] tabular-nums text-text-tertiary"
                 >
                   {[
                     participantCount > 0
@@ -149,6 +153,14 @@ export function QueueRoomCard({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="empty"
+                  {...AVATAR_FADE}
+                  className="truncate text-caption leading-[16px] text-text-tertiary"
+                >
+                  {t("player.room.no_listeners")}
                 </motion.span>
               )}
             </AnimatePresence>

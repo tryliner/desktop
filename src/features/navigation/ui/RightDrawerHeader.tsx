@@ -92,30 +92,27 @@ export function RightDrawerHeader({
         </span>
       </div>
 
-      <AnimatePresence initial={false}>
-        {onHostRoom ? (
-          <motion.div
-            key="host-room"
-            initial={{ opacity: 0, scale: 0.9, width: 0 }}
-            animate={{ opacity: 1, scale: 1, width: "auto" }}
-            exit={{ opacity: 0, scale: 0.9, width: 0 }}
-            transition={{ duration: 0.28, ease: ROOM_EASE }}
-            className="shrink-0 overflow-hidden py-[2px]"
-          >
-            <button
-              type="button"
-              onClick={hostRoom}
-              disabled={hosting}
-              className="inline-flex h-[28px] cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full border-0 bg-fill px-[12px] text-caption font-[600] text-text-primary transition-[background-color,opacity,transform] duration-150 hover:bg-fill-hover active:scale-[0.96] disabled:cursor-default disabled:opacity-60 disabled:active:scale-100"
-            >
-              <UsersGroupRounded size={15} weight="Outline" />
-              {t("player.room.host_room")}
-            </button>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
+        <AnimatePresence initial={false}>
+          {onHostRoom ? (
+            <motion.div
+              key="host-room"
+              initial={{ opacity: 0, scale: 0.9, width: 0 }}
+              animate={{ opacity: 1, scale: 1, width: "auto" }}
+              exit={{ opacity: 0, scale: 0.9, width: 0 }}
+              transition={{ duration: 0.28, ease: ROOM_EASE }}
+              className="flex shrink-0 items-center overflow-hidden"
+            >
+              <QueueAction
+                label={t("player.room.host_room")}
+                disabled={hosting}
+                onClick={hostRoom}
+              >
+                <UsersGroupRounded size={18} weight="Outline" />
+              </QueueAction>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
         <QueueAction
           label={shuffle ? t("player.shuffle_on") : t("player.shuffle_off")}
           active={shuffle}
