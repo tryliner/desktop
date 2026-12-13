@@ -946,6 +946,12 @@
       "title": "Reproducir canciones similares automáticamente",
       "description": "Añade canciones similares de forma automática cuando finalice la cola."
     },
+    "crossfade": {
+      "title": "Fundido cruzado",
+      "description": "Funde el final de una canción con la siguiente cuando la cola avanza sola.",
+      "duration": "Duración del fundido",
+      "seconds": "{count} s"
+    },
     "track_double_click": {
       "title": "Doble clic en una canción",
       "description": "Elige qué ocurre al hacer doble clic en la tarjeta de una canción.",

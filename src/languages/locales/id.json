@@ -825,6 +825,12 @@
       "title": "Putar otomatis lagu serupa",
       "description": "Tambahkan lagu serupa secara otomatis saat antreanmu habis."
     },
+    "crossfade": {
+      "title": "Crossfade",
+      "description": "Memudarkan akhir lagu ke lagu berikutnya saat antrean berlanjut sendiri.",
+      "duration": "Durasi crossfade",
+      "seconds": "{count} dtk"
+    },
     "track_double_click": {
       "title": "Klik dua kali pada lagu",
       "description": "Pilih apa yang terjadi saat kamu mengklik dua kali kartu lagu.",

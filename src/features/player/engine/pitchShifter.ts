@@ -516,6 +516,12 @@ export class PitchShifterController {
   private isConnected = false;
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
   private preferredSinkId = "";
+  private keepAwake = false;
+  private tailNodes = new WeakMap<
+    HTMLAudioElement,
+    MediaElementAudioSourceNode
+  >();
+  private tailGraphs = new WeakMap<HTMLAudioElement, AudioEffectsGraph>();
 
   public getContext(): AudioContext | null {
     return this.context;
@@ -638,6 +644,35 @@ export class PitchShifterController {
     }
   }
 
+  public connectTail(audio: HTMLAudioElement): boolean {
+    const graph = this.graph;
+    if (!graph || !this.isConnected) return false;
+    try {
+      let node = this.tailNodes.get(audio);
+      if (!node) {
+        node = graph.ctx.createMediaElementSource(audio);
+        this.tailNodes.set(audio, node);
+      }
+      if (this.tailGraphs.get(audio) !== graph) {
+        try {
+          node.disconnect();
+        } catch {}
+        node.connect(graph.pitchDryGain);
+        this.tailGraphs.set(audio, graph);
+      }
+      return true;
+    } catch (err) {
+      console.warn("[AudioEffects] could not route the crossfade tail:", err);
+      return false;
+    }
+  }
+
+  public setKeepAwake(keepAwake: boolean): void {
+    this.keepAwake = keepAwake;
+    if (keepAwake) this.wakeContext();
+    else this.scheduleSuspend();
+  }
+
   public isAttached(): boolean {
     return this.isConnected;
   }
@@ -692,7 +727,7 @@ export class PitchShifterController {
     this.clearSuspendTimer();
     const audio = this.audio;
     const ctx = this.context;
-    if (!audio || !ctx || !audio.paused) return;
+    if (!audio || !ctx || !audio.paused || this.keepAwake) return;
     const delay = this.graph?.reverbConnected
       ? REVERB_TAIL_SUSPEND_MS
       : IDLE_SUSPEND_MS;

@@ -851,6 +851,12 @@
       "title": "Lecture automatique de titres similaires",
       "description": "Ajoute automatiquement des titres similaires quand la file d'attente se termine."
     },
+    "crossfade": {
+      "title": "Fondu enchaîné",
+      "description": "Enchaîne la fin d'un titre avec le suivant quand la file avance toute seule.",
+      "duration": "Durée du fondu",
+      "seconds": "{count} s"
+    },
     "track_double_click": {
       "title": "Double-clic sur un titre",
       "description": "Choisis ce qui se passe quand tu double-cliques sur la carte d'un titre.",

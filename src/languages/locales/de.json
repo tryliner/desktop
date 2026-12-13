@@ -829,6 +829,12 @@
       "title": "Ähnliche Titel automatisch abspielen",
       "description": "Fügt automatisch ähnliche Titel hinzu, wenn deine Warteschlange endet."
     },
+    "crossfade": {
+      "title": "Überblenden",
+      "description": "Blendet das Ende eines Songs in den nächsten über, wenn die Warteschlange von selbst weiterläuft.",
+      "duration": "Länge der Überblendung",
+      "seconds": "{count} s"
+    },
     "track_double_click": {
       "title": "Doppelklick auf Titel",
       "description": "Was ein Doppelklick auf einen Titel macht.",
