@@ -128,6 +128,13 @@ describe("PlayerRuntime — crossfade tail", () => {
     expect(stop).toHaveBeenCalled();
   });
 
+  it("seeking cuts the outgoing tail", () => {
+    const tail = (playerRuntime as any).crossfadeTail;
+    const cut = vi.spyOn(tail, "cut");
+    playerRuntime!.seek(0);
+    expect(cut).toHaveBeenCalled();
+  });
+
   it("cancelling a pending load stops the tail too", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     const tail = (playerRuntime as any).crossfadeTail;

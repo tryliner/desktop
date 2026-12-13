@@ -13,6 +13,7 @@ export type CrossfadeTailStart = {
   positionSec: number;
   syncTo: () => number;
   volume: number;
+  pitchSemitones: number;
   playback: () => { rate: number; preservesPitch: boolean };
   deviceId: string;
 };
@@ -20,7 +21,7 @@ export type CrossfadeTailStart = {
 export class CrossfadeTail {
   private el: HTMLAudioElement | null = null;
   private node: MediaElementAudioSourceNode | null = null;
-  private routedTo: AudioNode | null = null;
+  private stage: { input: AudioNode; dispose: () => void } | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private release: (() => void) | null = null;
   private volume = 1;
@@ -42,7 +43,7 @@ export class CrossfadeTail {
     this.stop();
     const token = ++this.token;
     const el = this.element();
-    if (!this.route(el)) {
+    if (!this.route(el, options.pitchSemitones)) {
       void applyAudioSink(el, null, options.deviceId);
     }
     pitchShifter.setKeepAwake(true);
@@ -70,19 +71,19 @@ export class CrossfadeTail {
     return token === this.token;
   }
 
-  private route(el: HTMLAudioElement): boolean {
-    const input = pitchShifter.getTailInput();
-    if (!input) return false;
-    if (this.routedTo === input) return true;
+  private route(el: HTMLAudioElement, semitones: number): boolean {
+    const stage = pitchShifter.createTailInput(semitones);
+    if (!stage) return false;
     try {
-      this.node ??= (input.context as AudioContext).createMediaElementSource(
-        el,
-      );
+      this.node ??= (
+        stage.input.context as AudioContext
+      ).createMediaElementSource(el);
       this.node.disconnect();
-      this.node.connect(input);
-      this.routedTo = input;
+      this.node.connect(stage.input);
+      this.stage = stage;
       return true;
     } catch (error) {
+      stage.dispose();
       log("yellow", "crossfade", `tail not routed: ${String(error)}`);
       return false;
     }
@@ -139,6 +140,8 @@ export class CrossfadeTail {
     }
     this.release?.();
     this.release = null;
+    this.stage?.dispose();
+    this.stage = null;
     pitchShifter.setKeepAwake(false);
   }
 }

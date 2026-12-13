@@ -404,12 +404,17 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(true);
   });
 
-  it("gives the tail one input before the pitch split once attached", async () => {
-    expect(controller.getTailInput()).toBeNull();
+  it("gives the tail its own pitch stage that it can tear down", async () => {
+    expect(controller.createTailInput(0)).toBeNull();
     await start();
-    const input = controller.getTailInput();
-    expect(input).not.toBeNull();
-    expect(controller.getTailInput()).toBe(input);
+    const neutral = controller.createTailInput(0);
+    expect(neutral).not.toBeNull();
+    expect(measure().runningSources).toBe(0);
+    const shifted = controller.createTailInput(3);
+    expect(measure().runningSources).toBeGreaterThan(0);
+    shifted!.dispose();
+    neutral!.dispose();
+    expect(measure().runningSources).toBe(0);
   });
 
   it("goes back to sleep when effects change while paused", async () => {

@@ -584,6 +584,19 @@ export class PlayerRuntime {
       heldRelease?.();
     };
     log("cyan", "crossfade", `starting ${seconds}s crossfade`);
+    const readPlayback = () => {
+      const state = usePlayerStore.getState();
+      const linked = state.isPitchLinked ?? true;
+      return {
+        rate: state.playbackRate ?? 1,
+        preservesPitch: !linked,
+        semitones: linked ? 0 : (state.pitchSemitones ?? 0),
+      };
+    };
+    let playback = readPlayback();
+    const ownsPlayback = () =>
+      this.currentTrackId === trackId &&
+      usePlayerStore.getState().currentTrack?.id === trackId;
 
     void this.crossfadeTail
       .start({
@@ -591,21 +604,25 @@ export class PlayerRuntime {
         positionSec: audioEl.currentTime,
         syncTo: () => audioEl.currentTime,
         volume: audioEl.volume,
+        pitchSemitones: playback.semitones,
         playback: () => {
-          const state = usePlayerStore.getState();
-          return {
-            rate: state.playbackRate ?? 1,
-            preservesPitch: !(state.isPitchLinked ?? true),
-          };
+          if (ownsPlayback()) playback = readPlayback();
+          return playback;
         },
         deviceId: usePlayerStore.getState().audioOutputDeviceId,
       })
       .then((ok) => {
         const remainingMs = (audioEl.duration - audioEl.currentTime) * 1000;
         const inWindow = remainingMs <= seconds * 1000 + 500;
+        const now = usePlayerStore.getState();
+        const stillEligible =
+          useCrossfadeStore.getState().enabled &&
+          now.repeat !== "one" &&
+          now.currentIndex + 1 < now.queue.length;
         if (
           !ok ||
           !inWindow ||
+          !stillEligible ||
           this.currentTrackId !== trackId ||
           this.audio.paused
         ) {
@@ -1297,6 +1314,7 @@ export class PlayerRuntime {
   }
 
   public seek(positionMs: number) {
+    this.crossfadeTail.cut();
     if (!this.audio.src || this.audio.src === window.location.href) return;
     try {
       if (this.audio.readyState >= 1) {
