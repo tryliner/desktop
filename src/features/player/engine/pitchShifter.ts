@@ -517,6 +517,8 @@ export class PitchShifterController {
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
   private preferredSinkId = "";
   private keepAwake = false;
+  private tailBus: GainNode | null = null;
+  private tailBusGraph: AudioEffectsGraph | null = null;
 
   public getContext(): AudioContext | null {
     return this.context;
@@ -640,7 +642,16 @@ export class PitchShifterController {
   }
 
   public getTailInput(): AudioNode | null {
-    return this.isConnected && this.graph ? this.graph.pitchStageOutput : null;
+    const graph = this.graph;
+    if (!this.isConnected || !graph) return null;
+    if (!this.tailBus || this.tailBusGraph !== graph) {
+      const bus = graph.ctx.createGain();
+      bus.connect(graph.pitchDryGain);
+      bus.connect(graph.pitchWetGain);
+      this.tailBus = bus;
+      this.tailBusGraph = graph;
+    }
+    return this.tailBus;
   }
 
   public setKeepAwake(keepAwake: boolean): void {

@@ -591,8 +591,13 @@ export class PlayerRuntime {
         positionSec: audioEl.currentTime,
         syncTo: () => audioEl.currentTime,
         volume: audioEl.volume,
-        rate: audioEl.playbackRate,
-        preservesPitch: audioEl.preservesPitch,
+        playback: () => {
+          const state = usePlayerStore.getState();
+          return {
+            rate: state.playbackRate ?? 1,
+            preservesPitch: !(state.isPitchLinked ?? true),
+          };
+        },
         deviceId: usePlayerStore.getState().audioOutputDeviceId,
       })
       .then((ok) => {

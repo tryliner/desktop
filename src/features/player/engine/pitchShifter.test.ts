@@ -404,12 +404,12 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(true);
   });
 
-  it("hands the tail the stage after pitch only once attached", async () => {
+  it("gives the tail one input before the pitch split once attached", async () => {
     expect(controller.getTailInput()).toBeNull();
     await start();
-    expect(controller.getTailInput()).toBe(
-      (window as any).__liner_pitch_graph.pitchStageOutput,
-    );
+    const input = controller.getTailInput();
+    expect(input).not.toBeNull();
+    expect(controller.getTailInput()).toBe(input);
   });
 
   it("goes back to sleep when effects change while paused", async () => {
