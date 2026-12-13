@@ -1,5 +1,9 @@
 import type { AuthTokens, AuthUser } from "../contracts";
-import { signApiRequest, syncServerTime } from "./requestSigner";
+import {
+  getServerTimeOffset,
+  signApiRequest,
+  syncServerTime,
+} from "./requestSigner";
 
 export type { AuthTokens, AuthUser };
 
@@ -133,6 +137,10 @@ export function getSessionExpiryMs(s: AuthTokens | null): number | null {
   return Number.isFinite(t) && t > 0 ? t : null;
 }
 
+export function serverNow(): number {
+  return Date.now() + getServerTimeOffset();
+}
+
 export async function getValidAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     const refreshed = await refreshPromise;
@@ -143,10 +151,10 @@ export async function getValidAccessToken(): Promise<string | null> {
   if (!current?.accessToken) return null;
 
   const expiresAtMs = getSessionExpiryMs(current);
-  if (expiresAtMs !== null && expiresAtMs - Date.now() < 120_000) {
+  if (expiresAtMs !== null && expiresAtMs - serverNow() < 120_000) {
     const refreshed = await refreshAuthSession();
     if (refreshed?.accessToken) return refreshed.accessToken;
-    if (expiresAtMs > Date.now()) return current.accessToken;
+    if (expiresAtMs > serverNow()) return current.accessToken;
     return null;
   }
 
@@ -294,7 +302,7 @@ async function rejectionCode(response: Response): Promise<string> {
 export async function clearAuthSession(): Promise<void> {
   let current = getAuthSession();
   const expiryMs = getSessionExpiryMs(current);
-  if (current && expiryMs !== null && expiryMs <= Date.now()) {
+  if (current && expiryMs !== null && expiryMs <= serverNow()) {
     current = (await refreshAuthSession()) ?? current;
   }
   setAuthSession(null);

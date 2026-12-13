@@ -1,6 +1,7 @@
 import {
   getAuthSession,
   getSessionExpiryMs,
+  serverNow,
   getValidAccessToken,
   refreshAuthSession,
   setAuthSession,
@@ -107,7 +108,7 @@ async function startToken(
   const token = await getValidAccessToken();
   if (token || !session?.accessToken || isAuthPath(input.path)) return token;
   const expiryMs = getSessionExpiryMs(session);
-  if (expiryMs && expiryMs > Date.now()) return session.accessToken;
+  if (expiryMs && expiryMs > serverNow()) return session.accessToken;
   recordFailure(trace, 0);
   throw new ApiError(0, "Network error during token refresh.", "NETWORK_ERROR");
 }
