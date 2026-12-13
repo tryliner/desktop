@@ -1,0 +1,253 @@
+use std::sync::Mutex;
+
+use super::*;
+use crate::engine::Reporter;
+
+struct Started {
+    track: String,
+    from: Duration,
+    controls: Arc<Controls>,
+    report: Reporter,
+}
+
+#[derive(Clone, Default)]
+struct Fake(Arc<Mutex<Vec<Started>>>);
+
+impl Engine for Fake {
+    fn start(&mut self, track: &Track, from: Duration, controls: Arc<Controls>, report: Reporter) {
+        self.0.lock().unwrap().push(Started {
+            track: track.id.clone(),
+            from,
+            controls,
+            report,
+        });
+    }
+}
+
+struct Rig {
+    actor: Actor<Fake>,
+    fake: Fake,
+    messages: Receiver<Message>,
+    commands: u64,
+}
+
+impl Rig {
+    fn new() -> Self {
+        let (inbox, messages) = mpsc::channel();
+        let fake = Fake::default();
+        Self {
+            actor: Actor::new(fake.clone(), inbox),
+            fake,
+            messages,
+            commands: 0,
+        }
+    }
+
+    fn playing(tracks: &[&str]) -> Self {
+        let mut rig = Self::new();
+        let tracks = tracks
+            .iter()
+            .map(|id| Track {
+                id: (*id).into(),
+                title: (*id).into(),
+            })
+            .collect();
+        rig.send(Action::SetQueue { tracks, start: 0 });
+        rig.ready(0);
+        rig
+    }
+
+    fn send(&mut self, action: Action) {
+        self.commands += 1;
+        let id = self.commands;
+        self.actor.handle(Message::Command(Command { id, action }));
+    }
+
+    /// Makes the session report something, the way the playback thread would.
+    fn report(&mut self, session: usize, report: Report) {
+        (self.fake.0.lock().unwrap()[session].report)(report);
+        while let Ok(message) = self.messages.try_recv() {
+            self.actor.handle(message);
+        }
+    }
+
+    fn ready(&mut self, session: usize) {
+        let duration = Some(Duration::from_secs(200));
+        self.report(session, Report::Ready { duration });
+    }
+
+    fn sessions(&self) -> usize {
+        self.fake.0.lock().unwrap().len()
+    }
+
+    fn session<T>(&self, index: usize, read: impl FnOnce(&Started) -> T) -> T {
+        read(&self.fake.0.lock().unwrap()[index])
+    }
+
+    fn state(&self) -> &State {
+        &self.actor.state
+    }
+}
+
+fn secs(value: u64) -> Duration {
+    Duration::from_secs(value)
+}
+
+#[test]
+fn loads_then_plays_once_the_session_is_ready() {
+    let mut rig = Rig::new();
+    let track = Track {
+        id: "a".into(),
+        title: "a".into(),
+    };
+    rig.send(Action::SetQueue {
+        tracks: vec![track],
+        start: 0,
+    });
+    assert_eq!(rig.state().status, Status::Loading);
+    assert_eq!(rig.state().anchor.rate, 0.0);
+
+    rig.ready(0);
+    assert_eq!(rig.state().status, Status::Playing);
+    assert_eq!(rig.state().anchor.rate, 1.0);
+    assert_eq!(rig.state().ack, 1);
+}
+
+#[test]
+fn a_late_answer_for_the_previous_track_is_ignored() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::Next);
+    assert!(rig.session(0, |s| s.controls.is_stopped()));
+
+    let rev = rig.state().rev;
+    rig.report(0, Report::Failed("too late".into()));
+    rig.report(0, Report::Ended);
+
+    assert_eq!(rig.state().rev, rev);
+    assert_eq!(rig.state().status, Status::Loading);
+    assert_eq!(rig.session(1, |s| s.track.clone()), "b");
+}
+
+#[test]
+fn double_next_ends_on_the_third_track_with_one_live_session() {
+    let mut rig = Rig::playing(&["a", "b", "c"]);
+    rig.send(Action::Next);
+    rig.send(Action::Next);
+
+    assert_eq!(rig.state().track.as_ref().unwrap().id, "c");
+    assert_eq!(rig.state().load_id, 3);
+    let live = (0..rig.sessions())
+        .filter(|&i| !rig.session(i, |s| s.controls.is_stopped()))
+        .count();
+    assert_eq!(live, 1);
+}
+
+#[test]
+fn pause_while_loading_starts_paused() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::Next);
+    rig.send(Action::Pause);
+    assert!(rig.session(1, |s| s.controls.is_paused()));
+
+    rig.ready(1);
+    assert_eq!(rig.state().status, Status::Paused);
+    assert_eq!(rig.state().anchor.rate, 0.0);
+}
+
+#[test]
+fn seek_keeps_the_track_and_clamps_to_its_end() {
+    let mut rig = Rig::playing(&["a"]);
+    rig.send(Action::Seek(secs(900)));
+
+    assert_eq!(rig.state().load_id, 1);
+    assert_eq!(rig.state().anchor.position, secs(200));
+    assert_eq!(rig.session(1, |s| s.from), secs(200));
+}
+
+#[test]
+fn small_drift_is_not_published() {
+    let mut rig = Rig::playing(&["a"]);
+    let rev = rig.state().rev;
+    rig.report(
+        0,
+        Report::Progress {
+            position: Duration::from_millis(10),
+            stalled: false,
+        },
+    );
+    assert_eq!(rig.state().rev, rev);
+
+    rig.report(
+        0,
+        Report::Progress {
+            position: secs(5),
+            stalled: false,
+        },
+    );
+    assert_eq!(rig.state().rev, rev + 1);
+    assert_eq!(rig.state().anchor.position, secs(5));
+}
+
+#[test]
+fn a_stalled_stream_stops_the_clock() {
+    let mut rig = Rig::playing(&["a"]);
+    rig.report(
+        0,
+        Report::Progress {
+            position: secs(1),
+            stalled: true,
+        },
+    );
+    assert_eq!(rig.state().status, Status::Buffering);
+    assert_eq!(rig.state().anchor.rate, 0.0);
+}
+
+#[test]
+fn the_end_of_the_queue_goes_idle() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.report(0, Report::Ended);
+    assert_eq!(rig.state().track.as_ref().unwrap().id, "b");
+
+    rig.report(1, Report::Ended);
+    assert_eq!(rig.state().status, Status::Idle);
+    assert_eq!(rig.state().track, None);
+}
+
+#[test]
+fn back_restarts_a_track_that_is_well_under_way() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::Next);
+    rig.ready(1);
+    rig.report(
+        1,
+        Report::Progress {
+            position: secs(30),
+            stalled: false,
+        },
+    );
+    rig.send(Action::Previous);
+    assert_eq!(rig.state().track.as_ref().unwrap().id, "b");
+
+    rig.send(Action::Previous);
+    assert_eq!(rig.state().track.as_ref().unwrap().id, "a");
+}
+
+#[test]
+fn play_after_a_failure_retries_from_the_same_place() {
+    let mut rig = Rig::playing(&["a"]);
+    rig.report(0, Report::Failed("network".into()));
+    assert_eq!(rig.state().status, Status::Failed);
+
+    rig.send(Action::Play);
+    assert_eq!(rig.state().status, Status::Loading);
+    assert_eq!(rig.state().error, None);
+    assert_eq!(rig.sessions(), 2);
+}
+
+#[test]
+fn a_new_subscriber_gets_the_current_state_first() {
+    let mut rig = Rig::playing(&["a"]);
+    let (sender, receiver) = mpsc::channel();
+    rig.actor.handle(Message::Subscribe(sender));
+    assert_eq!(receiver.try_recv().unwrap(), *rig.state());
+}
