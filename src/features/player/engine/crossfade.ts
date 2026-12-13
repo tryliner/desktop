@@ -39,3 +39,16 @@ export function fadeOutGain(progress: number): number {
   const p = Math.min(1, Math.max(0, progress));
   return Math.cos((p * Math.PI) / 2);
 }
+
+export type CrossfadeTailStart = {
+  src: string;
+  positionSec: number;
+  syncTo: () => number;
+  volume: number;
+  playback: () => {
+    rate: number;
+    preservesPitch: boolean;
+    semitones: number;
+  };
+  deviceId: string;
+};

@@ -1,6 +1,6 @@
 import { log } from "@/shared/utils/logger";
 import { applyAudioSink } from "./audioOutput";
-import { fadeOutGain } from "./crossfade";
+import { fadeOutGain, type CrossfadeTailStart } from "./crossfade";
 import { waitForMediaEvent } from "./mediaEvents";
 import { pitchShifter } from "./pitchShifter";
 
@@ -8,20 +8,11 @@ const START_TIMEOUT_MS = 1500;
 const TICK_MS = 30;
 const CUT_MS = 200;
 
-export type CrossfadeTailStart = {
-  src: string;
-  positionSec: number;
-  syncTo: () => number;
-  volume: number;
-  pitchSemitones: number;
-  playback: () => { rate: number; preservesPitch: boolean };
-  deviceId: string;
-};
-
 export class CrossfadeTail {
   private el: HTMLAudioElement | null = null;
   private node: MediaElementAudioSourceNode | null = null;
   private stage: { input: AudioNode; dispose: () => void } | null = null;
+  private semitones = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private release: (() => void) | null = null;
   private volume = 1;
@@ -43,7 +34,7 @@ export class CrossfadeTail {
     this.stop();
     const token = ++this.token;
     const el = this.element();
-    if (!this.route(el, options.pitchSemitones)) {
+    if (!this.route(el, options.playback().semitones)) {
       void applyAudioSink(el, null, options.deviceId);
     }
     pitchShifter.setKeepAwake(true);
@@ -75,6 +66,8 @@ export class CrossfadeTail {
     const stage = pitchShifter.createTailInput(semitones);
     if (!stage) return false;
     try {
+      this.stage?.dispose();
+      this.semitones = semitones;
       this.node ??= (
         stage.input.context as AudioContext
       ).createMediaElementSource(el);
@@ -114,6 +107,9 @@ export class CrossfadeTail {
     if (el.playbackRate !== playback.rate) el.playbackRate = playback.rate;
     if (el.preservesPitch !== playback.preservesPitch) {
       el.preservesPitch = playback.preservesPitch;
+    }
+    if (this.stage && playback.semitones !== this.semitones) {
+      this.route(el, playback.semitones);
     }
   }
 

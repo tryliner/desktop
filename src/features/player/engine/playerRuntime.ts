@@ -604,7 +604,6 @@ export class PlayerRuntime {
         positionSec: audioEl.currentTime,
         syncTo: () => audioEl.currentTime,
         volume: audioEl.volume,
-        pitchSemitones: playback.semitones,
         playback: () => {
           if (ownsPlayback()) playback = readPlayback();
           return playback;
@@ -618,7 +617,8 @@ export class PlayerRuntime {
         const stillEligible =
           useCrossfadeStore.getState().enabled &&
           now.repeat !== "one" &&
-          now.currentIndex + 1 < now.queue.length;
+          now.currentIndex + 1 < now.queue.length &&
+          ownsPlayback();
         if (
           !ok ||
           !inWindow ||
