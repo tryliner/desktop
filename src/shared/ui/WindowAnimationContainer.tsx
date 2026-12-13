@@ -5,30 +5,14 @@ export type WindowAnimationPhase = "idle" | "closing";
 
 interface WindowAnimationStore {
   phase: WindowAnimationPhase;
-  triggerMinimize: () => void;
   triggerClose: () => void;
 }
 
 export const useWindowAnimationStore = create<WindowAnimationStore>(
   (set, get) => ({
     phase: "idle",
-    triggerMinimize: () => {
-      // Native instant minimize: zero DOM opacity/scale manipulation.
-      // Preserves the DWM taskbar preview thumbnail perfectly and restores with zero grey flash or lag.
-      void window.linerElectron?.minimize?.();
-    },
     triggerClose: () => {
-      if (get().phase !== "idle") return;
-
-      if (process.env.NODE_ENV === "test") {
-        void window.linerElectron?.close?.();
-        return;
-      }
-
-      set({ phase: "closing" });
-      setTimeout(() => {
-        void window.linerElectron?.close?.();
-      }, 120);
+      if (get().phase === "idle") set({ phase: "closing" });
     },
   }),
 );

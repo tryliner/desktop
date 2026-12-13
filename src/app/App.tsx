@@ -8,7 +8,6 @@ import {
   WindowAnimationContainer,
   OverlayScrollbar,
 } from "@/shared/ui";
-import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
 import { useAppIconSync, useHiddenStore } from "@/features/player";
 import { I18nProvider } from "@/languages";
@@ -17,12 +16,9 @@ import { CoverSwRegistrar } from "@/features/covers";
 import { useRealtimeSync } from "@/shared/realtime";
 import { NotificationToastBridge } from "@/features/notifications";
 import { ShareModal, ShareToastBridge } from "@/features/share";
-import { useTouchBarSync } from "@/features/touchbar";
-import { useOverlaySync } from "@/features/overlay";
-import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
+import { useDiscordLinkWarmup } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
-import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
 import { HumanCheckNotice } from "@/features/human-check";
 import { useThemeCustomizationSync } from "@/features/settings";
@@ -56,25 +52,12 @@ function ThemeSync() {
   return null;
 }
 
-function TouchBarSync() {
-  useTouchBarSync();
-  return null;
-}
-
-function OverlaySync() {
-  useOverlaySync();
-  return null;
-}
-
-function DiscordSync() {
-  useDiscordSync();
+function DiscordLinkWarmup() {
   useDiscordLinkWarmup();
   return null;
 }
 
 export default function App() {
-  useWindowDrag();
-
   return (
     <HashRouter>
       <CoverSwRegistrar />
@@ -88,9 +71,7 @@ export default function App() {
         <ThemeSync />
         <AppIconSync />
         <HiddenSync />
-        <TouchBarSync />
-        <OverlaySync />
-        <DiscordSync />
+        <DiscordLinkWarmup />
         <AppleEmojiProvider>
           <I18nProvider>
             <ToastProvider>
@@ -102,7 +83,6 @@ export default function App() {
               <RootErrorBoundary>
                 <WindowAnimationContainer>
                   <DeeplinkHandler />
-                  <EnvironmentWarning />
                   <ConnectionIssueModal />
                   <HumanCheckNotice />
                   <AuthLock>

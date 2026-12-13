@@ -62,9 +62,7 @@ export const useConnectionStatusStore = create<ConnectionStatusState>(
       set({ checking: true });
       inFlight = (async () => {
         try {
-          const probe = await probeConnection({
-            includeStatus: options.includeStatus,
-          });
+          const probe = await probeConnection();
           const detected = classifyConnectionIssue(probe, {
             hasRecentApiFailures: options.hasRecentApiFailures,
           });

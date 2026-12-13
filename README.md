@@ -48,16 +48,6 @@ The renderer follows [Feature-Sliced Design](https://feature-sliced.design): imp
 
 ```
 liner/desktop/
-├── electron/
-│   ├── main.ts              # Main process: windows, IPC, updates, deep links
-│   ├── preload.ts           # Context bridge between the renderer and the main process
-│   ├── local-tracks/        # Imported audio files and the liner-local:// protocol
-│   ├── youtube/             # Helpers for the YouTube playback fallback
-│   ├── overlay.ts           # Floating overlay player window
-│   ├── discord.ts           # Discord Rich Presence
-│   ├── crypto.ts            # In-memory WebAssembly request signer
-│   └── signer.ts            # Embedded WebAssembly binary
-├── native/                  # Windows snap preview add-on
 ├── src/
 │   ├── app/                 # App shell, routes, providers, global styles
 │   ├── widgets/             # Screen blocks: sidebar, header, player bar, fullscreen player, modals
@@ -66,10 +56,17 @@ liner/desktop/
 │   ├── shared/              # API client, storage, UI kit, contracts, utilities
 │   ├── languages/           # Translations for 11 languages
 │   └── main.tsx             # Vite entry point
+├── packages/                # YouTube Music and SoundCloud clients
 ├── docs/                    # Design, storage, privacy, translations, FAQ
 ├── package.json
 └── vite.config.ts
 ```
+
+> [!IMPORTANT]
+> This branch has no desktop shell. A native webview host written in Rust will replace it.
+> Until then the UI runs in a browser, and everything that needs the host (window controls,
+> mini-player window, global shortcuts, Discord, local and offline files, updates,
+> YouTube stream deciphering) is not wired up.
 
 ---
 
@@ -95,7 +92,7 @@ pnpm install
 ### Running in Development
 
 ```bash
-# Electron app with Vite hot reload
+# Vite dev server
 pnpm dev
 ```
 
@@ -116,17 +113,10 @@ pnpm check
 ## Building
 
 ```bash
-# Linux (AppImage & .deb)
-pnpm electron:build:linux
-
-# Windows (.exe installer)
-pnpm electron:build:win
-
-# macOS (.dmg & .zip, for both Intel and Apple Silicon)
-pnpm electron:build:mac
+pnpm build
 ```
 
-The macOS build produces `x64` (Intel) and `arm64` (Apple Silicon) packages. To build only one, add `--arm64` or `--x64`. Packages are placed in the `release/` directory.
+The web build lands in `dist/`.
 
 ---
 

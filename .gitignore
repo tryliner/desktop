@@ -5,8 +5,6 @@
 
 # production / build
 /dist
-/dist-electron
-/release
 /build/*
 !/build/icons/
 !/build/icon.png
@@ -53,7 +51,3 @@ GEMINI.md
 
 brag-output/
 scratch/
-
-# native add-on build output
-/native/*/build/
-/native-build.log

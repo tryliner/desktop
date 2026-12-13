@@ -15,7 +15,6 @@ interface DeeplinkTarget {
   id: string;
 }
 
-// opens shared entities arriving via liner:// deeplinks (main pre-validates)
 export default function DeeplinkHandler() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,15 +76,7 @@ export default function DeeplinkHandler() {
         }
       })();
     };
-    const off = window.linerElectron?.onDeeplink(open);
-    const offShared = onOpenSharedRequest(open);
-    void window.linerElectron?.takeDeeplink().then((target) => {
-      if (target) open(target);
-    });
-    return () => {
-      off?.();
-      offShared();
-    };
+    return onOpenSharedRequest(open);
   }, [navigate, openProfile]);
 
   useEffect(() => onOpenProfileRequest(openProfile), [openProfile]);

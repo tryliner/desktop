@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   DEFAULT_SHORTCUTS,
-  OPTIONAL_GLOBAL_ACTIONS,
   type ShortcutsSettings,
   type GlobalShortcutsSettings,
   type MainAppShortcutsSettings,
@@ -86,25 +85,6 @@ const SHORTCUTS_STORAGE_KEY = "liner_shortcuts_settings_v1";
 
 let pendingGlobalEdit: PendingGlobalEdit | null = null;
 
-function notifyElectronGlobalShortcuts(
-  global: GlobalShortcutsSettings,
-  volumeHoldRepeats?: boolean,
-) {
-  if (
-    typeof window !== "undefined" &&
-    window.linerElectron?.updateOverlaySettings
-  ) {
-    window.linerElectron.updateOverlaySettings({
-      shortcut: global.toggleOverlay,
-      likeShortcut: global.quickLikeSong,
-      mediaShortcuts: Object.fromEntries(
-        OPTIONAL_GLOBAL_ACTIONS.map((action) => [action, global[action]]),
-      ),
-      ...(volumeHoldRepeats === undefined ? {} : { volumeHoldRepeats }),
-    });
-  }
-}
-
 export const useShortcutsStore = create<ShortcutsStoreState>()(
   persist(
     (set, get) => ({
@@ -121,7 +101,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
 
       setVolumeHoldRepeats: (holdRepeats) => {
         set({ volumeHoldRepeats: holdRepeats });
-        notifyElectronGlobalShortcuts(get().global, holdRepeats);
       },
 
       setGlobalStatus: (status) => {
@@ -175,12 +154,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
 
       setIsRecording: (recording: boolean) => {
         set({ isRecording: recording });
-        if (
-          typeof window !== "undefined" &&
-          window.linerElectron?.pauseOverlayShortcuts
-        ) {
-          window.linerElectron.pauseOverlayShortcuts(recording);
-        }
       },
 
       setGlobalShortcut: (action, rawShortcut) => {
@@ -192,7 +165,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
           [action]: normalized,
         };
         set({ global: nextGlobal });
-        notifyElectronGlobalShortcuts(nextGlobal);
 
         // Keep legacy overlay store in sync for toggleOverlay
         if (action === "toggleOverlay") {
@@ -244,7 +216,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
         if (scope === "global") {
           const next = { ...DEFAULT_SHORTCUTS.global };
           set({ global: next });
-          notifyElectronGlobalShortcuts(next);
           useOverlaySettingsStore.setState({ shortcut: next.toggleOverlay });
         } else if (scope === "mainApp") {
           set({ mainApp: { ...DEFAULT_SHORTCUTS.mainApp } });
@@ -259,7 +230,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
           mainApp: { ...DEFAULT_SHORTCUTS.mainApp },
           miniplayer: { ...DEFAULT_SHORTCUTS.miniplayer },
         });
-        notifyElectronGlobalShortcuts(DEFAULT_SHORTCUTS.global);
         useOverlaySettingsStore.setState({
           shortcut: DEFAULT_SHORTCUTS.global.toggleOverlay,
         });
@@ -271,7 +241,6 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
           mainApp: { ...settings.mainApp },
           miniplayer: { ...settings.miniplayer },
         });
-        notifyElectronGlobalShortcuts(settings.global);
         useOverlaySettingsStore.setState({
           shortcut: settings.global.toggleOverlay,
         });
@@ -333,29 +302,10 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
         if (typeof state.volumeHoldRepeats !== "boolean") {
           state.volumeHoldRepeats = true;
         }
-
-        notifyElectronGlobalShortcuts(state.global, state.volumeHoldRepeats);
       },
     },
   ),
 );
-
-export function subscribeToGlobalShortcutStatus(): () => void {
-  const api = typeof window !== "undefined" ? window.linerElectron : undefined;
-  if (!api?.onShortcutStatus) return () => {};
-  const apply = (status: Record<string, string>) =>
-    useShortcutsStore
-      .getState()
-      .setGlobalStatus(status as GlobalShortcutStatusMap);
-  const unsubscribe = api.onShortcutStatus(apply);
-  void api
-    .getShortcutStatus?.()
-    .then((status) => {
-      if (status) apply(status);
-    })
-    .catch(() => undefined);
-  return unsubscribe;
-}
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {

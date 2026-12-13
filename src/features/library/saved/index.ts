@@ -1,6 +1,5 @@
 export {
   useSavedTracksStore,
-  initSavedTracks,
   DEFAULT_SAVED_LIMIT_BYTES,
 } from "./store/savedTracksStore";
 export {

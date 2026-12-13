@@ -11,12 +11,10 @@ import {
 } from "@/features/library/saved";
 import {
   formatStorageBytes,
-  openDownloadsFolder,
   type StorageCategoryItem,
 } from "@/shared/utils/cacheManager";
 import { SegmentedControl, SettingRow, SettingSection } from "../controls";
 import { StorageSizeAction } from "./StorageSizeAction";
-import { StorageFolderButton } from "./StorageFolderButton";
 import { useSongEstimate } from "./StorageOverview";
 
 const GB = 1024 * 1024 * 1024;
@@ -109,15 +107,7 @@ export function StorageDownloadsSection({
   })();
 
   return (
-    <SettingSection
-      label={t("settings.storage.downloads_title")}
-      action={
-        <StorageFolderButton
-          label={t("settings.storage.open_folder_short")}
-          onOpen={() => void openDownloadsFolder()}
-        />
-      }
-    >
+    <SettingSection label={t("settings.storage.downloads_title")}>
       <SettingRow
         icon={
           <RowIcon>

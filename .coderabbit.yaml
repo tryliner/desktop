@@ -9,7 +9,7 @@ reviews:
     drafts: false
   path_filters:
     - "!pnpm-lock.yaml"
-    - "!electron/signer.ts"
+    - "!native/signer.ts"
     - "!src/assets/animations/**"
   path_instructions:
     - path: "**/*.{ts,tsx}"
@@ -24,7 +24,7 @@ reviews:
       instructions: |
         Check that every key exists in en.json, `{placeholders}` match the English string,
         and plural keys use the forms the language needs (see docs/I18N.md).
-    - path: "{src/shared/api,electron}/**"
+    - path: "{src/shared/api,src/native}/**"
       instructions: |
         Flag any new data sent off the device and ask for docs/PRIVACY.md to be updated.
 chat:

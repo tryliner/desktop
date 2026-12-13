@@ -54,7 +54,7 @@ export default function UpdateModal() {
           <DialogButton onClick={skipUpdate}>
             {t("updater.skip_button") || "Skip"}
           </DialogButton>
-          <DialogButton variant="primary" onClick={() => void startDownload()}>
+          <DialogButton variant="primary" onClick={() => startDownload()}>
             {t("updater.update_button") || "Update"}
           </DialogButton>
         </DialogActions>

@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./requestSigner", () => ({
-  signApiRequest: async () => ({ "x-liner-signature": "sig" }),
-  syncServerTime: () => undefined,
-}));
 vi.mock("./auth-session", () => ({
   getAuthSession: () => ({ accessToken: "token", refreshToken: "refresh" }),
   getSessionExpiryMs: () => Date.now() + 60_000,
@@ -52,7 +48,7 @@ describe("call", () => {
     expect(sent().url).toBe("https://api.test/v1/me/likes?limit=5&cursor=c1");
     expect(sent().init).toMatchObject({
       method: "GET",
-      headers: { Authorization: "Bearer token", "x-liner-signature": "sig" },
+      headers: { Authorization: "Bearer token" },
     });
   });
 

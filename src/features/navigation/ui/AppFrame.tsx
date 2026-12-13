@@ -35,7 +35,6 @@ import { FullscreenRouteContext } from "../fullscreenRouteContext";
 import DynamicBlurBackground from "./DynamicBlurBackground";
 import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
 import { useDisableButtonFocus } from "../hooks/useDisableButtonFocus";
-import { useWindowPresence } from "../hooks/useWindowPresence";
 import { useWindowState } from "../hooks/useWindowState";
 import {
   useSearchTracks,
@@ -63,7 +62,6 @@ import {
   RemoveFromLibraryModal,
   ImportLikesModal,
   ImportReviewModal,
-  LocalDropZone,
   CreatePlaylistModal,
   useModalStore,
 } from "@/features/library";
@@ -202,7 +200,6 @@ const AppOverlays = memo(function AppOverlays() {
       <ImportLikesModal />
       <CreatePlaylistModal />
       <ImportReviewModal />
-      <LocalDropZone />
       <SettingsModal />
       <UpdateModal />
       <YoutubeSignInNotice />
@@ -417,7 +414,6 @@ export default function AppFrame({ children }: AppFrameProps) {
   ]);
 
   useDisableButtonFocus();
-  useWindowPresence();
 
   useGlobalShortcuts({
     searchOpen,

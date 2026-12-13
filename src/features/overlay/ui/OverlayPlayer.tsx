@@ -54,82 +54,41 @@ const BACKDROP_FADE = { duration: 0.7, ease: TRACK_SWAP_EASE };
 // wheel scrubbing: 5 seconds a mouse notch, the seek sent once the wheel rests this long
 const SCRUB_MS_PER_PIXEL = 50;
 const SCRUB_SETTLE_MS = 220;
-// on Windows an app-region drag zone is window frame to the system: the wheel and hover over
-// it never reach the page, so there the card is a normal element and moves the window itself
-const USES_POINTER_DRAG = window.linerElectron?.platform === "win32";
+interface OverlayPlayerProps {
+  state?: OverlayStatePayload;
+  visible?: boolean;
+  usesPointerDrag?: boolean;
+  onAction?: (action: OverlayAction) => void;
+}
 
-export function OverlayPlayer() {
+const IDLE_STATE: OverlayStatePayload = {
+  status: "idle",
+  track: null,
+  positionMs: 0,
+  durationMs: 0,
+  volume: 1,
+  isLiked: false,
+};
+
+export function OverlayPlayer({
+  state = IDLE_STATE,
+  visible: isVisible = true,
+  usesPointerDrag = false,
+  onAction,
+}: OverlayPlayerProps) {
   useDisableButtonFocus();
 
-  const [state, setState] = useState<OverlayStatePayload>({
-    status: "idle",
-    track: null,
-    positionMs: 0,
-    durationMs: 0,
-    volume: 1,
-    isLiked: false,
-  });
-
   const [isInfoHovered, setIsInfoHovered] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const [isShown, setIsShown] = useState(
-    () => !window.linerElectron?.onOverlayVisibility,
-  );
-
   const anchorPosRef = useRef(state.positionMs);
   const anchorTimeRef = useRef(performance.now());
   const [interpolatedPosMs, setInterpolatedPosMs] = useState(state.positionMs);
   const lastTrackIdRef = useRef<string | null>(null);
 
-  const pullLatestState = useCallback(() => {
-    window.linerElectron?.getOverlayInitialState?.().then((initial) => {
-      if (initial) {
-        const pos = sampledPositionMs(initial);
-        anchorPosRef.current = pos;
-        anchorTimeRef.current = performance.now();
-        setInterpolatedPosMs(pos);
-        setState(initial);
-        // the window may have been revealed before this page listened for it (a slow first
-        // load): without this the timeline would stay still until the next show
-        if (typeof initial.visible === "boolean") {
-          setIsVisible(initial.visible);
-          setIsShown(initial.visible);
-        }
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    pullLatestState();
-
-    if (window.linerElectron?.onOverlayState) {
-      const cleanupState = window.linerElectron.onOverlayState((newState) => {
-        setState(newState);
-      });
-      return cleanupState;
-    }
-  }, [pullLatestState]);
-
-  useEffect(() => {
-    const signal = setTimeout(() => window.linerElectron?.overlayReady?.(), 0);
-    return () => clearTimeout(signal);
-  }, []);
-
-  useEffect(() => {
-    if (!window.linerElectron?.onOverlayVisibility) return;
-    const cleanupVisibility = window.linerElectron.onOverlayVisibility(
-      (visible) => {
-        setIsVisible(visible);
-        setIsShown(visible);
-        if (visible) pullLatestState();
-      },
-    );
-    return cleanupVisibility;
-  }, [pullLatestState]);
-
-  const sendAction = useCallback((action: OverlayAction) => {
-    window.linerElectron?.sendOverlayAction?.(action);
-  }, []);
+  const isShown = isVisible;
+  const sendAction = useCallback(
+    (action: OverlayAction) => onAction?.(action),
+    [onAction],
+  );
 
   const isPlaying = state.status === "playing";
   const rate =
@@ -396,7 +355,7 @@ export function OverlayPlayer() {
   }, [durationMs, livePosMs, sendAction, state.volume, stateTrackId]);
 
   // dragging the window by the card on Windows: the main process follows the cursor while the
-  // button is down (see USES_POINTER_DRAG)
+  // button is down (see usesPointerDrag)
   const draggingRef = useRef(false);
   const endDrag = useCallback(() => {
     if (!draggingRef.current) return;
@@ -412,7 +371,7 @@ export function OverlayPlayer() {
   }, [endDrag]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!USES_POINTER_DRAG || event.button !== 0) return;
+    if (!usesPointerDrag || event.button !== 0) return;
     if ((event.target as Element).closest("button")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     draggingRef.current = true;
@@ -429,7 +388,7 @@ export function OverlayPlayer() {
     <div
       className="relative flex h-screen w-screen select-none flex-col justify-start bg-transparent antialiased overflow-hidden font-sans p-1 m-0 border-0"
       style={
-        USES_POINTER_DRAG
+        usesPointerDrag
           ? undefined
           : ({ WebkitAppRegion: "drag" } as React.CSSProperties)
       }

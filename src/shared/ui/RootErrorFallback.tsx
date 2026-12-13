@@ -12,7 +12,6 @@ import {
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import Button from "./Button";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
-import { useWindowDrag } from "@/shared/hooks";
 import { APP_VERSION } from "@/shared/config/version";
 
 export interface RootErrorFallbackProps {
@@ -30,7 +29,6 @@ export function RootErrorFallback({
   onReload,
   onGoHome,
 }: RootErrorFallbackProps) {
-  useWindowDrag();
   const [showDetails, setShowDetails] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 

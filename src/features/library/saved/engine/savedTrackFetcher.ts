@@ -1,12 +1,8 @@
 import { api, ApiError, getAuthSession } from "@/shared/api";
 import type { LyricsCandidate } from "@/shared/contracts/lyrics";
-import { audioCache, linerDb } from "@/shared/storage";
+import { linerDb } from "@/shared/storage";
 import { isStandaloneAudioFile } from "@/shared/storage/audioFormat";
-import type {
-  SavedLyricsState,
-  SavedTrackInput,
-  SavedTrackRecord,
-} from "@/shared/media/saved";
+import type { SavedLyricsState, SavedTrackInput } from "@/shared/media/saved";
 import { trackToSavedMeta } from "@/shared/media/saved";
 import { downloadAudioBytes, STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
 import type { Track } from "@/shared/types";
@@ -130,52 +126,30 @@ export async function findLyrics(
   return best ? { state: "found", candidate: best } : { state: "missing" };
 }
 
-export async function saveTrackToDevice(
+export async function prepareSavedTrack(
   track: Track,
   signal: AbortSignal,
-): Promise<{ record: SavedTrackRecord; source: SavedAudioSource } | null> {
-  const bridge = window.linerElectron;
-  if (!bridge) return null;
+): Promise<{ input: SavedTrackInput; source: SavedAudioSource }> {
   const fetched =
     (await fromAudioCache(track.id)) ?? (await fromNetwork(track, signal));
   const [cover, lyrics] = await Promise.all([
     fetchCover(track.coverUrl),
     findLyrics(track).catch(() => null),
   ]);
-  const record = await bridge.savedTracksSave({
-    meta: trackToSavedMeta(track),
-    audio: fetched.audio,
-    mimeType: fetched.mimeType,
-    ...(cover ? { cover } : {}),
-    ...(lyrics?.state === "found" && lyrics.candidate
-      ? { lyricsState: "found" as const, lyrics: lyrics.candidate }
-      : lyrics?.state === "missing"
-        ? { lyricsState: "missing" as const }
-        : {}),
-  });
-  if (!record) return null;
-  if (fetched.source === "cache") await audioCache.deleteAudio(track.id);
-  return { record, source: fetched.source };
-}
-
-export async function saveLyricsToDevice(
-  record: SavedTrackRecord,
-): Promise<SavedLyricsState | "later"> {
-  const bridge = window.linerElectron;
-  if (!bridge) return "later";
-  const found = await findLyrics({
-    id: record.trackId,
-    title: record.title,
-    artists: record.artists,
-    durationMs: record.durationMs,
-  }).catch(() => null);
-  if (!found) return "later";
-  const stored = await bridge.savedTracksSetLyrics(
-    record.trackId,
-    found.state,
-    found.candidate,
-  );
-  return stored ? found.state : "later";
+  return {
+    input: {
+      meta: trackToSavedMeta(track),
+      audio: fetched.audio,
+      mimeType: fetched.mimeType,
+      ...(cover ? { cover } : {}),
+      ...(lyrics?.state === "found" && lyrics.candidate
+        ? { lyricsState: "found" as const, lyrics: lyrics.candidate }
+        : lyrics?.state === "missing"
+          ? { lyricsState: "missing" as const }
+          : {}),
+    },
+    source: fetched.source,
+  };
 }
 
 export function classifySaveFailure(error: unknown): FailureKind {

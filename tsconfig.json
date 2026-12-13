@@ -22,7 +22,6 @@
   "include": [
     "src",
     "packages",
-    "electron",
     "vite.config.ts",
     "vite.csp.ts",
     "vitest.config.ts"

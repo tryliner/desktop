@@ -23,17 +23,11 @@ describe("shortcutsStore", () => {
   });
 
   it("updates global shortcuts and normalizes them", () => {
-    const updateOverlaySettings = vi.fn();
-    (window as any).linerElectron = { updateOverlaySettings };
-
     useShortcutsStore
       .getState()
       .setGlobalShortcut("quickLikeSong", "Ctrl+Alt+L");
     expect(useShortcutsStore.getState().global.quickLikeSong).toBe(
       "Control+Alt+L",
-    );
-    expect(updateOverlaySettings).toHaveBeenCalledWith(
-      expect.objectContaining({ likeShortcut: "Control+Alt+L" }),
     );
 
     useShortcutsStore
@@ -85,43 +79,14 @@ describe("shortcutsStore", () => {
     expect(useShortcutsStore.getState().miniplayer.likeTrack).toBe("L");
   });
 
-  it("toggles isRecording and notifies Electron to pause global shortcuts", () => {
-    const pauseOverlayShortcuts = vi.fn();
-    (window as any).linerElectron = { pauseOverlayShortcuts };
-
-    useShortcutsStore.getState().setIsRecording(true);
-    expect(useShortcutsStore.getState().isRecording).toBe(true);
-    expect(pauseOverlayShortcuts).toHaveBeenCalledWith(true);
-
-    useShortcutsStore.getState().setIsRecording(false);
-    expect(useShortcutsStore.getState().isRecording).toBe(false);
-    expect(pauseOverlayShortcuts).toHaveBeenCalledWith(false);
-  });
-
-  it("binds and clears optional global shortcuts and sends them to electron", () => {
-    const updateOverlaySettings = vi.fn();
-    (window as any).linerElectron = { updateOverlaySettings };
-
+  it("binds and clears optional global shortcuts", () => {
     expect(useShortcutsStore.getState().global.playPause).toBe("");
 
     useShortcutsStore.getState().setGlobalShortcut("playPause", "Ctrl+Alt+P");
     expect(useShortcutsStore.getState().global.playPause).toBe("Control+Alt+P");
-    expect(updateOverlaySettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        mediaShortcuts: expect.objectContaining({
-          playPause: "Control+Alt+P",
-          nextTrack: "",
-        }),
-      }),
-    );
 
     useShortcutsStore.getState().setGlobalShortcut("playPause", "");
     expect(useShortcutsStore.getState().global.playPause).toBe("");
-    expect(updateOverlaySettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        mediaShortcuts: expect.objectContaining({ playPause: "" }),
-      }),
-    );
   });
 
   it("picks up shortcuts another window saved", async () => {
@@ -141,7 +106,6 @@ describe("shortcutsStore", () => {
 
   describe("global shortcut registration verdicts", () => {
     beforeEach(() => {
-      (window as any).linerElectron = { updateOverlaySettings: vi.fn() };
       useShortcutsStore.setState({ globalStatus: {}, rejectedGlobal: null });
     });
 
@@ -219,16 +183,6 @@ describe("shortcutsStore", () => {
       useShortcutsStore.getState().setVolumeStep(0.3 as never);
       expect(useShortcutsStore.getState().volumeStep).toBe(0.1);
       useShortcutsStore.getState().setVolumeStep(0.05);
-    });
-
-    it("sends the hold behaviour to the main process", () => {
-      const updateOverlaySettings = vi.fn();
-      (window as any).linerElectron = { updateOverlaySettings };
-      useShortcutsStore.getState().setVolumeHoldRepeats(false);
-      expect(updateOverlaySettings).toHaveBeenCalledWith(
-        expect.objectContaining({ volumeHoldRepeats: false }),
-      );
-      useShortcutsStore.getState().setVolumeHoldRepeats(true);
     });
   });
 });

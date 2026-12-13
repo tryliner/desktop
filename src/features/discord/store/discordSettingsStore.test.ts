@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useDiscordSettingsStore } from "./discordSettingsStore";
 
 describe("discordSettingsStore", () => {
@@ -69,17 +69,5 @@ describe("discordSettingsStore", () => {
 
     store.setEnabled(false);
     expect(useDiscordSettingsStore.getState().enabled).toBe(false);
-  });
-
-  it("notifies Electron bridge when settings change", () => {
-    const notifySpy = vi.fn();
-    (window as any).linerElectron = {
-      discordUpdateSettings: notifySpy,
-    };
-
-    const store = useDiscordSettingsStore.getState();
-    store.setShowTime(true);
-
-    expect(notifySpy).toHaveBeenCalledWith({ showTime: true });
   });
 });

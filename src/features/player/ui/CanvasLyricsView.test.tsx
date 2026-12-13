@@ -2,10 +2,6 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { detectParser } from "@braccato/parsers";
-import {
-  resetWindowDragTimeForTests,
-  useWindowDrag,
-} from "@/shared/hooks/useWindowDrag";
 import { CanvasLyricsView } from "./CanvasLyricsView";
 
 const seek = vi.hoisted(() => vi.fn());
@@ -52,7 +48,6 @@ function fakeContext(): CanvasRenderingContext2D {
 }
 
 function Harness() {
-  useWindowDrag();
   return <CanvasLyricsView lyrics={detectParser(LRC).parse(LRC)} />;
 }
 
@@ -80,7 +75,6 @@ describe("CanvasLyricsView clicks", () => {
   let root: Root;
 
   beforeEach(() => {
-    resetWindowDragTimeForTests();
     seek.mockClear();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       () => fakeContext() as never,
@@ -117,14 +111,5 @@ describe("CanvasLyricsView clicks", () => {
     press(canvas, "pointerdown", 60);
     press(canvas, "click", 60);
     expect(seek).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores the click that ends a window drag from the top strip", () => {
-    const canvas = lyricsCanvas(container);
-    press(canvas, "pointerdown", 10);
-    press(window.document.body, "pointermove", 200);
-    press(window.document.body, "pointerup", 200);
-    press(canvas, "click", 60);
-    expect(seek).not.toHaveBeenCalled();
   });
 });

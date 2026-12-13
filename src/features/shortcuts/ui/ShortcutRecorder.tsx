@@ -110,7 +110,7 @@ export function ShortcutRecorder({
   });
   const errorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sync global shortcut suspension in Electron and main player engine
+  // Sync global shortcut suspension in the host and main player engine
   useEffect(() => {
     useShortcutsStore.getState().setIsRecording(isRecording);
     // Esc cancels recording instead of closing the surrounding dialog

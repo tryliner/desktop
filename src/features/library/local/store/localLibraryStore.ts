@@ -3,7 +3,6 @@ import {
   isLocalTrackId,
   localRecordToTrack,
   toLocalTrackId,
-  type LocalImportResult,
   type LocalTrackRecord,
 } from "@/shared/media/local";
 import { playerEngine } from "@/features/player/engine/playerEngine";
@@ -24,9 +23,7 @@ interface LocalLibraryState {
   tracks: Track[];
   loadState: LoadState;
   importing: boolean;
-  load: () => Promise<void>;
-  importPaths: (paths: string[]) => Promise<LocalImportResult | null>;
-  pickFiles: () => Promise<LocalImportResult | null>;
+  addRecords: (added: LocalTrackRecord[]) => void;
   remove: (fileIds: string[]) => Promise<void>;
   removeAll: () => Promise<number>;
 }
@@ -40,72 +37,28 @@ const withTracks = (records: LocalTrackRecord[]) => {
 };
 
 export const useLocalLibraryStore = create<LocalLibraryState>((set, get) => {
-  const runImport = async (
-    request: () => Promise<LocalImportResult | null>,
-  ): Promise<LocalImportResult | null> => {
-    set({ importing: true });
-    try {
-      const result = await request();
-      if (result && result.added.length > 0) {
-        set(withTracks([...get().records, ...result.added]));
-      }
-      return result;
-    } finally {
-      set({ importing: false });
-    }
-  };
-
   return {
     records: [],
     tracks: [],
-    loadState: "idle",
+    loadState: "unavailable",
     importing: false,
 
-    load: async () => {
-      const bridge = window.linerElectron;
-      if (!bridge) {
-        set({ loadState: "unavailable" });
-        return;
-      }
-      if (get().loadState === "loading") return;
-      set({ loadState: "loading" });
-      try {
-        const records = await bridge.localTracksList();
-        set({ ...withTracks(records), loadState: "ready" });
-      } catch {
-        set({ loadState: "ready" });
-      }
-    },
-
-    importPaths: (paths) => {
-      const bridge = window.linerElectron;
-      if (!bridge || paths.length === 0) return Promise.resolve(null);
-      return runImport(() => bridge.localTracksImport(paths));
-    },
-
-    pickFiles: () => {
-      const bridge = window.linerElectron;
-      if (!bridge) return Promise.resolve(null);
-      return runImport(() => bridge.localTracksPick());
-    },
+    addRecords: (added) => set(withTracks([...get().records, ...added])),
 
     remove: async (fileIds) => {
-      const bridge = window.linerElectron;
-      if (!bridge || fileIds.length === 0) return;
+      if (fileIds.length === 0) return;
       const removing = new Set(fileIds);
       set(
         withTracks(get().records.filter((record) => !removing.has(record.id))),
       );
       await releasePlayingTrack(fileIds);
-      await bridge.localTracksRemove(fileIds);
     },
 
     removeAll: async () => {
-      const bridge = window.linerElectron;
-      if (!bridge) return 0;
+      const count = get().records.length;
       set(withTracks([]));
       await releasePlayingTrack("all");
-      return bridge.localTracksRemoveAll();
+      return count;
     },
   };
 });

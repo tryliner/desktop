@@ -26,7 +26,7 @@ artist.tracks[0].plays; // 1600000000 ("1.6B plays")
 ```
 
 In the app: `src/shared/youtube/innertube/innertubeClient.ts` (the transport with the visitor
-session, the tv OAuth header and electron's user agent header) and `src/shared/youtube/catalog.ts`
+session, the tv OAuth header and the app's user agent header) and `src/shared/youtube/catalog.ts`
 (the catalog, with the signed-in account's own playlists).
 
 ## Layout

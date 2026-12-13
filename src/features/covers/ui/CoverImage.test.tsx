@@ -3,7 +3,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import CoverImage from "./CoverImage";
 import { clearCoverRegistry } from "../lib/coverArt";
-import { clearLocalCovers } from "../lib/coverLocal";
 
 const DIRECT = "https://i1.sndcdn.com/artworks-abc-t500x500.jpg";
 const PROXY = "https://covers.tryliner.fun/c/";
@@ -15,7 +14,6 @@ describe("CoverImage recovery", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     clearCoverRegistry();
-    clearLocalCovers();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -62,23 +60,6 @@ describe("CoverImage recovery", () => {
     await failDirectThenProxy();
     await wait(1000);
     expect(currentImg().src).toBe(DIRECT);
-  });
-
-  it("loads the cover on this computer when the direct and proxy urls fail", async () => {
-    const data = "data:image/jpeg;base64,cGl4ZWxz";
-    const fetchCover = vi.fn(async () => data);
-    window.linerElectron = {
-      fetchCover,
-      signCoverUrl: async () => "signed",
-    } as unknown as Window["linerElectron"];
-    try {
-      await render();
-      await failDirectThenProxy();
-      expect(fetchCover).toHaveBeenCalledWith(DIRECT);
-      expect(currentImg().getAttribute("src")).toBe(data);
-    } finally {
-      delete window.linerElectron;
-    }
   });
 
   it("backs off between rounds and stops after the last one", async () => {

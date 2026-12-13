@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useTranslation, LOCALE_OPTIONS } from "@/languages";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
@@ -49,22 +49,9 @@ function SidebarSection({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
-let rememberBoundsCache: boolean | null = null;
-
 export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const { t, locale, setLocale } = useTranslation();
   const { theme, setTheme } = useTheme();
-  const electron = typeof window !== "undefined" ? window.linerElectron : null;
-  const [rememberWindowBounds, setRememberWindowBoundsState] = useState(
-    rememberBoundsCache ?? false,
-  );
-  const [boundsLoaded, setBoundsLoaded] = useState(
-    rememberBoundsCache !== null,
-  );
-  const setRememberWindowBounds = (enabled: boolean) => {
-    rememberBoundsCache = enabled;
-    setRememberWindowBoundsState(enabled);
-  };
   const accent = useAccentStore((state) => state.accent);
   const setAccent = useAccentStore((state) => state.setAccent);
   const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
@@ -91,30 +78,6 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
     window.addEventListener("pointerdown", track, true);
     return () => window.removeEventListener("pointerdown", track, true);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    electron
-      ?.getRememberWindowBounds?.()
-      .then((enabled) => {
-        if (cancelled) return;
-        rememberBoundsCache = enabled;
-        setRememberWindowBoundsState(enabled);
-        setBoundsLoaded(true);
-      })
-      .catch(() => setBoundsLoaded(true));
-    return () => {
-      cancelled = true;
-    };
-  }, [electron]);
-
-  const changeRememberWindowBounds = (enabled: boolean) => {
-    setRememberWindowBounds(enabled);
-    electron
-      ?.setRememberWindowBounds?.(enabled)
-      .then(setRememberWindowBounds)
-      .catch(() => setRememberWindowBounds(!enabled));
-  };
 
   return (
     <div className="flex flex-col gap-[28px]">
@@ -176,26 +139,6 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
             <ToggleSwitch checked={popupMorph} onChange={setPopupMorph} />
           }
         />
-
-        {electron?.setRememberWindowBounds ? (
-          <SettingRow
-            title={t("settings.remember_window_bounds.title")}
-            description={t("settings.remember_window_bounds.description")}
-            titleKey="settings.remember_window_bounds.title"
-            descKey="settings.remember_window_bounds.description"
-            searchQuery={searchQuery}
-            control={
-              boundsLoaded ? (
-                <ToggleSwitch
-                  checked={rememberWindowBounds}
-                  onChange={changeRememberWindowBounds}
-                />
-              ) : (
-                <span aria-hidden className="block h-[22px] w-[38px]" />
-              )
-            }
-          />
-        ) : null}
       </SettingSection>
       <SidebarSection searchQuery={searchQuery} />
     </div>

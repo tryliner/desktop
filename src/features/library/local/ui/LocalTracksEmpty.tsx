@@ -5,7 +5,7 @@ import Button from "@/shared/ui/Button";
 
 interface LocalTracksEmptyProps {
   importing: boolean;
-  onAddFiles: () => void;
+  onAddFiles?: () => void;
 }
 
 export default function LocalTracksEmpty({
@@ -27,7 +27,7 @@ export default function LocalTracksEmpty({
       <Button
         variant="primary"
         onClick={onAddFiles}
-        disabled={importing}
+        disabled={importing || !onAddFiles}
         className={`${HERO_BUTTON_CLASS} px-[22px]`}
       >
         {importing

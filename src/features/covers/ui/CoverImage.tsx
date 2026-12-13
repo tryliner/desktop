@@ -5,8 +5,7 @@ import {
   useCoverCrossOrigin,
   useRenderedCoverSrc,
 } from "../lib/coverArt";
-import { prepareCoverFallback } from "../lib/coverSigner";
-import { loadCoverLocally } from "../lib/coverLocal";
+import { prepareCoverFallback } from "../lib/coverProxy";
 
 type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
   src: string;
@@ -53,7 +52,7 @@ export default function CoverImage({
   const effectiveSrc = localFallback || centralSrc || src;
 
   const handleError = () => {
-    // If CORS mode failed (e.g. file:// origin in Electron or CDN lacks CORS headers),
+    // If CORS mode failed (e.g. file:// origin or CDN lacks CORS headers),
     // immediately fallback to standard no-cors mode so artwork is never blank
     if (corsMode === "anonymous") {
       setCorsMode(undefined);
@@ -81,18 +80,12 @@ export default function CoverImage({
       }, RETRY_DELAYS_MS[retryCount]);
     };
 
-    const failedLocally = effectiveSrc.startsWith("data:");
-    void prepareCoverFallback(src).then(async (proxy) => {
-      if (proxy && proxy !== effectiveSrc && !failedLocally) {
+    void prepareCoverFallback(src).then((proxy) => {
+      if (proxy && proxy !== effectiveSrc) {
         setLocalFallback(proxy);
         return;
       }
-      const data = failedLocally ? undefined : await loadCoverLocally(src);
-      if (data) {
-        setLocalFallback(data);
-        return;
-      }
-      retryLater(Boolean(proxy) || failedLocally);
+      retryLater(Boolean(proxy));
     });
   };
 

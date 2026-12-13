@@ -4,11 +4,6 @@ import type { LyricsCandidate } from "@/shared/contracts/lyrics";
 const db = vi.hoisted(() => ({
   records: new Map<string, Record<string, unknown>>(),
 }));
-const device = vi.hoisted(() => ({
-  copies: new Map<string, unknown>(),
-  writes: [] as unknown[][],
-}));
-
 vi.mock("@/shared/storage/linerDb", () => ({
   linerDb: {
     getLyrics: async (id: string) => db.records.get(id) ?? null,
@@ -42,23 +37,13 @@ vi.mock("@/shared/storage/linerDb", () => ({
   },
 }));
 
-vi.mock("@/shared/media/saved", () => ({
-  isSavedTrack: (id: string) => device.copies.has(id),
-  readSavedLyrics: async (id: string, isValid: (v: unknown) => boolean) => {
-    const copy = device.copies.get(id);
-    return isValid(copy) ? copy : null;
-  },
-}));
-
 import {
   conditionalEtag,
-  hasStoredLyrics,
   markAllLyricsStale,
   markLyricsChecked,
   markLyricsStale,
   needsServerCheck,
   readHeldLyrics,
-  removeStoredLyrics,
   storeLyrics,
 } from "./lyricsLibrary";
 
@@ -87,18 +72,6 @@ function candidate(
 
 beforeEach(() => {
   db.records.clear();
-  device.copies.clear();
-  device.writes.length = 0;
-  Object.assign(globalThis, {
-    window: {
-      linerElectron: {
-        savedTracksSetLyrics: vi.fn(async (...args: unknown[]) => {
-          device.writes.push(args);
-          return true;
-        }),
-      },
-    },
-  });
 });
 
 describe("what the library holds for a track", () => {
@@ -108,13 +81,6 @@ describe("what the library holds for a track", () => {
     expect(held?.origin).toBe("cache");
     expect(held?.etag).toBe("etag-1");
     expect(held?.stale).toBe(false);
-  });
-
-  it("falls back to the copy saved on the device when the cache has nothing", async () => {
-    device.copies.set("b", candidate("Lrclib Stored"));
-    const held = await readHeldLyrics("b");
-    expect(held?.origin).toBe("device");
-    expect(held?.candidate.provider).toBe("Lrclib Stored");
   });
 
   it("has nothing for a track nobody stored", async () => {
@@ -179,22 +145,6 @@ describe("when the server must be asked", () => {
 });
 
 describe("keeping the stores in step", () => {
-  it("writes the refreshed text back to the device copy of a saved track", async () => {
-    device.copies.set("s", candidate("Lrclib Stored"));
-    const fresh = candidate(
-      "Liner Lyrics",
-      "word_level",
-      "[00:02.00] Edited text",
-    );
-    await storeLyrics("s", fresh, [], "e2");
-    expect(device.writes).toEqual([["s", "found", fresh]]);
-  });
-
-  it("does not touch the device for a track that is not saved", async () => {
-    await storeLyrics("plain", candidate("Liner Lyrics"), []);
-    expect(device.writes).toEqual([]);
-  });
-
   it("marks stale one track or all, and a check clears the mark", async () => {
     await storeLyrics("a", candidate("Liner Lyrics"), []);
     await storeLyrics("b", candidate("Liner Lyrics"), []);
@@ -205,14 +155,5 @@ describe("keeping the stores in step", () => {
     expect((await readHeldLyrics("b"))?.stale).toBe(true);
     await markLyricsChecked("b");
     expect((await readHeldLyrics("b"))?.stale).toBe(false);
-  });
-
-  it("removes a track from the cache but leaves the device copy as the offline fallback", async () => {
-    device.copies.set("s", candidate("Lrclib Stored"));
-    await storeLyrics("s", candidate("Liner Lyrics"), []);
-    expect(await hasStoredLyrics("s")).toBe(true);
-    await removeStoredLyrics("s");
-    expect(await hasStoredLyrics("s")).toBe(false);
-    expect((await readHeldLyrics("s"))?.origin).toBe("device");
   });
 });

@@ -13,20 +13,19 @@ export interface TvSolveResult {
   values: string[];
 }
 
-function electronApi() {
-  const api = typeof window === "undefined" ? undefined : window.linerElectron;
-  if (!api?.youtubeTvSession || !api.youtubeSolveN)
-    throw new InnertubeError("YouTube TV playback needs the desktop app.", 501);
-  return api;
+function unavailable(): Promise<never> {
+  return Promise.reject(
+    new InnertubeError("YouTube TV playback needs the desktop app.", 501),
+  );
 }
 
 export function getTvSession(): Promise<TvSession> {
-  return electronApi().youtubeTvSession();
+  return unavailable();
 }
 
 export function solveTvN(
-  playerId: string,
-  values: string[],
+  _playerId: string,
+  _values: string[],
 ): Promise<TvSolveResult> {
-  return electronApi().youtubeSolveN(playerId, values);
+  return unavailable();
 }

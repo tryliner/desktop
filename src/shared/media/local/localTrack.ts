@@ -1,4 +1,4 @@
-import type { LocalTrackRecord } from "../../../../electron/local-tracks/types";
+import type { LocalTrackRecord } from "./types";
 import type { Track } from "@/shared/types";
 import { localTrackCoverUrl, toLocalTrackId } from "./localTrackIds";
 
@@ -6,7 +6,7 @@ export type {
   LocalImportResult,
   LocalLibraryUsage,
   LocalTrackRecord,
-} from "../../../../electron/local-tracks/types";
+} from "./types";
 
 export function localRecordToTrack(record: LocalTrackRecord): Track {
   return {

@@ -19,30 +19,12 @@ describe("OverlayPlayer animation loop", () => {
   let container: HTMLDivElement;
   let root: Root;
   let rafCalls: number;
-  let visibility: ((visible: boolean) => void) | null;
-  let pushState: ((state: unknown) => void) | null;
-  let initialState: Record<string, unknown>;
+  let props: Record<string, unknown>;
 
-  async function mount() {
-    window.linerElectron = {
-      platform: "win32",
-      getOverlayInitialState: () => Promise.resolve(initialState),
-      onOverlayState: (cb: (state: unknown) => void) => {
-        pushState = cb;
-        return () => {};
-      },
-      onOverlayVisibility: (cb: (visible: boolean) => void) => {
-        visibility = cb;
-        return () => {};
-      },
-      overlayReady: () => {},
-      sendOverlayAction: () => {},
-    } as never;
+  async function render(next: Record<string, unknown> = {}) {
+    props = { ...props, ...next };
     await act(async () => {
-      root.render(<OverlayPlayer />);
-    });
-    await act(async () => {
-      await Promise.resolve();
+      root.render(<OverlayPlayer {...(props as object)} />);
     });
   }
 
@@ -52,19 +34,10 @@ describe("OverlayPlayer animation loop", () => {
     });
   }
 
-  function progressPercent() {
-    const bar = Array.from(
-      container.querySelectorAll<HTMLElement>("[style]"),
-    ).find((el) => el.style.width.endsWith("%"));
-    return bar ? parseFloat(bar.style.width) : NaN;
-  }
-
   beforeEach(() => {
     vi.useFakeTimers();
     rafCalls = 0;
-    visibility = null;
-    pushState = null;
-    initialState = { ...playingState };
+    props = { state: playingState, visible: false };
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       rafCalls += 1;
       return setTimeout(() => cb(performance.now()), 16) as unknown as number;
@@ -78,76 +51,36 @@ describe("OverlayPlayer animation loop", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    delete window.linerElectron;
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
   it("does not animate while the overlay window is hidden", async () => {
-    await mount();
+    await render();
     await advance(2_000);
     rafCalls = 0;
     await advance(10_000);
-    const hidden = rafCalls;
+    expect(rafCalls).toBe(0);
 
-    await act(async () => visibility?.(true));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    rafCalls = 0;
-    await advance(1_000);
-    const shown = rafCalls;
-
-    await act(async () => visibility?.(false));
-    await advance(2_000);
-    rafCalls = 0;
-    await advance(10_000);
-    const hiddenAgain = rafCalls;
-    process.stdout.write(
-      `[perf] overlay rAF calls: 10s hidden ${hidden}, 1s shown ${shown}, 10s hidden again ${hiddenAgain}\n`,
-    );
-
-    expect(hidden).toBe(0);
-    expect(shown).toBeGreaterThan(10);
-    expect(hiddenAgain).toBe(0);
-    expect(pushState).not.toBeNull();
-  });
-
-  it("paints the liked heart in the accent it receives", async () => {
-    initialState = { ...playingState, isLiked: true, accent: "#FF4545" };
-    await mount();
-    const heart = () =>
-      container.querySelector<HTMLElement>('[aria-label="Unlike"]');
-    expect(heart()?.style.color).toBe("rgb(255, 69, 69)");
-    await act(async () =>
-      pushState?.({ ...playingState, isLiked: true, accent: "#8D76FF" }),
-    );
-    expect(heart()?.style.color).toBe("rgb(141, 118, 255)");
-  });
-
-  it("ticks when the window was revealed before the page listened for it", async () => {
-    // the visibility event went out before mount; only the initial state knows
-    initialState = { ...playingState, visible: true };
-    await mount();
+    await render({ visible: true });
     rafCalls = 0;
     await advance(1_000);
     expect(rafCalls).toBeGreaterThan(10);
+
+    await render({ visible: false });
+    await advance(2_000);
+    rafCalls = 0;
+    await advance(10_000);
+    expect(rafCalls).toBe(0);
   });
 
-  it("starts from the position extrapolated since the state was sampled", async () => {
-    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-    initialState = {
-      ...playingState,
-      positionMs: 30_000,
-      positionAt: Date.now() - 20_000,
-    };
-    await mount();
-    await act(async () => visibility?.(true));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await advance(100);
-    expect(progressPercent()).toBeGreaterThan(24.9);
-    expect(progressPercent()).toBeLessThan(25.5);
+  it("paints the liked heart in the accent it receives", async () => {
+    const liked = { ...playingState, isLiked: true };
+    await render({ state: { ...liked, accent: "#FF4545" }, visible: true });
+    const heart = () =>
+      container.querySelector<HTMLElement>('[aria-label="Unlike"]');
+    expect(heart()?.style.color).toBe("rgb(255, 69, 69)");
+    await render({ state: { ...liked, accent: "#8D76FF" } });
+    expect(heart()?.style.color).toBe("rgb(141, 118, 255)");
   });
 });

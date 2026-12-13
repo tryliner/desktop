@@ -5,7 +5,7 @@ import type { OverlayLyricLine, OverlayLyrics } from "../contracts";
 import type { LyricCursor } from "../lib/overlayLyrics";
 import { PixelMascot } from "./PixelMascot";
 
-/** how far the tray shows below the card; the window grows by this (electron/overlay.ts) */
+/** how far the tray shows below the card; the window grows by this */
 export const LYRICS_TRAY_HEIGHT = 30;
 // the part of the tray tucked under the card, so the card's rounded bottom sits on it
 const TUCK = 16;

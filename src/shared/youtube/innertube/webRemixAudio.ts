@@ -1,4 +1,4 @@
-import { Innertube, Platform } from "youtubei.js/web";
+import { Innertube } from "youtubei.js/web";
 import { getClientVisitorData } from "../session/visitorSession";
 import { InnertubeError } from "./innertubeClient";
 import {
@@ -14,25 +14,6 @@ interface WebRemixSession {
 }
 
 let sessionPromise: Promise<WebRemixSession> | null = null;
-let evaluatorInstalled = false;
-
-function installPlayerEvaluator(): void {
-  if (evaluatorInstalled) return;
-  Platform.shim.eval = async (data, env) => {
-    const evaluate = window.linerElectron?.youtubePlayerEval;
-    if (!evaluate)
-      throw new InnertubeError(
-        "YouTube playback needs a newer Liner app version.",
-        501,
-      );
-    return evaluate(data.output, {
-      n: String(env.n ?? ""),
-      sp: String(env.sp ?? ""),
-      sig: String(env.sig ?? ""),
-    });
-  };
-  evaluatorInstalled = true;
-}
 
 async function createSession(visitorData: string): Promise<WebRemixSession> {
   const innertube = await Innertube.create({
@@ -65,7 +46,6 @@ export function resetWebRemixSession(): void {
 export type WebPlayer = NonNullable<Innertube["session"]["player"]>;
 
 export async function getWebPlayer(): Promise<WebPlayer> {
-  installPlayerEvaluator();
   const { innertube } = await getSession(await getClientVisitorData());
   const player = innertube.session.player;
   if (!player)
@@ -73,14 +53,8 @@ export async function getWebPlayer(): Promise<WebPlayer> {
   return player;
 }
 
-async function mintContentPoToken(videoId: string): Promise<string> {
-  const mint =
-    typeof window === "undefined"
-      ? undefined
-      : window.linerElectron?.mintPoToken;
-  if (!mint)
-    throw new InnertubeError("PO tokens need a newer Liner app version.", 501);
-  return mint(videoId);
+async function mintContentPoToken(_videoId: string): Promise<string> {
+  throw new InnertubeError("PO tokens need the desktop app.", 501);
 }
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -92,7 +66,6 @@ export async function resolveWebRemixAudioStream(
   videoId: string,
   options: { signal?: AbortSignal; preferredCodec?: "opus" | "aac" } = {},
 ): Promise<ResolvedAudioStream> {
-  installPlayerEvaluator();
   const [poToken, visitorData] = await Promise.all([
     mintContentPoToken(videoId),
     getClientVisitorData(),

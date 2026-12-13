@@ -208,35 +208,14 @@ async function getCoverCacheBytes(): Promise<{ bytes: number; count: number }> {
   }
 }
 
-// gathers live analytics across indexeddb, caches, localstorage and electron
+// gathers live analytics across indexeddb, caches and localstorage
 export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   let audioBytes = 0;
   let coversBytes = 0;
   let coversCount = 0;
   let lyricsBytes = 0;
   let metadataBytes = 0;
-  let cachePath = "";
-
-  // 1. electron disk measurements (if running inside electron app)
-  let electronStats: {
-    cacheSize: number;
-    httpCacheSize: number;
-    codeCacheSize: number;
-    serviceWorkerSize: number;
-    indexedDbSize: number;
-    localStorageSize: number;
-    blobStorageSize: number;
-    cachePath: string;
-  } | null = null;
-
-  if (typeof window !== "undefined" && window.linerElectron?.getCacheStats) {
-    try {
-      electronStats = await window.linerElectron.getCacheStats();
-      if (electronStats.cachePath) {
-        cachePath = electronStats.cachePath;
-      }
-    } catch {}
-  }
+  const cachePath = "";
 
   // 2. indexeddb audio tracks & metadata added in linerDb
   try {
@@ -245,37 +224,12 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     audioBytes = audioTrackBytes + audioBlobBytes;
   } catch {}
 
-  // take the maximum between indexeddb object store iteration and physical disk size
-  // if indexeddb store is empty, ignore residual leveldb engine overhead under 2MB
-  if (electronStats && electronStats.indexedDbSize > 0) {
-    const totalIdbDisk =
-      electronStats.indexedDbSize + (electronStats.blobStorageSize || 0);
-    if (audioBytes > 0) {
-      audioBytes = Math.max(audioBytes, totalIdbDisk);
-    } else if (totalIdbDisk > 2 * 1024 * 1024) {
-      audioBytes = totalIdbDisk;
-    } else {
-      audioBytes = 0;
-    }
-  }
-
   // 3. serviceworker covers added in cover-sw.js
   try {
     const coverStats = await getCoverCacheBytes();
     coversBytes = coverStats.bytes;
     coversCount = coverStats.count;
   } catch {}
-
-  // physical disk size for service worker cache storage (only when covers exist or exceed 1MB)
-  if (electronStats && electronStats.serviceWorkerSize > 0) {
-    if (coversBytes > 0) {
-      coversBytes = Math.max(coversBytes, electronStats.serviceWorkerSize);
-    } else if (electronStats.serviceWorkerSize > 1024 * 1024) {
-      coversBytes = electronStats.serviceWorkerSize;
-    } else {
-      coversBytes = 0;
-    }
-  }
 
   // 4. lyrics cache added in lyricsCache.ts + linerDb lyrics
   try {
@@ -327,40 +281,14 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     }
   }
 
-  let localBytes = 0;
-  let localCount = 0;
-  if (typeof window !== "undefined" && window.linerElectron?.localTracksUsage) {
-    try {
-      const usage = await window.linerElectron.localTracksUsage();
-      localBytes = usage.bytes;
-      localCount = usage.count;
-    } catch {}
-  }
-
-  let likedBytes = 0;
-  let likedCount = 0;
-  let sharedBytes = 0;
-  let sharedCount = 0;
-  let freeBytes: number | undefined;
-  if (typeof window !== "undefined" && window.linerElectron?.savedTracksUsage) {
-    try {
-      const claimedIds = useSavedTracksStore
-        .getState()
-        .records.map((record) => record.trackId);
-      const [usage, claimed] = await Promise.all([
-        window.linerElectron.savedTracksUsage(),
-        claimedIds.length > 0 && window.linerElectron.savedTracksUsageOf
-          ? window.linerElectron.savedTracksUsageOf(claimedIds)
-          : Promise.resolve({ count: 0, bytes: 0 }),
-      ]);
-      likedBytes = claimed.bytes;
-      likedCount = claimed.count;
-      sharedCount = Math.max(0, usage.count - claimed.count);
-      sharedBytes = sharedCount > 0 ? Math.max(0, usage.bytes - likedBytes) : 0;
-      if (usage.freeBytes !== null) freeBytes = usage.freeBytes;
-    } catch {}
-  }
-
+  const localRecords = useLocalLibraryStore.getState().records;
+  const localBytes = localRecords.reduce((sum, r) => sum + r.byteSize, 0);
+  const localCount = localRecords.length;
+  const savedRecords = useSavedTracksStore.getState().records;
+  const likedBytes = savedRecords.reduce((sum, r) => sum + r.byteSize, 0);
+  const likedCount = savedRecords.length;
+  const sharedBytes = 0;
+  const sharedCount = useSavedTracksStore.getState().sharedCount;
   // 7. device quota estimate
   let deviceQuotaBytes: number | undefined;
   let deviceUsageBytes: number | undefined;
@@ -452,7 +380,6 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
     categories,
     totalBytes,
     musicBytes,
-    ...(freeBytes !== undefined ? { freeBytes } : {}),
     audioCacheLimitBytes: audioCache.getLimitBytes(),
     deviceQuotaBytes,
     deviceUsageBytes,
@@ -482,22 +409,10 @@ export async function clearStorageCategories(
     if (isAllCategories) {
       await linerDb.close();
     }
-    if (
-      typeof window !== "undefined" &&
-      window.linerElectron?.clearAudioCache
-    ) {
-      await window.linerElectron.clearAudioCache(isAllCategories);
-    }
   }
 
   if (set.has("covers")) {
     await clearStoredCovers();
-    if (
-      typeof window !== "undefined" &&
-      window.linerElectron?.clearCoversCache
-    ) {
-      await window.linerElectron.clearCoversCache();
-    }
   }
 
   if (set.has("lyrics")) {
@@ -541,98 +456,12 @@ export async function clearStorageCategories(
       toRemove.forEach((k) => localStorage.removeItem(k));
     }
   }
-
-  if (typeof window !== "undefined" && window.linerElectron?.clearHttpCache) {
-    await window.linerElectron.clearHttpCache();
-  }
 }
 
 export async function removeTrackFromCache(trackId: string): Promise<void> {
   await useCachedTracksStore.getState().remove(trackId);
   await removeStoredLyrics(trackId);
   await refreshStorageAnalytics(true).catch(() => null);
-}
-
-export async function openCacheFolder(): Promise<boolean> {
-  if (typeof window !== "undefined" && window.linerElectron?.openCacheFolder) {
-    return window.linerElectron.openCacheFolder();
-  }
-  return false;
-}
-
-export interface StorageLocation {
-  custom: boolean;
-  dir: string;
-  unavailable: boolean;
-  result: { ok: boolean; to: string | null } | null;
-}
-
-export type LocationPlanStatus =
-  "ok" | "same" | "nested" | "unwritable" | "no-space" | "cancelled";
-
-export interface LocationPlan {
-  status: LocationPlanStatus;
-  target: string | null;
-  bytes: number;
-  freeBytes: number | null;
-  existing: boolean;
-}
-
-const CANCELLED_PLAN: LocationPlan = {
-  status: "cancelled",
-  target: null,
-  bytes: 0,
-  freeBytes: null,
-  existing: false,
-};
-
-const electronBridge = () =>
-  typeof window !== "undefined" ? window.linerElectron : null;
-
-export async function getStorageLocation(): Promise<StorageLocation> {
-  const bridge = electronBridge();
-  const fallback: StorageLocation = {
-    custom: false,
-    dir: "",
-    unavailable: false,
-    result: null,
-  };
-  if (!bridge?.getStorageLocation) return fallback;
-  return bridge.getStorageLocation().catch(() => fallback);
-}
-
-export async function pickStorageLocation(): Promise<LocationPlan> {
-  const bridge = electronBridge();
-  if (!bridge?.pickStorageLocation) return CANCELLED_PLAN;
-  return (await bridge
-    .pickStorageLocation()
-    .catch(() => CANCELLED_PLAN)) as LocationPlan;
-}
-
-export async function planStorageReset(): Promise<LocationPlan> {
-  const bridge = electronBridge();
-  if (!bridge?.planStorageReset) return CANCELLED_PLAN;
-  return (await bridge
-    .planStorageReset()
-    .catch(() => CANCELLED_PLAN)) as LocationPlan;
-}
-
-export async function applyStorageLocation(
-  target: string | null,
-): Promise<string> {
-  const bridge = electronBridge();
-  if (!bridge?.applyStorageLocation) return "cancelled";
-  return bridge.applyStorageLocation(target).catch(() => "cancelled");
-}
-
-export async function openDownloadsFolder(): Promise<boolean> {
-  if (
-    typeof window !== "undefined" &&
-    window.linerElectron?.savedTracksOpenFolder
-  ) {
-    return window.linerElectron.savedTracksOpenFolder();
-  }
-  return false;
 }
 
 // formats raw bytes into clean human readable format
@@ -724,7 +553,7 @@ export function initBackgroundStorageAnalytics(): void {
   }, 1500);
 }
 
-// automatically start in browser/electron
+// automatically start in the browser
 if (typeof window !== "undefined") {
   initBackgroundStorageAnalytics();
 }

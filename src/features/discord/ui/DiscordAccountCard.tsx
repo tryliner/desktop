@@ -2,18 +2,21 @@ import { DiscordFill } from "@mingcute/react";
 import { getTranslationsForAllLocales, useTranslation } from "@/languages";
 import { AccountCard, ToggleSwitch } from "@/shared/ui";
 import { AppImage } from "@/features/covers";
-import { useDiscordStatus } from "../hooks/useDiscordStatus";
+import type { DiscordConnectionStatus } from "../contracts";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 
 interface DiscordAccountCardProps {
   searchQuery?: string;
+  status?: DiscordConnectionStatus;
+  loading?: boolean;
 }
 
 export default function DiscordAccountCard({
   searchQuery,
+  status = { connected: false },
+  loading = false,
 }: DiscordAccountCardProps = {}) {
   const { t } = useTranslation();
-  const { status, loading } = useDiscordStatus();
   const enabled = useDiscordSettingsStore((state) => state.enabled);
   const setEnabled = useDiscordSettingsStore((state) => state.setEnabled);
 
