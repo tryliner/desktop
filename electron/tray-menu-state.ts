@@ -27,7 +27,7 @@ export function trayMenuPlayer(state: unknown): TrayMenuPlayer | null {
   return {
     title,
     artist: text(info.artist, 200),
-    cover: /^https:\/\//.test(cover) ? cover : null,
+    cover: cover.startsWith("https://") ? cover : null,
     playing: PLAYING_STATUSES.has(text(status, 20)),
   };
 }

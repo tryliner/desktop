@@ -8,13 +8,7 @@ import {
 } from "@/features/player/ui/morphPlayerIcons";
 
 export type TrayMenuAction =
-  | "prev"
-  | "toggle"
-  | "next"
-  | "overlay"
-  | "show"
-  | "quit"
-  | "close";
+  "prev" | "toggle" | "next" | "overlay" | "show" | "quit" | "close";
 
 export type TrayMenuPlayer = {
   title: string;
