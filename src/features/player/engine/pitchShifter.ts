@@ -658,20 +658,22 @@ export class PitchShifterController {
     let shifter: HannPitchShifter | null = null;
     const setSemitones = (next: number, immediate = false) => {
       const active = Math.abs(next) >= 0.05;
-      if (active && !shifter) {
+      const created = active && !shifter;
+      if (created) {
         shifter = new HannPitchShifter(ctx);
         input.connect(wet);
         wet.connect(shifter.input);
         shifter.output.connect(graph.pitchStageOutput);
       }
       shifter?.setPitchOffset(active ? next : 0);
-      if (immediate) {
+      if (immediate && !created) {
         dry.gain.value = active ? 0 : 1;
         wet.gain.value = active ? 1 : 0;
         return;
       }
-      dry.gain.setTargetAtTime(active ? 0 : 1, ctx.currentTime, 0.015);
-      wet.gain.setTargetAtTime(active ? 1 : 0, ctx.currentTime, 0.015);
+      const at = Math.max(ctx.currentTime, shifter?.startTime ?? 0);
+      dry.gain.setTargetAtTime(active ? 0 : 1, at, 0.015);
+      wet.gain.setTargetAtTime(active ? 1 : 0, at, 0.015);
     };
     setSemitones(semitones, true);
     return {
