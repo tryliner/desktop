@@ -833,7 +833,8 @@
       "title": "Überblenden",
       "description": "Blendet das Ende eines Songs in den nächsten über, wenn die Warteschlange von selbst weiterläuft.",
       "duration": "Länge der Überblendung",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Doppelklick auf Titel",

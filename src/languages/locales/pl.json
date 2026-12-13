@@ -832,7 +832,8 @@
       "title": "Przenikanie",
       "description": "Płynnie łączy koniec utworu z następnym, gdy kolejka przechodzi dalej sama.",
       "duration": "Długość przenikania",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Dwukrotne kliknięcie utworu",

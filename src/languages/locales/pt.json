@@ -840,7 +840,8 @@
       "title": "Crossfade",
       "description": "Mistura o fim de uma música com a próxima quando a fila avança sozinha.",
       "duration": "Duração do crossfade",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Duplo clique na faixa",

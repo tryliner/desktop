@@ -855,7 +855,8 @@
       "title": "Fondu enchaîné",
       "description": "Enchaîne la fin d'un titre avec le suivant quand la file avance toute seule.",
       "duration": "Durée du fondu",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Double-clic sur un titre",

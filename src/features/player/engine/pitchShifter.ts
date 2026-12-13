@@ -517,11 +517,6 @@ export class PitchShifterController {
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
   private preferredSinkId = "";
   private keepAwake = false;
-  private tailNodes = new WeakMap<
-    HTMLAudioElement,
-    MediaElementAudioSourceNode
-  >();
-  private tailGraphs = new WeakMap<HTMLAudioElement, AudioEffectsGraph>();
 
   public getContext(): AudioContext | null {
     return this.context;
@@ -644,27 +639,8 @@ export class PitchShifterController {
     }
   }
 
-  public connectTail(audio: HTMLAudioElement): boolean {
-    const graph = this.graph;
-    if (!graph || !this.isConnected) return false;
-    try {
-      let node = this.tailNodes.get(audio);
-      if (!node) {
-        node = graph.ctx.createMediaElementSource(audio);
-        this.tailNodes.set(audio, node);
-      }
-      if (this.tailGraphs.get(audio) !== graph) {
-        try {
-          node.disconnect();
-        } catch {}
-        node.connect(graph.pitchDryGain);
-        this.tailGraphs.set(audio, graph);
-      }
-      return true;
-    } catch (err) {
-      console.warn("[AudioEffects] could not route the crossfade tail:", err);
-      return false;
-    }
+  public getTailInput(): AudioNode | null {
+    return this.isConnected && this.graph ? this.graph.pitchStageOutput : null;
   }
 
   public setKeepAwake(keepAwake: boolean): void {

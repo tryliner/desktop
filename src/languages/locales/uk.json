@@ -1038,7 +1038,8 @@
       "title": "Плавний перехід",
       "description": "Плавно зводить кінець треку з наступним, коли черга переходить далі сама.",
       "duration": "Тривалість переходу",
-      "seconds": "{count} с"
+      "seconds": "{count} с",
+      "seconds_plural": "{count} с"
     },
     "track_double_click": {
       "title": "Подвійний клік по треку",

@@ -5,7 +5,7 @@ import {
   useCrossfadeStore,
 } from "@/features/player";
 import { ToggleSwitch } from "@/shared/ui";
-import { SettingRow } from "../controls";
+import { matchesSearch, SettingRow } from "../controls";
 import { CrossfadeSlider } from "./CrossfadeSlider";
 
 export function CrossfadeRow({ searchQuery }: { searchQuery?: string }) {
@@ -14,15 +14,18 @@ export function CrossfadeRow({ searchQuery }: { searchQuery?: string }) {
   const seconds = useCrossfadeStore((state) => state.seconds);
   const setEnabled = useCrossfadeStore((state) => state.setEnabled);
   const setSeconds = useCrossfadeStore((state) => state.setSeconds);
+  const text = {
+    title: t("settings.crossfade.title"),
+    description: t("settings.crossfade.description"),
+    titleKey: "settings.crossfade.title",
+    descKey: "settings.crossfade.description",
+    searchQuery,
+  };
 
   return (
     <>
       <SettingRow
-        title={t("settings.crossfade.title")}
-        description={t("settings.crossfade.description")}
-        titleKey="settings.crossfade.title"
-        descKey="settings.crossfade.description"
-        searchQuery={searchQuery}
+        {...text}
         control={
           <ToggleSwitch
             checked={enabled}
@@ -31,7 +34,7 @@ export function CrossfadeRow({ searchQuery }: { searchQuery?: string }) {
           />
         }
       />
-      {enabled && !searchQuery ? (
+      {enabled && matchesSearch(text) ? (
         <div className="px-[16px] pb-[10px]">
           <CrossfadeSlider
             value={seconds}

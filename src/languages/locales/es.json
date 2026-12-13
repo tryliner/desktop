@@ -950,7 +950,8 @@
       "title": "Fundido cruzado",
       "description": "Funde el final de una canción con la siguiente cuando la cola avanza sola.",
       "duration": "Duración del fundido",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Doble clic en una canción",

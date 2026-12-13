@@ -27,7 +27,7 @@ interface SearchableProps {
   searchQuery?: string;
 }
 
-function matchesSearch({
+export function matchesSearch({
   title,
   description,
   titleKey,

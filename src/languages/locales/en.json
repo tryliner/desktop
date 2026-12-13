@@ -1012,7 +1012,8 @@
       "title": "Crossfade",
       "description": "Fades the end of a song into the next one when the queue moves on by itself.",
       "duration": "Crossfade length",
-      "seconds": "{count} s"
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
     },
     "track_double_click": {
       "title": "Double-click on track",

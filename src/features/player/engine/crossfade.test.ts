@@ -46,7 +46,7 @@ describe("clampCrossfadeSeconds", () => {
     expect(clampCrossfadeSeconds(40)).toBe(15);
     expect(clampCrossfadeSeconds(0)).toBe(1);
     expect(clampCrossfadeSeconds(2.6)).toBe(3);
-    expect(clampCrossfadeSeconds("6")).toBe(6);
+    expect(clampCrossfadeSeconds("9")).toBe(6);
   });
 });
 

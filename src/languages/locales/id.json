@@ -829,7 +829,8 @@
       "title": "Crossfade",
       "description": "Memudarkan akhir lagu ke lagu berikutnya saat antrean berlanjut sendiri.",
       "duration": "Durasi crossfade",
-      "seconds": "{count} dtk"
+      "seconds": "{count} dtk",
+      "seconds_plural": "{count} dtk"
     },
     "track_double_click": {
       "title": "Klik dua kali pada lagu",

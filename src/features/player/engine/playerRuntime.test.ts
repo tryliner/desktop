@@ -115,6 +115,28 @@ describe("PlayerRuntime — status must always match the real audio state", () =
   });
 });
 
+describe("PlayerRuntime — crossfade tail", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("pausing stops an active crossfade tail", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const tail = (playerRuntime as any).crossfadeTail;
+    const stop = vi.spyOn(tail, "stop");
+    playerRuntime!.pause();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it("cancelling a pending load stops the tail too", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const tail = (playerRuntime as any).crossfadeTail;
+    const stop = vi.spyOn(tail, "stop");
+    playerRuntime!.cancelPendingLoad();
+    expect(stop).toHaveBeenCalled();
+  });
+});
+
 describe("PlayerRuntime — buffering hiccups don't flash the loading state", () => {
   beforeEach(() => {
     vi.useFakeTimers();

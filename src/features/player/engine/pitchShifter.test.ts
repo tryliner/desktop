@@ -393,6 +393,25 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(true);
   });
 
+  it("stays awake while a crossfade tail plays after the main element pauses", async () => {
+    await start();
+    controller.setKeepAwake(true);
+    pause();
+    await settle();
+    expect(measure().suspended).toBe(false);
+    controller.setKeepAwake(false);
+    await settle();
+    expect(measure().suspended).toBe(true);
+  });
+
+  it("hands the tail the stage after pitch only once attached", async () => {
+    expect(controller.getTailInput()).toBeNull();
+    await start();
+    expect(controller.getTailInput()).toBe(
+      (window as any).__liner_pitch_graph.pitchStageOutput,
+    );
+  });
+
   it("goes back to sleep when effects change while paused", async () => {
     await start();
     pause();

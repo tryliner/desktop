@@ -35,6 +35,8 @@ function waitFor(el: HTMLAudioElement, type: string, ms: number) {
 
 export class CrossfadeTail {
   private el: HTMLAudioElement | null = null;
+  private node: MediaElementAudioSourceNode | null = null;
+  private routedTo: AudioNode | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private release: (() => void) | null = null;
   private volume = 1;
@@ -55,7 +57,7 @@ export class CrossfadeTail {
     this.stop();
     const token = ++this.token;
     const el = this.element();
-    if (!pitchShifter.connectTail(el)) {
+    if (!this.route(el)) {
       void applyAudioSink(el, null, options.deviceId);
     }
     pitchShifter.setKeepAwake(true);
@@ -81,6 +83,22 @@ export class CrossfadeTail {
       return false;
     }
     return token === this.token;
+  }
+
+  private route(el: HTMLAudioElement): boolean {
+    const input = pitchShifter.getTailInput();
+    if (!input) return false;
+    if (this.routedTo === input) return true;
+    try {
+      this.node ??= input.context.createMediaElementSource(el);
+      this.node.disconnect();
+      this.node.connect(input);
+      this.routedTo = input;
+      return true;
+    } catch (error) {
+      log("yellow", "crossfade", `tail not routed: ${String(error)}`);
+      return false;
+    }
   }
 
   fadeOut(durationMs: number, release: (() => void) | null) {
