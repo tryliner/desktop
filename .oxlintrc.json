@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["native/signer.ts"],
+  "ignorePatterns": ["src/shared/host/generated"],
   "plugins": ["react", "typescript", "unicorn", "oxc"],
   "env": {
     "browser": true
