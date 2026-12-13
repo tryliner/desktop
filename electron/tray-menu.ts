@@ -75,6 +75,7 @@ export function createTrayMenu(rendererDist: string, actions: TrayMenuActions) {
     target.show();
     target.focus();
     isOpen = true;
+    void pushState().then(place);
   }
 
   function create() {
