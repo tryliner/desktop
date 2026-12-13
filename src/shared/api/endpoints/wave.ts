@@ -42,7 +42,7 @@ export const waveApi = {
     if (options?.discovery && options.discovery !== "balanced") {
       query.discovery = options.discovery;
     }
-    return call("GET /v1/me/wave", { query }, { timeoutMs: 8000 }).then(
+    return call("GET /v1/me/wave", { query }, { timeoutMs: 20000 }).then(
       async (res) => {
         rememberRadioOrigin(
           res.items.map((item) => item.id),
