@@ -3,6 +3,7 @@ import type { RoomView } from "@/shared/realtime/protocol";
 import type { Track } from "@/shared/types/track";
 import {
   createRoomSync,
+  QUEUE_QUIET_MS,
   trackOfRef,
   trackRefOf,
   type LocalPlayback,
@@ -69,6 +70,7 @@ function setup(userId: string, room: RoomView, local: LocalPlayback) {
     request: vi.fn(async () => ({ itemId: "item-2", version: 2 })),
     load: vi.fn(),
     cue: vi.fn(),
+    lock: vi.fn(),
     setUpcoming: vi.fn(),
     resume: vi.fn(),
     pause: vi.fn(),
@@ -148,7 +150,7 @@ describe("room sync as a listener", () => {
     const { state, deps, tick } = setup("guest", playingRoom(), silent);
 
     tick();
-    expect(deps.load).toHaveBeenCalledWith(trackOfRef(item.track), []);
+    expect(deps.load).toHaveBeenCalledWith(trackOfRef(item.track), [], true);
 
     state.local = { ...silent, track, playing: true };
     tick();
@@ -282,6 +284,7 @@ describe("room queue", () => {
       trackOfRef(item.track),
       [trackOfRef(nextItem.track)],
       30_000,
+      true,
     );
   });
 });
@@ -360,5 +363,81 @@ describe("room control for guests", () => {
 
     expect(deps.pause).toHaveBeenCalledTimes(1);
     expect(deps.request).not.toHaveBeenCalled();
+  });
+});
+
+describe("room queue for a member", () => {
+  const itemOf = (id: string) => ({
+    ...item,
+    itemId: `item-${id}`,
+    track: { ...item.track, id },
+  });
+  const [a, b, c] = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"].map(itemOf);
+  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
+  const mirrored = (queue: RoomView["queue"]) =>
+    queue.map((entry) => trackOfRef(entry.track));
+  const roomQueue = (queue: RoomView["queue"], version: number) => ({
+    ...playingRoom(),
+    version,
+    queue,
+  });
+
+  it("applies a queue the host sends piece by piece once, whole", () => {
+    const before = [a!, b!, c!];
+    const { state, deps, tick } = setup("guest", roomQueue(before, 1), {
+      ...listening,
+      upcoming: mirrored(before),
+    });
+    tick();
+
+    const steps = [[c!], [c!, a!], [c!, a!, b!]];
+    for (const [index, queue] of steps.entries()) {
+      state.room = roomQueue(queue, index + 2);
+      state.now += 200;
+      tick();
+    }
+    expect(deps.setUpcoming).not.toHaveBeenCalled();
+
+    state.now += QUEUE_QUIET_MS;
+    tick();
+
+    expect(deps.setUpcoming.mock.calls).toEqual([[mirrored([c!, a!, b!])]]);
+  });
+
+  it("moves to the next track without waiting for the queue to settle", () => {
+    const { state, deps, tick } = setup("guest", roomQueue([a!, b!], 1), {
+      ...listening,
+      upcoming: mirrored([a!, b!]),
+    });
+    tick();
+
+    state.now += 100;
+    state.room = {
+      ...roomQueue([b!], 2),
+      current: a!,
+      playback: {
+        itemId: a!.itemId,
+        positionMs: 0,
+        serverTime: state.now,
+        playing: true,
+      },
+    };
+    tick();
+
+    expect(deps.load).toHaveBeenCalledWith(
+      trackOfRef(a!.track),
+      mirrored([b!]),
+      true,
+    );
+  });
+
+  it("locks the queue while following and releases it outside", () => {
+    const { state, deps, tick } = setup("guest", playingRoom(), listening);
+    tick();
+    expect(deps.lock).toHaveBeenLastCalledWith(true);
+
+    state.local = { ...listening, track: { ...track, id: "ownownownow" } };
+    tick();
+    expect(deps.lock).toHaveBeenLastCalledWith(false);
   });
 });

@@ -62,6 +62,7 @@ export const usePlayerStore = create<PlayerStore>()(
       volume: 1,
       repeat: "off",
       shuffle: false,
+      queueLocked: false,
       audioQuality: "high",
       miniPlayerStyle: "default",
       accentVariant: "default",
@@ -105,6 +106,7 @@ export const usePlayerStore = create<PlayerStore>()(
         });
       },
       setQueue: (queue) => set({ queue }),
+      setQueueLocked: (queueLocked) => set({ queueLocked }),
       setPlaybackContext: (playbackContext) => set({ playbackContext }),
       setPlaybackContextCover: (playbackContextCover) =>
         set({ playbackContextCover }),
@@ -394,6 +396,7 @@ export const usePlayerStore = create<PlayerStore>()(
           currentTrack: null,
           playbackContext: null,
           playbackContextCover: null,
+          queueLocked: false,
           fullscreen: false,
         }),
       clearQueue: () => {

@@ -3,18 +3,9 @@ import { playerEngine } from "@/features/player";
 import { createRoomSync, useRoomsStore } from "@/features/rooms";
 import { getAuthSession } from "@/shared/api/auth-session";
 import { realtimeClient } from "@/shared/realtime";
-import type { Track } from "@/shared/types/track";
 import { logger } from "@/shared/utils/logger";
 
 const TICK_MS = 500;
-
-const play = (track: Track, upcoming: Track[]) =>
-  playerEngine.dispatch({
-    type: "PLAY_REQUESTED",
-    track,
-    queue: [track, ...upcoming],
-    context: null,
-  });
 
 export function useRoomPlayback(): void {
   useEffect(() => {
@@ -35,10 +26,11 @@ export function useRoomPlayback(): void {
       localTime: (serverTime) => realtimeClient.localTime(serverTime),
       now: () => Date.now(),
       request: (type, payload) => realtimeClient.request(type, payload),
-      load: (track, upcoming) => {
+      load: (track, upcoming, mirror) => {
         const { queue } = playerEngine.getSnapshot();
         const index = queue.findIndex((entry) => entry.id === track.id);
-        if (index < 0) void play(track, upcoming);
+        if (mirror || index < 0)
+          void playerEngine.playInOrder(track, upcoming, mirror);
         else
           void playerEngine.playTrack(
             queue[index]!,
@@ -49,12 +41,13 @@ export function useRoomPlayback(): void {
             true,
           );
       },
-      cue: (track, upcoming, positionMs) => {
-        play(track, upcoming);
+      cue: (track, upcoming, positionMs, mirror) => {
+        void playerEngine.playInOrder(track, upcoming, mirror);
         playerEngine.dispatch({ type: "PAUSE_REQUESTED" });
         playerEngine.dispatch({ type: "SEEK_COMMITTED", positionMs });
       },
       setUpcoming: (tracks) => playerEngine.setUpcoming(tracks),
+      lock: (locked) => playerEngine.setQueueLocked(locked),
       resume: () => playerEngine.dispatch({ type: "RESUME_REQUESTED" }),
       pause: () => playerEngine.dispatch({ type: "PAUSE_REQUESTED" }),
       seek: (positionMs) =>

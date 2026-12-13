@@ -259,6 +259,7 @@ class PlayerEngine {
         store.queue[queueIndex]?.id === track.id);
 
     if (!isSelectingFromCurrentQueue) {
+      store.setQueueLocked(false);
       this.masterPlaylist = [...nextQueue];
       this.playlistSource = isPlaylistContext(context)
         ? { context, tracks: nextQueue, shuffle: null }
@@ -315,6 +316,42 @@ class PlayerEngine {
       finalIndex,
       finalQueue.length,
     );
+  }
+
+  public playInOrder(
+    track: Track,
+    upcoming: Track[],
+    locked: boolean,
+  ): Promise<void> {
+    const store = usePlayerStore.getState();
+    const played =
+      locked && store.queueLocked
+        ? store.queue.slice(0, store.currentIndex + 1)
+        : [];
+    this.forgetQueueSources();
+    store.setQueueLocked(locked);
+    return this.playTrack(
+      track,
+      [...played, track, ...upcoming],
+      null,
+      null,
+      played.length,
+      true,
+    );
+  }
+
+  public setQueueLocked(locked: boolean): void {
+    const store = usePlayerStore.getState();
+    if (store.queueLocked === locked) return;
+    if (locked) this.forgetQueueSources();
+    store.setQueueLocked(locked);
+  }
+
+  private forgetQueueSources(): void {
+    this.masterPlaylist = [];
+    this.originalUpcomingQueue = [];
+    this.playlistSource = null;
+    this.radio.cancelScheduled();
   }
 
   public async playShuffled(
@@ -710,6 +747,7 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     if (store.shuffle === enabled) return;
     store.setShuffle(enabled);
+    if (store.queueLocked) return;
     if (this.reshufflePlaylist(enabled)) return;
 
     const { queue, currentIndex } = store;
@@ -855,6 +893,7 @@ class PlayerEngine {
   }
 
   public clearQueue(): void {
+    if (usePlayerStore.getState().queueLocked) return;
     usePlayerStore.getState().clearQueue();
     this.masterPlaylist = [];
     this.originalUpcomingQueue = [];
@@ -947,6 +986,7 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     const queue = [...store.queue];
     if (
+      store.queueLocked ||
       fromIndex < 0 ||
       fromIndex >= queue.length ||
       toIndex < 0 ||
@@ -984,6 +1024,7 @@ class PlayerEngine {
   public removeFromQueue(index: number): (() => void) | null {
     const store = usePlayerStore.getState();
     if (
+      store.queueLocked ||
       index < 0 ||
       index >= store.queue.length ||
       index === store.currentIndex

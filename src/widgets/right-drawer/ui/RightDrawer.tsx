@@ -89,6 +89,7 @@ const QueueList = memo(function QueueList({
 
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
+  const locked = usePlayerStore((state) => state.queueLocked);
   const [removingIndex, setRemovingIndex] = useState<number | null>(null);
   const [restoring, setRestoring] = useState<QueueRestore | null>(null);
   const playRestore = useCallback(
@@ -255,14 +256,14 @@ const QueueList = memo(function QueueList({
                 (item as { cover_url?: string }).cover_url ??
                 ""
               }
-              showReorderHandle
+              showReorderHandle={!locked}
               onRemoveFromQueue={
-                index <= currentIndex || removingIndex !== null
+                locked || index <= currentIndex || removingIndex !== null
                   ? undefined
                   : () => handleRemove(index, item.id)
               }
               onGrabStart={
-                !isDragging && removingIndex === null
+                !locked && !isDragging && removingIndex === null
                   ? (e) => handleCardGrab(index, item, e)
                   : undefined
               }
@@ -396,7 +397,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
         trackCount={player.queue.length}
         shuffle={player.shuffle}
         repeat={player.repeat}
-        canClear={player.queue.length > 1}
+        canClear={!player.queueLocked && player.queue.length > 1}
         onShuffleToggle={() => playerEngine.setShuffle(!player.shuffle)}
         onRepeatCycle={() =>
           playerEngine.setRepeat(

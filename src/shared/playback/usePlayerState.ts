@@ -18,6 +18,7 @@ const EMPTY_STATE: PlayerState = {
   playbackMode: null,
   playbackContext: null,
   playbackContextCover: null,
+  queueLocked: false,
   audioQuality: "high",
   miniPlayerStyle: "default",
   accentVariant: "default",

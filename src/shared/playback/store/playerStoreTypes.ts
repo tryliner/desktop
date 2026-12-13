@@ -44,6 +44,7 @@ export interface QueueState {
   currentTrack: Track | null;
   playbackContext: string | null;
   playbackContextCover: string | null;
+  queueLocked: boolean;
 }
 
 export interface SessionState {
@@ -109,6 +110,7 @@ export interface PlayerStore extends PlayerState {
   setVolume: (volume: number) => void;
   setCurrentTrack: (track: Track | null, index: number) => void;
   setQueue: (queue: Track[]) => void;
+  setQueueLocked: (queueLocked: boolean) => void;
   setPlaybackContext: (context: string | null) => void;
   setPlaybackContextCover: (cover: string | null) => void;
   setAudioQuality: (quality: AudioQuality) => void;

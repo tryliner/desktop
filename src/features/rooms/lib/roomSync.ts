@@ -17,8 +17,14 @@ export interface RoomSyncDeps {
   localTime: (serverTime: number) => number;
   now: () => number;
   request: RealtimeClient["request"];
-  load: (track: Track, upcoming: Track[]) => void;
-  cue: (track: Track, upcoming: Track[], positionMs: number) => void;
+  load: (track: Track, upcoming: Track[], mirror: boolean) => void;
+  cue: (
+    track: Track,
+    upcoming: Track[],
+    positionMs: number,
+    mirror: boolean,
+  ) => void;
+  lock: (locked: boolean) => void;
   setUpcoming: (tracks: Track[]) => void;
   resume: () => void;
   pause: () => void;
@@ -34,6 +40,7 @@ export const SETTLE_MS = 1500;
 const FINISHING_MS = 4000;
 const MAX_ARTISTS = 10;
 export const SHARED_QUEUE = 20;
+export const QUEUE_QUIET_MS = 700;
 
 export function trackRefOf(track: Track): TrackRef | null {
   if (track.id.startsWith("local:")) return null;
@@ -115,6 +122,9 @@ export function createRoomSync(deps: RoomSyncDeps) {
   let quietUntil = -Infinity;
   let seekedAt = -Infinity;
   let started: { trackId: string; at: number } | null = null;
+  let shown: RoomView["queue"] | null = null;
+  let queueSignature = "";
+  let queueChangedAt = 0;
 
   const reset = (next: string | null) => {
     roomId = next;
@@ -122,6 +132,8 @@ export function createRoomSync(deps: RoomSyncDeps) {
     applied = null;
     seen = null;
     started = null;
+    shown = null;
+    queueSignature = "";
     quietUntil = -Infinity;
     seekedAt = -Infinity;
   };
@@ -257,7 +269,24 @@ export function createRoomSync(deps: RoomSyncDeps) {
       });
   };
 
-  const follow = (room: RoomView, local: LocalPlayback, mirror: boolean) => {
+  const settledQueue = (room: RoomView) => {
+    const signature = room.queue.map((item) => item.itemId).join();
+    if (signature !== queueSignature) {
+      queueSignature = signature;
+      queueChangedAt = deps.now();
+    }
+    if (!shown || deps.now() - queueChangedAt >= QUEUE_QUIET_MS) {
+      shown = room.queue;
+    }
+    return shown.filter((item) => item.itemId !== room.current?.itemId);
+  };
+
+  const follow = (
+    room: RoomView,
+    local: LocalPlayback,
+    mirror: boolean,
+    queue: RoomView["queue"] = room.queue,
+  ) => {
     const current = room.current;
     if (!current) return;
     const { playing, serverTime, positionMs } = room.playback;
@@ -265,8 +294,9 @@ export function createRoomSync(deps: RoomSyncDeps) {
     const changed = key !== applied;
     const target = positionOf(room);
     const same = local.track?.id === current.track.id;
-    const upcoming = room.queue.map((item) => trackOfRef(item.track));
+    const upcoming = queue.map((item) => trackOfRef(item.track));
     const movingOn = !same && local.upcoming[0]?.id === current.track.id;
+    if (mirror) deps.lock(same || movingOn);
 
     if (finishing(local) && (movingOn || !playing)) return;
 
@@ -279,7 +309,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
       if (!changed) return;
       applied = key;
       if (!same) {
-        deps.cue(trackOfRef(current.track), upcoming, target);
+        deps.cue(trackOfRef(current.track), upcoming, target, mirror);
         settle();
         return;
       }
@@ -300,7 +330,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
     if (!same) {
       if (!changed) return;
       applied = key;
-      deps.load(trackOfRef(current.track), upcoming);
+      deps.load(trackOfRef(current.track), upcoming, mirror);
       settle();
       return;
     }
@@ -382,22 +412,29 @@ export function createRoomSync(deps: RoomSyncDeps) {
   };
 
   const guest = (room: RoomView, local: LocalPlayback) => {
+    const queue = settledQueue(room);
     if (busy || local.loading || room.version < own) return;
     const action = actionOf(room, local);
     if (action) act(action, room, local);
-    else follow(room, local, true);
+    else follow(room, local, true, queue);
     remember(local);
   };
 
   return function tick() {
     const room = deps.room();
     const userId = deps.userId();
-    if (!room || !userId) return reset(null);
+    if (!room || !userId) {
+      deps.lock(false);
+      return reset(null);
+    }
     if (room.id !== roomId) reset(room.id);
     const local = deps.local();
-    if (room.hostId === userId) return host(room, local);
+    if (room.hostId === userId) {
+      deps.lock(false);
+      return host(room, local);
+    }
     if (mayControl(room, userId)) return guest(room, local);
     seen = null;
-    follow(room, local, true);
+    follow(room, local, true, settledQueue(room));
   };
 }
