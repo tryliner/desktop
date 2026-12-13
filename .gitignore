@@ -43,7 +43,6 @@ renderer.log
 
 # cache
 .liner_local_cache
-signer/
 
 # agent rules
 GEMINI.md

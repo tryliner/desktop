@@ -21,7 +21,6 @@
     "check": "pnpm lint && pnpm format:check && pnpm contract:check && pnpm build && pnpm test",
     "contract:sync": "node scripts/sync-contract.mjs",
     "contract:check": "node scripts/check-api-contract.mjs",
-    "signer:build": "node ../signer/scripts/build-wasm.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

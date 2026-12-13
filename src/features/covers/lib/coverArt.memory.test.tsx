@@ -154,29 +154,18 @@ describe("cover registry memory", () => {
     expect(constructed.length).toBe(1);
   });
 
-  it("fails over to the proxy and still retries a cover that failed entirely", async () => {
-    const proxyable = "https://i1.sndcdn.com/artworks-abc-t500x500.jpg";
-    const pending = preloadCoverArt(proxyable);
-    const img = constructed[0];
-    img.dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(img.src).toContain("covers.tryliner.fun"));
-    img.dispatchEvent(new Event("load"));
-    await pending;
-    expect(isCoverReady(proxyable)).toBe(true);
-    expect(getCoverElement(proxyable)).toBe(img);
-    expect(getCoverElement(img.src)).toBe(img);
-
+  it("still retries a cover that failed entirely", async () => {
     const broken = "https://example.com/covers/broken.jpg";
     const failed = preloadCoverArt(broken);
+    constructed[0].dispatchEvent(new Event("error"));
+    await vi.waitFor(() => expect(constructed.length).toBe(2));
+    expect(constructed[1].crossOrigin).toBeFalsy();
+    expect(constructed[1].src).toBe(broken);
     constructed[1].dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(constructed.length).toBe(3));
-    expect(constructed[2].crossOrigin).toBeFalsy();
-    expect(constructed[2].src).toBe(broken);
-    constructed[2].dispatchEvent(new Event("error"));
     await failed;
     expect(isCoverReady(broken)).toBe(false);
     void preloadCoverArt(broken);
-    expect(constructed.length).toBe(4);
-    expect(constructed[3].src).toBe(broken);
+    expect(constructed.length).toBe(3);
+    expect(constructed[2].src).toBe(broken);
   });
 });

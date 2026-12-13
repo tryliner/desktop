@@ -25,12 +25,6 @@ export type SessionCipher = {
 
 export type AuthSessionStoreDeps = {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
-  syncClock: (dateHeader: string) => void;
-  signHeaders?: (
-    method: string,
-    path: string,
-    body: string,
-  ) => Record<string, string>;
 };
 
 export type AuthSessionListener = (
@@ -168,9 +162,6 @@ export class AuthSessionStore {
         };
       }
 
-      const dateHeader = response.headers.get("date");
-      if (dateHeader) this.deps.syncClock(dateHeader);
-
       if (response.ok) {
         let body: unknown;
         try {
@@ -223,10 +214,7 @@ export class AuthSessionStore {
     const body = JSON.stringify({ refreshToken });
     return this.deps.fetch(`${apiBaseUrl}${REFRESH_PATH}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...this.deps.signHeaders?.("POST", REFRESH_PATH, body),
-      },
+      headers: { "Content-Type": "application/json" },
       body,
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
     });
