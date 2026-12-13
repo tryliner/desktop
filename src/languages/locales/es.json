@@ -874,8 +874,8 @@
       "description": "Abrir la ventana con el mismo tamaño y en el mismo lugar donde la dejaste."
     },
     "minimize_to_tray": {
-      "title": "Minimizar a la bandeja",
-      "description": "Al minimizar o cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho para salir desde el menú.",
+      "title": "Cerrar a la bandeja",
+      "description": "Al cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho para salir desde el menú.",
       "show": "Mostrar Liner",
       "quit": "Salir de Liner",
       "previous": "Anterior",

@@ -683,8 +683,8 @@
       "description": "Otwieraj okno w tym samym rozmiarze i miejscu, w którym zostało zamknięte."
     },
     "minimize_to_tray": {
-      "title": "Minimalizuj do zasobnika",
-      "description": "Po zminimalizowaniu lub zamknięciu Liner chowa się do zasobnika, a muzyka gra dalej. Kliknij ikonę, aby go przywrócić, albo kliknij prawym przyciskiem, aby zamknąć go z menu.",
+      "title": "Zamykaj do zasobnika",
+      "description": "Po zamknięciu Liner chowa się do zasobnika, a muzyka gra dalej. Kliknij ikonę, aby go przywrócić, albo kliknij prawym przyciskiem, aby zamknąć go z menu.",
       "show": "Pokaż Liner",
       "quit": "Zamknij Liner",
       "previous": "Poprzedni",

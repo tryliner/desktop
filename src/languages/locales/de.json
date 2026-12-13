@@ -624,8 +624,8 @@
       "description": "Das Fenster in derselben Größe und an derselben Stelle wieder öffnen."
     },
     "minimize_to_tray": {
-      "title": "In den Infobereich minimieren",
-      "description": "Beim Minimieren oder Schließen verschwindet Liner in den Infobereich und die Musik läuft weiter. Klick auf das Symbol holt es zurück, per Rechtsklick kannst du es über das Menü beenden.",
+      "title": "In den Infobereich schließen",
+      "description": "Beim Schließen verschwindet Liner in den Infobereich und die Musik läuft weiter. Klick auf das Symbol holt es zurück, per Rechtsklick kannst du es über das Menü beenden.",
       "show": "Liner öffnen",
       "quit": "Liner beenden",
       "previous": "Zurück",

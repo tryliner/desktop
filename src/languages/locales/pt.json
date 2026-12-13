@@ -742,8 +742,8 @@
       "description": "Reabrir a janela com o mesmo tamanho e no mesmo lugar onde você a deixou."
     },
     "minimize_to_tray": {
-      "title": "Minimizar para a bandeja",
-      "description": "Ao minimizar ou fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito para sair pelo menu.",
+      "title": "Fechar para a bandeja",
+      "description": "Ao fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito para sair pelo menu.",
       "show": "Mostrar Liner",
       "quit": "Sair do Liner",
       "previous": "Anterior",

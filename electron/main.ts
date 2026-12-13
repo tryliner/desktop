@@ -555,12 +555,12 @@ function createWindow() {
     if (!minimizesToTray() || shutdown.isQuitting()) return;
     event.preventDefault();
     mainWindow?.minimize();
+    mainWindow?.setSkipTaskbar(true);
   });
   mainWindow.on("minimize", () => {
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:minimized");
-    if (minimizesToTray()) mainWindow.setSkipTaskbar(true);
   });
   mainWindow.on("restore", () => {
     mainWindow?.setSkipTaskbar(false);

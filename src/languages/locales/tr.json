@@ -679,8 +679,8 @@
       "description": "Pencereyi kapattığınız boyut ve konumda yeniden açın."
     },
     "minimize_to_tray": {
-      "title": "Sistem tepsisine küçült",
-      "description": "Liner küçültüldüğünde veya kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye tıkla, menüden çıkmak için sağ tıkla.",
+      "title": "Sistem tepsisine kapat",
+      "description": "Liner kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye tıkla, menüden çıkmak için sağ tıkla.",
       "show": "Liner'ı göster",
       "quit": "Liner'dan çık",
       "previous": "Önceki",

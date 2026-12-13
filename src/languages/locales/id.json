@@ -752,8 +752,8 @@
       "description": "Buka kembali jendela dengan ukuran dan posisi terakhir."
     },
     "minimize_to_tray": {
-      "title": "Minimalkan ke tray",
-      "description": "Saat diminimalkan atau ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, atau klik kanan untuk keluar lewat menu.",
+      "title": "Tutup ke tray",
+      "description": "Saat ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, atau klik kanan untuk keluar lewat menu.",
       "show": "Tampilkan Liner",
       "quit": "Keluar dari Liner",
       "previous": "Sebelumnya",
