@@ -1006,7 +1006,15 @@
     },
     "minimize_to_tray": {
       "title": "Minimize to tray",
-      "description": "Minimizing or closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, or right-click it and choose Quit Liner to quit."
+      "description": "Minimizing or closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, or right-click it to quit from the menu.",
+      "show": "Show Liner",
+      "quit": "Quit Liner",
+      "previous": "Previous",
+      "play": "Play",
+      "pause": "Pause",
+      "next": "Next",
+      "overlay_show": "Show overlay",
+      "overlay_hide": "Hide overlay"
     },
     "autoplay_similar": {
       "title": "Autoplay similar tracks",

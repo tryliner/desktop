@@ -680,7 +680,15 @@
     },
     "minimize_to_tray": {
       "title": "Riduci nell'area di notifica",
-      "description": "Riducendo o chiudendo Liner, si nasconde nell'area di notifica e la musica continua. Fai clic sull'icona per riaprirlo, oppure clic destro e scegli \"Quit Liner\" per uscire."
+      "description": "Riducendo o chiudendo Liner, si nasconde nell'area di notifica e la musica continua. Fai clic sull'icona per riaprirlo, oppure clic destro per uscire dal menu.",
+      "show": "Mostra Liner",
+      "quit": "Esci da Liner",
+      "previous": "Precedente",
+      "play": "Riproduci",
+      "pause": "Pausa",
+      "next": "Successivo",
+      "overlay_show": "Mostra overlay",
+      "overlay_hide": "Nascondi overlay"
     },
     "autoplay_similar": {
       "title": "Riproduci automaticamente brani simili",

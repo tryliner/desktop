@@ -7,6 +7,7 @@ import { applyStoredTheme } from "@/shared/utils/storedTheme";
 initGlobalErrorHandlers();
 
 const isOverlay = window.location.hash.startsWith("#/overlay");
+const isTrayMenu = window.location.hash.startsWith("#/tray-menu");
 
 if (!isOverlay) applyStoredTheme();
 
@@ -14,6 +15,10 @@ async function loadRoot(): Promise<React.ReactElement> {
   if (isOverlay) {
     const { default: OverlayApp } = await import("./app/OverlayApp");
     return <OverlayApp />;
+  }
+  if (isTrayMenu) {
+    const { default: TrayMenuApp } = await import("./app/TrayMenuApp");
+    return <TrayMenuApp />;
   }
   const [
     { initMainWindowServices },

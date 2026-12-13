@@ -71,6 +71,7 @@ import {
 import { createShutdown } from "./shutdown.js";
 import { createAppTray, type AppTray } from "./tray.js";
 import { createTrayPrefsStore } from "./tray-prefs.js";
+import { trayMenuPlayer, type TrayMenuPlayer } from "./tray-menu-state.js";
 import {
   clampResizeToArea,
   computeDragBounds,
@@ -172,6 +173,7 @@ let poTokenService: PoTokenService | null = null;
 let windowStateStore: ReturnType<typeof createWindowStateStore> | null = null;
 let trayPrefsStore: ReturnType<typeof createTrayPrefsStore> | null = null;
 let appTray: AppTray | null = null;
+let trayPlayer: TrayMenuPlayer | null = null;
 const canMinimizeToTray = process.platform === "win32";
 
 function getWindowStateStore() {
@@ -204,9 +206,18 @@ function showMainWindow() {
 
 function syncTray() {
   if (minimizesToTray() && !appTray) {
-    appTray = createAppTray(process.env.VITE_PUBLIC!, {
+    appTray = createAppTray(process.env.VITE_PUBLIC!, RENDERER_DIST, {
       show: showMainWindow,
       quit: () => shutdown.quit(),
+      player: (type) => {
+        if (mainWindow && !mainWindow.isDestroyed())
+          mainWindow.webContents.send("overlay:action", { type });
+      },
+      toggleOverlay: () => overlayManager?.toggleOverlay(),
+      state: () => ({
+        player: trayPlayer,
+        overlayOpen: overlayManager?.isOpen() ?? false,
+      }),
     });
   } else if (!minimizesToTray() && appTray) {
     appTray.destroy();
@@ -743,6 +754,8 @@ if (!gotTheLock) {
           state.status === "playing" || state.status === "loading",
         );
         thumbar?.update(state);
+        trayPlayer = trayMenuPlayer(state);
+        appTray?.refresh();
       },
     );
 

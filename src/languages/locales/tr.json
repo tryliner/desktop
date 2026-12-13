@@ -680,7 +680,15 @@
     },
     "minimize_to_tray": {
       "title": "Sistem tepsisine küçült",
-      "description": "Liner küçültüldüğünde veya kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye tıkla, çıkmak için sağ tıklayıp \"Quit Liner\" seç."
+      "description": "Liner küçültüldüğünde veya kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye tıkla, menüden çıkmak için sağ tıkla.",
+      "show": "Liner'ı göster",
+      "quit": "Liner'dan çık",
+      "previous": "Önceki",
+      "play": "Oynat",
+      "pause": "Duraklat",
+      "next": "Sonraki",
+      "overlay_show": "Katmanı göster",
+      "overlay_hide": "Katmanı gizle"
     },
     "autoplay_similar": {
       "title": "Benzer parçaları otomatik çal",

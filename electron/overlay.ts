@@ -1105,6 +1105,10 @@ export class OverlayManager {
     }, delayMs);
   }
 
+  public isOpen(): boolean {
+    return this.isOnScreen();
+  }
+
   private isOnScreen(): boolean {
     return Boolean(
       this.overlayWindow &&

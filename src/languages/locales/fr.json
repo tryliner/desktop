@@ -806,7 +806,15 @@
     },
     "minimize_to_tray": {
       "title": "Réduire dans la zone de notification",
-      "description": "Réduire ou fermer Liner le cache dans la zone de notification et la musique continue. Clique sur l'icône pour le faire revenir, ou fais un clic droit et choisis « Quit Liner » pour quitter."
+      "description": "Réduire ou fermer Liner le cache dans la zone de notification et la musique continue. Clique sur l'icône pour le faire revenir, ou fais un clic droit pour le quitter depuis le menu.",
+      "show": "Afficher Liner",
+      "quit": "Quitter Liner",
+      "previous": "Précédent",
+      "play": "Lecture",
+      "pause": "Pause",
+      "next": "Suivant",
+      "overlay_show": "Afficher l'overlay",
+      "overlay_hide": "Masquer l'overlay"
     },
     "autoplay_similar": {
       "title": "Lecture automatique de titres similaires",

@@ -625,7 +625,15 @@
     },
     "minimize_to_tray": {
       "title": "In den Infobereich minimieren",
-      "description": "Beim Minimieren oder Schließen verschwindet Liner in den Infobereich und die Musik läuft weiter. Klick auf das Symbol holt es zurück, zum Beenden Rechtsklick und „Quit Liner“ wählen."
+      "description": "Beim Minimieren oder Schließen verschwindet Liner in den Infobereich und die Musik läuft weiter. Klick auf das Symbol holt es zurück, per Rechtsklick kannst du es über das Menü beenden.",
+      "show": "Liner öffnen",
+      "quit": "Liner beenden",
+      "previous": "Zurück",
+      "play": "Abspielen",
+      "pause": "Pausieren",
+      "next": "Weiter",
+      "overlay_show": "Overlay anzeigen",
+      "overlay_hide": "Overlay ausblenden"
     },
     "autoplay_similar": {
       "title": "Ähnliche Titel automatisch abspielen",

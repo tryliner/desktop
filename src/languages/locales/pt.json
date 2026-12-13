@@ -743,7 +743,15 @@
     },
     "minimize_to_tray": {
       "title": "Minimizar para a bandeja",
-      "description": "Ao minimizar ou fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito e escolha \"Quit Liner\" para sair."
+      "description": "Ao minimizar ou fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito para sair pelo menu.",
+      "show": "Mostrar Liner",
+      "quit": "Sair do Liner",
+      "previous": "Anterior",
+      "play": "Reproduzir",
+      "pause": "Pausar",
+      "next": "Próxima",
+      "overlay_show": "Mostrar overlay",
+      "overlay_hide": "Ocultar overlay"
     },
     "autoplay_similar": {
       "title": "Reproduzir faixas similares automaticamente",
