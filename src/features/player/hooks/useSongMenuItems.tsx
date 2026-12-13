@@ -14,6 +14,7 @@ import {
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
+import type { TrackArtist } from "@/shared/types";
 import { playerEngine } from "../engine/playerEngine";
 import {
   usePlaylistsList,
@@ -49,6 +50,8 @@ export interface SongMenuContext {
   id?: string;
   title: string;
   artists: string;
+  artistId?: string;
+  artistList?: TrackArtist[];
   coverUrl: string;
   duration?: string;
   durationMs?: number;
@@ -68,6 +71,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     id,
     title,
     artists,
+    artistId,
+    artistList,
     coverUrl,
     duration,
     durationMs,
@@ -234,6 +239,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 id,
                 title,
                 artists,
+                artistId,
+                artistList,
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
@@ -250,6 +257,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 id,
                 title,
                 artists,
+                artistId,
+                artistList,
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
@@ -266,6 +275,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 id,
                 title,
                 artists,
+                artistId,
+                artistList,
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
@@ -345,6 +356,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               id,
               title,
               artists,
+              artistId,
+              artistList,
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
@@ -361,6 +374,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               id,
               title,
               artists,
+              artistId,
+              artistList,
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
@@ -377,6 +392,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               id,
               title,
               artists,
+              artistId,
+              artistList,
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
@@ -466,6 +483,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     id,
     title,
     artists,
+    artistId,
+    artistList,
     coverUrl,
     duration,
     durationMs,

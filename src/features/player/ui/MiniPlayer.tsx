@@ -399,6 +399,8 @@ function MiniPlayer({
     id: currentTrack?.id,
     title: currentTrack?.title ?? "",
     artists: currentTrack?.artists ?? "",
+    artistId: currentTrack?.artistId,
+    artistList: currentTrack?.artistList,
     coverUrl: currentTrack?.coverUrl ?? "",
     durationMs: currentTrack?.durationMs,
   });

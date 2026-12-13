@@ -38,6 +38,8 @@ export function useDailyMixActions(mix: DailyMix) {
         id: track.id,
         title: track.title,
         artists: track.artists,
+        artistId: track.artistId,
+        artistList: track.artistList,
         coverUrl: track.coverUrl,
         durationMs: track.durationMs,
         playCount: track.playCount ?? 0,
