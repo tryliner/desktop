@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import {
   CROSSFADE_MAX_SECONDS,
@@ -34,20 +35,31 @@ export function CrossfadeRow({ searchQuery }: { searchQuery?: string }) {
           />
         }
       />
-      {enabled && matchesSearch(text) ? (
-        <div className="px-[16px] pb-[10px]">
-          <CrossfadeSlider
-            value={seconds}
-            onChange={setSeconds}
-            min={CROSSFADE_MIN_SECONDS}
-            max={CROSSFADE_MAX_SECONDS}
-            formatValue={(value) =>
-              t("settings.crossfade.seconds", { count: value })
-            }
-            ariaLabel={t("settings.crossfade.duration")}
-          />
-        </div>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {enabled && matchesSearch(text) ? (
+          <motion.div
+            key="crossfade-duration"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="px-[16px] pb-[10px]">
+              <CrossfadeSlider
+                value={seconds}
+                onChange={setSeconds}
+                min={CROSSFADE_MIN_SECONDS}
+                max={CROSSFADE_MAX_SECONDS}
+                formatValue={(value) =>
+                  t("settings.crossfade.seconds", { count: value })
+                }
+                ariaLabel={t("settings.crossfade.duration")}
+              />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }
