@@ -15,6 +15,7 @@ interface RoomInviteModalProps {
   excludedIds: ReadonlySet<string>;
   invitedIds: ReadonlySet<string>;
   onInvite: (userId: string) => Promise<void>;
+  onCancel: (userId: string) => Promise<void>;
 }
 
 const personOfEntry = (entry: FriendEntry) => entry.user;
@@ -25,6 +26,7 @@ export function RoomInviteModal({
   excludedIds,
   invitedIds,
   onInvite,
+  onCancel,
 }: RoomInviteModalProps) {
   const { t } = useTranslation();
   const { entries, status } = useOnlineFirstFriends(open);
@@ -43,10 +45,10 @@ export function RoomInviteModal({
     [],
   );
 
-  const invite = useCallback(
-    (userId: string) => {
+  const run = useCallback(
+    (userId: string, action: (userId: string) => Promise<void>) => {
       mark(userId, "sending");
-      onInvite(userId).then(
+      action(userId).then(
         () => mark(userId, "idle"),
         () => {
           mark(userId, "idle");
@@ -54,7 +56,7 @@ export function RoomInviteModal({
         },
       );
     },
-    [mark, onInvite, t],
+    [mark, t],
   );
 
   const hasFriends = entries.length > 0;
@@ -78,7 +80,8 @@ export function RoomInviteModal({
             key={entry.user.id}
             entry={entry}
             state={stateOf(entry.user.id)}
-            onSend={invite}
+            onSend={(userId) => run(userId, onInvite)}
+            onCancel={(userId) => run(userId, onCancel)}
             sendLabel={t("player.room.invite")}
             sentLabel={t("player.room.invited")}
             onOpen={(person) => {

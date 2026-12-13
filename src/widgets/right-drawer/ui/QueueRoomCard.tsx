@@ -43,6 +43,7 @@ export interface QueueRoomCardProps {
   onAllowControlChange: (allow: boolean) => void;
   onCopyLink: () => Promise<void>;
   onInvite: () => void;
+  onCancelInvite: (userId: string) => void;
   onEnd: () => void;
   onRemoveParticipant: (userId: string) => void;
   controllerIds: ReadonlySet<string>;
@@ -53,6 +54,7 @@ export interface QueueRoomCardProps {
 
 export type QueueRoomProps = Omit<QueueRoomCardProps, "onInvite"> & {
   inviteMember: (userId: string) => Promise<void>;
+  cancelInvite: (userId: string) => Promise<void>;
 };
 
 export function QueueRoomCard({
@@ -66,6 +68,7 @@ export function QueueRoomCard({
   onAllowControlChange,
   onCopyLink,
   onInvite,
+  onCancelInvite,
   onEnd,
   onRemoveParticipant,
   controllerIds,
@@ -211,6 +214,7 @@ export function QueueRoomCard({
         onToggleControl={onToggleParticipantControl}
         onToggleForbid={onToggleParticipantForbid}
         onRemove={onRemoveParticipant}
+        onCancelInvite={onCancelInvite}
         onCopyLink={copyLink}
         onInvite={() => {
           setMembersOpen(false);

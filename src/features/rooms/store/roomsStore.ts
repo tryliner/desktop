@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type {
   ControlMode,
   MemberControl,
+  PendingRoomInvite,
   RoomEndReason,
   RoomInvitee,
   RoomPerson,
@@ -31,6 +32,7 @@ export interface RoomsState {
   leave: () => Promise<void>;
   end: () => Promise<void>;
   invite: (userId: string) => Promise<void>;
+  cancelInvite: (userId: string) => Promise<void>;
   kick: (userId: string) => Promise<void>;
   setControlMode: (controlMode: ControlMode) => Promise<void>;
   setMemberControl: (userId: string, control: MemberControl) => Promise<void>;
@@ -48,6 +50,7 @@ const EMPTY = {
 };
 
 const CONNECT_WAIT_MS = 10_000;
+const SAME_INVITE_MS = 5000;
 
 export function createRoomsStore(client: RealtimeClient) {
   const expiries = new Map<string, ReturnType<typeof setTimeout>>();
@@ -92,6 +95,46 @@ export function createRoomsStore(client: RealtimeClient) {
       set((state) => ({
         invites: state.invites.filter((invite) => invite.roomId !== roomId),
       }));
+    };
+
+    const receiveInvite = (incoming: PendingRoomInvite) => {
+      const expiresAt = client.localTime(incoming.expiresAt);
+      const known = get().invites.find(
+        (invite) => invite.roomId === incoming.roomId,
+      );
+      if (known && Math.abs(known.expiresAt - expiresAt) < SAME_INVITE_MS)
+        return;
+      const timer = expiries.get(incoming.roomId);
+      if (timer) clearTimeout(timer);
+      expiries.set(
+        incoming.roomId,
+        setTimeout(
+          () => dropInvite(incoming.roomId),
+          Math.max(0, expiresAt - Date.now()),
+        ),
+      );
+      set((state) => ({
+        invites: [
+          ...state.invites.filter(
+            (invite) => invite.roomId !== incoming.roomId,
+          ),
+          { roomId: incoming.roomId, host: incoming.host, expiresAt },
+        ],
+      }));
+    };
+
+    const catchUpInvites = async () => {
+      const before = get().invites.map((invite) => invite.roomId);
+      try {
+        const { invites = [] } = await client.request("room.invite.list", {});
+        const waiting = new Set(invites.map((invite) => invite.roomId));
+        for (const roomId of before) {
+          if (!waiting.has(roomId)) dropInvite(roomId);
+        }
+        invites.forEach(receiveInvite);
+      } catch (error) {
+        if (!(error instanceof RealtimeError)) throw error;
+      }
     };
 
     const connected = () =>
@@ -163,25 +206,12 @@ export function createRoomsStore(client: RealtimeClient) {
         ended: { roomId: event.roomId, reason: event.reason },
       });
     });
-    client.on("room.invited", (event) => {
-      const expiresAt = client.localTime(event.expiresAt);
-      const timer = expiries.get(event.roomId);
-      if (timer) clearTimeout(timer);
-      expiries.set(
-        event.roomId,
-        setTimeout(
-          () => dropInvite(event.roomId),
-          Math.max(0, expiresAt - Date.now()),
-        ),
-      );
-      set((state) => ({
-        invites: [
-          ...state.invites.filter((invite) => invite.roomId !== event.roomId),
-          { roomId: event.roomId, host: event.host, expiresAt },
-        ],
-      }));
+    client.on("room.invited", receiveInvite);
+    client.on("room.invite.revoked", (event) => dropInvite(event.roomId));
+    client.onOpen(() => {
+      void refresh();
+      void catchUpInvites();
     });
-    client.onOpen(() => void refresh());
 
     return {
       ...EMPTY,
@@ -213,6 +243,10 @@ export function createRoomsStore(client: RealtimeClient) {
 
       invite: async (userId) => {
         await client.request("room.invite", { userId });
+      },
+
+      cancelInvite: async (userId) => {
+        await client.request("room.invite.cancel", { userId });
       },
 
       kick: async (userId) => {

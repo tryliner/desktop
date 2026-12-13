@@ -200,6 +200,7 @@ interface SendRowProps {
   entry: FriendEntry;
   state: SendState;
   onSend: (userId: string) => void;
+  onCancel?: (userId: string) => void;
   sendLabel?: string;
   sentLabel?: string;
   onOpen?: (person: FriendPerson) => void;
@@ -209,30 +210,34 @@ export function SendRow({
   entry,
   state,
   onSend,
+  onCancel,
   sendLabel,
   sentLabel,
   onOpen,
 }: SendRowProps) {
   const { t } = useTranslation();
   const sent = state === "sent";
+  const cancellable = sent && onCancel !== undefined;
+  const pressable = state === "idle" || cancellable;
   return (
     <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
       <motion.button
         type="button"
         layout
-        disabled={state !== "idle"}
-        whileTap={state === "idle" ? { scale: 0.95 } : undefined}
+        disabled={!pressable}
+        whileTap={pressable ? { scale: 0.95 } : undefined}
         transition={{
           layout: { duration: 0.24, ease: EASE },
           scale: { duration: 0.14, ease: EASE },
         }}
         onClick={(event) => {
           event.stopPropagation();
-          onSend(entry.user.id);
+          if (cancellable) onCancel(entry.user.id);
+          else onSend(entry.user.id);
         }}
         className={cn(
           VISITOR_PILL_CLASS,
-          "cursor-pointer disabled:cursor-default",
+          "group/send cursor-pointer disabled:cursor-default",
           sent
             ? "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/12 dark:text-emerald-400"
             : "bg-fill text-text-primary hover:bg-fill-strong",
@@ -243,16 +248,29 @@ export function SendRow({
           <motion.span
             key={sent ? "sent" : "send"}
             {...VISITOR_CONTENT_MOTION}
-            className="inline-flex items-center gap-[6px] whitespace-nowrap"
+            className="grid justify-items-center whitespace-nowrap"
           >
-            {sent ? (
-              <CheckIcon width={14} height={14} className="shrink-0" />
-            ) : null}
-            <span>
-              {sent
-                ? (sentLabel ?? t("share.sent"))
-                : (sendLabel ?? t("share.send"))}
+            <span
+              className={cn(
+                "col-start-1 row-start-1 inline-flex items-center gap-[6px]",
+                cancellable &&
+                  "group-hover/send:invisible group-focus-visible/send:invisible",
+              )}
+            >
+              {sent ? (
+                <CheckIcon width={14} height={14} className="shrink-0" />
+              ) : null}
+              <span>
+                {sent
+                  ? (sentLabel ?? t("share.sent"))
+                  : (sendLabel ?? t("share.send"))}
+              </span>
             </span>
+            {cancellable ? (
+              <span className="invisible col-start-1 row-start-1 group-hover/send:visible group-focus-visible/send:visible">
+                {t("friends.cancel")}
+              </span>
+            ) : null}
           </motion.span>
         </AnimatePresence>
       </motion.button>
@@ -263,9 +281,11 @@ export function SendRow({
 export function PendingInviteRow({
   person,
   onOpen,
+  onCancel,
 }: {
   person: FriendPerson;
   onOpen?: (person: FriendPerson) => void;
+  onCancel?: (userId: string) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -273,6 +293,20 @@ export function PendingInviteRow({
       <span className="shrink-0 text-caption font-[500] text-text-tertiary">
         {t("player.room.invite_pending")}
       </span>
+      {onCancel ? (
+        <div onClick={stop} className="shrink-0">
+          <button
+            type="button"
+            onClick={() => onCancel(person.id)}
+            className={cn(
+              PILL_CLASS,
+              "bg-fill-subtle text-text-secondary hover:bg-fill hover:text-text-primary",
+            )}
+          >
+            {t("friends.cancel")}
+          </button>
+        </div>
+      ) : null}
     </RowFrame>
   );
 }

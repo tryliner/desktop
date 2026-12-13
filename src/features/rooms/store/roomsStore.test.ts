@@ -269,3 +269,68 @@ describe("rooms store", () => {
     expect(fake.request).toHaveBeenCalledWith("room.kick", { userId: "alice" });
   });
 });
+
+describe("rooms store invites", () => {
+  const waiting = (roomId: string) => ({
+    roomId,
+    host: { userId: "host", displayName: "Host", avatarUrl: null },
+    expiresAt: Date.now() + 60_000,
+  });
+  const roomsOf = (store: ReturnType<typeof createRoomsStore>) =>
+    store.getState().invites.map((invite) => invite.roomId);
+  const answering = (invites: () => unknown[]) =>
+    fakeClient(async (type) => {
+      if (type === "room.invite.list") return { invites: invites() };
+      throw new RealtimeError("not_in_room", "");
+    });
+
+  it("shows an invite that was sent while the app was closed", async () => {
+    const fake = answering(() => [waiting("r9")]);
+    const store = createRoomsStore(fake.client);
+
+    fake.reopen();
+    await flush();
+
+    expect(roomsOf(store)).toEqual(["r9"]);
+    store.getState().reset();
+  });
+
+  it("drops an invite the host took back", async () => {
+    const fake = answering(() => []);
+    const store = createRoomsStore(fake.client);
+    fake.emit("room.invited", waiting("r9"));
+    fake.emit("room.invited", waiting("r8"));
+
+    fake.emit("room.invite.revoked", { roomId: "r9" });
+    expect(roomsOf(store)).toEqual(["r8"]);
+
+    fake.reopen();
+    await flush();
+    expect(roomsOf(store)).toEqual([]);
+  });
+
+  it("keeps what it has when the server cannot list invites", async () => {
+    const fake = fakeClient(async () => {
+      throw new RealtimeError("unknown_type", "");
+    });
+    const store = createRoomsStore(fake.client);
+    fake.emit("room.invited", waiting("r9"));
+
+    fake.reopen();
+    await flush();
+
+    expect(roomsOf(store)).toEqual(["r9"]);
+    store.getState().reset();
+  });
+
+  it("asks the server to take an invite back", async () => {
+    const fake = fakeClient(async () => ({}));
+    const store = createRoomsStore(fake.client);
+
+    await store.getState().cancelInvite("alice");
+
+    expect(fake.request).toHaveBeenCalledWith("room.invite.cancel", {
+      userId: "alice",
+    });
+  });
+});

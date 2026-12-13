@@ -25,6 +25,7 @@ interface RoomMembersModalProps {
   onToggleControl: (userId: string) => void;
   onToggleForbid: (userId: string) => void;
   onRemove: (userId: string) => void;
+  onCancelInvite: (userId: string) => void;
   onCopyLink: () => void;
   onInvite: () => void;
 }
@@ -45,6 +46,7 @@ export function RoomMembersModal({
   onToggleControl,
   onToggleForbid,
   onRemove,
+  onCancelInvite,
   onCopyLink,
   onInvite,
 }: RoomMembersModalProps) {
@@ -89,6 +91,7 @@ export function RoomMembersModal({
                 key={person.id}
                 person={person}
                 onOpen={openProfile}
+                onCancel={isHost ? onCancelInvite : undefined}
               />
             ) : (
               <RoomMemberRow

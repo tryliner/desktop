@@ -454,6 +454,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
           excludedIds={inRoomIds}
           invitedIds={new Set(room.pending.map((person) => person.id))}
           onInvite={room.inviteMember}
+          onCancel={room.cancelInvite}
         />
       ) : null}
 
