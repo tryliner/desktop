@@ -22,6 +22,7 @@ import { RoomInviteModal } from "@/features/friends";
 import QueueRoomCard, { type QueueRoomProps } from "./QueueRoomCard";
 import { RoomInvitesList, type RoomLobbyProps } from "./RoomInvitesList";
 import { ROOM_COLLAPSE_MOTION } from "../lib/roomMotion";
+import { useQueueMotion } from "../lib/useQueueMotion";
 
 const QUEUE_ITEM_HEIGHT = 68;
 const noop = () => {};
@@ -82,13 +83,23 @@ const QueueList = memo(function QueueList({
   }, [visibleQueue]);
 
   const queueContainerRef = useRef<HTMLDivElement>(null);
-
-  const handleReorder = useCallback((fromIndex: number, toIndex: number) => {
-    playerEngine.reorderQueue(fromIndex, toIndex);
-  }, []);
-
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
+  const skipMotionRef = useQueueMotion({
+    listRef: queueContainerRef,
+    scrollRef: scrollContainerRef,
+    rowKeys,
+    rowHeight: QUEUE_ITEM_HEIGHT,
+    disabled: !!reduceMotion,
+  });
+
+  const handleReorder = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      skipMotionRef.current = true;
+      playerEngine.reorderQueue(fromIndex, toIndex);
+    },
+    [skipMotionRef],
+  );
   const locked = usePlayerStore((state) => state.queueLocked);
   const [removingIndex, setRemovingIndex] = useState<number | null>(null);
   const [restoring, setRestoring] = useState<QueueRestore | null>(null);
@@ -109,6 +120,7 @@ const QueueList = memo(function QueueList({
       window.setTimeout(
         () => {
           const track = usePlayerStore.getState().queue[index];
+          skipMotionRef.current = track?.id === id;
           const undo =
             track?.id === id ? playerEngine.removeFromQueue(index) : null;
           if (track && undo) {
@@ -120,6 +132,7 @@ const QueueList = memo(function QueueList({
                 label: t("common.undo"),
                 icon: <Back2Line size={14} />,
                 onClick: () => {
+                  skipMotionRef.current = true;
                   undo();
                   const restored = usePlayerStore.getState().queue[index];
                   if (restored?.id === id) playRestore(index);
@@ -132,7 +145,7 @@ const QueueList = memo(function QueueList({
         reduceMotion ? 0 : REMOVE_MS,
       );
     },
-    [reduceMotion, t, playRestore],
+    [reduceMotion, t, playRestore, skipMotionRef],
   );
 
   const {
@@ -225,6 +238,7 @@ const QueueList = memo(function QueueList({
         return (
           <div
             key={rowKeys[index]}
+            data-queue-row
             style={{
               position: "absolute",
               top: `${index * QUEUE_ITEM_HEIGHT}px`,
