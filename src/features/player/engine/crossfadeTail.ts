@@ -2,7 +2,7 @@ import { log } from "@/shared/utils/logger";
 import { applyAudioSink } from "./audioOutput";
 import { fadeOutGain, type CrossfadeTailStart } from "./crossfade";
 import { waitForMediaEvent } from "./mediaEvents";
-import { pitchShifter } from "./pitchShifter";
+import { pitchShifter, type TailStage } from "./pitchShifter";
 
 const START_TIMEOUT_MS = 1500;
 const TICK_MS = 30;
@@ -11,7 +11,7 @@ const CUT_MS = 200;
 export class CrossfadeTail {
   private el: HTMLAudioElement | null = null;
   private node: MediaElementAudioSourceNode | null = null;
-  private stage: { input: AudioNode; dispose: () => void } | null = null;
+  private stage: TailStage | null = null;
   private semitones = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private release: (() => void) | null = null;
@@ -109,7 +109,8 @@ export class CrossfadeTail {
       el.preservesPitch = playback.preservesPitch;
     }
     if (this.stage && playback.semitones !== this.semitones) {
-      this.route(el, playback.semitones);
+      this.stage.setSemitones(playback.semitones);
+      this.semitones = playback.semitones;
     }
   }
 

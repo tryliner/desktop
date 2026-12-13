@@ -417,6 +417,20 @@ describe("audio effects graph idle cost", () => {
     expect(measure().runningSources).toBe(0);
   });
 
+  it("retunes the tail's existing shifter instead of rebuilding it", async () => {
+    await start();
+    const stage = controller.createTailInput(0)!;
+    expect(measure().runningSources).toBe(0);
+    stage.setSemitones(3);
+    const warm = measure().runningSources;
+    expect(warm).toBeGreaterThan(0);
+    stage.setSemitones(-2);
+    stage.setSemitones(0);
+    expect(measure().runningSources).toBe(warm);
+    stage.dispose();
+    expect(measure().runningSources).toBe(0);
+  });
+
   it("goes back to sleep when effects change while paused", async () => {
     await start();
     pause();

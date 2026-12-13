@@ -508,6 +508,12 @@ function buildGraph(
   };
 }
 
+export type TailStage = {
+  input: AudioNode;
+  setSemitones: (semitones: number) => void;
+  dispose: () => void;
+};
+
 export class PitchShifterController {
   private context: AudioContext | null = null;
   private sourceNode: MediaElementAudioSourceNode | null = null;
@@ -639,25 +645,43 @@ export class PitchShifterController {
     }
   }
 
-  public createTailInput(
-    semitones: number,
-  ): { input: AudioNode; dispose: () => void } | null {
+  public createTailInput(semitones: number): TailStage | null {
     const graph = this.graph;
     if (!this.isConnected || !graph) return null;
-    const input = graph.ctx.createGain();
-    if (Math.abs(semitones) < 0.05) {
-      input.connect(graph.pitchStageOutput);
-      return { input, dispose: () => input.disconnect() };
-    }
-    const shifter = new HannPitchShifter(graph.ctx);
-    shifter.setPitchOffset(semitones);
-    input.connect(shifter.input);
-    shifter.output.connect(graph.pitchStageOutput);
+    const ctx = graph.ctx;
+    const input = ctx.createGain();
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    input.connect(dry);
+    dry.connect(graph.pitchStageOutput);
+    wet.gain.value = 0;
+    let shifter: HannPitchShifter | null = null;
+    const setSemitones = (next: number, immediate = false) => {
+      const active = Math.abs(next) >= 0.05;
+      if (active && !shifter) {
+        shifter = new HannPitchShifter(ctx);
+        input.connect(wet);
+        wet.connect(shifter.input);
+        shifter.output.connect(graph.pitchStageOutput);
+      }
+      shifter?.setPitchOffset(active ? next : 0);
+      if (immediate) {
+        dry.gain.value = active ? 0 : 1;
+        wet.gain.value = active ? 1 : 0;
+        return;
+      }
+      dry.gain.setTargetAtTime(active ? 0 : 1, ctx.currentTime, 0.015);
+      wet.gain.setTargetAtTime(active ? 1 : 0, ctx.currentTime, 0.015);
+    };
+    setSemitones(semitones, true);
     return {
       input,
+      setSemitones: (next) => setSemitones(next),
       dispose: () => {
         input.disconnect();
-        shifter.dispose();
+        dry.disconnect();
+        wet.disconnect();
+        shifter?.dispose();
       },
     };
   }
