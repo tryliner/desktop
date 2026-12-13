@@ -10,8 +10,6 @@ const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
   "INVALID_REFRESH_TOKEN",
   "REFRESH_SESSION_EXPIRED",
-  "BETA_REQUIRED",
-  "BETA_DISCORD_ONLY",
 ]);
 const REFRESH_ATTEMPTS = 2;
 

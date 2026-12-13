@@ -26,7 +26,6 @@ export default defineConfig(({ command, mode }) => {
   return {
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
-      __LINER_CHANNEL__: JSON.stringify(channel),
     },
     plugins: [
       react(),
