@@ -233,6 +233,7 @@ export class OverlayManager {
   private primed = false;
   private priming = false;
   private wantVisible = false;
+  public onOpenChange: (() => void) | null = null;
 
   constructor(preloadPath: string, rendererDist: string) {
     this.preloadPath = preloadPath;
@@ -1057,6 +1058,7 @@ export class OverlayManager {
     if (!win || win.isDestroyed() || !this.isAuthenticated || !this.enabled)
       return;
     this.wantVisible = true;
+    this.onOpenChange?.();
     const bounds = this.getWindowBounds();
     const currentBounds = win.getBounds();
     if (
@@ -1248,6 +1250,7 @@ export class OverlayManager {
     this.autoOpenedOnBlur = false;
     this.pendingShow = false;
     this.wantVisible = false;
+    this.onOpenChange?.();
     if (this.revealFallbackTimer) {
       clearTimeout(this.revealFallbackTimer);
       this.revealFallbackTimer = null;

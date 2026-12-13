@@ -65,12 +65,15 @@ export function createTrayMenu(rendererDist: string, actions: TrayMenuActions) {
   }
 
   async function reveal() {
-    if (!win || win.isDestroyed()) return;
-    place(await pushState());
-    win.setIgnoreMouseEvents(false);
-    win.setOpacity(1);
-    win.show();
-    win.focus();
+    const target = win;
+    if (!target || target.isDestroyed()) return;
+    const hasTrack = await pushState();
+    if (win !== target || target.isDestroyed()) return;
+    place(hasTrack);
+    target.setIgnoreMouseEvents(false);
+    target.setOpacity(1);
+    target.show();
+    target.focus();
     isOpen = true;
   }
 

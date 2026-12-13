@@ -764,6 +764,7 @@ if (!gotTheLock) {
       RENDERER_DIST,
     );
     overlayManager.setMainWindow(mainWindow);
+    overlayManager.onOpenChange = () => appTray?.refresh();
     overlayManager.registerShortcut();
     overlayManager.registerMediaShortcuts();
 
