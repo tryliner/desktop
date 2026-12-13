@@ -28,6 +28,11 @@ export function useRoomCard() {
     [failed],
   );
 
+  const findBusy = useCallback(
+    (userIds: string[]) => store().busyAmong(userIds),
+    [store],
+  );
+
   useEffect(() => {
     if (!ended) return;
     if (ended.reason === "removed") {
@@ -73,6 +78,7 @@ export function useRoomCard() {
       onCopyLink: () => navigator.clipboard.writeText(buildRoomUrl(room.id)),
       inviteMember: (id: string) => store().invite(id),
       cancelInvite: (id: string) => store().cancelInvite(id),
+      findBusy,
       onCancelInvite: (id: string) => guard(store().cancelInvite(id)),
       onEnd: () => guard(isHost ? store().end() : store().leave()),
       onRemoveParticipant: (id: string) => guard(store().kick(id)),
@@ -93,5 +99,5 @@ export function useRoomCard() {
           ),
         ),
     };
-  }, [room, userId, guard, store]);
+  }, [room, userId, guard, store, findBusy]);
 }

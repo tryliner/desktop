@@ -33,6 +33,7 @@ export interface RoomsState {
   end: () => Promise<void>;
   invite: (userId: string) => Promise<void>;
   cancelInvite: (userId: string) => Promise<void>;
+  busyAmong: (userIds: string[]) => Promise<string[]>;
   kick: (userId: string) => Promise<void>;
   setControlMode: (controlMode: ControlMode) => Promise<void>;
   setMemberControl: (userId: string, control: MemberControl) => Promise<void>;
@@ -51,6 +52,7 @@ const EMPTY = {
 
 const CONNECT_WAIT_MS = 10_000;
 const SAME_INVITE_MS = 5000;
+const BUSY_BATCH = 100;
 
 export function createRoomsStore(client: RealtimeClient) {
   const expiries = new Map<string, ReturnType<typeof setTimeout>>();
@@ -207,7 +209,14 @@ export function createRoomsStore(client: RealtimeClient) {
       });
     });
     client.on("room.invited", receiveInvite);
-    client.on("room.invite.revoked", (event) => dropInvite(event.roomId));
+    client.on("room.invite.revoked", (event) => {
+      const held = get().invites.some(
+        (invite) => invite.roomId === event.roomId,
+      );
+      dropInvite(event.roomId);
+      if (held && event.reason === "ended")
+        set({ ended: { roomId: event.roomId, reason: "host_left" } });
+    });
     client.onOpen(() => {
       void refresh();
       void catchUpInvites();
@@ -247,6 +256,21 @@ export function createRoomsStore(client: RealtimeClient) {
 
       cancelInvite: async (userId) => {
         await client.request("room.invite.cancel", { userId });
+      },
+
+      busyAmong: async (userIds) => {
+        const busy: string[] = [];
+        try {
+          for (let from = 0; from < userIds.length; from += BUSY_BATCH) {
+            const answer = await client.request("room.invite.busy", {
+              userIds: userIds.slice(from, from + BUSY_BATCH),
+            });
+            busy.push(...(answer.busy ?? []));
+          }
+        } catch (error) {
+          if (!(error instanceof RealtimeError)) throw error;
+        }
+        return busy;
       },
 
       kick: async (userId) => {

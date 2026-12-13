@@ -55,6 +55,7 @@ export interface QueueRoomCardProps {
 export type QueueRoomProps = Omit<QueueRoomCardProps, "onInvite"> & {
   inviteMember: (userId: string) => Promise<void>;
   cancelInvite: (userId: string) => Promise<void>;
+  findBusy: (userIds: string[]) => Promise<string[]>;
 };
 
 export function QueueRoomCard({

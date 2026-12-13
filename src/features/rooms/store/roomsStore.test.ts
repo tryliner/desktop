@@ -309,6 +309,20 @@ describe("rooms store invites", () => {
     expect(roomsOf(store)).toEqual([]);
   });
 
+  it.each([
+    ["ended", { roomId: "r9", reason: "host_left" }],
+    ["cancelled", null],
+  ])("tells the friend about an invite revoked as %s", (reason, told) => {
+    const fake = answering(() => []);
+    const store = createRoomsStore(fake.client);
+    fake.emit("room.invited", waiting("r9"));
+
+    fake.emit("room.invite.revoked", { roomId: "r9", reason });
+
+    expect(store.getState().ended).toEqual(told);
+    expect(roomsOf(store)).toEqual([]);
+  });
+
   it("keeps what it has when the server cannot list invites", async () => {
     const fake = fakeClient(async () => {
       throw new RealtimeError("unknown_type", "");

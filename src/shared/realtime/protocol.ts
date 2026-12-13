@@ -170,6 +170,10 @@ export interface ClientRequestMap {
     result: { invites: PendingRoomInvite[] };
   };
   "room.invite.cancel": { payload: { userId: string }; result: Empty };
+  "room.invite.busy": {
+    payload: { userIds: string[] };
+    result: { busy: string[] };
+  };
   "room.kick": { payload: { userId: string }; result: Empty };
   "room.play": { payload: Empty; result: VersionResult };
   "room.pause": { payload: Empty; result: VersionResult };
@@ -227,7 +231,7 @@ export interface ServerEventMap {
   "room.settings": { roomId: string; version: number; settings: RoomSettings };
   "room.ended": { roomId: string; reason: RoomEndReason };
   "room.invited": PendingRoomInvite;
-  "room.invite.revoked": { roomId: string };
+  "room.invite.revoked": { roomId: string; reason: "cancelled" | "ended" };
   "notification.new": { notification: Notification; unreadCount: number };
   "share.new": { share: Share };
   "session.expiring": { tokenExpiresAt: number };

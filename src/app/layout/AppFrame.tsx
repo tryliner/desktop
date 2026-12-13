@@ -51,6 +51,7 @@ import {
   useRoomInviteToast,
   useRoomJoined,
   useRoomLobby,
+  useRoomMemberToasts,
 } from "@/features/rooms";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
@@ -96,6 +97,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   const room = useRoomCard();
   const roomLobby = useRoomLobby();
   useRoomInviteToast();
+  useRoomMemberToasts();
 
   const searchOpen = useModalStore((state) => state.searchOpen);
   const openSearch = useModalStore((state) => state.openSearch);

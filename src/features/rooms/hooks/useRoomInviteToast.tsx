@@ -7,13 +7,13 @@ import {
   UserAvatar,
 } from "@/shared/ui";
 import { useRoomsStore } from "../store/useRoomsStore";
-import { useRoomFailure } from "./useRoomFailure";
+import { useRoomJoinOutcome } from "./useRoomJoinOutcome";
 
 export function useRoomInviteToast() {
   const { t } = useTranslation();
   const invites = useRoomsStore((state) => state.invites);
   const inRoom = useRoomsStore((state) => state.room !== null);
-  const failed = useRoomFailure();
+  const report = useRoomJoinOutcome();
   const shown = useRef(new Set<string>());
 
   useEffect(() => {
@@ -47,14 +47,11 @@ export function useRoomInviteToast() {
           action: {
             label: t("player.room.join"),
             onClick: () => {
-              useRoomsStore
-                .getState()
-                .acceptInvite(invite.roomId)
-                .catch(failed);
+              report(useRoomsStore.getState().acceptInvite(invite.roomId));
             },
           },
         },
       );
     }
-  }, [invites, inRoom, t, failed]);
+  }, [invites, inRoom, t, report]);
 }

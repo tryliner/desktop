@@ -203,6 +203,7 @@ interface SendRowProps {
   onCancel?: (userId: string) => void;
   sendLabel?: string;
   sentLabel?: string;
+  unavailableLabel?: string;
   onOpen?: (person: FriendPerson) => void;
 }
 
@@ -213,12 +214,22 @@ export function SendRow({
   onCancel,
   sendLabel,
   sentLabel,
+  unavailableLabel,
   onOpen,
 }: SendRowProps) {
   const { t } = useTranslation();
   const sent = state === "sent";
   const cancellable = sent && onCancel !== undefined;
   const pressable = state === "idle" || cancellable;
+  if (unavailableLabel) {
+    return (
+      <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
+        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
+          {unavailableLabel}
+        </span>
+      </RowFrame>
+    );
+  }
   return (
     <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
       <motion.button

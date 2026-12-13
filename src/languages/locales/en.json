@@ -588,7 +588,11 @@
       "ended_by_host": "The room has ended",
       "end": "End",
       "joined": "You're in {name}'s room",
-      "join_not_friends": "Add the host as a friend to join their room"
+      "join_not_friends": "Add the host as a friend to join their room",
+      "in_other_room": "In another room",
+      "friend_in_other_room": "{name} is listening in another room",
+      "invite_gone": "This invite is no longer active",
+      "member_joined": "{name} joined your room"
     },
     "instrumental": "♪ instrumental",
     "no_lyrics_found": "Looks like we don't have lyrics for this one yet.",
