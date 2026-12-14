@@ -7,9 +7,9 @@ use std::{
 };
 
 use gpui::{
-  Bounds, Context, Div, Entity, MouseButton, Pixels, Render, Rgba, ScrollHandle, Task, Window,
-  WindowAppearance, canvas, div, linear_color_stop, linear_gradient, point, prelude::*, px, rgb,
-  rgba, size,
+  Bounds, Context, Div, Entity, MouseButton, Pixels, Render, Rgba, ScrollHandle, SharedString,
+  Task, Window, WindowAppearance, canvas, div, linear_color_stop, linear_gradient, point,
+  prelude::*, px, rgb, rgba, size,
 };
 use gpui_base::{
   animation::cubic_bezier,
@@ -22,7 +22,10 @@ use crate::{
     navigation::{Navigation, NavigationAction},
     search::{Filter, History},
   },
-  shared::{motion::Morph, ui::window_colors},
+  shared::{
+    motion::{Morph, TextSwitch},
+    ui::window_colors,
+  },
 };
 
 pub(super) type Anchor = Rc<Cell<Option<Bounds<Pixels>>>>;
@@ -83,6 +86,8 @@ pub(super) struct Search {
   navigation: Entity<Navigation>,
   anchor: Anchor,
   input: Entity<InputState>,
+  last_query: SharedString,
+  last_offset: Pixels,
   palette: Palette,
   open: bool,
   closed_at: Option<Instant>,
@@ -121,6 +126,8 @@ impl Search {
       navigation,
       anchor,
       input,
+      last_query: SharedString::default(),
+      last_offset: px(0.),
       open: false,
       closed_at: None,
       palette: Palette::new(window.appearance()),
@@ -200,12 +207,14 @@ impl Search {
   }
 }
 
+const BAR_HEIGHT: f32 = 54.;
+
 fn bar_bounds(width: Pixels) -> Bounds<Pixels> {
   let bar_width = (width - px(72.)).clamp(px(0.), px(660.));
   // Electron centres the popup between its 58 px left and 6 px right insets.
   Bounds::new(
     point((width + px(52.) - bar_width) / 2., px(60.)),
-    size(bar_width, px(54.)),
+    size(bar_width, px(BAR_HEIGHT)),
   )
 }
 
@@ -236,30 +245,40 @@ impl Render for Search {
       .get()
       .unwrap_or_else(|| Bounds::new(point(px(12.), px(104.)), size(px(44.), px(36.))));
     let query = self.input.read(cx).value();
+    let switch = TextSwitch::sample("search-text", !query.is_empty(), window, cx);
+    if !query.is_empty() {
+      self.last_query = query.clone();
+      self.last_offset = self.input.read(cx).scroll_offset().x;
+    } else if switch.lower.opacity == 0. {
+      self.last_query = SharedString::default();
+    }
     let has_query = !query.trim().is_empty();
-    let show_list = self.open && (has_query || !self.history.items().is_empty());
+
     let list_y = bar.bottom() + px(8.);
     let history_height = 49.5 + 45.75 * self.history.items().len() as f32;
-    let height = if has_query {
+    let history_available = !self.history.items().is_empty();
+    let show_list = self.open && (has_query || history_available);
+    let height = if has_query || !history_available {
       500.
     } else {
       history_height.min(480.)
     };
+    let available_height = (viewport.height - list_y - px(6.)).max(px(0.));
     let list = Bounds::new(
       point(bar.origin.x, list_y),
-      size(
-        bar.size.width,
-        px(height).min((viewport.height - list_y - px(6.)).max(px(0.))),
-      ),
+      size(bar.size.width, px(height).min(available_height)),
     );
     let bar_motion = Morph::popup("search-bar", anchor, bar, self.open, window, cx);
-    let sliver = Bounds::new(
-      point(bar.origin.x, bar.bottom()),
-      size(bar.size.width, px(8.)),
+    // Collapse along both axes into the middle of the input. Closing the
+    // entire popup still sends both surfaces back to the sidebar trigger.
+    let inset = bar.size.width * 0.22;
+    let folded = Bounds::new(
+      bar.origin + point(inset, px(12.)),
+      size(bar.size.width - inset * 2., bar.size.height - px(24.)),
     );
     let list_motion = Morph::popup(
       "search-list",
-      if self.open { sliver } else { anchor },
+      if self.open { folded } else { anchor },
       list,
       show_list,
       window,
@@ -298,56 +317,87 @@ impl Render for Search {
             ),
         )
       })
+      .child(background(&list_motion, self.palette));
+
+    // Keep the outgoing results at their original layout size while the
+    // surface contracts. Clipping follows the spring, including on reversal.
+    if list_motion.content.opacity > 0. && list_motion.bounds.intersects(&list) {
+      let mut content_motion = list_motion.content;
+      let show_results = if history_available {
+        let mix = if has_query || query.is_empty() {
+          switch.lower.opacity
+        } else {
+          0.
+        };
+        let visibility = (mix * 2. - 1.).abs();
+        content_motion.opacity *= visibility;
+        content_motion.blur = content_motion.blur.max(1. - visibility);
+        mix > 0.5
+      } else {
+        !self.last_query.is_empty()
+      };
+      let mut layout_bounds = list;
+      if show_results {
+        layout_bounds.size.height = px(500.).min(available_height);
+      }
+      let clip = list_motion.bounds.intersect(&layout_bounds);
+      let content = if show_results {
+        self.results(self.last_query.trim(), content_motion, window, cx)
+      } else {
+        self.recent(content_motion, cx)
+      };
+      let layout = div()
+        .absolute()
+        .left(list.origin.x - clip.origin.x)
+        .top(list.origin.y - clip.origin.y)
+        .w(list.size.width)
+        .h(layout_bounds.size.height)
+        .opacity(content_motion.opacity)
+        .child(content)
+        .when(
+          !show_results && px(history_height) > list.size.height,
+          |panel| {
+            let offset = -self.history_scroll.offset().y;
+            let fade = |angle| {
+              let color = self.palette.background;
+              div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .h(list.size.height * 0.07)
+                .bg(linear_gradient(
+                  angle,
+                  linear_color_stop(Rgba { a: 0., ..color }, 0.),
+                  linear_color_stop(color, 1.),
+                ))
+            };
+            panel
+              .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
+              .when(
+                offset + list.size.height < px(history_height - 1.),
+                |panel| panel.child(fade(180.).bottom_0()),
+              )
+          },
+        );
+      popup = popup.child(
+        panel(clip)
+          .rounded(px(8.))
+          .overflow_hidden()
+          .when(show_list, |list| list.occlude())
+          .child(layout)
+          .when(!show_list || show_results != has_query, |panel| {
+            panel.child(div().absolute().inset_0().occlude())
+          }),
+      );
+    }
+    popup
       .child(background(&bar_motion, self.palette))
-      .child(background(&list_motion, self.palette))
       .child(
         panel(bar)
           .when(self.open, |bar| bar.occlude())
           .opacity(bar_motion.content.opacity)
-          .child(self.field(&query, bar_motion.content, cx)),
-      );
-
-    if show_list || list_motion.content.opacity > 0. {
-      let content = if has_query {
-        self.results(query.trim(), list_motion.content, window, cx)
-      } else {
-        self.recent(list_motion.content, cx)
-      };
-      popup = popup.child(
-        panel(list)
-          .rounded(px(8.))
-          .overflow_hidden()
-          .when(self.open, |list| list.occlude())
-          .opacity(list_motion.content.opacity)
-          .child(content)
-          .when(
-            !has_query && px(history_height) > list.size.height,
-            |panel| {
-              let offset = -self.history_scroll.offset().y;
-              let fade = |angle| {
-                let color = self.palette.background;
-                div()
-                  .absolute()
-                  .left_0()
-                  .right_0()
-                  .h(list.size.height * 0.07)
-                  .bg(linear_gradient(
-                    angle,
-                    linear_color_stop(Rgba { a: 0., ..color }, 0.),
-                    linear_color_stop(color, 1.),
-                  ))
-              };
-              panel
-                .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
-                .when(
-                  offset + list.size.height < px(history_height - 1.),
-                  |panel| panel.child(fade(180.).bottom_0()),
-                )
-            },
-          ),
-      );
-    }
-    popup
+          .child(self.field(&query, bar_motion.content, &switch, cx)),
+      )
       .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
         if view.open && event.keystroke.key == "escape" {
           view.dismiss(cx);

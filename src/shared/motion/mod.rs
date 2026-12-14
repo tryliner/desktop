@@ -2,7 +2,7 @@
 mod morph;
 mod paint;
 
-pub use morph::Morph;
+pub use morph::{Morph, TextSwitch};
 
 use std::time::{Duration, Instant};
 
