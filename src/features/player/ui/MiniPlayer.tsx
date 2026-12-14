@@ -85,6 +85,10 @@ function MiniPlayer({
   const coverUrl = player.currentTrack?.coverUrl || "";
 
   const [speedOpen, setSpeedOpen] = useState(false);
+  const speedLocked = usePlayerStore((s) => s.roomSpeedLocked === true);
+  useEffect(() => {
+    if (speedLocked) setSpeedOpen(false);
+  }, [speedLocked]);
   const [speedPopupPlacement, setSpeedPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
   const [eqOpen, setEqOpen] = useState(false);
@@ -248,7 +252,7 @@ function MiniPlayer({
       className="relative h-[66px] w-full select-none"
     >
       <AnimatePresence>
-        {speedOpen && (
+        {speedOpen && !speedLocked && (
           <PlayerPopup
             key="speed-popup"
             popupRef={speedPopupRef}
@@ -559,9 +563,14 @@ function MiniPlayer({
               <button
                 ref={speedToggleRef}
                 type="button"
-                aria-label="Speed and Pitch"
-                title={`${t("player.speed_pitch")}: x${(player.playbackRate ?? 1).toFixed(2)}`}
-                className={`${iconButtonClass} ${
+                aria-label={t("player.speed_pitch")}
+                disabled={speedLocked}
+                title={
+                  speedLocked
+                    ? t("player.room.control_forbidden")
+                    : `${t("player.speed_pitch")}: x${(player.playbackRate ?? 1).toFixed(2)}`
+                }
+                className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   speedOpen ||
                   Math.abs((player.playbackRate ?? 1) - 1) > 0.001 ||
                   Math.abs(player.pitchSemitones ?? 0) > 0.001
@@ -578,7 +587,7 @@ function MiniPlayer({
                     );
                   setSpeedOpen((prev) => !prev);
                 }}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: speedLocked ? "not-allowed" : "pointer" }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}

@@ -52,6 +52,7 @@ describe("SpeedPitchPicker Component", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     usePlayerStore.setState({
+      roomSpeedLocked: null,
       playbackRate: 1.0,
       pitchSemitones: 0.0,
       isPitchLinked: true,
@@ -67,6 +68,18 @@ describe("SpeedPitchPicker Component", () => {
     container = null;
     root = null;
     vi.restoreAllMocks();
+  });
+
+  it("removes active controls immediately when room control is revoked", () => {
+    act(() => {
+      usePlayerStore.setState({ roomSpeedLocked: false });
+      root?.render(<SpeedPitchPicker />);
+    });
+    expect(container?.querySelectorAll('[role="slider"]')).toHaveLength(2);
+    act(() => {
+      usePlayerStore.setState({ roomSpeedLocked: true });
+    });
+    expect(container?.querySelector("button, [role='slider']")).toBeNull();
   });
 
   it("renders speed and pitch sliders", () => {

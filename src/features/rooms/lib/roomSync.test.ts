@@ -101,6 +101,26 @@ describe("room sync as the host", () => {
     ]);
   });
 
+  it("projects at the room rate without mistaking faster playback for a seek", () => {
+    const room = playingRoom();
+    room.playback.speedPitch = {
+      playbackRate: 1.5,
+      pitchSemitones: -2,
+      isPitchLinked: false,
+    };
+    const { state, deps, tick } = setup("host", room, {
+      ...playing,
+      positionMs: 25_000,
+    });
+    state.now += 10_000;
+    tick();
+    expect(deps.request).not.toHaveBeenCalled();
+    const listener = setup("guest", room, { ...playing });
+    listener.state.now += 10_000;
+    listener.tick();
+    expect(listener.deps.seek).toHaveBeenCalledWith(25_000);
+  });
+
   it("pauses the room when the host pauses", () => {
     const { deps, tick } = setup("host", playingRoom(), {
       ...playing,
