@@ -5,8 +5,8 @@ mod modules;
 use std::{io, sync::Arc, time::Duration};
 
 use gpui::{
-  AppContext, Context, Entity, FocusHandle, Pixels, Point, Render, Role, ScrollHandle, Window,
-  WindowAppearance, div, point, prelude::*, px, rgb, rgba,
+  AppContext, Bounds, Context, Entity, FocusHandle, Pixels, Point, Render, Role, Window,
+  WindowAppearance, div, point, prelude::*, px, rgb, rgba, size,
 };
 
 use gpui_base::{
@@ -16,7 +16,10 @@ use gpui_base::{
 
 use crate::{
   features::navigation::{Navigation, NavigationAction, Overlay},
-  shared::ui::window_colors,
+  shared::{
+    motion::{Morph, ScrollViewport},
+    ui::window_colors,
+  },
 };
 
 use editor::{Draft, DraftStore, EditorEvent, ProfileEditor};
@@ -29,15 +32,14 @@ pub(crate) struct Profile {
   private_content: bool,
   appearance: WindowAppearance,
   module_data: modules::ModuleData,
-  scroll: ScrollHandle,
+  scroll: ScrollViewport,
   editor: Option<Entity<ProfileEditor>>,
   store: Option<Arc<DraftStore>>,
   loading: bool,
   saving: bool,
   error: Option<&'static str>,
   open: bool,
-  show: TransitionState<f32>,
-  backdrop: TransitionState<f32>,
+  anchor: Option<Bounds<Pixels>>,
   edit_slot: TransitionState<f32>,
   leaving_editor: Option<Entity<ProfileEditor>>,
   bio: identity::BioState,
@@ -79,21 +81,25 @@ impl Profile {
     Self {
       navigation,
       focus,
-      draft: Draft::default(),
+      draft: Draft {
+        display_name: "hkamori".into(),
+        username: "hkamori".into(),
+        bio: "Late-night electronic, shoegaze & ambient.".into(),
+        avatar_url: None,
+        layout: editor::ModuleLayout::default(),
+      },
       local: true,
       private_content: false,
-      // No track/history/friendship source is connected in this build.
-      module_data: Default::default(),
+      module_data: modules::mock_data(),
       appearance: window.appearance(),
-      scroll: ScrollHandle::new(),
+      scroll: ScrollViewport::default(),
       editor: None,
       store: None,
       loading: true,
       saving: false,
       error: None,
       open: false,
-      show: Default::default(),
-      backdrop: Default::default(),
+      anchor: None,
       edit_slot: Default::default(),
       leaving_editor: None,
       bio: Default::default(),
@@ -102,11 +108,15 @@ impl Profile {
     }
   }
 
+  pub(crate) fn set_anchor(&mut self, anchor: Option<Bounds<Pixels>>) {
+    self.anchor = anchor;
+  }
+
   pub(crate) fn open(&mut self, appearance: WindowAppearance, cx: &mut Context<Self>) {
     self.sync_appearance(appearance, cx);
     self.open = true;
     self.module_menu = None;
-    self.scroll.set_offset(Default::default());
+    self.scroll.reset();
     cx.notify();
   }
 
@@ -127,7 +137,7 @@ impl Profile {
     self.leaving_editor = self.editor.take();
     self.bio.close();
     self.module_menu = None;
-    self.scroll.set_offset(Default::default());
+    self.scroll.reset();
   }
 
   pub(crate) fn cancel_edit(&mut self, cx: &mut Context<Self>) -> bool {
@@ -139,9 +149,25 @@ impl Profile {
     };
     self.leaving_editor = Some(editor);
     self.module_menu = None;
-    self.scroll.set_offset(Default::default());
+    self.scroll.reset();
     cx.notify();
     true
+  }
+
+  pub(crate) fn sidebar_avatar(&self, appearance: WindowAppearance, cx: &gpui::App) -> gpui::Div {
+    let shown = self.shown(cx);
+    let name = if shown.display_name.is_empty() {
+      shown.username.as_str()
+    } else {
+      shown.display_name.as_str()
+    };
+    let dark = matches!(
+      appearance,
+      WindowAppearance::Dark | WindowAppearance::VibrantDark
+    );
+    let bg = rgb(if dark { 0x141414 } else { 0xe6e6eb });
+    let fg = window_colors(appearance).foreground;
+    identity::avatar(name, shown.avatar_url.as_deref(), 40., 8., bg, fg)
   }
 
   fn shown(&self, cx: &gpui::App) -> Draft {
@@ -179,7 +205,7 @@ impl Profile {
     self.leaving_editor = None;
     self.module_menu = None;
     self.focus.focus(window, cx);
-    self.scroll.set_offset(Default::default());
+    self.scroll.reset();
     cx.notify();
   }
 
@@ -279,25 +305,9 @@ fn card_surface(element: gpui::Div, surface: gpui::Rgba) -> gpui::Div {
 
 impl Render for Profile {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-    let toward = if self.open { 1. } else { 0. };
-    let visibility = self
-      .show
-      .sample(
-        toward,
-        Transition::new(Duration::from_millis(200)).easing(PROFILE_EASE),
-        window,
-        cx,
-      )
-      .value;
-    let dim = self
-      .backdrop
-      .sample(
-        toward,
-        Transition::new(Duration::from_millis(200)),
-        window,
-        cx,
-      )
-      .value;
+    self.scroll.sample(window, cx);
+    let morph = Morph::popup("listener-profile", self.open, window, cx);
+    let frame = morph.frame();
     let editing = if self.editor.is_some() { 1. } else { 0. };
     let slide = self
       .edit_slot
@@ -311,7 +321,8 @@ impl Render for Profile {
     if slide <= 0. && self.editor.is_none() {
       self.leaving_editor = None;
     }
-    if visibility <= 0. && !self.open {
+    if morph.progress <= 0. && !self.open {
+      self.leaving_editor = None;
       return div().absolute().into_any_element();
     }
 
@@ -327,8 +338,13 @@ impl Render for Profile {
     // below that only when required to keep both panes inside the dialog.
     let editor_width =
       px(EDITOR_WIDTH).min(((viewport.width - px(32. + CARD_GAP)) * 0.55).max(px(0.)));
+    let active_slot = if self.editor.is_some() || self.leaving_editor.is_some() {
+      editor_width + px(CARD_GAP)
+    } else {
+      px(0.)
+    };
     let slot = (editor_width + px(CARD_GAP)) * slide;
-    let width = profile_width(viewport.width, slot);
+    let width = profile_width(viewport.width, active_slot);
     let inner_width = (width - px(GUTTER * 2.)).max(px(0.));
     let active = self.open;
 
@@ -356,20 +372,12 @@ impl Render for Profile {
         .id("listener-profile-scroll")
         .min_h_0()
         .max_h(max_height)
-        .overflow_y_scroll()
-        .track_scroll(&self.scroll)
+        .map(|list| self.scroll.bind(list, cx.entity_id(), px(20.)))
         .child(content),
     );
 
     let row = div()
       .max_h(max_height)
-      .relative()
-      .top(if cx.reduce_motion() {
-        px(0.)
-      } else {
-        px(10. * (1. - visibility))
-      })
-      .opacity(visibility)
       .id("listener-profile")
       .flex()
       // Paint the profile after the side editor, like the source's stacking
@@ -416,6 +424,46 @@ impl Render for Profile {
         }
       });
 
+    let content_node = if morph.progress < 1. {
+      let origin = self.anchor.unwrap_or_else(|| {
+        Bounds::new(
+          point(px(12.), viewport.height - px(52.)),
+          size(px(40.), px(40.)),
+        )
+      });
+      let target_size = size(width + slot, max_height);
+      let target = window.pixel_snap_bounds(Bounds::new(
+        point(
+          (viewport.width - target_size.width) * 0.5,
+          (viewport.height - target_size.height) * 0.5,
+        ),
+        target_size,
+      ));
+      let panel_bounds = morph.bounds(origin, target);
+      let radius = 8. + (16. - 8.) * morph.progress;
+      div()
+        .absolute()
+        .left(panel_bounds.left())
+        .top(panel_bounds.top())
+        .w(panel_bounds.size.width)
+        .h(panel_bounds.size.height)
+        .rounded(px(radius))
+        .overflow_hidden()
+        .opacity(frame.opacity)
+        .child(
+          div()
+            .w(target.size.width)
+            .h(target.size.height)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(row),
+        )
+        .into_any_element()
+    } else {
+      row.into_any_element()
+    };
+
     div()
       .absolute()
       .inset_0()
@@ -436,14 +484,14 @@ impl Render for Profile {
           .inset_0()
           .rounded(px(12.))
           .bg(rgba(0x00000066))
-          .opacity(dim)
+          .opacity(frame.opacity)
           .when(active, |layer| {
             layer
               .occlude()
               .on_click(cx.listener(|view, _, window, cx| view.back_or_dismiss(window, cx)))
           }),
       )
-      .child(row)
+      .child(content_node)
       .children(self.modules_overlay(window, cx))
       .children(self.bio_dialog(window, cx))
       .into_any_element()

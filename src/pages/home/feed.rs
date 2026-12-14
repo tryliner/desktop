@@ -1,6 +1,10 @@
 //! Native Home feed presentation. The desktop GPUI build does not provide a
 //! catalog, signed-in playback history, or a recommendation feed yet.
-use std::{rc::Rc, sync::Arc, time::Duration};
+use std::{
+  rc::Rc,
+  sync::Arc,
+  time::{Duration, Instant},
+};
 
 use gpui::{
   App, Div, Entity, FontWeight, MouseButton, ObjectFit, Pixels, RenderImage, Rgba, Role,
@@ -11,7 +15,7 @@ use gpui_base::motion::transition;
 
 use crate::shared::{
   motion::{ControlMotion, smooth},
-  ui::PageContext,
+  ui::{PageContext, WAVE_FONT_FAMILY},
 };
 
 const GUTTER: f32 = 24.;
@@ -271,7 +275,12 @@ fn art(image: Option<Arc<RenderImage>>, size: f32, background: Rgba) -> Div {
     .flex_shrink_0()
     .bg(background)
     .when_some(image, |cover, source| {
-      cover.child(img(source).size_full().object_fit(ObjectFit::Cover))
+      cover.child(
+        img(source)
+          .size_full()
+          .rounded(px(8.))
+          .object_fit(ObjectFit::Cover),
+      )
     })
 }
 
@@ -337,11 +346,17 @@ fn mix_art(mix: &Mix, index: usize) -> Div {
   let cover = mix.cover.clone().or_else(|| mix.card.art.clone());
   art(cover, POSTER, rgb(0x0b0b0b))
     .relative()
-    .child(div().absolute().inset_0().bg(linear_gradient(
-      45.,
-      linear_color_stop(mix.tint, 0.),
-      linear_color_stop(rgba(0x00000033), 1.),
-    )))
+    .child(
+      div()
+        .absolute()
+        .inset_0()
+        .rounded(px(8.))
+        .bg(linear_gradient(
+          45.,
+          linear_color_stop(mix.tint, 0.),
+          linear_color_stop(rgba(0x00000022), 0.75),
+        )),
+    )
     .child(
       svg()
         .path("brand/liner-mark.svg")
@@ -357,9 +372,10 @@ fn mix_art(mix: &Mix, index: usize) -> Div {
         .absolute()
         .bottom(px(8.))
         .left(px(10.))
-        .font_family("Roboto Flex Mix Label")
-        .text_size(px(44.))
-        .line_height(px(35.2))
+        .font_family(WAVE_FONT_FAMILY)
+        .font_weight(FontWeight::BOLD)
+        .text_size(px(40.))
+        .line_height(px(36.))
         .text_color(rgb(0xffffff))
         .child("MIX"),
     )
@@ -369,21 +385,34 @@ fn mix_art(mix: &Mix, index: usize) -> Div {
         .bottom(px(8.))
         .right(px(10.))
         .font_family("Roboto Flex Mix Number")
-        .text_size(px(46.))
-        .line_height(px(36.8))
+        .text_size(px(44.))
+        .line_height(px(36.))
         .text_color(rgb(0xffffff))
         .child(mix_number(&mix.card.title, index)),
     )
 }
 
+const CAROUSEL_GLIDE: Duration = Duration::from_millis(420);
+
 #[derive(Default)]
 struct Carousel {
   scroll: ScrollHandle,
   started: Option<(Pixels, Pixels)>,
+  last_sample: Option<(Pixels, Instant)>,
+  velocity_x: f32,
+  glide: Option<(f32, f32, Instant)>,
   dragged: bool,
 }
 
 impl Carousel {
+  fn begin(&mut self, x: Pixels) {
+    self.glide = None;
+    self.started = Some((x, self.scroll.offset().x));
+    self.last_sample = Some((x, Instant::now()));
+    self.velocity_x = 0.;
+    self.dragged = false;
+  }
+
   fn move_to(&mut self, x: Pixels) -> bool {
     let Some((origin, start)) = self.started else {
       return false;
@@ -392,11 +421,62 @@ impl Carousel {
     if self.scroll.max_offset().x <= px(0.) || (!self.dragged && delta.abs() <= px(5.)) {
       return false;
     }
+    let now = Instant::now();
+    if let Some((prev_x, prev_at)) = self.last_sample {
+      let dt = now.duration_since(prev_at).as_secs_f32();
+      if dt > 0.08 {
+        self.velocity_x = 0.;
+      } else if dt > 0.001 {
+        let inst = f32::from(x - prev_x) / dt;
+        self.velocity_x = self.velocity_x * 0.55 + inst * 0.45;
+      }
+    }
+    self.last_sample = Some((x, now));
     self.dragged = true;
     let mut offset = self.scroll.offset();
     offset.x = (start + delta).clamp(-self.scroll.max_offset().x, px(0.));
     self.scroll.set_offset(offset);
     true
+  }
+
+  fn release(&mut self) -> bool {
+    let was_dragged = self.dragged;
+    self.started = None;
+    self.last_sample = None;
+    let max_x = f32::from(self.scroll.max_offset().x);
+    if !was_dragged || max_x <= 0. || self.velocity_x.abs() < 40. {
+      self.velocity_x = 0.;
+      return false;
+    }
+    let current = f32::from(self.scroll.offset().x);
+    let target = (current + self.velocity_x * 0.28).clamp(-max_x, 0.);
+    self.velocity_x = 0.;
+    if (target - current).abs() < 1. {
+      return false;
+    }
+    self.glide = Some((current, target, Instant::now()));
+    true
+  }
+
+  fn sample(&mut self, window: &Window) {
+    let Some((from, to, started)) = self.glide else {
+      return;
+    };
+    let max_x = f32::from(self.scroll.max_offset().x);
+    if max_x <= 0. {
+      self.glide = None;
+      return;
+    }
+    let t = (started.elapsed().as_secs_f32() / CAROUSEL_GLIDE.as_secs_f32()).clamp(0., 1.);
+    let eased = 1. - (1. - t).powi(3);
+    let mut offset = self.scroll.offset();
+    offset.x = px((from + (to - from) * eased).clamp(-max_x, 0.));
+    self.scroll.set_offset(offset);
+    if t < 1. {
+      window.request_animation_frame();
+    } else {
+      self.glide = None;
+    }
   }
 }
 
@@ -410,6 +490,8 @@ fn horizontal(
   let state = window.use_keyed_state(format!("home-carousel-state-{title}"), cx, |_, _| {
     Carousel::default()
   });
+  state.update(cx, |state, _| state.sample(window));
+  let dragging = state.read(cx).started.is_some();
   let scroll = state.read(cx).scroll.clone();
   let press = state.clone();
   let motion = state.clone();
@@ -424,16 +506,17 @@ fn horizontal(
     .mt(px(gap))
     .px(px(GUTTER))
     .pb(px(2.))
-    .overflow_x_scroll()
+    .overflow_hidden()
     .track_scroll(&scroll)
     .when(active, |row| {
       row
-        .cursor(gpui::CursorStyle::OpenHand)
+        .cursor(if dragging {
+          gpui::CursorStyle::ClosedHand
+        } else {
+          gpui::CursorStyle::OpenHand
+        })
         .on_mouse_down(MouseButton::Left, move |event, _, cx| {
-          press.update(cx, |state, _| {
-            state.started = Some((event.position.x, state.scroll.offset().x));
-            state.dragged = false;
-          });
+          press.update(cx, |state, _| state.begin(event.position.x));
         })
         .on_mouse_move(move |event, _, cx| {
           if event.dragging() {
@@ -445,10 +528,18 @@ fn horizontal(
           }
         })
         .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-          end.update(cx, |state, _| state.started = None);
+          end.update(cx, |state, cx| {
+            if state.release() {
+              cx.notify();
+            }
+          });
         })
         .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
-          cancel.update(cx, |state, _| state.started = None);
+          cancel.update(cx, |state, cx| {
+            if state.release() {
+              cx.notify();
+            }
+          });
         })
     });
   (row, state)
@@ -776,6 +867,157 @@ pub(super) fn empty(
           .on_click(move |_, window, cx| retry(window, cx)),
       )
     })
+}
+
+pub(super) fn mock_feed() -> Feed {
+  let card = |id: &'static str,
+              title: &'static str,
+              subtitle: &'static str,
+              explicit: bool,
+              duration_ms: Option<u64>| Card {
+    id: id.into(),
+    title: title.into(),
+    subtitle: subtitle.into(),
+    art: None,
+    explicit,
+    duration_ms,
+    activate: None,
+  };
+  let mix = |id: &'static str,
+             title: &'static str,
+             subtitle: &'static str,
+             rgb_top: [u8; 3],
+             rgb_bot: [u8; 3],
+             tint: Rgba,
+             mark: Rgba| {
+    let img = image::RgbaImage::from_fn(175, 175, |x, y| {
+      let t = ((x + y) as f32 / 348.).clamp(0., 1.);
+      let ch = |i: usize| (rgb_top[i] as f32 + (rgb_bot[i] as f32 - rgb_top[i] as f32) * t) as u8;
+      image::Rgba([ch(0), ch(1), ch(2), 255])
+    });
+    Mix {
+      card: card(id, title, subtitle, false, None),
+      cover: super::mix_art::dither(&image::DynamicImage::ImageRgba8(img)),
+      tint,
+      mark,
+    }
+  };
+  Feed::Ready(Rc::new(Sections {
+    mixes: vec![
+      mix(
+        "mix-1",
+        "Mix 1",
+        "Floating Points, Four Tet, Caribou",
+        [244, 114, 182],
+        [99, 102, 241],
+        rgba(0x6366f18c),
+        rgb(0xa5b4fc),
+      ),
+      mix(
+        "mix-2",
+        "Mix 2",
+        "Slowdive, Alvvays, Beach House",
+        [56, 189, 248],
+        [16, 185, 129],
+        rgba(0x10b9818c),
+        rgb(0x6ee7b7),
+      ),
+      mix(
+        "mix-3",
+        "Mix 3",
+        "Bicep, Overmono, Jon Hopkins",
+        [251, 146, 60],
+        [239, 68, 68],
+        rgba(0xf973168c),
+        rgb(0xfdba74),
+      ),
+      mix(
+        "mix-4",
+        "Mix 4",
+        "Nils Frahm, Kiasmos, Rival Consoles",
+        [192, 132, 252],
+        [236, 72, 153],
+        rgba(0xa855f78c),
+        rgb(0xd8b4fe),
+      ),
+      mix(
+        "mix-5",
+        "Mix 5",
+        "Boards of Canada, Aphex Twin, Clark",
+        [56, 189, 248],
+        [37, 99, 235],
+        rgba(0x0ea5e98c),
+        rgb(0xbae6fd),
+      ),
+      mix(
+        "mix-6",
+        "Mix 6",
+        "Jamie xx, Fred again.., Romy",
+        [251, 113, 133],
+        [225, 29, 72],
+        rgba(0xf43f5e8c),
+        rgb(0xfecdd3),
+      ),
+    ],
+    mixes_pending: false,
+    popular_albums: vec![
+      card("pa-1", "Cascade", "Floating Points", false, None),
+      card("pa-2", "Three", "Four Tet", false, None),
+      card("pa-3", "Good Lies", "Overmono", true, None),
+      card("pa-4", "Souvlaki", "Slowdive", false, None),
+      card("pa-5", "Immunity", "Jon Hopkins", false, None),
+      card("pa-6", "In Waves", "Jamie xx", false, None),
+    ],
+    listening_now: vec![
+      card("ln-1", "Birth4000", "Floating Points", false, Some(274_000)),
+      card("ln-2", "Glue", "Bicep", false, Some(269_000)),
+      card("ln-3", "Loved", "Four Tet", false, Some(244_000)),
+      card("ln-4", "After the Storm", "Kali Uchis", true, Some(207_000)),
+    ],
+    recently_played: vec![
+      card("rp-1", "Midnight Lane", "Kieran", false, Some(218_000)),
+      card("rp-2", "Glass Harbor", "Maren & Sol", false, Some(192_000)),
+      card("rp-3", "Open Air", "Four Tet", false, Some(238_000)),
+      card("rp-4", "Alison", "Slowdive", false, Some(231_000)),
+    ],
+    popular_tracks: vec![
+      card(
+        "pt-1",
+        "Opal (Four Tet Remix)",
+        "Bicep",
+        false,
+        Some(494_000),
+      ),
+      card(
+        "pt-2",
+        "Everything You Do Is a Balloon",
+        "Boards of Canada",
+        false,
+        Some(421_000),
+      ),
+      card("pt-3", "Dusk Horizon", "Sable", true, Some(245_000)),
+      card(
+        "pt-4",
+        "Two Thousand and Seventeen",
+        "Four Tet",
+        false,
+        Some(252_000),
+      ),
+    ],
+    most_saved: vec![
+      card("ms-1", "In Colour", "Jamie xx", false, None),
+      card("ms-2", "Isles", "Bicep", false, None),
+      card("ms-3", "Depression Cherry", "Beach House", false, None),
+      card(
+        "ms-4",
+        "Music Has the Right to Children",
+        "Boards of Canada",
+        false,
+        None,
+      ),
+    ],
+    retry: None,
+  }))
 }
 
 #[cfg(test)]

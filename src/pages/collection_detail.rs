@@ -220,7 +220,7 @@ impl RenderOnce for CollectionPage {
                   .truncate()
                   .font_weight(FontWeight::MEDIUM)
                   .text_size(px(title_size))
-                  .line_height(px(title_size + 4.))
+                  .line_height(px((title_size * 1.25).ceil()))
                   .child(motion.label(title)),
               )
               .child(

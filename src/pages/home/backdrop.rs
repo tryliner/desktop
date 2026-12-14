@@ -3,14 +3,14 @@ use std::{
   sync::{Arc, LazyLock, Mutex},
 };
 
-use gpui::{Div, RenderImage, Rgba, Window, div, img, prelude::*, px};
+use gpui::{Div, ObjectFit, RenderImage, Rgba, Window, div, img, prelude::*, px};
 use image::{Frame, GrayImage, ImageFormat, Rgba as ImageRgba, RgbaImage};
 
 use crate::shared::ui::{FRAME_INSET, SIDEBAR_WIDTH};
 
 pub(super) const BACKDROP_HEIGHT: f32 = 520.;
 const BACKDROP_ASPECT: f32 = 1220. / BACKDROP_HEIGHT;
-const CACHE_CAPACITY: usize = 8;
+const CACHE_CAPACITY: usize = 12;
 
 const DARK_MASK_BYTES: &[u8] = include_bytes!("../../../assets/home/my-wave-backdrop-dark.png");
 const LIGHT_MASK_BYTES: &[u8] = include_bytes!("../../../assets/home/my-wave-backdrop-light.png");
@@ -18,7 +18,14 @@ const LIGHT_MASK_BYTES: &[u8] = include_bytes!("../../../assets/home/my-wave-bac
 static DARK_MASK: LazyLock<GrayImage> = LazyLock::new(|| decode_mask(DARK_MASK_BYTES));
 static LIGHT_MASK: LazyLock<GrayImage> = LazyLock::new(|| decode_mask(LIGHT_MASK_BYTES));
 
-type CacheEntry = ((bool, u32), Arc<RenderImage>);
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct CacheKey {
+  dark: bool,
+  rgb: u32,
+  crop_bucket: u16,
+}
+
+type CacheEntry = (CacheKey, Arc<RenderImage>);
 
 static TINTED_CACHE: LazyLock<Mutex<VecDeque<CacheEntry>>> =
   LazyLock::new(|| Mutex::new(VecDeque::with_capacity(CACHE_CAPACITY)));
@@ -29,6 +36,19 @@ fn decode_mask(bytes: &[u8]) -> GrayImage {
     .into_luma8()
 }
 
+/// Vertical `BACKDROP_MASK` curve from `MyWaveHero.tsx` over the 520px container:
+/// `0% -> 0.95`, `38% -> 0.68`, `70% -> 0.20`, `100% -> 0.0`.
+pub(super) fn mask_curve(t: f32) -> f32 {
+  let t = t.clamp(0., 1.);
+  if t <= 0.38 {
+    0.95 + (0.68 - 0.95) * (t / 0.38)
+  } else if t <= 0.70 {
+    0.68 + (0.20 - 0.68) * ((t - 0.38) / 0.32)
+  } else {
+    0.20 * (1. - (t - 0.70) / 0.30)
+  }
+}
+
 pub(super) fn rgb_key(color: Rgba) -> u32 {
   let r = (color.r.clamp(0., 1.) * 255.).round() as u32;
   let g = (color.g.clamp(0., 1.) * 255.).round() as u32;
@@ -36,28 +56,52 @@ pub(super) fn rgb_key(color: Rgba) -> u32 {
   (r << 16) | (g << 8) | b
 }
 
-/// Builds a straight-BGRA `RenderImage` tinted with `color` from the pre-blurred
-/// and vertically-faded wave alpha mask.
-pub(super) fn tint_mask(mask: &GrayImage, color: Rgba) -> RgbaImage {
+/// Builds a straight-BGRA `RenderImage` tinted with `color`, cropping the
+/// `cover`-scaled wave mask to the visible `520px` height and applying
+/// `BACKDROP_MASK` across that `520px` container so ultrawide windows fade
+/// smoothly to transparent at `y = 520px`.
+pub(super) fn tint_mask(mask: &GrayImage, color: Rgba, visible_frac: f32) -> RgbaImage {
   let r = (color.r.clamp(0., 1.) * 255.).round() as u8;
   let g = (color.g.clamp(0., 1.) * 255.).round() as u8;
   let b = (color.b.clamp(0., 1.) * 255.).round() as u8;
+  let w = mask.width();
+  let h = mask.height();
+  let frac = visible_frac.clamp(0.01, 1.);
+  let max_y = h.saturating_sub(1);
   // GPUI's RenderImage expects straight BGRA pixels.
-  RgbaImage::from_fn(mask.width(), mask.height(), |x, y| {
-    let a = mask.get_pixel(x, y).0[0];
-    ImageRgba([b, g, r, a])
-  })
+  let mut out = RgbaImage::new(w, h);
+  for y in 0..h {
+    let t = (y as f32 + 0.5) / h as f32;
+    let fade = mask_curve(t);
+    let src_y = (t * frac * h as f32 - 0.5).clamp(0., max_y as f32);
+    let y0 = src_y.floor() as u32;
+    let y1 = (y0 + 1).min(max_y);
+    let fy = src_y - y0 as f32;
+    for x in 0..w {
+      let a0 = f32::from(mask.get_pixel(x, y0).0[0]);
+      let a1 = f32::from(mask.get_pixel(x, y1).0[0]);
+      let a = ((a0 + (a1 - a0) * fy) * fade).round().clamp(0., 255.) as u8;
+      out.put_pixel(x, y, ImageRgba([b, g, r, a]));
+    }
+  }
+  out
 }
 
-fn backdrop_image(dark: bool, color: Rgba) -> Arc<RenderImage> {
-  let key = (dark, rgb_key(color));
+fn backdrop_image(dark: bool, color: Rgba, visible_frac: f32) -> Arc<RenderImage> {
+  let frac = visible_frac.clamp(0.01, 1.);
+  let crop_bucket = (frac * 200.).round() as u16;
+  let key = CacheKey {
+    dark,
+    rgb: rgb_key(color),
+    crop_bucket,
+  };
   if let Ok(cache) = TINTED_CACHE.lock()
     && let Some((_, existing)) = cache.iter().find(|(k, _)| *k == key)
   {
     return Arc::clone(existing);
   }
   let mask = if dark { &*DARK_MASK } else { &*LIGHT_MASK };
-  let pixels = tint_mask(mask, color);
+  let pixels = tint_mask(mask, color, f32::from(crop_bucket) / 200.);
   let image = Arc::new(RenderImage::new([Frame::new(pixels)]));
   if let Ok(mut cache) = TINTED_CACHE.lock()
     && !cache.iter().any(|(k, _)| *k == key)
@@ -83,7 +127,8 @@ pub(super) fn cover_top_center(panel_width: f32) -> (f32, f32, f32) {
 pub(super) fn my_wave_backdrop(dark: bool, tint: Rgba, window: &Window) -> Div {
   let panel_w = f32::from(window.viewport_size().width) - 3. * FRAME_INSET - SIDEBAR_WIDTH;
   let (left, img_w, img_h) = cover_top_center(panel_w);
-  let image = backdrop_image(dark, tint);
+  let visible_frac = (BACKDROP_HEIGHT / img_h).clamp(0.01, 1.);
+  let image = backdrop_image(dark, tint, visible_frac);
   div()
     .absolute()
     .left_0()
@@ -93,11 +138,12 @@ pub(super) fn my_wave_backdrop(dark: bool, tint: Rgba, window: &Window) -> Div {
     .overflow_hidden()
     .child(
       img(image)
+        .object_fit(ObjectFit::Fill)
         .absolute()
         .top_0()
         .left(px(left))
         .w(px(img_w))
-        .h(px(img_h)),
+        .h(px(BACKDROP_HEIGHT)),
     )
 }
 
@@ -111,18 +157,18 @@ mod tests {
   fn masks_decode_at_expected_half_resolution() {
     assert_eq!(DARK_MASK.dimensions(), (610, 260));
     assert_eq!(LIGHT_MASK.dimensions(), (610, 260));
-    assert_eq!(DARK_MASK.get_pixel(305, 259).0[0], 0);
-    assert_eq!(LIGHT_MASK.get_pixel(305, 259).0[0], 0);
     assert!(DARK_MASK.get_pixel(305, 65).0[0] > 40);
     assert!(LIGHT_MASK.get_pixel(305, 65).0[0] > 40);
   }
 
   #[test]
-  fn tint_mask_swaps_rgb_to_bgra_and_preserves_alpha() {
-    let mask = GrayImage::from_fn(2, 1, |x, _| image::Luma([if x == 0 { 0 } else { 77 }]));
-    let tinted = tint_mask(&mask, rgb(0xdcf4ca));
+  fn tint_mask_swaps_rgb_to_bgra_and_fades_bottom_to_zero_even_on_ultrawide() {
+    let mask = GrayImage::from_fn(2, 10, |x, _| image::Luma([if x == 0 { 0 } else { 128 }]));
+    let tinted = tint_mask(&mask, rgb(0xdcf4ca), 0.5);
     assert_eq!(tinted.get_pixel(0, 0).0, [0xca, 0xf4, 0xdc, 0]);
-    assert_eq!(tinted.get_pixel(1, 0).0, [0xca, 0xf4, 0xdc, 77]);
+    assert!(tinted.get_pixel(1, 0).0[3] > 100);
+    // Bottom edge fades cleanly to 0 even when only the top half of the shape is visible.
+    assert!(tinted.get_pixel(1, 9).0[3] <= 4);
   }
 
   #[test]

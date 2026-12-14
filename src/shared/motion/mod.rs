@@ -3,6 +3,7 @@ mod controls;
 mod feedback;
 mod morph;
 mod paint;
+mod scroll;
 
 pub use controls::{
   ACCENT_EASE, CONFIRM_SWAP, HEADING_SWAP, PILL_SWAP, PILL_SWAP_DOWN, ROW_DESC_SWAP, SMOOTH_EASE,
@@ -11,6 +12,7 @@ pub use controls::{
 };
 pub use feedback::ControlMotion;
 pub use morph::{Morph, TextSwitch};
+pub use scroll::ScrollViewport;
 
 use std::time::{Duration, Instant};
 

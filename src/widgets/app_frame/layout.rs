@@ -21,8 +21,10 @@ pub(super) struct FrameLayout<'a> {
   pub show_cached: bool,
   pub search_anchor: &'a super::search::Anchor,
   pub settings_anchor: &'a super::search::Anchor,
+  pub profile_anchor: &'a super::search::Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
+  pub profile: &'a Entity<crate::pages::profile::Profile>,
   pub accent: super::settings::Accent,
   pub appearance: gpui::WindowAppearance,
   pub disk: Option<super::reveal::Disk>,
@@ -39,11 +41,13 @@ impl FrameLayout<'_> {
     )
     .child(navigation::sidebar(
       self.navigation,
+      self.profile,
       self.colors,
       self.disk,
       (self.accent, self.appearance),
       self.search_anchor,
       self.settings_anchor,
+      self.profile_anchor,
       self.show_cached,
       cx,
     ));

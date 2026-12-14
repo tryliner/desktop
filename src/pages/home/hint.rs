@@ -185,7 +185,7 @@ pub(super) fn element(
               .tab_index(0)
               .cursor_pointer()
               .on_click(move |_, window, cx| {
-                click_state.update(cx, |home, cx| home.open_settings(window, cx));
+                click_state.update(cx, |home, cx| home.open_settings(true, window, cx));
               })
           }),
       )

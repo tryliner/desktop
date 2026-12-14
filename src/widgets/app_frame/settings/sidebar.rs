@@ -377,7 +377,13 @@ impl Settings {
       .aria_label("Settings")
       .flex_1()
       .min_h_0()
-      .map(|list| self.sidebar_scroll.bind(list, self.sidebar.entity_id()))
+      .map(|list| {
+        self.sidebar_scroll.bind(
+          list,
+          self.sidebar.entity_id(),
+          px(super::SETTINGS_LINE_HEIGHT),
+        )
+      })
       .px(px(10.))
       .pt(px(4.))
       .pb(px(12.))

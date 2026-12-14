@@ -792,7 +792,7 @@ impl Settings {
       let snapshot = &self.body_fade.outgoing.as_ref().unwrap().0;
       list.overflow_hidden().track_scroll(&snapshot.scroll)
     } else {
-      self.scroll.bind(list, owner)
+      self.scroll.bind(list, owner, px(SETTINGS_LINE_HEIGHT))
     }
   }
 

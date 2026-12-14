@@ -18,7 +18,9 @@ use gpui::{
 use gpui_base::motion::{Easing, Transition, transition};
 
 use crate::shared::{
-  motion::{ControlMotion, Frame, Morph, PILL_SWAP_DOWN, color_transition, state_switch},
+  motion::{
+    ControlMotion, Frame, Morph, PILL_SWAP_DOWN, ScrollViewport, color_transition, state_switch,
+  },
   ui::{PageContext, WAVE_FONT_FAMILY, spinner},
 };
 
@@ -81,6 +83,13 @@ impl WaveDiscovery {
   }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ModalMount {
+  Cold,
+  Preparing,
+  Ready,
+}
+
 pub struct HomeState {
   feed: feed::Feed,
   playing: bool,
@@ -102,14 +111,18 @@ pub struct HomeState {
   pub(super) hovered_chip: Option<usize>,
   pub(super) hovered_discovery: Option<WaveDiscovery>,
   pub(super) settings_anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
+  pub(super) glyph_anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
+  pub(super) modal_from_glyph: bool,
+  modal_mount: ModalMount,
   pub(super) modal_height: Rc<Cell<Option<Pixels>>>,
   pub(super) modal_focus: FocusHandle,
+  scroll: ScrollViewport,
 }
 
 impl HomeState {
   pub fn new(cx: &mut Context<Self>) -> Self {
     Self {
-      feed: feed::Feed::default(),
+      feed: feed::mock_feed(),
       playing: false,
       starting: false,
       settings_open: false,
@@ -129,8 +142,12 @@ impl HomeState {
       hovered_chip: None,
       hovered_discovery: None,
       settings_anchor: Rc::new(Cell::new(None)),
+      glyph_anchor: Rc::new(Cell::new(None)),
+      modal_from_glyph: false,
+      modal_mount: ModalMount::Cold,
       modal_height: Rc::new(Cell::new(None)),
       modal_focus: cx.focus_handle(),
+      scroll: ScrollViewport::default(),
     }
   }
 
@@ -149,8 +166,14 @@ impl HomeState {
     cx.notify();
   }
 
-  fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+  pub(super) fn open_settings(
+    &mut self,
+    from_glyph: bool,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
     self.hint.borrow_mut().note_configure();
+    self.modal_from_glyph = from_glyph;
     self.draft_style_id = self.style_id;
     self.draft_discovery = self.discovery;
     self.hovered_modal_close = false;
@@ -189,6 +212,7 @@ pub struct HomePage {
 
 impl RenderOnce for HomePage {
   fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    self.state.read(cx).scroll.sample(window, cx);
     let dark = self.context.dark();
     let home_feed = self.state.read(cx).feed.clone();
     let layout = home_feed.layout();
@@ -223,7 +247,29 @@ impl RenderOnce for HomePage {
       )
     };
 
-    let modal_morph = Morph::popup("wave-settings-popup", settings_open, window, cx);
+    let modal_ready = self.state.update(cx, |state, cx| {
+      if !state.settings_open {
+        return state.modal_mount == ModalMount::Ready;
+      }
+      if cx.reduce_motion() {
+        state.modal_mount = ModalMount::Ready;
+        return true;
+      }
+      if state.modal_mount == ModalMount::Cold {
+        state.modal_mount = ModalMount::Preparing;
+        cx.on_next_frame(window, |state, _, cx| {
+          state.modal_mount = ModalMount::Ready;
+          cx.notify();
+        });
+      }
+      state.modal_mount == ModalMount::Ready
+    });
+    let modal_morph = Morph::popup(
+      "wave-settings-popup",
+      settings_open && modal_ready,
+      window,
+      cx,
+    );
     let show_modal = settings_open || modal_morph.progress > 0.;
 
     let primary = rgb(if dark { 0xffffff } else { 0x18181b });
@@ -410,7 +456,7 @@ impl RenderOnce for HomePage {
             });
           })
           .on_click(move |_, window, cx| {
-            settings_click_state.update(cx, |s, cx| s.open_settings(window, cx));
+            settings_click_state.update(cx, |s, cx| s.open_settings(false, window, cx));
           })
       })
       .child(
@@ -432,6 +478,7 @@ impl RenderOnce for HomePage {
     let home = self.state.read(cx);
     let wave = home.glyph.clone();
     let hovered_glyph = home.hovered_glyph;
+    let glyph_anchor_recorder = home.glyph_anchor.clone();
     let glyph_target = if home.pressed_glyph && !self.exiting {
       0.97
     } else {
@@ -503,9 +550,17 @@ impl RenderOnce for HomePage {
                 });
               })
               .on_click(move |_, window, cx| {
-                glyph_click.update(cx, |s, cx| s.open_settings(window, cx));
+                glyph_click.update(cx, |s, cx| s.open_settings(true, window, cx));
               })
           })
+          .child(
+            canvas(
+              move |bounds, _, _| glyph_anchor_recorder.set(Some(bounds)),
+              |_, (), _, _| {},
+            )
+            .absolute()
+            .inset_0(),
+          )
           .child(
             glyph::element(
               wave,
@@ -582,7 +637,13 @@ impl RenderOnce for HomePage {
       .id("home-page")
       .relative()
       .size_full()
-      .overflow_y_scroll()
+      .map(|page| {
+        self
+          .state
+          .read(cx)
+          .scroll
+          .bind(page, self.state.entity_id(), px(20.))
+      })
       .pt(px(10.))
       .pb(px(16.))
       .min_w_0()

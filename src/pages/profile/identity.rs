@@ -138,7 +138,14 @@ fn avatar_source(source: &str) -> Option<ImageSource> {
   Some(ImageSource::from(source))
 }
 
-fn avatar(name: &str, source: Option<&str>, size: f32, radius: f32, bg: Rgba, fg: Rgba) -> Div {
+pub(super) fn avatar(
+  name: &str,
+  source: Option<&str>,
+  size: f32,
+  radius: f32,
+  bg: Rgba,
+  fg: Rgba,
+) -> Div {
   let initial: Option<SharedString> = avatar_initial(name).map(Into::into);
   let fallback = move || {
     div()

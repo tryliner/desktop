@@ -63,7 +63,12 @@ pub(super) fn wave_settings_modal(
   let hovered_chip = snapshot.hovered_chip;
   let hovered_discovery = snapshot.hovered_discovery;
   let focus = snapshot.modal_focus.clone();
-  let anchor_cell = snapshot.settings_anchor.clone();
+  let from_glyph = snapshot.modal_from_glyph;
+  let anchor_cell = if from_glyph {
+    snapshot.glyph_anchor.clone()
+  } else {
+    snapshot.settings_anchor.clone()
+  };
   let height_cell = snapshot.modal_height.clone();
 
   let primary = rgb(if dark { 0xffffff } else { 0x18181b });
@@ -106,7 +111,12 @@ pub(super) fn wave_settings_modal(
   // collapses back into it.
   let frame = morph.frame();
   let panel_bounds = morph.bounds(anchor, target);
-  let radius = HERO_BTN_RADIUS + (MODAL_RADIUS - HERO_BTN_RADIUS) * morph.progress;
+  let from_radius = if from_glyph {
+    f32::from(anchor.size.height) * 0.5
+  } else {
+    HERO_BTN_RADIUS
+  };
+  let radius = from_radius + (MODAL_RADIUS - from_radius) * morph.progress;
   let inner_width = (f32::from(target.size.width) - 40.).max(0.);
   let radio_segment_w = ((inner_width - 8.) / 3.).max(0.);
 
@@ -600,9 +610,7 @@ pub(super) fn wave_settings_modal(
         .focus_trap("wave-settings-dialog", &focus)
         .into_any_element()
     } else {
-      card
-        .child(div().absolute().inset_0().occlude())
-        .into_any_element()
+      card.into_any_element()
     });
 
   deferred(

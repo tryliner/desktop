@@ -41,6 +41,7 @@ pub struct AppFrame {
   search: Entity<search::Search>,
   search_anchor: search::Anchor,
   settings_anchor: search::Anchor,
+  profile_anchor: search::Anchor,
   overlay_focus: FocusHandle,
   previous_focus: Option<FocusHandle>,
 }
@@ -104,6 +105,7 @@ impl AppFrame {
         cx,
       )
     });
+    cx.observe(&profile, |_, _, cx| cx.notify()).detach();
     let owner = cx.weak_entity();
     Self {
       page: Box::new(page),
@@ -120,6 +122,7 @@ impl AppFrame {
       search,
       search_anchor,
       settings_anchor: search::Anchor::default(),
+      profile_anchor: search::Anchor::default(),
       overlay_focus,
       previous_focus: None,
     }
@@ -239,8 +242,10 @@ impl AppFrame {
       show_cached,
       search_anchor: &self.search_anchor,
       settings_anchor: &self.settings_anchor,
+      profile_anchor: &self.profile_anchor,
       controls: &self.controls,
       navigation: &self.navigation,
+      profile: &self.profile,
       colors,
       disk,
       trace: self.trace.as_ref(),
@@ -252,6 +257,10 @@ impl AppFrame {
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let appearance = self.appearance(window, cx);
+    let profile_anchor = self.profile_anchor.get();
+    self
+      .profile
+      .update(cx, |view, _| view.set_anchor(profile_anchor));
     if self.profile.read(cx).needs_appearance(appearance) {
       self
         .profile
@@ -283,7 +292,12 @@ impl Render for AppFrame {
       });
     }
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
-    let layout = if dialog.is_some() && !page_moving && disk.is_none() && self.trace.is_none() {
+    let layout = if settings_open
+      && dialog.is_some()
+      && !page_moving
+      && disk.is_none()
+      && self.trace.is_none()
+    {
       self
         .backdrop
         .clone()

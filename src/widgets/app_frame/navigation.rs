@@ -5,13 +5,16 @@ use crate::{
   shared::ui::{WindowColors, thumbnail},
 };
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sidebar(
   navigation: &Entity<Navigation>,
+  profile: &Entity<crate::pages::profile::Profile>,
   colors: &WindowColors,
   disk: Option<super::reveal::Disk>,
   accent: (super::settings::Accent, gpui::WindowAppearance),
   search_anchor: &super::search::Anchor,
   settings_anchor: &super::search::Anchor,
+  profile_anchor: &super::search::Anchor,
   show_cached: bool,
   cx: &App,
 ) -> Div {
@@ -50,12 +53,32 @@ pub(super) fn sidebar(
   ];
 
   let home = navigation.clone();
+  let profile_nav = navigation.clone();
+  let profile_open = state.overlay() == Some(Overlay::Profile);
+  let profile_button = div()
+    .id("sidebar-profile")
+    .role(Role::Button)
+    .aria_label("Profile")
+    .aria_selected(profile_open)
+    .tab_index(0)
+    .cursor_pointer()
+    .size(px(40.))
+    .flex_shrink_0()
+    .rounded(px(8.))
+    .overflow_hidden()
+    .active(|style| style.opacity(0.85))
+    .focus_visible(|style| style.border_1().border_color(colors.foreground))
+    .child(profile.read(cx).sidebar_avatar(appearance, cx))
+    .child(super::search::anchor(profile_anchor.clone()))
+    .on_click(move |_, _, cx| Navigation::send(&profile_nav, NavigationAction::OpenProfile, cx));
+
   div()
     .size_full()
     .flex()
     .flex_col()
     .items_center()
     .pt(px(11.))
+    .pb(px(6.))
     .gap(px(8.))
     .child(
       div()
@@ -154,6 +177,8 @@ pub(super) fn sidebar(
         )
         .on_click(move |_, _, cx| Navigation::send(&nav, NavigationAction::Open(destination), cx))
     }))
+    .child(div().flex_1())
+    .child(profile_button)
 }
 
 pub(super) fn history(

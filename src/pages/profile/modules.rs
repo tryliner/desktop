@@ -1,6 +1,9 @@
 //! Profile listening modules. The caller supplies data and decoded artwork;
 //! this layer does not fetch, invent account history, or start playback.
-use std::{sync::Arc, time::SystemTime};
+use std::{
+  sync::Arc,
+  time::{Duration, SystemTime},
+};
 
 use gpui::{
   Anchor, AnchoredPositionMode, Context, Div, FontWeight, MouseButton, Pixels, RenderImage, Rgba,
@@ -77,6 +80,118 @@ pub(crate) struct ModuleData {
   pub now_playing: Data<Playing>,
 }
 
+pub(super) fn mock_data() -> ModuleData {
+  let now = SystemTime::now();
+
+  ModuleData {
+    now_playing: Data::Ready(Playing {
+      track: Track {
+        title: "fak it".into(),
+        artist: "gwenn".into(),
+        artwork: None,
+      },
+      paused: false,
+      position_ms: Some(44_000),
+      duration_ms: Some(142_000),
+    }),
+    top_tracks: Data::Ready(TopTracks {
+      tracks: vec![
+        Track {
+          title: "fak it".into(),
+          artist: "gwenn".into(),
+          artwork: None,
+        },
+        Track {
+          title: "Afterglow".into(),
+          artist: "Jane Remover".into(),
+          artwork: None,
+        },
+        Track {
+          title: "Glass Garden".into(),
+          artist: "Sqwore".into(),
+          artwork: None,
+        },
+        Track {
+          title: "Peroxide".into(),
+          artist: "Ecco2k".into(),
+          artwork: None,
+        },
+      ],
+      listened_ms: Some(18_420_000),
+    }),
+    top_artists: Data::Ready(vec![
+      Artist {
+        name: "gwenn".into(),
+        artwork: None,
+      },
+      Artist {
+        name: "Jane Remover".into(),
+        artwork: None,
+      },
+      Artist {
+        name: "Sqwore".into(),
+        artwork: None,
+      },
+      Artist {
+        name: "Ecco2k".into(),
+        artwork: None,
+      },
+    ]),
+    recent_tracks: Data::Ready(vec![
+      RecentTrack {
+        track: Track {
+          title: "fak it".into(),
+          artist: "gwenn".into(),
+          artwork: None,
+        },
+        played_at: Some(now - Duration::from_secs(180)),
+      },
+      RecentTrack {
+        track: Track {
+          title: "Afterglow".into(),
+          artist: "Jane Remover".into(),
+          artwork: None,
+        },
+        played_at: Some(now - Duration::from_secs(900)),
+      },
+      RecentTrack {
+        track: Track {
+          title: "Glass Garden".into(),
+          artist: "Sqwore".into(),
+          artwork: None,
+        },
+        played_at: Some(now - Duration::from_secs(2400)),
+      },
+    ]),
+    pinned_playlists: Data::Ready(vec![
+      Playlist {
+        title: "Night Drive".into(),
+        artwork: None,
+        track_count: Some(28),
+        duration_ms: Some(5_640_000),
+      },
+      Playlist {
+        title: "Pistachio Haze".into(),
+        artwork: None,
+        track_count: Some(19),
+        duration_ms: Some(3_920_000),
+      },
+    ]),
+    saved_albums: Data::Ready(vec![
+      Album {
+        title: "Census Designated".into(),
+        artist: "Jane Remover".into(),
+        artwork: None,
+      },
+      Album {
+        title: "E".into(),
+        artist: "Ecco2k".into(),
+        artwork: None,
+      },
+    ]),
+  }
+}
+
 impl ModuleData {
   fn unavailable(&self, kind: ModuleKind) -> bool {
     match kind {
@@ -101,7 +216,6 @@ struct Ink {
   chip: Rgba,
   line: Rgba,
   menu: Rgba,
-  dark: bool,
 }
 
 impl Ink {
@@ -144,7 +258,6 @@ impl Ink {
       },
       line: c.line,
       menu: if dark { rgb(0x202023) } else { rgb(0xffffff) },
-      dark,
     }
   }
 
@@ -363,39 +476,9 @@ fn bubble(art: &Artwork, size: f32, c: Ink) -> Div {
 
 fn artists(data: &[Artist], range: Option<ModuleRange>, c: Ink) -> Div {
   let top = &data[..data.len().min(TRACK_LIMIT)];
-  // Decorative overlapping cluster from TopArtistsModule; chips remain
-  // foreground rows. GPUI has no CSS backdrop filter/mask-image equivalent
-  // here, so fade the cluster and tint the chips without a second blur pass.
-  let cluster = div()
-    .absolute()
-    .top(px(-8.))
-    .right(px(-48.))
-    .flex()
-    .flex_col()
-    .items_start()
-    .opacity(if c.dark { 0.53 } else { 0.85 })
-    // The second row's margin participates even if it is empty, as on main.
-    .child(
-      div()
-        .flex()
-        .gap(px(12.))
-        .children(top.iter().take(3).map(|a| bubble(&a.artwork, 84., c))),
-    )
-    .child(
-      div()
-        .flex()
-        .gap(px(12.))
-        .mt(px(-10.))
-        .ml(px(44.))
-        .children(top.iter().skip(3).map(|a| bubble(&a.artwork, 92., c))),
-    );
-  // Append cluster before header so transparent heading/chip regions are
-  // above it without the web's z-index.
   card(c)
-    .child(cluster)
     .child(
       div()
-        .relative()
         .flex()
         .items_baseline()
         .gap(px(8.))
@@ -419,8 +502,6 @@ fn artists(data: &[Artist], range: Option<ModuleRange>, c: Ink) -> Div {
     )
     .child(
       div()
-        .relative()
-        .max_w(relative(0.75))
         .flex()
         .flex_wrap()
         .gap(px(6.))
@@ -503,6 +584,7 @@ fn playlists(data: &[Playlist], c: Ink) -> Div {
             .left_0()
             .right_0()
             .bottom_0()
+            .rounded_b(px(THUMB_RADIUS))
             .bg(linear_gradient(
               180.,
               linear_color_stop(rgba(0x00000000), 0.),
@@ -601,7 +683,7 @@ fn now_playing(data: &Playing, c: Ink) -> Div {
               .child(
                 div()
                   .flex_shrink_0()
-                  .w(px(68.))
+                  .whitespace_nowrap()
                   .text_right()
                   .text_size(px(12.))
                   .line_height(px(16.))
