@@ -1,13 +1,13 @@
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "linux"))]
 
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-/// Exercise the actual EXE and WebView2 runtime. Only a successful sequence
+/// Exercise the compiled application and platform webview. Only a successful sequence
 /// in the fixture sends the final native close command.
 #[test]
-#[ignore = "requires an interactive desktop and the WebView2 runtime"]
-fn webview2_round_trip() {
+#[ignore = "requires an desktop and the platform webview runtime"]
+fn webview_round_trip() {
     run("tests/webview", "bridge");
 }
 
@@ -21,6 +21,7 @@ fn run(ui: &str, name: &str) {
     let dir = std::env::temp_dir().join(format!("liner-{name}-{}", std::process::id()));
     let mut child = Command::new(env!("CARGO_BIN_EXE_liner"))
         .env("LOCALAPPDATA", &dir)
+        .env("XDG_DATA_HOME", &dir)
         .args(["--ui", ui])
         .spawn()
         .unwrap();
@@ -34,7 +35,7 @@ fn run(ui: &str, name: &str) {
         if start.elapsed() > Duration::from_secs(45) {
             let _ = child.kill();
             let _ = child.wait();
-            panic!("WebView2 never completed the {name} checks");
+            panic!("Webview never completed the {name} checks");
         }
         std::thread::sleep(Duration::from_millis(100));
     }
