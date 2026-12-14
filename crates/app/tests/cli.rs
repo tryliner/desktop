@@ -17,3 +17,17 @@ fn failed_track_processes_piped_commands_before_exit() {
     assert!(output.status.success(), "{log}");
     assert!(log.contains("Idle 0:00/? vol 30"), "{log}");
 }
+
+#[test]
+fn failed_track_without_recovery_exits_with_an_error() {
+    let output = Command::new(env!("CARGO_BIN_EXE_liner"))
+        .args(["--cli", "missing-track.wav"])
+        .output()
+        .unwrap();
+    let log = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(output.status.code(), Some(1), "{log}");
+    assert!(
+        log.contains("Failed") && log.contains("missing-track.wav"),
+        "{log}"
+    );
+}
