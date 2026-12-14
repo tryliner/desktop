@@ -1,11 +1,14 @@
 use gpui::{
-  App, Div, Entity, ImgResourceLoader, IntoElement, RenderOnce, Resource, Role, Window, div, img,
+  App, Div, Entity, ImgResourceLoader, IntoElement, RenderOnce, Resource, Role, Window, div,
   prelude::*, px,
 };
 
 use crate::{
   features::navigation::{Collection, Destination, Navigation, NavigationAction},
-  shared::ui::{FRAME_INSET, SIDEBAR_WIDTH},
+  shared::{
+    motion::Frame,
+    ui::{FRAME_INSET, SIDEBAR_WIDTH},
+  },
 };
 
 const PAGE_GUTTER: f32 = 24.;
@@ -54,7 +57,9 @@ impl LibraryState {
 pub struct LibraryPage {
   pub navigation: Entity<Navigation>,
   pub state: Entity<LibraryState>,
-  pub blur: f32,
+  pub exiting: bool,
+  pub header: Frame,
+  pub cards: [Frame; Collection::ALL.len()],
 }
 
 impl RenderOnce for LibraryPage {
@@ -65,7 +70,9 @@ impl RenderOnce for LibraryPage {
     let columns = ((grid_width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))
       .floor()
       .max(1.) as u16;
-    let tabs = div()
+    let tabs = self
+      .header
+      .apply(div())
       .flex()
       .gap(px(8.))
       .children(Filter::ALL.into_iter().map(|filter| {
@@ -73,10 +80,19 @@ impl RenderOnce for LibraryPage {
         let state = self.state.clone();
         div()
           .id(filter.label())
-          .role(Role::Button)
-          .aria_selected(selected)
-          .tab_index(0)
-          .cursor_pointer()
+          .when(!self.exiting, |tab| {
+            tab
+              .role(Role::Button)
+              .aria_selected(selected)
+              .tab_index(0)
+              .cursor_pointer()
+              .on_click(move |_, _, cx| {
+                state.update(cx, |state, cx| {
+                  state.filter = filter;
+                  cx.notify();
+                })
+              })
+          })
           .rounded(px(8.))
           .h(px(32.))
           .px(px(15.))
@@ -92,33 +108,42 @@ impl RenderOnce for LibraryPage {
               .hover(|style| style.bg(gpui::rgba(0x88888848)))
           })
           .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
-          .child(filter.label())
-          .on_click(move |_, _, cx| {
-            state.update(cx, |state, cx| {
-              state.filter = filter;
-              cx.notify();
-            })
-          })
+          .child(self.header.label(filter.label()))
       }));
 
-    let cards =
-      div()
-        .grid()
-        .grid_cols(columns)
-        .gap(px(GRID_GAP))
-        .children(Collection::ALL.into_iter().map(|kind| {
+    let cards = div().grid().grid_cols(columns).gap(px(GRID_GAP)).children(
+      Collection::ALL
+        .into_iter()
+        .zip(self.cards)
+        .map(|(kind, motion)| {
           let navigation = self.navigation.clone();
-          div()
+          motion
+            .apply(div())
             .id(kind.cover())
-            .role(Role::Button)
-            .aria_label(kind.title())
-            .tab_index(0)
-            .cursor_pointer()
+            .when(!self.exiting, |card| {
+              card
+                .role(Role::Button)
+                .aria_label(kind.title())
+                .tab_index(0)
+                .cursor_pointer()
+                .on_click(move |_, _, cx| {
+                  Navigation::send(
+                    &navigation,
+                    NavigationAction::Open(Destination::Collection(kind)),
+                    cx,
+                  )
+                })
+            })
             .flex()
             .flex_col()
             .gap(px(8.))
             .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
-            .child(cover(kind, self.blur, 9.).w_full().aspect_ratio(1.))
+            .child(
+              motion
+                .artwork(kind.cover(), soft_cover(kind), 9.)
+                .w_full()
+                .aspect_ratio(1.),
+            )
             .child(
               div()
                 .flex()
@@ -128,24 +153,18 @@ impl RenderOnce for LibraryPage {
                     .text_size(px(14.))
                     .line_height(px(20.))
                     .font_weight(gpui::FontWeight::MEDIUM)
-                    .child(kind.title()),
+                    .child(motion.label(kind.title())),
                 )
                 .child(
                   div()
                     .text_size(px(13.))
                     .line_height(px(18.))
                     .opacity(0.55)
-                    .child("0 songs"),
+                    .child(motion.label("0 songs")),
                 ),
             )
-            .on_click(move |_, _, cx| {
-              Navigation::send(
-                &navigation,
-                NavigationAction::Open(Destination::Collection(kind)),
-                cx,
-              )
-            })
-        }));
+        }),
+    );
 
     div()
       .id("library-page")
@@ -158,13 +177,13 @@ impl RenderOnce for LibraryPage {
       .child(tabs)
       .map(|page| match current_filter {
         Filter::All | Filter::Playlists => page.child(cards),
-        Filter::Albums => page.child(empty("No saved albums")),
-        Filter::Artists => page.child(empty("No saved artists")),
+        Filter::Albums => page.child(empty("No saved albums", self.cards[0])),
+        Filter::Artists => page.child(empty("No saved artists", self.cards[0])),
       })
   }
 }
 
-pub fn collection(kind: Collection, blur: f32) -> impl IntoElement {
+pub fn collection(kind: Collection, motion: Frame, body: Frame) -> impl IntoElement {
   div()
     .size_full()
     .flex()
@@ -172,30 +191,19 @@ pub fn collection(kind: Collection, blur: f32) -> impl IntoElement {
     .gap(px(24.))
     .p(px(24.))
     .child(
-      div()
+      motion
+        .apply(div())
         .flex()
         .items_end()
         .gap(px(24.))
-        .child(cover(kind, blur, 10.).size(px(120.)))
-        .child(div().text_xl().child(kind.title())),
+        .child(
+          motion
+            .artwork(kind.cover(), soft_cover(kind), 10.)
+            .size(px(120.)),
+        )
+        .child(div().text_xl().child(motion.label(kind.title()))),
     )
-    .child(empty("No songs"))
-}
-
-fn cover(kind: Collection, blur: f32, radius: f32) -> Div {
-  let image = |path| {
-    img(path)
-      .absolute()
-      .inset_0()
-      .size_full()
-      .rounded(px(radius))
-  };
-  div()
-    .relative()
-    .child(image(kind.cover()))
-    .when(blur > 0., |cover| {
-      cover.child(image(soft_cover(kind)).opacity(blur))
-    })
+    .child(empty("No songs", body))
 }
 
 fn soft_cover(kind: Collection) -> &'static str {
@@ -206,11 +214,12 @@ fn soft_cover(kind: Collection) -> &'static str {
   }
 }
 
-fn empty(label: &'static str) -> Div {
+fn empty(label: &'static str, motion: Frame) -> Div {
   div()
     .w_full()
     .py(px(36.))
     .text_center()
-    .opacity(0.6)
-    .child(label)
+    .top(px(motion.y))
+    .opacity(0.6 * motion.opacity)
+    .child(motion.label(label))
 }

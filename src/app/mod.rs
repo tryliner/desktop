@@ -10,6 +10,7 @@ use crate::{
   pages,
   shared::{
     config::{Config, DEEP_LINK_SCHEME},
+    motion::Layer,
     ui::Assets,
   },
   widgets::AppFrame,
@@ -70,15 +71,19 @@ fn open_window(title: &'static str, app_id: &str, outcome: Rc<Cell<ExitCode>>, c
     let navigation = cx.new(|_| Navigation::new(initial));
     let library = cx.new(|cx| pages::LibraryState::new(cx));
     let page_navigation = navigation.clone();
-    let page = move |destination, blur| match destination {
-      Destination::Home => pages::home().into_any_element(),
+    let page = move |layer: &Layer<Destination>| match layer.key {
+      Destination::Home => pages::home(layer.frame(0)).into_any_element(),
       Destination::Library => pages::LibraryPage {
         navigation: page_navigation.clone(),
         state: library.clone(),
-        blur,
+        exiting: layer.exiting,
+        header: layer.frame(0),
+        cards: std::array::from_fn(|index| layer.frame(index + 1)),
       }
       .into_any_element(),
-      Destination::Collection(kind) => pages::collection(kind, blur).into_any_element(),
+      Destination::Collection(kind) => {
+        pages::collection(kind, layer.frame(0), layer.frame(1)).into_any_element()
+      }
     };
     let frame = cx.new(|cx| AppFrame::new(navigation, page, session, window, cx));
     cx.new(|cx| gpui_base::Root::new(frame, window, cx))
