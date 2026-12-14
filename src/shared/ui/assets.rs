@@ -6,6 +6,70 @@ pub struct Assets;
 
 const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
+    "settings/search.svg",
+    include_bytes!("../../../assets/settings/search.svg"),
+  ),
+  (
+    "settings/account.svg",
+    include_bytes!("../../../assets/settings/account.svg"),
+  ),
+  (
+    "settings/playback.svg",
+    include_bytes!("../../../assets/settings/playback.svg"),
+  ),
+  (
+    "settings/shortcuts.svg",
+    include_bytes!("../../../assets/settings/shortcuts.svg"),
+  ),
+  (
+    "settings/appearance.svg",
+    include_bytes!("../../../assets/settings/appearance.svg"),
+  ),
+  (
+    "settings/overlay.svg",
+    include_bytes!("../../../assets/settings/overlay.svg"),
+  ),
+  (
+    "settings/youtube.svg",
+    include_bytes!("../../../assets/settings/youtube.svg"),
+  ),
+  (
+    "settings/discord.svg",
+    include_bytes!("../../../assets/settings/discord.svg"),
+  ),
+  (
+    "settings/storage.svg",
+    include_bytes!("../../../assets/settings/storage.svg"),
+  ),
+  (
+    "settings/about.svg",
+    include_bytes!("../../../assets/settings/about.svg"),
+  ),
+  (
+    "settings/docs.svg",
+    include_bytes!("../../../assets/settings/docs.svg"),
+  ),
+  (
+    "settings/support.svg",
+    include_bytes!("../../../assets/settings/support.svg"),
+  ),
+  (
+    "settings/close.svg",
+    include_bytes!("../../../assets/settings/close.svg"),
+  ),
+  (
+    "settings/folder.svg",
+    include_bytes!("../../../assets/settings/folder.svg"),
+  ),
+  (
+    "settings/heart.svg",
+    include_bytes!("../../../assets/settings/heart.svg"),
+  ),
+  (
+    "settings/local.svg",
+    include_bytes!("../../../assets/settings/local.svg"),
+  ),
+  (
     "brand/liner-mark.svg",
     include_bytes!("../../../assets/brand/liner-mark.svg"),
   ),

@@ -80,9 +80,26 @@ up to 30 unique queries. Clear the input to recall or remove a recent search.
 All and Playlists currently match the built-in collections. Online media
 and user results depend on the catalog and account integrations.
 
-Settings includes the system, light and dark appearance choices for the
-current session. Library renders the built-in collection cards and filter
-tabs. These collections are empty until storage and playback are connected.
+Library renders the built-in collection cards and filter tabs. These
+collections stay empty until the catalog and playback are connected.
+
+### Settings
+
+Settings opens on Cache & Storage. Search filters the sidebar and matching
+rows. Appearance still offers system, light and dark for the current session.
+The remaining settings pages are disabled until they are ported.
+
+Storage preferences live in `storage.json` in the channel's OS config
+directory. Media lives under `<local data>/<app id>/media` or
+`<chosen folder>/<app id>/media`. This leaves the Electron profile untouched.
+The panel measures the cache and downloaded files on disk. A second click
+confirms removal of the selected category. Lowering the cache limit evicts
+the oldest files by modification time. A folder change stages a copy before
+updating the saved path. Reset moves the files back to the default location.
+
+Show cached songs updates both the library and the sidebar. Automatic
+downloads, their size limit and the sign-out choice are saved for the
+download and account services, which are still pending.
 
 ### Motion
 
@@ -108,6 +125,11 @@ matches appear immediately. Only the empty state waits for a pause in typing.
 
 The navigation glyphs are from MingCute, as used in the Electron reference.
 The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).
+
+The settings glyphs include MingCute and [Solar by 480 Design](https://www.figma.com/community/file/1166831539721848736),
+adapted for monochrome display. Solar icons use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See the [Solar notice](../assets/settings/LICENSE-THIRD-PARTY) and
+[package license](../assets/settings/LICENSE-Solar).
 
 ## Next milestone work
 

@@ -18,6 +18,12 @@ pub enum Collection {
 impl Collection {
   pub const ALL: [Self; 3] = [Self::Liked, Self::Cached, Self::Local];
 
+  pub fn visible(show_cached: bool) -> impl Iterator<Item = Self> {
+    Self::ALL
+      .into_iter()
+      .filter(move |kind| show_cached || *kind != Self::Cached)
+  }
+
   pub fn title(self) -> &'static str {
     match self {
       Self::Liked => "Liked Songs",
