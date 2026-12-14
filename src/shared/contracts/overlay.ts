@@ -28,6 +28,7 @@ export interface OverlayStatePayload {
   positionMs: number;
   positionAt?: number;
   playbackRate?: number;
+  transportLocked?: boolean;
   durationMs: number;
   volume: number;
   isLiked: boolean;

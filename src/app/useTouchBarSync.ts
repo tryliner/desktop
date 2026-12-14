@@ -175,12 +175,14 @@ export function useTouchBarSync() {
             playerEngine.pause();
             break;
           case "next":
-            void playerEngine.skipNext(true);
+            if (!usePlayerStore.getState().transportLocked)
+              void playerEngine.skipNext(true);
             break;
           case "prev":
             void playerEngine.skipPrevious();
             break;
           case "seek":
+            if (usePlayerStore.getState().transportLocked) break;
             if (typeof action.payload?.positionMs === "number") {
               const targetMs = action.payload.positionMs;
               playerEngine.seek(targetMs);

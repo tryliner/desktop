@@ -40,6 +40,7 @@ export function useOverlaySync() {
   const isAuthenticated =
     authStatus === "authenticated" || Boolean(getAuthSession());
   const status = usePlayerStore((s) => s.status);
+  const transportLocked = usePlayerStore((s) => s.transportLocked);
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const durationMs = usePlayerStore((s) => s.durationMs);
   const volume = usePlayerStore((s) => s.volume);
@@ -228,6 +229,7 @@ export function useOverlaySync() {
 
     const payload: OverlayStatePayload = {
       status,
+      transportLocked,
       track: currentTrack
         ? {
             id: currentTrack.id,
@@ -264,6 +266,7 @@ export function useOverlaySync() {
   }, [
     isAuthenticated,
     status,
+    transportLocked,
     durationMs,
     volume,
     playbackRate,

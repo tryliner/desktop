@@ -6,6 +6,7 @@ export interface TimelineSliderProps {
   positionMs: number;
   durationMs: number;
   onSeek: (positionMs: number) => void;
+  disabled?: boolean;
   className?: string;
   trackClassName?: string;
   fillClassName?: string;
@@ -29,6 +30,7 @@ export const TimelineSlider = memo(function TimelineSlider({
   positionMs,
   durationMs,
   onSeek,
+  disabled = false,
   className = "",
   trackClassName = "",
   fillClassName = "",
@@ -149,7 +151,7 @@ export const TimelineSlider = memo(function TimelineSlider({
     lg: 1.3,
   }[size];
 
-  const isActive = isHovered || isDragging;
+  const isActive = !disabled && (isHovered || isDragging);
 
   const defaultTrackBg = trackBg ?? "rgba(255, 255, 255, 0.16)";
   const defaultTrackActiveBg = trackActiveBg ?? "rgba(255, 255, 255, 0.30)";
@@ -172,10 +174,11 @@ export const TimelineSlider = memo(function TimelineSlider({
         aria-valuemin={0}
         aria-valuemax={duration}
         aria-valuenow={currentPosition}
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onPointerDown={handlePointerDown}
-        className="relative flex h-full flex-1 items-center cursor-pointer outline-none"
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={disabled ? undefined : handleKeyDown}
+        onPointerDown={disabled ? undefined : handlePointerDown}
+        className="relative flex h-full flex-1 items-center cursor-pointer outline-none aria-disabled:cursor-default"
       >
         <motion.div
           ref={trackRef}

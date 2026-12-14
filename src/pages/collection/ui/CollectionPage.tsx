@@ -25,7 +25,10 @@ import Button from "@/shared/ui/Button";
 import { SongCardWithMenu } from "@/features/player";
 import { CoverImage } from "@/entities/cover";
 import { preloadCoverArt } from "@/shared/cover/coverArt";
-import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import {
+  playerEngine,
+  usePlayerStore,
+} from "@/shared/playback/engine/playerEngine";
 import { ArtistAvatar } from "@/entities/artist";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -203,6 +206,7 @@ function CollectionContent() {
   }, [search.matches, data, sortedTracks, playbackContext]);
 
   const { toast } = useToast();
+  const locked = usePlayerStore((state) => state.transportLocked);
   const [addedToQueue, setAddedToQueue] = useState(false);
 
   const handlePlayAll = () => {
@@ -411,7 +415,7 @@ function CollectionContent() {
                       <Button
                         variant="primary"
                         onClick={handlePlayAll}
-                        disabled={!data || data.tracks.length === 0}
+                        disabled={locked || !data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} px-[22px]`}
                       >
                         <PlayIcon size={16} />
@@ -420,7 +424,7 @@ function CollectionContent() {
                       <Button
                         variant="secondary"
                         onClick={handleShufflePlay}
-                        disabled={!data || data.tracks.length === 0}
+                        disabled={locked || !data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
                         title={t("common.shuffle")}
                       >
@@ -444,7 +448,7 @@ function CollectionContent() {
                       <Button
                         variant="secondary"
                         onClick={handleAddToQueue}
-                        disabled={!data || data.tracks.length === 0}
+                        disabled={locked || !data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[22px] ${
                           !isDailyMix ? "[&>*]:-translate-x-px" : ""
                         }`}

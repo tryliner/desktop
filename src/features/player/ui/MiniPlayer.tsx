@@ -399,8 +399,9 @@ function MiniPlayer({
           </div>
 
           <div className="col-start-2 flex h-full flex-col items-center justify-center gap-[2px] px-[16px] pointer-events-none">
-            <div
-              className="pointer-events-auto flex items-center gap-[8px] prevent-seek cursor-default"
+            <fieldset
+              disabled={player.transportLocked}
+              className="pointer-events-auto m-0 flex items-center gap-[8px] border-0 p-0 prevent-seek cursor-default disabled:opacity-35 disabled:[&>button]:pointer-events-none"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <button
@@ -499,12 +500,13 @@ function MiniPlayer({
                   <span className="absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full bg-current" />
                 )}
               </button>
-            </div>
+            </fieldset>
             <div
               className="pointer-events-auto w-full max-w-[460px] prevent-seek"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <TimelineSlider
+                disabled={player.transportLocked}
                 positionMs={player.positionMs}
                 durationMs={durationMs}
                 onSeek={(pos) => playerEngine.seek(pos)}

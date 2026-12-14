@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
-import { playerEngine } from "@/features/player";
+import { playerEngine, usePlayerStore } from "@/features/player";
 import { collectionPreviewState } from "@/features/collection/lib/collectionPreview";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
@@ -12,6 +12,7 @@ import { AddFill } from "@mingcute/react";
 export function useDailyMixActions(mix: DailyMix) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const locked = usePlayerStore((state) => state.transportLocked);
   const navigate = useStableNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{
@@ -53,12 +54,14 @@ export function useDailyMixActions(mix: DailyMix) {
       id: "play",
       label: t("artist.play"),
       icon: <PlayIcon size={16} />,
+      disabled: locked,
       onClick: handlePlay,
     },
     {
       id: "add_to_queue",
       label: t("artist.add_to_queue"),
       icon: <AddFill size={16} />,
+      disabled: locked,
       onClick: handleAddQueue,
     },
   ];
