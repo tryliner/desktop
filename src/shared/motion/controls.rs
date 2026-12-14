@@ -147,18 +147,18 @@ pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
   ..PILL_SWAP
 };
 
-/// Search clear's downward roll, scaled to the two shorter header masks.
+/// A short downward roll for both settings header lines.
 /// Keep both labels alive on the same curve until the exchange completes.
 pub const HEADING_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: true,
   paired: true,
-  enter_y: -20.,
-  exit_y: 20.,
-  enter_blur: 0.18,
-  exit_blur: 0.18,
-  duration: Duration::from_millis(190),
-  exit_opacity_duration: Duration::from_millis(190),
-  bezier: (0.32, 0., 0.32, 1.),
+  enter_y: -14.,
+  exit_y: 14.,
+  enter_blur: 0.1,
+  exit_blur: 0.1,
+  duration: Duration::from_millis(200),
+  exit_opacity_duration: Duration::from_millis(200),
+  bezier: (0.36, 0., 0.26, 1.),
 };
 
 pub const ROW_DESC_SWAP: SwapPreset = SwapPreset {
@@ -459,7 +459,12 @@ mod tests {
         true,
       )
     };
-    at(0);
+    let (first, _) = at(0);
+    assert_eq!(first[0].frame, Frame::VISIBLE);
+    assert_eq!(first[1].frame.opacity, 0.);
+    let (early, _) = at(16);
+    assert!(early[0].frame.y < 1.);
+    assert!(early[1].frame.opacity < 0.1);
     let (layers, running) = at(72);
     assert!(running);
     assert_eq!(layers.len(), 2);
@@ -467,7 +472,7 @@ mod tests {
       assert!(layer.frame.opacity > 0.35);
       assert!(layer.frame.blur < 0.15);
     }
-    let (layers, running) = at(190);
+    let (layers, running) = at(200);
     assert!(!running);
     assert_eq!(layers.len(), 1);
     assert_eq!(layers[0].frame, Frame::VISIBLE);
@@ -492,13 +497,13 @@ mod tests {
     assert_eq!(mid[0].key, "playback");
     assert_eq!(mid[1].key, "overlay");
     assert!(mid[0].frame.y > 0. && mid[1].frame.y < 0.);
-    assert!((mid[0].frame.y - mid[1].frame.y - 20.).abs() < 0.01);
+    assert!((mid[0].frame.y - mid[1].frame.y - HEADING_SWAP.exit_y).abs() < 0.01);
     let (same, _) = sample(&mut swap, "overlay", "Overlay", 32, true);
     assert_eq!(mid, same);
     let (back, _) = sample(&mut swap, "playback", "Playback", 32, true);
     assert_eq!(back[1].frame, mid[0].frame);
     let (reversing, _) = sample(&mut swap, "playback", "Playback", 76, true);
-    assert!((reversing[1].frame.y - reversing[0].frame.y - 20.).abs() < 0.01);
+    assert!((reversing[1].frame.y - reversing[0].frame.y - HEADING_SWAP.exit_y).abs() < 0.01);
     let (third, _) = sample(&mut swap, "about", "About", 76, true);
     assert_eq!(third.len(), 2);
     assert_eq!(third[1].key, "about");

@@ -273,6 +273,7 @@ impl Settings {
       cx,
     );
     let (heading, c) = self.theme_label("settings-title");
+    let headroom = -HEADING_SWAP.enter_y;
     heading
       .id("settings-heading")
       .role(Role::Heading)
@@ -281,50 +282,41 @@ impl Settings {
       .relative()
       .flex_1()
       .min_w_0()
-      // Resting origins stay at 0 and 26. Give each line its own mask
-      // and use the outer padding during the exchange: the shared
-      // phase opens a little space between the pairs, then closes it.
+      // Keep the 26px line spacing throughout the roll. A shared mask
+      // with headroom lets glyphs fade in whole instead of cutting them
+      // at a line boundary as they enter.
       .child(
         div()
           .absolute()
           .left_0()
           .right_0()
-          .top(px(-17.))
-          .h(px(40.))
-          .overflow_hidden()
-          .text_size(px(18.))
-          .line_height(px(22.))
-          .font_weight(FontWeight::SEMIBOLD)
-          .children(layers.iter().map(|layer| {
-            let frame = layer.frame;
-            frame
-              .label(layer.text.clone())
-              .absolute()
-              .left_0()
-              .right_0()
-              .top(px(17. + frame.y - frame.y.abs() * frame.opacity))
-              .opacity(frame.opacity)
-          })),
-      )
-      .child(
-        div()
-          .absolute()
-          .left_0()
-          .right_0()
-          .top(px(25.))
+          .top(px(-headroom))
           .bottom_0()
           .overflow_hidden()
-          .text_color(c.muted)
-          .line_height(px(19.))
-          .children(layers.iter().map(|layer| {
+          .children(layers.iter().flat_map(|layer| {
             let frame = layer.frame;
-            frame
-              .label(layer.key.header().1)
-              .absolute()
-              .left_0()
-              .right_0()
-              .top(px(1. + (frame.y + frame.y.abs() * frame.opacity) * 0.85))
-              .opacity(frame.opacity)
+            let top = headroom + frame.y;
+            [
+              frame
+                .label(layer.text.clone())
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(top))
+                .text_size(px(18.))
+                .line_height(px(22.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .opacity(frame.opacity),
+              frame
+                .label(layer.key.header().1)
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(top + 26.))
+                .text_color(c.muted)
+                .line_height(px(19.))
+                .opacity(frame.opacity),
+            ]
           })),
       )
   }
