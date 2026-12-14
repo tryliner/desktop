@@ -45,8 +45,9 @@ See the [Cargo checks](./README.md#testing) and [environment configuration](./RE
 
 ## Where things live
 
-The GPUI entry point is in `src/main.rs`. Application configuration lives in
-`src/config.rs` and the starter artwork lives in `assets/`.
+The GPUI entry point is in `src/app/`, and window behavior lives in
+`src/features/desktop_window/`. Shared configuration lives in `src/shared/config.rs`.
+Follow the [layer boundaries](./README.md#architecture) when adding slices.
 
 Match the style of the file you are editing. Do not add a new pattern for one call site.
 

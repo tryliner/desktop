@@ -47,10 +47,19 @@ This branch contains the native GPUI starter. The screenshots and downloads show
 ## Architecture
 
 ```
-src/main.rs     GPUI window and application lifecycle
-src/config.rs   Application configuration
-assets/         Liner artwork used by the starter
+src/
+├── app/        # Startup, platform setup and composition
+├── pages/      # Top-level screens
+├── widgets/    # App frame and other screen sections
+├── features/   # User interactions, including the desktop window
+└── shared/     # Configuration, theme and reusable UI assets
 ```
+
+Layers follow Feature-Sliced Design. Imports go toward lower layers and cross
+slice boundaries through public `mod.rs` exports. Add an `entities/` layer
+when the app has shared domain models.
+
+See the [GPUI migration notes](docs/GPUI.md) for the window behavior and reference.
 
 ---
 
@@ -92,6 +101,7 @@ minimum of 1100 × 705 logical pixels. The starter uses the original
 | Variable | Default |
 | --- | --- |
 | `LINER_CHANNEL` | `production` |
+| `LINER_REMEMBER_WINDOW` | Unset. Set to `1` to remember the window size and state. |
 | `VITE_API_URL` | `https://api.tryliner.fun` in production and `https://staging.tryliner.fun` in staging |
 | `VITE_COVERS_PROXY_URL` | `https://covers.tryliner.fun` |
 | `VITE_SHARE_BASE_URL` | `https://liner.wtf` |
