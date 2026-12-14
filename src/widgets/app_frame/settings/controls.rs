@@ -41,7 +41,7 @@ pub(super) fn measure_text(
   let run = TextRun {
     len: text.len(),
     font: Font {
-      family: "SF Pro Text".into(),
+      family: super::SETTINGS_FONT.into(),
       weight,
       ..Default::default()
     },
