@@ -8,20 +8,20 @@ use std::io::{self, Cursor};
 const RATE: u32 = 8000;
 const TIMEOUT: Duration = Duration::from_secs(3);
 
-struct Waves;
+struct Waves(u32);
 
 impl Source for Waves {
     fn open(&self, track: &Track) -> io::Result<Input> {
         let value: i16 = track.id.parse().map_err(|_| io::ErrorKind::NotFound)?;
         let mut wav = b"RIFF".to_vec();
-        wav.extend((36 + RATE * 2).to_le_bytes());
+        wav.extend((36 + self.0 * 2).to_le_bytes());
         wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
-        wav.extend(RATE.to_le_bytes());
-        wav.extend((RATE * 2).to_le_bytes());
+        wav.extend(self.0.to_le_bytes());
+        wav.extend((self.0 * 2).to_le_bytes());
         wav.extend(b"\x02\0\x10\0data");
-        wav.extend((RATE * 2).to_le_bytes());
-        for i in 0..RATE {
-            wav.extend((value + i as i16).to_le_bytes());
+        wav.extend((self.0 * 2).to_le_bytes());
+        for i in 0..self.0 {
+            wav.extend(value.wrapping_add(i as i16).to_le_bytes());
         }
         Ok(Input {
             media: Box::new(Cursor::new(wav)),
@@ -61,7 +61,7 @@ fn start(
     let (seeks, commands) = mpsc::channel();
     let worker = thread::spawn(move || {
         run(
-            Arc::new(Waves),
+            Arc::new(Waves(RATE)),
             playback,
             controls,
             commands,
@@ -183,4 +183,20 @@ fn device_loss_reports_the_audible_track_and_latency_adjusted_position() {
     assert_eq!(position, Duration::from_millis(250));
     drop(seeks);
     worker.join().unwrap();
+}
+
+#[test]
+fn accurate_seek_starts_on_the_requested_frame_at_cd_and_studio_rates() {
+    let track = Track {
+        id: "0".into(),
+        title: String::new(),
+    };
+    for rate in [44100, 48000, 96000] {
+        let start = Duration::from_millis(123);
+        let prepared = Prepared::open(&Waves(rate), &track, start)
+            .unwrap()
+            .unwrap();
+        let frame = rate * 123 / 1000;
+        assert_eq!(prepared.decoded[0] * 32768.0, frame as f32, "{rate} Hz");
+    }
 }
