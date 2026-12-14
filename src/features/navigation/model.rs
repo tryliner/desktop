@@ -47,7 +47,6 @@ pub enum NavigationAction {
 pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
-  page_revision: usize,
   settings_open: bool,
 }
 
@@ -56,7 +55,6 @@ impl Navigation {
     Self {
       history: vec![start],
       index: 0,
-      page_revision: 0,
       settings_open: false,
     }
   }
@@ -67,10 +65,6 @@ impl Navigation {
 
   pub fn settings_open(&self) -> bool {
     self.settings_open
-  }
-
-  pub fn page_revision(&self) -> usize {
-    self.page_revision
   }
 
   pub fn can_go_back(&self) -> bool {
@@ -90,8 +84,7 @@ impl Navigation {
   }
 
   fn apply(&mut self, action: NavigationAction) -> bool {
-    let before = self.destination();
-    let changed = match action {
+    match action {
       NavigationAction::Open(destination) => {
         let changed = self.destination() != destination;
         if changed {
@@ -117,11 +110,7 @@ impl Navigation {
       }
       NavigationAction::Dismiss => std::mem::take(&mut self.settings_open),
       _ => false,
-    };
-    if self.destination() != before {
-      self.page_revision = self.page_revision.wrapping_add(1);
     }
-    changed
   }
 }
 
@@ -153,18 +142,6 @@ mod tests {
     assert!(nav.apply(Open(Destination::Library)));
     assert!(!nav.settings_open());
     assert!(!nav.can_go_back());
-    assert_eq!(nav.page_revision(), 0);
-  }
-
-  #[test]
-  fn every_page_change_gets_its_own_animation_key() {
-    let mut nav = Navigation::new(Destination::Home);
-    nav.apply(Open(Destination::Library));
-    let first_visit = nav.page_revision();
-    nav.apply(Back);
-    nav.apply(Forward);
-    assert_eq!(nav.page_revision(), first_visit + 2);
-    nav.apply(Open(Destination::Library));
-    assert_eq!(nav.page_revision(), first_visit + 2);
+    assert_eq!(nav.destination(), Destination::Library);
   }
 }

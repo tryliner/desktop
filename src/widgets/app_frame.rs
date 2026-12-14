@@ -3,7 +3,7 @@ mod navigation;
 mod panels;
 mod trace;
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Instant};
 
 use gpui::{
   AnyElement, Context, Entity, FocusHandle, Modifiers, Render, Window, WindowAppearance, div,
@@ -13,13 +13,20 @@ use gpui::{
 use crate::{
   features::{
     desktop_window::{WindowControls, WindowSession, resize_handles},
-    navigation::{Destination, Navigation, NavigationAction},
+    navigation::{Collection, Destination, Navigation, NavigationAction},
   },
-  shared::ui::{ThemePreference, window_colors},
+  shared::{
+    motion::{self, Layer, Presence},
+    ui::{ThemePreference, window_colors},
+  },
 };
 
+type PageRenderer = dyn Fn(&Layer<Destination>) -> AnyElement;
+
 pub struct AppFrame {
-  page: Rc<layout::PageRenderer>,
+  page: Box<PageRenderer>,
+  pages: Presence<Destination>,
+  dialog: Presence<()>,
   controls: WindowControls,
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
@@ -32,7 +39,7 @@ pub struct AppFrame {
 impl AppFrame {
   pub fn new(
     navigation: Entity<Navigation>,
-    page: impl Fn(Destination, f32) -> AnyElement + 'static,
+    page: impl Fn(&Layer<Destination>) -> AnyElement + 'static,
     session: WindowSession,
     window: &mut Window,
     cx: &mut Context<Self>,
@@ -61,7 +68,9 @@ impl AppFrame {
     .detach();
 
     Self {
-      page: Rc::new(page),
+      page: Box::new(page),
+      pages: Presence::new(motion::PAGE),
+      dialog: Presence::new(motion::DIALOG),
       controls: WindowControls::new(session, window, cx),
       navigation,
       trace: trace::FrameTrace::from_env(),
@@ -99,16 +108,42 @@ impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let colors = window_colors(self.appearance(window));
     let state = self.navigation.read(cx);
+    let destination = state.destination();
+    let settings_open = state.settings_open();
+    let groups = match destination {
+      Destination::Home => 1,
+      Destination::Library => 1 + Collection::ALL.len(),
+      Destination::Collection(_) => 2,
+    };
+    let now = Instant::now();
+    let immediate = self.trace.is_some() || cx.reduce_motion();
+    let page_moving = self.pages.update(Some(destination), groups, now, immediate);
+    let dialog_moving = self
+      .dialog
+      .update(settings_open.then_some(()), 1, now, immediate);
+    if page_moving || dialog_moving {
+      window.request_animation_frame();
+    }
+
+    let pages = div()
+      .absolute()
+      .inset_0()
+      .children(self.pages.layers().iter().map(|layer| {
+        div()
+          .absolute()
+          .inset_0()
+          .when(!layer.exiting, |page| page.occlude())
+          .child((self.page)(layer))
+      }));
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = layout::FrameLayout {
-      page: self.page.clone(),
+      pages,
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,
       trace: self.trace.as_ref(),
     }
     .render(window, cx);
-    let settings_open = state.settings_open();
     let nav = self.navigation.clone();
     let shortcuts = nav.clone();
     let theme_view = cx.weak_entity();
@@ -122,21 +157,24 @@ impl Render for AppFrame {
         frame.rounded(px(12.)).overflow_hidden()
       })
       .child(layout)
-      .when(settings_open, |frame| {
+      .when_some(self.dialog.layers().first(), |frame, dialog| {
+        let motion = dialog.frame(0);
         let dismiss = nav.clone();
         let layer = div()
           .absolute()
           .inset_0()
+          .opacity(motion.opacity)
           .on_key_down(move |event, _, cx| {
-            if event.keystroke.key == "escape" {
+            if settings_open && event.keystroke.key == "escape" {
               Navigation::send(&dismiss, NavigationAction::Dismiss, cx);
               cx.stop_propagation();
             }
           })
-          .child(panels::backdrop(&nav));
+          .child(panels::backdrop(&nav, settings_open));
         frame.child(layer.child(panels::settings(
           self.theme,
-          &self.overlay_focus,
+          motion,
+          settings_open.then_some(&self.overlay_focus),
           &colors,
           &nav,
           move |theme, _, cx| {
