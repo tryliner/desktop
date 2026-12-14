@@ -1,10 +1,12 @@
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::Track;
-use crate::decode::Decoder;
+use crate::decode::{Decoder, Spec};
 use crate::output::Output;
 use crate::resample::Converter;
 use crate::source::Source;
@@ -53,18 +55,34 @@ impl Controls {
 
 #[derive(Debug)]
 pub enum Report {
-    Ready { duration: Option<Duration> },
-    Progress { position: Duration, stalled: bool },
+    Ready {
+        duration: Option<Duration>,
+    },
+    Progress {
+        position: Duration,
+        stalled: bool,
+    },
+    Advanced {
+        duration: Option<Duration>,
+        position: Duration,
+    },
     Ended,
     Failed(String),
 }
 
 pub type Reporter = Box<dyn Fn(Report) + Send>;
 
-/// Plays one track from one position. A seek or a track change is a new session,
-/// the old one gets stopped. Tests swap this out for a fake.
+/// An immutable queue snapshot. The actor can replace it by stopping the
+/// worker. Each seek supplies a new starting point and reporter.
+pub struct Playback {
+    pub queue: Arc<[Track]>,
+    pub index: usize,
+    pub from: Duration,
+    pub report: Reporter,
+}
+
 pub trait Engine: Send + 'static {
-    fn start(&mut self, track: &Track, from: Duration, controls: Arc<Controls>, report: Reporter);
+    fn start(&mut self, playback: Playback, controls: Arc<Controls>) -> Sender<Playback>;
 }
 
 pub struct AudioEngine {
@@ -80,90 +98,244 @@ impl AudioEngine {
 }
 
 impl Engine for AudioEngine {
-    fn start(&mut self, track: &Track, from: Duration, controls: Arc<Controls>, report: Reporter) {
+    fn start(&mut self, playback: Playback, controls: Arc<Controls>) -> Sender<Playback> {
         let source = self.source.clone();
-        let track = track.clone();
-        thread::spawn(
-            move || match play(&*source, &track, from, controls, &report) {
-                Ok(true) => report(Report::Ended),
-                Ok(false) => {}
-                Err(error) => report(Report::Failed(error)),
-            },
-        );
+        let (sender, seeks) = mpsc::channel();
+        thread::spawn(move || run(source, playback, controls, seeks, Output::open));
+        sender
     }
 }
 
 const TICK: Duration = Duration::from_millis(250);
 const IDLE: Duration = Duration::from_millis(10);
 
-/// `Ok(true)` when the track played to its end, `Ok(false)` when it was stopped.
-fn play(
-    source: &dyn Source,
-    track: &Track,
-    from: Duration,
+struct Prepared {
+    decoder: Decoder,
+    spec: Spec,
+    decoded: Vec<f32>,
+}
+
+impl Prepared {
+    /// Probe and decode the first packet without blocking the current track.
+    /// On failure the channel closes and the actor loads that track normally
+    /// after the buffered audio has played.
+    fn ahead(source: &Arc<dyn Source>, track: &Track) -> Receiver<Self> {
+        let source = source.clone();
+        let track = track.clone();
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            if let Ok(Some(prepared)) = Self::open(&*source, &track, Duration::ZERO) {
+                let _ = tx.send(prepared);
+            }
+        });
+        rx
+    }
+
+    fn open(source: &dyn Source, track: &Track, from: Duration) -> Result<Option<Self>, String> {
+        let input = source.open(track).map_err(|error| error.to_string())?;
+        let mut decoder = Decoder::open(input, from).map_err(|error| error.to_string())?;
+        let mut decoded = Vec::new();
+        let spec = decoder
+            .read(&mut decoded)
+            .map_err(|error| error.to_string())?;
+        Ok(spec.map(|spec| Self {
+            decoder,
+            spec,
+            decoded,
+        }))
+    }
+}
+
+fn run<S>(
+    source: Arc<dyn Source>,
+    mut playback: Playback,
     controls: Arc<Controls>,
-    report: &Reporter,
-) -> Result<bool, String> {
-    let input = source.open(track).map_err(|error| error.to_string())?;
-    let mut decoder = Decoder::open(input, from).map_err(|error| error.to_string())?;
+    seeks: Receiver<Playback>,
+    open: impl Fn(u32, Arc<Controls>) -> Result<(Output, S), String>,
+) {
+    let mut device: Option<(Output, S)> = None;
+    while !controls.is_stopped() {
+        // Coalesce scrubbing and discard all samples from the previous position,
+        // even while paused. The stream lives across decoder replacements.
+        if let Some(latest) = seeks.try_iter().last() {
+            playback = latest;
+        }
+        if let Some((output, _)) = &device {
+            output.flush();
+        }
+        let result = (|| {
+            let Some(first) =
+                Prepared::open(&*source, &playback.queue[playback.index], playback.from)?
+            else {
+                return Ok(None);
+            };
+            if controls.is_stopped() {
+                return Ok(None);
+            }
+            if device.is_none() {
+                device = Some(open(first.spec.rate, controls.clone())?);
+            }
+            let (output, _) = device.as_mut().unwrap();
+            play(&source, &playback, first, output, &controls, &seeks)
+        })();
+        match result {
+            Ok(Some(seek)) => {
+                playback = seek;
+                continue;
+            }
+            Ok(None) => (playback.report)(Report::Ended),
+            Err(error) => {
+                device = None;
+                (playback.report)(Report::Failed(error));
+            }
+        }
+        // A seek can race the last report. The actor either sends it here or
+        // accepts the report and drops the sender.
+        let Ok(seek) = seeks.recv() else { break };
+        playback = seek;
+    }
+}
 
-    let mut decoded = Vec::new();
-    let Some(spec) = decoder
-        .read(&mut decoded)
-        .map_err(|error| error.to_string())?
-    else {
-        return Ok(true);
+struct Boundary {
+    at: Duration,
+    duration: Option<Duration>,
+}
+
+/// Decode can be several short tracks ahead. Report a track change only when
+/// the first frame of the new track reaches the listener.
+#[derive(Default)]
+struct Timeline {
+    written: u64,
+    boundaries: VecDeque<Boundary>,
+    start: Duration,
+    from: Duration,
+}
+
+impl Timeline {
+    fn elapsed(&self, rate: u32) -> Duration {
+        Duration::from_secs_f64(self.written as f64 / f64::from(rate))
+    }
+
+    fn update(&mut self, heard: Duration, report: &Reporter) -> Duration {
+        while self.boundaries.front().is_some_and(|b| b.at <= heard) {
+            let boundary = self.boundaries.pop_front().unwrap();
+            self.start = boundary.at;
+            self.from = Duration::ZERO;
+            report(Report::Advanced {
+                duration: boundary.duration,
+                position: heard - self.start,
+            });
+        }
+        self.from + heard.saturating_sub(self.start)
+    }
+}
+
+fn play(
+    source: &Arc<dyn Source>,
+    playback: &Playback,
+    mut current: Prepared,
+    output: &mut Output,
+    controls: &Controls,
+    seeks: &Receiver<Playback>,
+) -> Result<Option<Playback>, String> {
+    let report = &playback.report;
+    let mut timeline = Timeline {
+        from: playback.from,
+        ..Timeline::default()
     };
-    let mut output = Output::open(spec.rate, controls.clone())?;
-    let mut converter = Converter::new(spec, output.spec)?;
-
+    let mut last_tick = Instant::now();
     let mut ready = Vec::new();
-    converter.push(&decoded, &mut ready)?;
-    report(Report::Ready {
-        duration: decoder.duration,
-    });
-
+    let mut following = playback.queue[playback.index + 1..].iter();
+    let mut next = following.next().map(|track| Prepared::ahead(source, track));
     let mut sent = 0;
     let mut finished = false;
-    let mut last_tick = Instant::now();
+    let mut drained = None;
+    let mut failure = None;
+    let mut converter = Converter::new(current.spec, output.spec)?;
+    converter.push(&current.decoded, &mut ready)?;
+    while output.flushing() {
+        if let Some(error) = output.error() {
+            return Err(error);
+        }
+        if controls.is_stopped() {
+            return Ok(None);
+        }
+        thread::sleep(IDLE);
+    }
+    report(Report::Ready {
+        duration: current.decoder.duration,
+    });
 
     while !controls.is_stopped() {
+        if let Ok(seek) = seeks.try_recv() {
+            return Ok(Some(seek));
+        }
         if let Some(error) = output.error() {
             return Err(error);
         }
 
-        sent += output.push(&ready[sent..]);
-        if sent == ready.len() && !finished {
-            ready.clear();
-            sent = 0;
-            match decoder
-                .read(&mut decoded)
-                .map_err(|error| error.to_string())?
-            {
-                Some(_) => converter.push(&decoded, &mut ready)?,
-                None => {
+        let count = output.push(&ready[sent..]);
+        timeline.written += (count / output.spec.channels) as u64;
+        sent += count;
+        let position = timeline.update(output.played(), report);
+        if last_tick.elapsed() >= TICK {
+            report(Report::Progress {
+                position,
+                stalled: !controls.is_paused()
+                    && output.is_drained()
+                    && (!finished || next.is_some()),
+            });
+            last_tick = Instant::now();
+        }
+        if sent < ready.len() {
+            thread::sleep(IDLE);
+            continue;
+        }
+        ready.clear();
+        sent = 0;
+        if !finished {
+            match current.decoder.read(&mut current.decoded) {
+                Ok(Some(_)) => converter.push(&current.decoded, &mut ready)?,
+                result => {
+                    // Don't let a decode failure in a queued track cut off the
+                    // one still playing or put the error on the wrong track.
+                    if let Err(error) = result {
+                        failure = Some(error.to_string());
+                        next = None;
+                    }
                     converter.finish(&mut ready)?;
                     finished = true;
                 }
             }
-        } else {
-            thread::sleep(IDLE);
+            continue;
         }
-
-        if finished && sent == ready.len() && output.is_drained() {
-            // the last samples are still on their way to the speakers
-            thread::sleep(output.latency());
-            return Ok(!controls.is_stopped());
+        if let Some(rx) = &next {
+            match rx.try_recv() {
+                Ok(prepared) => {
+                    converter = Converter::new(prepared.spec, output.spec)?;
+                    converter.push(&prepared.decoded, &mut ready)?;
+                    timeline.boundaries.push_back(Boundary {
+                        at: timeline.elapsed(output.spec.rate),
+                        duration: prepared.decoder.duration,
+                    });
+                    current = prepared;
+                    next = following.next().map(|track| Prepared::ahead(source, track));
+                    finished = false;
+                    continue;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => next = None,
+            }
+        } else if output.is_drained()
+            && drained.get_or_insert_with(Instant::now).elapsed() >= output.latency()
+        {
+            timeline.update(timeline.elapsed(output.spec.rate), report);
+            return failure.map_or(Ok(None), Err);
         }
-
-        if last_tick.elapsed() >= TICK {
-            report(Report::Progress {
-                position: from + output.played(),
-                // the callback ran out of audio and the decoder has not caught up
-                stalled: !controls.is_paused() && !finished && output.is_drained(),
-            });
-            last_tick = Instant::now();
-        }
+        thread::sleep(IDLE);
     }
-    Ok(false)
+    Ok(None)
 }
+
+#[cfg(test)]
+mod tests;

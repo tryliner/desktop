@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -15,13 +15,13 @@ const BUFFER_SECONDS: usize = 2;
 
 #[derive(Default)]
 struct Shared {
+    flush: AtomicBool,
     frames: AtomicU64,
     latency_nanos: AtomicU64,
     error: Mutex<Option<String>>,
 }
 
 pub struct Output {
-    _stream: cpal::Stream,
     producer: HeapProd<f32>,
     shared: Arc<Shared>,
     pub spec: Spec,
@@ -29,7 +29,7 @@ pub struct Output {
 
 impl Output {
     /// Opens the default device, at the track's own rate when it can do that.
-    pub fn open(rate: u32, controls: Arc<Controls>) -> Result<Self, String> {
+    pub fn open(rate: u32, controls: Arc<Controls>) -> Result<(Self, cpal::Stream), String> {
         let device = cpal::default_host()
             .default_output_device()
             .ok_or("no audio output device")?;
@@ -54,10 +54,7 @@ impl Output {
             rate: config.sample_rate,
             channels: usize::from(config.channels),
         };
-        let buffer = HeapRb::new(spec.rate as usize * spec.channels * BUFFER_SECONDS);
-        let (producer, consumer) = buffer.split();
-        let shared = Arc::new(Shared::default());
-
+        let (output, renderer) = Self::buffer(spec, controls);
         let build = match default.sample_format() {
             SampleFormat::F32 => build::<f32>,
             SampleFormat::I16 => build::<i16>,
@@ -65,16 +62,40 @@ impl Output {
             SampleFormat::U16 => build::<u16>,
             other => return Err(format!("unsupported sample format {other}")),
         };
-        let stream = build(&device, config, consumer, controls, shared.clone())
-            .map_err(|error| error.to_string())?;
+        let stream = build(&device, config, renderer).map_err(|error| error.to_string())?;
         stream.play().map_err(|error| error.to_string())?;
 
-        Ok(Self {
-            _stream: stream,
-            producer,
-            shared,
-            spec,
-        })
+        Ok((output, stream))
+    }
+
+    pub(crate) fn buffer(spec: Spec, controls: Arc<Controls>) -> (Self, Renderer) {
+        let buffer = HeapRb::new(spec.rate as usize * spec.channels * BUFFER_SECONDS);
+        let (producer, consumer) = buffer.split();
+        let shared = Arc::new(Shared::default());
+        let renderer = Renderer {
+            consumer,
+            controls,
+            shared: shared.clone(),
+            channels: spec.channels,
+        };
+        (
+            Self {
+                producer,
+                shared,
+                spec,
+            },
+            renderer,
+        )
+    }
+
+    /// The consumer owns the read cursor. Don't write the new position until
+    /// the callback has discarded the old samples and reset its clock.
+    pub fn flush(&self) {
+        self.shared.flush.store(true, Ordering::Release);
+    }
+
+    pub fn flushing(&self) -> bool {
+        self.shared.flush.load(Ordering::Acquire)
     }
 
     /// Takes as many whole frames as fit and says how many samples that was.
@@ -104,42 +125,60 @@ impl Output {
     }
 }
 
+pub(crate) struct Renderer {
+    consumer: HeapCons<f32>,
+    controls: Arc<Controls>,
+    shared: Arc<Shared>,
+    channels: usize,
+}
+
+impl Renderer {
+    #[cfg(test)]
+    pub fn buffered(&self) -> usize {
+        self.consumer.occupied_len()
+    }
+
+    // Real-time thread: no locks, no allocations, no syscalls.
+    pub fn render<T: SizedSample + FromSample<f32>>(&mut self, data: &mut [T], latency: Duration) {
+        self.shared
+            .latency_nanos
+            .store(latency.as_nanos() as u64, Ordering::Relaxed);
+        if self.shared.flush.load(Ordering::Acquire) {
+            self.consumer.clear();
+            self.shared.frames.store(0, Ordering::Relaxed);
+            self.shared.flush.store(false, Ordering::Release);
+        }
+        if self.controls.is_paused() || self.controls.is_stopped() {
+            data.fill(T::EQUILIBRIUM);
+            return;
+        }
+        let volume = self.controls.volume();
+        let mut taken = 0;
+        for (slot, sample) in data.iter_mut().zip(self.consumer.pop_iter()) {
+            *slot = T::from_sample(sample * volume);
+            taken += 1;
+        }
+        data[taken..].fill(T::EQUILIBRIUM);
+        self.shared
+            .frames
+            .fetch_add((taken / self.channels) as u64, Ordering::Relaxed);
+    }
+}
+
 fn build<T>(
     device: &cpal::Device,
     config: StreamConfig,
-    mut consumer: HeapCons<f32>,
-    controls: Arc<Controls>,
-    shared: Arc<Shared>,
+    mut renderer: Renderer,
 ) -> Result<cpal::Stream, cpal::Error>
 where
     T: SizedSample + FromSample<f32>,
 {
-    let channels = u64::from(config.channels);
-    let errors = shared.clone();
+    let errors = renderer.shared.clone();
     device.build_output_stream(
         config,
-        // real-time thread: no locks, no allocations, no syscalls
         move |data: &mut [T], info: &cpal::OutputCallbackInfo| {
             let time = info.timestamp();
-            let latency = time.playback.duration_since(time.callback);
-            shared
-                .latency_nanos
-                .store(latency.as_nanos() as u64, Ordering::Relaxed);
-
-            let silent = controls.is_paused() || controls.is_stopped();
-            let volume = controls.volume();
-            let mut taken = 0;
-            for slot in data.iter_mut() {
-                let sample = if silent { None } else { consumer.try_pop() };
-                *slot = match sample {
-                    Some(sample) => {
-                        taken += 1;
-                        T::from_sample(sample * volume)
-                    }
-                    None => T::EQUILIBRIUM,
-                };
-            }
-            shared.frames.fetch_add(taken / channels, Ordering::Relaxed);
+            renderer.render(data, time.playback.duration_since(time.callback));
         },
         move |error| match error.kind() {
             // the stream survives these
