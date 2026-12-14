@@ -94,7 +94,9 @@ fn open_window(
         show_cached: context.show_cached,
       }
       .into_any_element(),
-      Destination::Collection(kind) => pages::collection(kind, layer.frame()).into_any_element(),
+      Destination::Collection(kind) => {
+        pages::collection(kind, layer.frame(), context).into_any_element()
+      }
     };
     let frame = cx.new(|cx| AppFrame::new(navigation, page, session, app_id, window, cx));
     cx.new(|cx| gpui_base::Root::new(frame, window, cx))

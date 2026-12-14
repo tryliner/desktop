@@ -178,29 +178,7 @@ impl RenderOnce for LibraryPage {
   }
 }
 
-pub fn collection(kind: Collection, motion: Frame) -> impl IntoElement {
-  div()
-    .size_full()
-    .flex()
-    .flex_col()
-    .gap(px(24.))
-    .p(px(24.))
-    .child(
-      div()
-        .flex()
-        .items_end()
-        .gap(px(24.))
-        .child(
-          motion
-            .artwork(kind.cover(), soft_cover(kind), 10.)
-            .size(px(120.)),
-        )
-        .child(div().text_xl().child(motion.label(kind.title()))),
-    )
-    .child(empty("No songs", motion))
-}
-
-fn soft_cover(kind: Collection) -> &'static str {
+pub(super) fn soft_cover(kind: Collection) -> &'static str {
   match kind {
     Collection::Liked => "library/likes-cover-soft.png",
     Collection::Cached => "library/cached-songs-cover-soft.png",
