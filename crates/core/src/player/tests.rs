@@ -5,6 +5,7 @@ use crate::engine::Reporter;
 
 struct Started {
     track: String,
+    output_id: Option<String>,
     from: Duration,
     controls: Arc<Controls>,
     report: Reporter,
@@ -18,6 +19,7 @@ impl Engine for Fake {
     fn start(&mut self, playback: Playback, controls: Arc<Controls>) -> Sender<Playback> {
         let (sender, seeks) = mpsc::channel();
         self.0.lock().unwrap().push(Started {
+            output_id: playback.output_id,
             track: playback.queue[playback.index].id.clone(),
             from: playback.from,
             controls,
@@ -323,4 +325,28 @@ fn a_lost_device_reopens_at_the_heard_position_and_does_not_retry_forever() {
     assert_eq!(rig.state().anchor.position, secs(23));
     rig.send(Action::Play);
     assert_eq!(rig.sessions(), 3);
+}
+
+#[test]
+fn output_choice_survives_track_changes_and_can_return_to_default() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::Pause);
+    let at = rig.state().anchor.position;
+    rig.send(Action::SetOutput(Some("left".into())));
+    assert!(rig.session(0, |s| s.controls.is_stopped()));
+    assert_eq!(rig.session(1, |s| s.from), at);
+    assert_eq!(rig.state().load_id, 1);
+    rig.ready(1);
+    assert_eq!(rig.state().status, Status::Paused);
+    rig.send(Action::SetOutput(Some("left".into())));
+    assert_eq!(rig.sessions(), 2);
+    rig.send(Action::Next);
+    assert_eq!(
+        rig.session(2, |s| s.output_id.clone()).as_deref(),
+        Some("left")
+    );
+    rig.send(Action::SetOutput(None));
+    assert_eq!(rig.session(3, |s| s.output_id.clone()), None);
+    assert_eq!(rig.state().track.as_ref().unwrap().id, "b");
+    assert_eq!(rig.state().output_id, None);
 }

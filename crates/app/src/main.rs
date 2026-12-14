@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 use liner_core::source::Files;
 use liner_core::{Action, AudioEngine, Player, State, Status, Track};
 
-const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · q quit";
+const HELP: &str =
+    "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · q quit";
 
 fn main() -> ExitCode {
     // must come before anything else, see `liner_shell::init`
@@ -21,6 +22,7 @@ fn main() -> ExitCode {
     };
 
     let mut volume = 1.0;
+    let mut output = None;
     let mut ui = String::from("dist");
     let mut cli = false;
     let mut tracks = Vec::new();
@@ -28,6 +30,25 @@ fn main() -> ExitCode {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--cli" => cli = true,
+            "--list-outputs" => match liner_core::output_devices() {
+                Ok(devices) => {
+                    for (id, name) in devices {
+                        println!("{id}\t{name}");
+                    }
+                    return ExitCode::SUCCESS;
+                }
+                Err(error) => {
+                    eprintln!("{error}");
+                    return ExitCode::FAILURE;
+                }
+            },
+            "--output" => {
+                let Some(id) = args.next() else {
+                    eprintln!("--output needs an id from --list-outputs");
+                    return ExitCode::from(2);
+                };
+                output = Some(id);
+            }
             "--ui" => ui = args.next().unwrap_or(ui),
             "--volume" => {
                 let value = args.next().and_then(|v| v.parse::<f32>().ok());
@@ -44,6 +65,7 @@ fn main() -> ExitCode {
 
     let player = Player::spawn(AudioEngine::new(Files));
     player.send(Action::SetVolume(volume));
+    player.send(Action::SetOutput(output));
 
     if !cli {
         if !tracks.is_empty() {
@@ -59,7 +81,7 @@ fn main() -> ExitCode {
     }
 
     if tracks.is_empty() {
-        eprintln!("usage: liner --cli [--volume 0-100] <audio files>");
+        eprintln!("usage: liner --cli [--volume 0-100] [--output id] <audio files>");
         return ExitCode::from(2);
     }
     let states = player.subscribe();
@@ -69,10 +91,12 @@ fn main() -> ExitCode {
     let remote = player.remote();
     let input = thread::spawn(move || {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            let mut words = line.split_whitespace();
+            let mut words = line.trim().splitn(2, char::is_whitespace);
             let command = words.next();
-            let number = words.next().and_then(|n| n.parse::<f64>().ok());
+            let argument = words.next().map(str::trim).filter(|s| !s.is_empty());
+            let number = argument.and_then(|n| n.parse::<f64>().ok());
             let action = match (command, number) {
+                (Some("o"), _) => Action::SetOutput(argument.map(str::to_owned)),
                 (Some("p"), _) => Action::TogglePlay,
                 (Some("n"), _) => Action::Next,
                 (Some("b"), _) => Action::Previous,

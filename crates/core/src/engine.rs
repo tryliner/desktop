@@ -80,6 +80,7 @@ pub type Reporter = Box<dyn Fn(Report) + Send>;
 /// worker. Each seek supplies a new starting point and reporter.
 pub struct Playback {
     pub queue: Arc<[Track]>,
+    pub output_id: Option<String>,
     pub index: usize,
     pub from: Duration,
     pub report: Reporter,
@@ -173,7 +174,7 @@ fn run<S>(
     mut playback: Playback,
     controls: Arc<Controls>,
     seeks: Receiver<Playback>,
-    open: impl Fn(u32, Arc<Controls>) -> Result<(Output, S), String>,
+    open: impl Fn(u32, Arc<Controls>, Option<&str>) -> Result<(Output, S), String>,
 ) {
     let mut device: Option<(Output, S)> = None;
     while !controls.is_stopped() {
@@ -195,7 +196,11 @@ fn run<S>(
                 return Ok(Outcome::Ended);
             }
             if device.is_none() {
-                device = Some(open(first.spec.rate, controls.clone())?);
+                device = Some(open(
+                    first.spec.rate,
+                    controls.clone(),
+                    playback.output_id.as_deref(),
+                )?);
             }
             let (output, _) = device.as_mut().unwrap();
             play(&source, &playback, first, output, &controls, &seeks)

@@ -26,11 +26,19 @@ export function hasHost(): boolean {
 }
 
 /** Calls `onState` with the current state, then with every newer one. */
-export function watchPlayer(onState: (state: PlayerState) => void): () => void {
+export function watchPlayer(
+  onState: (state: PlayerState) => void,
+  onOutputs?: (event: Extract<Event, { type: "outputs" }>) => void,
+): () => void {
   const host = window.liner;
   if (!host) return () => {};
   let rev = -1;
-  host.receive = ({ state }) => {
+  host.receive = (event) => {
+    if (event.type === "outputs") {
+      onOutputs?.(event);
+      return;
+    }
+    const { state } = event;
     if (state.rev <= rev) return;
     rev = state.rev;
     // after a reload our ids must not look already handled
@@ -41,6 +49,11 @@ export function watchPlayer(onState: (state: PlayerState) => void): () => void {
   return () => {
     host.receive = undefined;
   };
+}
+
+/** Request the currently available audio devices for the active watcher. */
+export function listOutputs(): void {
+  send({ type: "listOutputs" });
 }
 
 /** Returns the id that shows up in `state.ack` once the host handled it. */

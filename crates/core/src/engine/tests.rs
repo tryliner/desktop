@@ -42,6 +42,7 @@ fn request(ids: &[&str], from: Duration) -> (Playback, Receiver<Report>) {
     (
         Playback {
             queue,
+            output_id: None,
             index: 0,
             from,
             report: Box::new(move |report| {
@@ -64,7 +65,7 @@ fn start(
             playback,
             controls,
             commands,
-            |rate, controls| {
+            |rate, controls, _| {
                 let (output, renderer) = Output::buffer(Spec { rate, channels: 1 }, controls);
                 tx.send(renderer).unwrap();
                 Ok((output, ()))
