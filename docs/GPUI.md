@@ -92,8 +92,8 @@ reduced motion adopt the destination immediately. On reversal, the layer
 resumes at its sampled position with its spring velocity. The frame requests
 stop once all tracks finish.
 
-Pages fade out in place over 100 ms. The incoming page rises 4 px as a
-single unit and settles within 180 ms without overshoot. Covers keep their
+Pages fade out in place over 75 ms. The incoming page rises 4 px as a
+single unit and settles within 130 ms without overshoot. Covers keep their
 final size. Separate Bézier curves control opacity and focus. Single-line
 labels soften through weighted glyph samples, and covers blend between
 prefiltered and sharp textures. The settings dialog uses a separate spring
