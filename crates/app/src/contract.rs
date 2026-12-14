@@ -13,6 +13,7 @@ use ts_rs::TS;
 pub enum Request {
     /// The page (re)loaded and wants the whole state, then every change.
     Subscribe,
+    ListOutputs,
     Command {
         id: u32,
         action: Action,
@@ -47,6 +48,9 @@ pub enum Action {
     SetVolume {
         volume: f32,
     },
+    SetOutput {
+        id: Option<String>,
+    },
     Stop,
 }
 
@@ -67,6 +71,7 @@ impl From<Action> for core::Action {
             Action::Previous => Self::Previous,
             Action::Seek { position_ms } => Self::Seek(Duration::from_millis(position_ms.into())),
             Action::SetVolume { volume } => Self::SetVolume(volume),
+            Action::SetOutput { id } => Self::SetOutput(id),
             Action::Stop => Self::Stop,
         }
     }
@@ -76,7 +81,20 @@ impl From<Action> for core::Action {
 #[ts(export)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Event {
-    State { state: PlayerState },
+    State {
+        state: PlayerState,
+    },
+    Outputs {
+        devices: Vec<OutputDevice>,
+        error: Option<String>,
+    },
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct OutputDevice {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Serialize, TS)]
@@ -93,6 +111,7 @@ pub struct PlayerState {
     duration_ms: Option<u32>,
     anchor: Anchor,
     volume: f32,
+    output_id: Option<String>,
     error: Option<String>,
 }
 
@@ -133,6 +152,7 @@ impl From<&State> for PlayerState {
                 rate: state.anchor.rate,
             },
             volume: state.volume,
+            output_id: state.output_id.clone(),
             error: state.error.clone(),
         }
     }

@@ -8,7 +8,7 @@ use std::thread;
 use liner_core::{Command, Remote};
 use liner_shell::{Config, Content, Host, Page, Shell};
 
-use crate::contract::{Event, Request};
+use crate::contract::{Event, OutputDevice, Request};
 
 struct Bridge {
     player: Remote,
@@ -20,6 +20,28 @@ impl Host for Bridge {
     fn message(&self, page: Page, text: &str) {
         match serde_json::from_str(text) {
             Ok(Request::Subscribe) => self.subscribe(page),
+            Ok(Request::ListOutputs) => {
+                let current = self.subscription.clone();
+                let mine = current.load(Ordering::SeqCst);
+                thread::spawn(move || {
+                    let event = match liner_core::output_devices() {
+                        Ok(devices) => Event::Outputs {
+                            devices: devices
+                                .into_iter()
+                                .map(|(id, name)| OutputDevice { id, name })
+                                .collect(),
+                            error: None,
+                        },
+                        Err(error) => Event::Outputs {
+                            devices: Vec::new(),
+                            error: Some(error),
+                        },
+                    };
+                    if current.load(Ordering::SeqCst) == mine {
+                        emit(&page, event);
+                    }
+                });
+            }
             Ok(Request::Command { id, action }) => self.player.command(Command {
                 id: id.into(),
                 action: action.into(),
@@ -42,12 +64,16 @@ impl Bridge {
                 let event = Event::State {
                     state: (&state).into(),
                 };
-                match serde_json::to_string(&event) {
-                    Ok(json) => page.emit(json),
-                    Err(error) => eprintln!("cannot encode state: {error}"),
-                }
+                emit(&page, event);
             }
         });
+    }
+}
+
+fn emit(page: &Page, event: Event) {
+    match serde_json::to_string(&event) {
+        Ok(json) => page.emit(json),
+        Err(error) => eprintln!("cannot encode event: {error}"),
     }
 }
 

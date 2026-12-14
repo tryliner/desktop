@@ -30,6 +30,7 @@ pub enum Action {
     Previous,
     Seek(Duration),
     SetVolume(f32),
+    SetOutput(Option<String>),
     Stop,
 }
 
@@ -89,6 +90,8 @@ pub struct State {
     pub duration: Option<Duration>,
     pub anchor: Anchor,
     pub volume: f32,
+    /// None follows the system default.
+    pub output_id: Option<String>,
     pub error: Option<String>,
 }
 
@@ -132,6 +135,7 @@ impl<E: Engine> Actor<E> {
             duration: None,
             anchor: Anchor::still(Duration::ZERO),
             volume: 1.0,
+            output_id: None,
             error: None,
         };
         Self {
@@ -209,6 +213,21 @@ impl<E: Engine> Actor<E> {
                 };
                 if let Some(session) = &self.session {
                     session.controls.set_volume(self.state.volume);
+                }
+            }
+            Action::SetOutput(id) => {
+                if self.state.output_id == id {
+                    return;
+                }
+                self.state.output_id = id;
+                if self.state.track.is_some() {
+                    let position = self.state.anchor.position_at(Instant::now());
+                    self.end_session();
+                    self.start_at(
+                        self.state
+                            .duration
+                            .map_or(position, |end| position.min(end)),
+                    );
                 }
             }
             Action::Stop => self.clear(),
@@ -292,6 +311,7 @@ impl<E: Engine> Actor<E> {
         let inbox = self.inbox.clone();
         let playback = Playback {
             queue: self.queue.clone(),
+            output_id: self.state.output_id.clone(),
             index: self.index,
             from,
             report: Box::new(move |report| {

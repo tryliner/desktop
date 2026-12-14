@@ -37,6 +37,24 @@ impl Shared {
     }
 }
 
+/// Stable backend id and display name. None of the device handles cross
+/// the thread boundary.
+pub fn output_devices() -> Result<Vec<(String, String)>, String> {
+    let devices = cpal::default_host()
+        .output_devices()
+        .map_err(|e| e.to_string())?;
+    Ok(devices
+        .filter_map(|device| {
+            let id = device.id().ok()?.to_string();
+            let name = device
+                .description()
+                .map(|d| d.to_string())
+                .unwrap_or_else(|_| id.clone());
+            Some((id, name))
+        })
+        .collect())
+}
+
 pub struct Output {
     producer: HeapProd<f32>,
     shared: Arc<Shared>,
@@ -44,11 +62,24 @@ pub struct Output {
 }
 
 impl Output {
-    /// Opens the default device, at the track's own rate when it can do that.
-    pub fn open(rate: u32, controls: Arc<Controls>) -> Result<(Self, cpal::Stream), String> {
-        let device = cpal::default_host()
-            .default_output_device()
-            .ok_or("no audio output device")?;
+    /// Only follow the default when no specific output was requested.
+    pub fn open(
+        rate: u32,
+        controls: Arc<Controls>,
+        id: Option<&str>,
+    ) -> Result<(Self, cpal::Stream), String> {
+        let host = cpal::default_host();
+        let device = match id {
+            Some(id) => {
+                let key = id.parse::<cpal::DeviceId>().map_err(|e| e.to_string())?;
+                host.device_by_id(&key)
+                    .filter(DeviceTrait::supports_output)
+                    .ok_or_else(|| format!("audio output unavailable: {id}"))?
+            }
+            None => host
+                .default_output_device()
+                .ok_or("no audio output device")?,
+        };
         let default = device
             .default_output_config()
             .map_err(|error| error.to_string())?;
