@@ -6,7 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::engine::{Controls, Engine, Report};
+use crate::engine::{Controls, Engine, Playback, Report};
 
 /// "Back" restarts the track once it is this far in.
 const RESTART_AFTER: Duration = Duration::from_secs(3);
@@ -102,6 +102,7 @@ enum Message {
 struct Session {
     id: u64,
     controls: Arc<Controls>,
+    seeks: Sender<Playback>,
     ready: bool,
     stalled: bool,
 }
@@ -110,7 +111,7 @@ struct Actor<E: Engine> {
     engine: E,
     inbox: Sender<Message>,
     state: State,
-    queue: Vec<Track>,
+    queue: Arc<[Track]>,
     index: usize,
     paused: bool,
     session: Option<Session>,
@@ -137,7 +138,7 @@ impl<E: Engine> Actor<E> {
             inbox,
             published: state.clone(),
             state,
-            queue: Vec::new(),
+            queue: Arc::default(),
             index: 0,
             paused: false,
             session: None,
@@ -169,7 +170,7 @@ impl<E: Engine> Actor<E> {
     fn command(&mut self, action: Action) {
         match action {
             Action::SetQueue { tracks, start } => {
-                self.queue = tracks;
+                self.queue = tracks.into();
                 self.paused = false;
                 self.load(start);
             }
@@ -233,6 +234,14 @@ impl<E: Engine> Actor<E> {
                     self.refresh(position);
                 }
             }
+            Report::Advanced { duration, position } => {
+                self.index += 1;
+                self.state.load_id += 1;
+                self.state.track = self.queue.get(self.index).cloned();
+                self.state.duration = duration;
+                session.stalled = false;
+                self.refresh(position);
+            }
             Report::Ended => self.load(self.index + 1),
             Report::Failed(error) => {
                 self.end_session();
@@ -249,6 +258,7 @@ impl<E: Engine> Actor<E> {
             self.clear();
             return;
         };
+        self.end_session();
         self.index = index;
         self.state.load_id += 1;
         self.state.track = Some(track);
@@ -257,31 +267,47 @@ impl<E: Engine> Actor<E> {
     }
 
     fn start_at(&mut self, from: Duration) {
-        self.end_session();
-        let Some(track) = &self.state.track else {
-            return;
-        };
+        // A seek gets a fresh reporter even when the device stays open. Late
+        // progress and track boundaries from before the seek must be ignored.
         self.sessions += 1;
         let id = self.sessions;
-        let controls = Arc::new(Controls::new(self.paused, self.state.volume));
         let inbox = self.inbox.clone();
-        self.engine.start(
-            track,
+        let playback = Playback {
+            queue: self.queue.clone(),
+            index: self.index,
             from,
-            controls.clone(),
-            Box::new(move |report| {
-                // only fails while the player is shutting down
+            report: Box::new(move |report| {
                 let _ = inbox.send(Message::Report {
                     session: id,
                     report,
                 });
             }),
-        );
-        self.session = Some(Session {
-            id,
-            controls,
-            ready: false,
-            stalled: false,
+        };
+        self.session = Some(match self.session.take() {
+            Some(mut session) => {
+                session.controls.set_paused(self.paused);
+                session.id = id;
+                session.ready = false;
+                session.stalled = false;
+                if session.seeks.send(playback).is_err() {
+                    self.state.status = Status::Failed;
+                    self.state.error = Some("playback worker disconnected".into());
+                    self.state.anchor = Anchor::still(from);
+                    return;
+                }
+                session
+            }
+            None => {
+                let controls = Arc::new(Controls::new(self.paused, self.state.volume));
+                let seeks = self.engine.start(playback, controls.clone());
+                Session {
+                    id,
+                    controls,
+                    seeks,
+                    ready: false,
+                    stalled: false,
+                }
+            }
         });
         self.state.error = None;
         self.refresh(from);
