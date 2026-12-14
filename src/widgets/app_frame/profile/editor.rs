@@ -16,7 +16,11 @@ use gpui_base::input::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::shared::{motion::ControlMotion, ui::window_colors};
+use crate::shared::{
+  local_file::{SyncFile, atomic_replace},
+  motion::ControlMotion,
+  ui::window_colors,
+};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -342,11 +346,6 @@ impl DraftStore {
     let draft = draft
       .validated()
       .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error.to_string()))?;
-    let parent = self
-      .0
-      .parent()
-      .ok_or_else(|| io::Error::other("Missing profile storage directory"))?;
-    std::fs::create_dir_all(parent)?;
     let bytes = serde_json::to_vec_pretty(&draft)?;
     if bytes.len() > 32 * 1024 {
       return Err(io::Error::new(
@@ -354,11 +353,9 @@ impl DraftStore {
         "Local profile is too large",
       ));
     }
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
-    temporary.write_all(&bytes)?;
-    temporary.as_file().sync_all()?;
-    temporary.persist(&self.0).map_err(|error| error.error)?;
-    Ok(())
+    atomic_replace(&self.0, SyncFile::BeforeReplace, |file| {
+      file.write_all(&bytes)
+    })
   }
 }
 

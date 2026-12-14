@@ -1,5 +1,9 @@
 use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, prelude::*, px, svg};
 
+use super::{
+  overlay_anchor::{self, OverlayAnchors},
+  profile::Profile,
+};
 use crate::{
   features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
   shared::ui::{WindowColors, thumbnail},
@@ -8,13 +12,11 @@ use crate::{
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sidebar(
   navigation: &Entity<Navigation>,
-  profile: &Entity<crate::pages::profile::Profile>,
+  profile: &Entity<Profile>,
   colors: &WindowColors,
   disk: Option<super::reveal::Disk>,
   accent: (super::settings::Accent, gpui::WindowAppearance),
-  search_anchor: &super::search::Anchor,
-  settings_anchor: &super::search::Anchor,
-  profile_anchor: &super::search::Anchor,
+  anchors: &OverlayAnchors,
   show_cached: bool,
   cx: &App,
 ) -> Div {
@@ -69,7 +71,7 @@ pub(super) fn sidebar(
     .active(|style| style.opacity(0.85))
     .focus_visible(|style| style.border_1().border_color(colors.foreground))
     .child(profile.read(cx).sidebar_avatar(appearance, cx))
-    .child(super::search::anchor(profile_anchor.clone()))
+    .child(overlay_anchor::capture(anchors.profile.clone()))
     .on_click(move |_, _, cx| Navigation::send(&profile_nav, NavigationAction::OpenProfile, cx));
 
   div()
@@ -139,10 +141,10 @@ pub(super) fn sidebar(
           .rounded(px(9.))
           .aria_selected(selected)
           .when(id == "search", |button| {
-            button.child(super::search::anchor(search_anchor.clone()))
+            button.child(overlay_anchor::capture(anchors.search.clone()))
           })
           .when(id == "settings", |button| {
-            button.child(super::search::anchor(settings_anchor.clone()))
+            button.child(overlay_anchor::capture(anchors.settings.clone()))
           })
           .when(selected, |button| button.bg(colors.selected))
         }),

@@ -4,13 +4,13 @@ use std::{
   path::{Path, PathBuf},
 };
 
+use crate::shared::local_file::{SyncFile, atomic_replace};
 use directories::BaseDirs;
 use gpui::{
   App, Bounds, Pixels, TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds,
   WindowDecorations, WindowOptions,
 };
 use serde::{Deserialize, Serialize};
-use tempfile::NamedTempFile;
 
 use super::geometry::{DEFAULT_SIZE, MIN_SIZE, centered, fit, minimum_for, overlap};
 
@@ -28,14 +28,9 @@ impl SavedWindow {
   }
 
   fn write(&self, path: &Path) -> std::io::Result<()> {
-    let parent = path
-      .parent()
-      .expect("window state lives in the app config directory");
-    fs::create_dir_all(parent)?;
-    let mut file = NamedTempFile::new_in(parent)?;
-    serde_json::to_writer(file.as_file_mut(), self)?;
-    file.persist(path)?;
-    Ok(())
+    atomic_replace(path, SyncFile::No, |file| {
+      serde_json::to_writer(file, self).map_err(Into::into)
+    })
   }
 }
 

@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf};
 
+use crate::shared::local_file::{SyncFile, atomic_replace};
 use directories::BaseDirs;
-use tempfile::NamedTempFile;
 
 const HISTORY_LIMIT: usize = 30;
 
@@ -14,17 +14,6 @@ pub enum Filter {
   Albums,
   Playlists,
   Users,
-}
-
-impl Filter {
-  pub const TABS: [(Self, &'static str, &'static str); 6] = [
-    (Self::All, "All", "navigation/all.svg"),
-    (Self::Songs, "Songs", "navigation/songs.svg"),
-    (Self::Artists, "Artists", "navigation/artists.svg"),
-    (Self::Albums, "Albums", "navigation/albums.svg"),
-    (Self::Playlists, "Playlists", "navigation/playlists.svg"),
-    (Self::Users, "Users", "navigation/users.svg"),
-  ];
 }
 
 pub struct History {
@@ -85,14 +74,9 @@ impl History {
     let Some(path) = &self.path else {
       return Ok(());
     };
-    let parent = path
-      .parent()
-      .expect("search history lives in the app config directory");
-    fs::create_dir_all(parent)?;
-    let mut file = NamedTempFile::new_in(parent)?;
-    serde_json::to_writer(file.as_file_mut(), &self.items)?;
-    file.persist(path)?;
-    Ok(())
+    atomic_replace(path, SyncFile::No, |file| {
+      serde_json::to_writer(file, &self.items).map_err(Into::into)
+    })
   }
 }
 

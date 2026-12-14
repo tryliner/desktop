@@ -26,6 +26,20 @@ const HISTORY_ROW: Pixels = px(40.);
 const ROW_GAP: Pixels = px(6.);
 const LIST_PADDING: Pixels = px(14.);
 
+const FILTER_TABS: [(Filter, &str, &str, f32); 6] = [
+  (Filter::All, "All", "navigation/all.svg", 63.94),
+  (Filter::Songs, "Songs", "navigation/songs.svg", 87.75),
+  (Filter::Artists, "Artists", "navigation/artists.svg", 89.45),
+  (Filter::Albums, "Albums", "navigation/albums.svg", 95.5),
+  (
+    Filter::Playlists,
+    "Playlists",
+    "navigation/playlists.svg",
+    100.11,
+  ),
+  (Filter::Users, "Users", "navigation/users.svg", 84.81),
+];
+
 impl Search {
   pub(super) fn history_height(&self, window: &Window) -> Pixels {
     let count = self.history.items().len();
@@ -449,12 +463,12 @@ impl Search {
   ) -> impl IntoElement {
     let colors = self.palette;
     // GPUI snaps each flex item separately. Sum those same widths for the indicator.
-    let widths = [63.94, 87.75, 89.45, 95.5, 100.11, 84.81].map(|w| window.pixel_snap(px(w)));
+    let widths = FILTER_TABS.map(|(_, _, _, width)| window.pixel_snap(px(width)));
     let gap = window.pixel_snap(px(6.));
     let height = px(30.);
-    let index = Filter::TABS
+    let index = FILTER_TABS
       .iter()
-      .position(|(filter, _, _)| *filter == self.filter)
+      .position(|(filter, _, _, _)| *filter == self.filter)
       .unwrap();
     let offset = widths[..index].iter().fold(px(0.), |x, w| x + *w + gap);
     let policy = Spring::new(Duration::from_millis(296))
@@ -484,58 +498,55 @@ impl Search {
               .rounded(px(12.))
               .bg(colors.highlight),
           )
-          .children(
-            Filter::TABS
-              .into_iter()
-              .zip(widths)
-              .map(|((filter, label, icon), width)| {
-                let selected = self.filter == filter;
-                div()
-                  .id(label)
-                  .group("filter")
-                  .role(Role::Button)
-                  .aria_label(label)
-                  .aria_selected(selected)
-                  .flex()
+          .children(FILTER_TABS.into_iter().zip(widths).map(|(spec, width)| {
+            let (filter, label, icon, _) = spec;
+            let selected = self.filter == filter;
+            div()
+              .id(label)
+              .group("filter")
+              .role(Role::Button)
+              .aria_label(label)
+              .aria_selected(selected)
+              .flex()
+              .flex_shrink_0()
+              .items_center()
+              .gap(px(7.))
+              .w(width)
+              .h(height)
+              .justify_center()
+              .rounded(px(12.))
+              .text_size(px(13.5))
+              .line_height(px(16.))
+              .when(!selected, |tab| {
+                tab
+                  .text_color(colors.secondary)
+                  .hover(move |style| style.text_color(colors.primary).bg(colors.highlight))
+              })
+              .when(self.open, |tab| {
+                tab
+                  .cursor_pointer()
+                  .tab_index(0)
+                  .on_click(cx.listener(move |view, _, _, cx| {
+                    if view.filter != filter {
+                      view.filter = filter;
+                      view.query_changed(cx);
+                    }
+                  }))
+              })
+              .child(
+                svg()
+                  .path(icon)
+                  .size(px(16.))
                   .flex_shrink_0()
-                  .items_center()
-                  .gap(px(7.))
-                  .w(width)
-                  .h(height)
-                  .justify_center()
-                  .rounded(px(12.))
-                  .text_size(px(13.5))
-                  .line_height(px(16.))
-                  .when(!selected, |tab| {
-                    tab
-                      .text_color(colors.secondary)
-                      .hover(move |style| style.text_color(colors.primary).bg(colors.highlight))
+                  .text_color(if selected {
+                    colors.primary
+                  } else {
+                    colors.secondary
                   })
-                  .when(self.open, |tab| {
-                    tab.cursor_pointer().tab_index(0).on_click(cx.listener(
-                      move |view, _, _, cx| {
-                        if view.filter != filter {
-                          view.filter = filter;
-                          view.query_changed(cx);
-                        }
-                      },
-                    ))
-                  })
-                  .child(
-                    svg()
-                      .path(icon)
-                      .size(px(16.))
-                      .flex_shrink_0()
-                      .text_color(if selected {
-                        colors.primary
-                      } else {
-                        colors.secondary
-                      })
-                      .group_hover("filter", move |style| style.text_color(colors.primary)),
-                  )
-                  .child(motion.label(label).whitespace_nowrap())
-              }),
-          ),
+                  .group_hover("filter", move |style| style.text_color(colors.primary)),
+              )
+              .child(motion.label(label).whitespace_nowrap())
+          })),
       )
   }
 }

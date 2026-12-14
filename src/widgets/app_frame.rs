@@ -1,5 +1,7 @@
 mod layout;
 mod navigation;
+mod overlay_anchor;
+mod profile;
 mod reveal;
 mod search;
 mod settings;
@@ -35,13 +37,11 @@ pub struct AppFrame {
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
   settings: Entity<settings::Settings>,
-  profile: Entity<crate::pages::profile::Profile>,
+  profile: Entity<profile::Profile>,
   profile_focus: FocusHandle,
   overlay: Option<Overlay>,
   search: Entity<search::Search>,
-  search_anchor: search::Anchor,
-  settings_anchor: search::Anchor,
-  profile_anchor: search::Anchor,
+  anchors: overlay_anchor::OverlayAnchors,
   overlay_focus: FocusHandle,
   previous_focus: Option<FocusHandle>,
 }
@@ -73,7 +73,7 @@ impl AppFrame {
     });
 
     cx.observe_in(&navigation, window, |view, _, window, cx| {
-      view.update_overlay_focus(window, cx);
+      view.sync_overlay(window, cx);
       cx.notify();
     })
     .detach();
@@ -84,12 +84,12 @@ impl AppFrame {
       cx.notify();
     })
     .detach();
-    let search_anchor = search::Anchor::default();
+    let anchors = overlay_anchor::OverlayAnchors::default();
     let search = cx.new(|cx| {
       search::Search::new(
         app_id,
         navigation.clone(),
-        search_anchor.clone(),
+        anchors.search.clone(),
         window,
         cx,
       )
@@ -97,7 +97,7 @@ impl AppFrame {
     let overlay_focus = cx.focus_handle();
     let profile_focus = cx.focus_handle();
     let profile = cx.new(|cx| {
-      crate::pages::profile::Profile::new(
+      profile::Profile::new(
         app_id,
         navigation.clone(),
         profile_focus.clone(),
@@ -120,9 +120,7 @@ impl AppFrame {
       profile_focus,
       overlay: None,
       search,
-      search_anchor,
-      settings_anchor: search::Anchor::default(),
-      profile_anchor: search::Anchor::default(),
+      anchors,
       overlay_focus,
       previous_focus: None,
     }
@@ -136,7 +134,7 @@ impl AppFrame {
     }
   }
 
-  fn update_overlay_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+  fn sync_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let current = self.navigation.read(cx).overlay();
     if current == self.overlay {
       return;
@@ -190,9 +188,7 @@ impl AppFrame {
   }
 }
 
-// The page behind Settings does not move with the dialog. Reuse its GPUI
-// scene until navigation, preferences, bounds or the inherited palette change.
-// Never freeze an active page transition or a live theme reveal.
+// Cache the page behind Settings, but not during a page or theme transition.
 struct Backdrop(gpui::WeakEntity<AppFrame>);
 impl Render for Backdrop {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -240,9 +236,7 @@ impl AppFrame {
       appearance,
       pages,
       show_cached,
-      search_anchor: &self.search_anchor,
-      settings_anchor: &self.settings_anchor,
-      profile_anchor: &self.profile_anchor,
+      anchors: &self.anchors,
       controls: &self.controls,
       navigation: &self.navigation,
       profile: &self.profile,
@@ -257,7 +251,7 @@ impl AppFrame {
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let appearance = self.appearance(window, cx);
-    let profile_anchor = self.profile_anchor.get();
+    let profile_anchor = self.anchors.profile.get();
     self
       .profile
       .update(cx, |view, _| view.set_anchor(profile_anchor));
@@ -326,7 +320,7 @@ impl Render for AppFrame {
           &nav,
           settings_open.then_some(&self.overlay_focus),
           motion,
-          self.settings_anchor.get(),
+          self.anchors.settings.get(),
           window,
         ))
       })

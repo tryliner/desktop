@@ -151,7 +151,6 @@ impl HomeState {
     }
   }
 
-  /// A future catalog/history provider owns loading and supplies only real actions.
   #[allow(
     dead_code,
     reason = "a connected Home provider is not part of this port"

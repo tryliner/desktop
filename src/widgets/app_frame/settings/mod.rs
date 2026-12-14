@@ -1,6 +1,7 @@
 mod about;
 mod account;
 mod appearance;
+mod catalog;
 mod controls;
 mod dialog;
 mod discord;
@@ -25,6 +26,7 @@ const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
 const SETTINGS_LINE_HEIGHT: f32 = 20.;
 
 pub(in crate::widgets) use appearance::Accent;
+use catalog::Tab;
 pub(crate) use dialog::dialog;
 use std::{
   io,
@@ -79,59 +81,6 @@ fn body_old_alpha(now: Instant, started: Instant, seed: f32) -> f32 {
 }
 
 const SCREEN_TRANSITION: Duration = Duration::from_millis(320);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tab {
-  Account,
-  Playback,
-  Shortcuts,
-  Appearance,
-  Overlay,
-  Youtube,
-  Discord,
-  Storage,
-  About,
-}
-
-impl Tab {
-  fn header(self) -> (&'static str, &'static str) {
-    match self {
-      Self::Account => (
-        "Account",
-        "Your email, password and the devices signed in to Liner.",
-      ),
-      Self::Playback => (
-        "Playback",
-        "Queue behavior, click actions and audio output.",
-      ),
-      Self::Shortcuts => (
-        "Shortcuts",
-        "Customize global system-wide and player keyboard shortcuts.",
-      ),
-      Self::Appearance => ("Appearance", "Choose the overall appearance of the app."),
-      Self::Overlay => (
-        "Overlay",
-        "Desktop overlay behavior, global shortcut and position settings.",
-      ),
-      Self::Youtube => (
-        "YouTube",
-        "Sign in to your YouTube account to prevent playback errors.",
-      ),
-      Self::Discord => (
-        "Discord RPC",
-        "Show what you're listening to on Discord with album art, artist badge and progress bar.",
-      ),
-      Self::Storage => (
-        "Cache & Storage",
-        "Storage breakdown, local cache analytics and media files.",
-      ),
-      Self::About => (
-        "About",
-        "Modern desktop music streaming player with syllable-synced lyrics",
-      ),
-    }
-  }
-}
 
 enum Screen {
   Main,

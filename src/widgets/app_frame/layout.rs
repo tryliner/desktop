@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{App, Div, Entity, Window, div, prelude::*, px};
 
-use super::{navigation, trace::FrameTrace};
+use super::{navigation, overlay_anchor::OverlayAnchors, profile::Profile, trace::FrameTrace};
 use crate::{
   features::{
     desktop_window::{WindowControls, drag_region},
@@ -19,12 +19,10 @@ const PANEL_RADIUS: f32 = 14.;
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,
   pub show_cached: bool,
-  pub search_anchor: &'a super::search::Anchor,
-  pub settings_anchor: &'a super::search::Anchor,
-  pub profile_anchor: &'a super::search::Anchor,
+  pub anchors: &'a OverlayAnchors,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
-  pub profile: &'a Entity<crate::pages::profile::Profile>,
+  pub profile: &'a Entity<Profile>,
   pub accent: super::settings::Accent,
   pub appearance: gpui::WindowAppearance,
   pub disk: Option<super::reveal::Disk>,
@@ -45,9 +43,7 @@ impl FrameLayout<'_> {
       self.colors,
       self.disk,
       (self.accent, self.appearance),
-      self.search_anchor,
-      self.settings_anchor,
-      self.profile_anchor,
+      self.anchors,
       self.show_cached,
       cx,
     ));

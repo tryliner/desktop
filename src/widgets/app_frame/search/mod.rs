@@ -1,17 +1,14 @@
 mod content;
 
-use std::{
-  cell::Cell,
-  rc::Rc,
-  time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use gpui::{
   Bounds, Context, Div, Entity, MouseButton, Pixels, Render, Rgba, ScrollHandle, SharedString,
-  Task, Window, WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba, size,
+  Task, Window, WindowAppearance, div, point, prelude::*, px, rgb, rgba, size,
 };
 use gpui_base::input::{InputEditorStyle, InputEvent, InputState};
 
+use super::overlay_anchor::OverlayAnchor;
 use crate::{
   features::{
     navigation::{Collection, Navigation, NavigationAction},
@@ -22,17 +19,6 @@ use crate::{
     ui::window_colors,
   },
 };
-
-pub(super) type Anchor = Rc<Cell<Option<Bounds<Pixels>>>>;
-
-pub(super) fn anchor(anchor: Anchor) -> impl IntoElement {
-  canvas(
-    move |bounds, _, _| anchor.set(Some(bounds)),
-    |_, (), _, _| {},
-  )
-  .absolute()
-  .inset_0()
-}
 
 #[derive(Clone, Copy)]
 struct Palette {
@@ -79,7 +65,7 @@ impl Palette {
 
 pub(super) struct Search {
   navigation: Entity<Navigation>,
-  anchor: Anchor,
+  anchor: OverlayAnchor,
   input: Entity<InputState>,
   last_query: SharedString,
   last_offset: Pixels,
@@ -96,7 +82,7 @@ impl Search {
   pub(super) fn new(
     app_id: &str,
     navigation: Entity<Navigation>,
-    anchor: Anchor,
+    anchor: OverlayAnchor,
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {

@@ -32,10 +32,6 @@ impl Cover {
 }
 
 /// Prepare cached GPUI textures off the render path.
-#[allow(
-  dead_code,
-  reason = "a connected Home provider is not part of this port"
-)]
 pub(super) fn dither(art: &DynamicImage, tint: Tint) -> Option<Cover> {
   if art.width() == 0 || art.height() == 0 {
     return None;
@@ -56,9 +52,7 @@ pub(super) fn dither(art: &DynamicImage, tint: Tint) -> Option<Cover> {
 
 fn shade(image: &mut RgbaImage, tint: Tint) {
   let width = image.width() as f32;
-  // CSS uses premultiplied sRGB for these legacy rgb()/rgba() stops.
-  // Opaque decoded art lets us composite this once, without the GPU
-  // layer's linear-light blending changing the colors or adding noise.
+  // Match CSS's premultiplied sRGB stops on the opaque dither backing.
   for (x, y, pixel) in image.enumerate_pixels_mut() {
     let t = (width + x as f32 - y as f32) / (2. * width);
     let from = (1. - t) * tint.a;

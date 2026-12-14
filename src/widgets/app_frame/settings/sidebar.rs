@@ -6,75 +6,11 @@ use gpui_base::{
   motion::{Easing, spring},
 };
 
-use super::{Screen, Settings, Tab};
+use super::{
+  Screen, Settings, Tab,
+  catalog::{GROUPS, matches_tab, search_target},
+};
 use crate::shared::motion::{ControlMotion, color_transition, physics_spring};
-
-type Item = (&'static str, &'static str);
-const GROUPS: &[(&str, &[Item])] = &[
-  ("Account", &[("account", "Account")]),
-  (
-    "Player",
-    &[("playback", "Playback"), ("shortcuts", "Shortcuts")],
-  ),
-  (
-    "Interface",
-    &[("appearance", "Appearance"), ("overlay", "Overlay")],
-  ),
-  (
-    "Integrations",
-    &[("youtube", "YouTube"), ("discord", "Discord RPC")],
-  ),
-  (
-    "Application",
-    &[("storage", "Cache & Storage"), ("about", "About")],
-  ),
-  ("Help", &[("docs", "Docs"), ("support", "Support")]),
-];
-
-fn tab_for(id: &str) -> Option<Tab> {
-  match id {
-    "account" => Some(Tab::Account),
-    "playback" => Some(Tab::Playback),
-    "shortcuts" => Some(Tab::Shortcuts),
-    "appearance" => Some(Tab::Appearance),
-    "overlay" => Some(Tab::Overlay),
-    "youtube" => Some(Tab::Youtube),
-    "discord" => Some(Tab::Discord),
-    "storage" => Some(Tab::Storage),
-    "about" => Some(Tab::About),
-    _ => None,
-  }
-}
-
-fn matches_tab(tab: Tab, query: &str) -> bool {
-  let (label, description) = tab.header();
-  query.is_empty()
-    || label.to_ascii_lowercase().contains(query)
-    || description.to_ascii_lowercase().contains(query)
-    || match tab {
-      Tab::Account => super::account::matches_query(query),
-      Tab::Playback => super::playback::matches_query(query),
-      Tab::Shortcuts => super::shortcuts::matches_query(query),
-      Tab::Appearance => super::appearance::matches_query(query),
-      Tab::Overlay => super::overlay::matches_query(query),
-      Tab::Youtube => super::youtube::matches_query(query),
-      Tab::Discord => super::discord::matches_query(query),
-      Tab::Storage => super::storage::matches_query(query),
-      Tab::About => super::about::matches_query(query),
-    }
-}
-
-fn search_target(current: Tab, query: &str) -> Tab {
-  if matches_tab(current, query) {
-    return current;
-  }
-  GROUPS
-    .iter()
-    .flat_map(|(_, group)| group.iter())
-    .filter_map(|(id, _)| tab_for(id))
-    .find(|&tab| matches_tab(tab, query))
-    .unwrap_or(current)
-}
 
 // A wheel event in the content pane invalidates Settings, not the navigation.
 // Let GPUI reuse its layout and paint while keeping input, scrolling and
@@ -203,10 +139,10 @@ impl Settings {
     let mut found = false;
 
     for &(group, items) in GROUPS {
-      let visible: Vec<Item> = items
+      let visible: Vec<_> = items
         .iter()
         .copied()
-        .filter(|&(id, _)| tab_for(id).is_none_or(|tab| matches_tab(tab, query)))
+        .filter(|item| item.tab().is_none_or(|tab| matches_tab(tab, query)))
         .collect();
       if visible.is_empty() {
         continue;
@@ -242,20 +178,17 @@ impl Settings {
       );
       cursor_y += header_h;
 
-      for &(id, label) in &visible {
+      for item in visible {
         cursor_y += item_gap;
-        let tab = tab_for(id);
+        let id = item.id();
+        let label = item.label();
+        let tab = item.tab();
         let selected = tab == Some(self.tab);
         if selected {
           active_y = Some(cursor_y);
         }
-        let link = match id {
-          "docs" => Some("https://github.com/tryliner/desktop/blob/main/README.md"),
-          "support" => Some("https://discord.gg/liner"),
-          _ => None,
-        };
-        let enabled = tab.is_some() || link.is_some();
-        let hovered = enabled && self.hovered_nav == Some(id);
+        let link = item.link();
+        let hovered = self.hovered_nav == Some(id);
         let text_fg = color_transition(
           ("nav-fg", id),
           if selected || hovered {
@@ -311,32 +244,26 @@ impl Settings {
             .rounded(px(8.))
             .font_weight(FontWeight::MEDIUM)
             .text_color(text_fg)
-            .when(!enabled, |item| {
-              item.opacity(0.58).aria_description("Not available yet")
-            })
-            .when(enabled, |item| {
-              item
-                .tab_index(0)
-                .press_motion(window, cx)
-                .cursor_pointer()
-                .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-                  if *on {
-                    view.hovered_nav = Some(id);
-                  } else if view.hovered_nav == Some(id) {
-                    view.hovered_nav = None;
-                  }
-                  view.invalidate_sidebar(cx);
-                }))
-                .on_click(cx.listener(move |view, _, _, cx| {
-                  if let Some(tab) = tab {
-                    view.overlay_tab_clicked(tab == Tab::Overlay, cx);
-                    view.select(tab, cx);
-                  }
-                  if let Some(url) = link {
-                    cx.open_url(url);
-                  }
-                }))
-            })
+            .tab_index(0)
+            .press_motion(window, cx)
+            .cursor_pointer()
+            .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+              if *on {
+                view.hovered_nav = Some(id);
+              } else if view.hovered_nav == Some(id) {
+                view.hovered_nav = None;
+              }
+              view.invalidate_sidebar(cx);
+            }))
+            .on_click(cx.listener(move |view, _, _, cx| {
+              if let Some(tab) = tab {
+                view.overlay_tab_clicked(tab == Tab::Overlay, cx);
+                view.select(tab, cx);
+              }
+              if let Some(url) = link {
+                cx.open_url(url);
+              }
+            }))
             .child(
               self
                 .wave_icon(format!("settings/{id}.svg"), icon_fg, move |p| {
@@ -482,35 +409,5 @@ impl Settings {
       .child(search)
       .child(nav)
       .child(footer)
-  }
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
-
-  #[test]
-  fn sidebar_and_headers_agree_and_help_is_not_a_page() {
-    for &(group, items) in GROUPS {
-      for &(id, label) in items {
-        if group == "Help" {
-          assert_eq!(tab_for(id), None);
-        } else {
-          let tab = tab_for(id).unwrap();
-          assert_eq!(tab.header().0, label);
-          assert!(matches_tab(tab, &label.to_lowercase()));
-        }
-      }
-    }
-  }
-
-  #[test]
-  fn search_prefers_the_active_page_then_the_first_matching_group() {
-    assert_eq!(search_target(Tab::Youtube, "account"), Tab::Youtube);
-    assert_eq!(search_target(Tab::Storage, "account"), Tab::Account);
-    assert_eq!(search_target(Tab::About, "skip"), Tab::Shortcuts);
-    assert_eq!(search_target(Tab::About, "ask to sign in"), Tab::Youtube);
-    assert_eq!(search_target(Tab::Overlay, "zzzzzz"), Tab::Overlay);
-    assert_eq!(search_target(Tab::Overlay, ""), Tab::Overlay);
   }
 }

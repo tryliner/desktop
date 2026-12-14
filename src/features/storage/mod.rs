@@ -1,10 +1,10 @@
 //! Only the native player's media directory belongs to this store.
 mod files;
 
+use crate::shared::local_file::{SyncFile, atomic_replace};
 use directories::BaseDirs;
 use serde::{Deserialize, Serialize};
 use std::{fs, io, path::PathBuf};
-use tempfile::NamedTempFile;
 
 pub const GB: u64 = 1024 * 1024 * 1024;
 const MB: u64 = 1024 * 1024;
@@ -172,12 +172,9 @@ impl Storage {
   }
 
   fn commit(&mut self, next: Config) -> io::Result<()> {
-    let dir = self.file.parent().unwrap();
-    fs::create_dir_all(dir)?;
-    let mut tmp = NamedTempFile::new_in(dir)?;
-    serde_json::to_writer(&tmp, &next)?;
-    tmp.as_file_mut().sync_all()?;
-    tmp.persist(&self.file)?;
+    atomic_replace(&self.file, SyncFile::BeforeReplace, |file| {
+      serde_json::to_writer(file, &next).map_err(Into::into)
+    })?;
     self.config = next;
     Ok(())
   }

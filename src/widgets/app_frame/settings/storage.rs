@@ -1,3 +1,5 @@
+mod controls;
+
 use std::time::Duration;
 
 use gpui::{
