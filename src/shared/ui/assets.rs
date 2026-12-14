@@ -9,6 +9,10 @@ pub(crate) const WAVE_FONT_BYTES: &[u8] =
 
 const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
+    "library/shuffle.svg",
+    include_bytes!("../../../assets/library/shuffle.svg"),
+  ),
+  (
     "home/my-wave-backdrop-dark.png",
     include_bytes!("../../../assets/home/my-wave-backdrop-dark.png"),
   ),
@@ -277,6 +281,31 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
     "window/close.svg",
     include_bytes!("../../../assets/window/close.svg"),
+  ),
+  // Light cover renders of the stock artwork and palette from main (188cbe88).
+  (
+    "library/likes-cover-light.png",
+    include_bytes!("../../../assets/library/likes-cover-light.png"),
+  ),
+  (
+    "library/likes-cover-light-soft.png",
+    include_bytes!("../../../assets/library/likes-cover-light-soft.png"),
+  ),
+  (
+    "library/cached-songs-cover-light.png",
+    include_bytes!("../../../assets/library/cached-songs-cover-light.png"),
+  ),
+  (
+    "library/cached-songs-cover-light-soft.png",
+    include_bytes!("../../../assets/library/cached-songs-cover-light-soft.png"),
+  ),
+  (
+    "library/local-files-cover-light.png",
+    include_bytes!("../../../assets/library/local-files-cover-light.png"),
+  ),
+  (
+    "library/local-files-cover-light-soft.png",
+    include_bytes!("../../../assets/library/local-files-cover-light-soft.png"),
   ),
   (
     "library/likes-cover.png",
