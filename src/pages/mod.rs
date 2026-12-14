@@ -13,7 +13,6 @@ pub fn home(motion: Frame) -> impl IntoElement {
       .role(Role::Heading)
       .aria_level(1)
       .text_xl()
-      .map(|title| motion.apply(title))
       .child(motion.label("Home")),
   )
 }

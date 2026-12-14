@@ -1,20 +1,15 @@
-use gpui::{Div, Styled, canvas, div, img, point, prelude::*, px, relative};
+use gpui::{Div, Styled, canvas, div, img, point, prelude::*, px};
 
 use super::Frame;
 
 impl Frame {
-  pub fn apply<T: Styled>(self, element: T) -> T {
-    element.relative().top(px(self.y)).opacity(self.opacity)
-  }
-
-  /// Keep the layout box fixed while the artwork scales about its center.
+  /// Both textures occupy the final cover bounds throughout navigation.
   pub fn artwork(self, sharp: &'static str, soft: &'static str, radius: f32) -> Div {
     let image = |path| {
       img(path)
         .absolute()
-        .left(relative((1. - self.scale) / 2.))
-        .top(relative((1. - self.scale) / 2.))
-        .size(relative(self.scale))
+        .inset_0()
+        .size_full()
         .rounded(px(radius))
     };
     // Compensate for source-over blending under a translucent parent.

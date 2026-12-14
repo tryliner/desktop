@@ -1,4 +1,4 @@
-//! Keyed enter/exit animation. All tracks in a frame share a monotonic timestamp.
+//! Keyed enter/exit animation. Each layer has a single track for all its content.
 mod morph;
 mod paint;
 
@@ -30,31 +30,27 @@ impl Frame {
 pub struct Preset {
   pub initial: Frame,
   pub exit: Frame,
-  pub enter_delay: Duration,
   pub enter_duration: Duration,
   pub exit_duration: Duration,
-  pub stagger: Duration,
   pub spring: SpringConfig,
 }
 
 pub const PAGE: Preset = Preset {
   initial: Frame {
     opacity: 0.,
-    y: 8.,
-    scale: 0.94,
-    blur: 1.,
+    y: 4.,
+    blur: 0.75,
+    ..Frame::VISIBLE
   },
   exit: Frame {
     opacity: 0.,
-    y: -4.,
-    scale: 0.965,
     blur: 1.,
+    ..Frame::VISIBLE
   },
-  enter_delay: Duration::from_millis(16),
-  enter_duration: Duration::from_millis(200),
-  exit_duration: Duration::from_millis(120),
-  stagger: Duration::from_millis(16),
-  spring: SpringConfig::new(560., 37., 0.8),
+  enter_duration: Duration::from_millis(180),
+  exit_duration: Duration::from_millis(100),
+  // Critical damping keeps the incoming page from overshooting its baseline.
+  spring: SpringConfig::new(1444., 76., 1.),
 };
 
 pub const DIALOG: Preset = Preset {
@@ -70,10 +66,8 @@ pub const DIALOG: Preset = Preset {
     scale: 0.98,
     blur: 0.,
   },
-  enter_delay: Duration::ZERO,
   enter_duration: Duration::from_millis(180),
   exit_duration: Duration::from_millis(110),
-  stagger: Duration::ZERO,
   spring: SpringConfig::new(740., 42., 0.8),
 };
 
@@ -161,20 +155,12 @@ impl Track {
 pub struct Layer<K> {
   pub key: K,
   pub exiting: bool,
-  tracks: Vec<Track>,
+  track: Track,
 }
 
 impl<K> Layer<K> {
-  pub fn frame(&self, index: usize) -> Frame {
-    self.tracks[index].current.frame
-  }
-
-  fn sample(&mut self, now: Instant, preset: Preset) -> bool {
-    let mut running = false;
-    for track in &mut self.tracks {
-      running |= track.sample(now, preset, self.exiting);
-    }
-    running
+  pub fn frame(&self) -> Frame {
+    self.track.current.frame
   }
 }
 
@@ -199,13 +185,7 @@ impl<K: Copy + Eq> Presence<K> {
 
   /// Sample before retargeting so even a reversal between frames preserves velocity.
   /// The current layer is painted last and owns input. None exits all layers.
-  pub fn update(
-    &mut self,
-    target: Option<K>,
-    groups: usize,
-    now: Instant,
-    reduce_motion: bool,
-  ) -> bool {
+  pub fn update(&mut self, target: Option<K>, now: Instant, reduce_motion: bool) -> bool {
     let immediate = !self.mounted || reduce_motion;
     self.mounted = true;
     if immediate {
@@ -214,17 +194,15 @@ impl<K: Copy + Eq> Presence<K> {
 
     let mut running = false;
     self.layers.retain_mut(|layer| {
-      let active = layer.sample(now, self.preset);
+      let active = layer.track.sample(now, self.preset, layer.exiting);
       if layer.exiting && !active {
         return false;
       }
       let exiting = Some(layer.key) != target;
       if layer.exiting != exiting {
         layer.exiting = exiting;
-        for track in &mut layer.tracks {
-          track.from = track.current;
-          track.start = now;
-        }
+        layer.track.from = layer.track.current;
+        layer.track.start = now;
         running = true;
       }
       running |= active;
@@ -240,14 +218,10 @@ impl<K: Copy + Eq> Presence<K> {
         } else {
           self.preset.initial
         };
-        let start = now + self.preset.enter_delay;
-        let tracks = (0..groups)
-          .map(|index| Track::new(initial, start + self.preset.stagger * index as u32))
-          .collect();
         self.layers.push(Layer {
           key,
           exiting: false,
-          tracks,
+          track: Track::new(initial, now),
         });
         running |= !immediate;
       }
@@ -261,48 +235,53 @@ mod tests {
   use super::*;
 
   #[test]
-  fn pages_overlap_then_release_the_outgoing_layer() {
+  fn pages_crossfade_without_resizing_or_overshoot() {
     let mut pages = Presence::new(PAGE);
     let start = Instant::now();
-    assert!(!pages.update(Some("home"), 1, start, false));
-    assert_eq!(pages.layers()[0].frame(0), Frame::VISIBLE);
-    assert!(pages.update(Some("library"), 4, start, false));
-    assert!(pages.update(Some("library"), 4, start + Duration::from_millis(60), false));
-    let old = &pages.layers()[0];
-    let new = &pages.layers()[1];
-    assert!(old.exiting && !new.exiting);
-    assert!(old.frame(0).blur > 0.8 && old.frame(0).opacity > 0.);
-    assert!(new.frame(0).opacity > new.frame(1).opacity);
-    assert_eq!(new.frame(3), PAGE.initial);
-    assert!(pages.update(Some("library"), 4, start + PAGE.exit_duration, false));
-    assert_eq!(pages.layers().len(), 1);
-    assert!(!pages.update(
-      Some("library"),
-      4,
-      start + Duration::from_millis(264),
-      false
-    ));
-    assert_eq!(pages.layers()[0].frame(3), Frame::VISIBLE);
+    assert!(!pages.update(Some("home"), start, false));
+    assert_eq!(pages.layers()[0].frame(), Frame::VISIBLE);
+    assert!(pages.update(Some("library"), start, false));
+    let mut previous = pages.layers()[1].frame();
+    assert_eq!(previous, PAGE.initial);
+    for ms in 1..=PAGE.enter_duration.as_millis() as u64 {
+      let elapsed = Duration::from_millis(ms);
+      let moving = pages.update(Some("library"), start + elapsed, false);
+      assert_eq!(moving, elapsed < PAGE.enter_duration);
+      if elapsed < PAGE.exit_duration {
+        let old = &pages.layers()[0];
+        assert!(old.exiting);
+        assert_eq!(old.frame().y, 0.);
+        assert_eq!(old.frame().scale, 1.);
+      } else {
+        assert_eq!(pages.layers().len(), 1);
+      }
+      let frame = pages.layers().last().unwrap().frame();
+      assert_eq!(frame.scale, 1.);
+      assert!((0.0..=previous.y).contains(&frame.y));
+      assert!(frame.opacity >= previous.opacity);
+      assert!(frame.blur <= previous.blur);
+      previous = frame;
+    }
+    assert_eq!(previous, Frame::VISIBLE);
   }
 
   #[test]
   fn reversing_between_frames_keeps_position_and_momentum() {
     let mut pages = Presence::new(PAGE);
     let start = Instant::now();
-    pages.update(Some(1), 1, start, false);
-    pages.update(Some(2), 1, start, false);
+    pages.update(Some(1), start, false);
+    pages.update(Some(2), start, false);
     let reverse = start + Duration::from_millis(45);
-    pages.update(Some(1), 1, reverse, false);
-    let returning = &pages.layers()[1];
-    assert_eq!(returning.key, 1);
+    pages.update(Some(1), reverse, false);
+    assert_eq!(pages.layers()[1].key, 1);
     assert_eq!(pages.layers().len(), 2);
-    let y = returning.frame(0).y;
-    assert!(y < 0.);
-    pages.update(Some(1), 1, reverse + Duration::from_millis(1), false);
-    assert!(pages.layers()[1].frame(0).y < y);
-    assert!(!pages.update(Some(1), 1, reverse + Duration::from_secs(2), false));
+    let y = pages.layers()[0].frame().y;
+    assert!(y > 0. && y < PAGE.initial.y);
+    pages.update(Some(1), reverse + Duration::from_millis(1), false);
+    assert!(pages.layers()[0].frame().y < y);
+    assert!(!pages.update(Some(1), reverse + Duration::from_secs(2), false));
     assert_eq!(pages.layers().len(), 1);
-    assert_eq!(pages.layers()[0].frame(0), Frame::VISIBLE);
+    assert_eq!(pages.layers()[0].frame(), Frame::VISIBLE);
   }
 
   #[test]
@@ -310,18 +289,17 @@ mod tests {
     let start = Instant::now();
     let sample = |hz: u32| {
       let mut pages = Presence::new(PAGE);
-      pages.update(Some(1), 1, start, false);
-      pages.update(Some(2), 1, start, false);
+      pages.update(Some(1), start, false);
+      pages.update(Some(2), start, false);
       for tick in 1..=hz / 8 {
         pages.update(
           Some(2),
-          1,
           start + Duration::from_secs_f64(tick as f64 / hz as f64),
           false,
         );
       }
-      pages.update(Some(2), 1, start + Duration::from_millis(125), false);
-      pages.layers().last().unwrap().frame(0)
+      pages.update(Some(2), start + Duration::from_millis(125), false);
+      pages.layers().last().unwrap().frame()
     };
     assert_eq!(sample(60), sample(120));
     assert_eq!(sample(60), sample(144));
@@ -331,17 +309,17 @@ mod tests {
   fn dialog_can_be_dismissed_mid_entry_or_finished_immediately() {
     let mut dialog = Presence::new(DIALOG);
     let start = Instant::now();
-    assert!(!dialog.update(None, 1, start, false));
-    assert!(dialog.update(Some(()), 1, start, false));
+    assert!(!dialog.update(None, start, false));
+    assert!(dialog.update(Some(()), start, false));
     let dismiss = start + Duration::from_millis(80);
-    assert!(dialog.update(None, 1, dismiss, false));
+    assert!(dialog.update(None, dismiss, false));
     assert!(dialog.layers()[0].exiting);
-    assert!(!dialog.update(None, 1, dismiss + DIALOG.exit_duration, false));
+    assert!(!dialog.update(None, dismiss + DIALOG.exit_duration, false));
     assert!(dialog.layers().is_empty());
-    assert!(dialog.update(Some(()), 1, dismiss + Duration::from_secs(1), false));
-    assert!(!dialog.update(Some(()), 1, dismiss + Duration::from_secs(1), true));
-    assert_eq!(dialog.layers()[0].frame(0), Frame::VISIBLE);
-    assert!(!dialog.update(None, 1, dismiss + Duration::from_secs(1), true));
+    assert!(dialog.update(Some(()), dismiss + Duration::from_secs(1), false));
+    assert!(!dialog.update(Some(()), dismiss + Duration::from_secs(1), true));
+    assert_eq!(dialog.layers()[0].frame(), Frame::VISIBLE);
+    assert!(!dialog.update(None, dismiss + Duration::from_secs(1), true));
     assert!(dialog.layers().is_empty());
   }
 }

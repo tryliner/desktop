@@ -14,7 +14,7 @@ use gpui::{
 use crate::{
   features::{
     desktop_window::{WindowControls, WindowSession, resize_handles},
-    navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
+    navigation::{Destination, Navigation, NavigationAction, Overlay},
   },
   shared::{
     motion::{self, Layer, Presence},
@@ -139,17 +139,12 @@ impl Render for AppFrame {
     let destination = state.destination();
     let overlay = state.overlay();
     let settings_open = overlay == Some(Overlay::Settings);
-    let groups = match destination {
-      Destination::Home => 1,
-      Destination::Library => 1 + Collection::ALL.len(),
-      Destination::Collection(_) => 2,
-    };
     let now = Instant::now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
-    let page_moving = self.pages.update(Some(destination), groups, now, immediate);
+    let page_moving = self.pages.update(Some(destination), now, immediate);
     let dialog_moving = self
       .dialog
-      .update(settings_open.then_some(()), 1, now, immediate);
+      .update(settings_open.then_some(()), now, immediate);
     if page_moving || dialog_moving {
       window.request_animation_frame();
     }
@@ -158,9 +153,13 @@ impl Render for AppFrame {
       .absolute()
       .inset_0()
       .children(self.pages.layers().iter().map(|layer| {
+        let motion = layer.frame();
         div()
           .absolute()
-          .inset_0()
+          .left_0()
+          .top(px(motion.y))
+          .size_full()
+          .opacity(motion.opacity)
           .when(!layer.exiting, |page| page.occlude())
           .child((self.page)(layer))
       }));
@@ -189,7 +188,7 @@ impl Render for AppFrame {
       .child(layout)
       .child(self.search.clone())
       .when_some(self.dialog.layers().first(), |frame, dialog| {
-        let motion = dialog.frame(0);
+        let motion = dialog.frame();
         let dismiss = nav.clone();
         let layer = div()
           .absolute()
