@@ -405,7 +405,7 @@ impl Render for Search {
       .child(
         surface(field_bounds, self.palette)
           .when(self.open, |bar| bar.occlude())
-          .child(self.field(&query, frame, &switch, cx)),
+          .child(self.field(&query, frame, &switch, window, cx)),
       )
       .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
         if view.open && event.keystroke.key == "escape" {

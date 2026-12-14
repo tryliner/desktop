@@ -20,11 +20,11 @@ use crate::{
   },
   shared::{
     motion::{self, Layer, Presence},
-    ui::window_colors,
+    ui::{PageContext, window_colors},
   },
 };
 
-type PageRenderer = dyn Fn(&Layer<Destination>, bool) -> AnyElement;
+type PageRenderer = dyn Fn(&Layer<Destination>, PageContext) -> AnyElement;
 
 pub struct AppFrame {
   page: Box<PageRenderer>,
@@ -45,7 +45,7 @@ pub struct AppFrame {
 impl AppFrame {
   pub fn new(
     navigation: Entity<Navigation>,
-    page: impl Fn(&Layer<Destination>, bool) -> AnyElement + 'static,
+    page: impl Fn(&Layer<Destination>, PageContext) -> AnyElement + 'static,
     session: WindowSession,
     app_id: &'static str,
     window: &mut Window,
@@ -177,7 +177,14 @@ impl AppFrame {
     colors: &crate::shared::ui::WindowColors,
     disk: Option<reveal::Disk>,
   ) -> gpui::Div {
-    let show_cached = self.settings.read(cx).show_cached();
+    let appearance = self.appearance(window, cx);
+    let settings = self.settings.read(cx);
+    let show_cached = settings.show_cached();
+    let page_ctx = PageContext {
+      show_cached,
+      appearance,
+      accent: settings.accent_tones(appearance),
+    };
     let pages = div()
       .absolute()
       .inset_0()
@@ -190,7 +197,7 @@ impl AppFrame {
           .size_full()
           .opacity(motion.opacity)
           .when(!layer.exiting, |page| page.occlude())
-          .child((self.page)(layer, show_cached))
+          .child((self.page)(layer, page_ctx))
       }));
     layout::FrameLayout {
       pages,

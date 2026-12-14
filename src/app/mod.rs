@@ -11,7 +11,7 @@ use crate::{
   shared::{
     config::{Config, DEEP_LINK_SCHEME},
     motion::Layer,
-    ui::Assets,
+    ui::{Assets, PageContext, register_fonts},
   },
   widgets::AppFrame,
 };
@@ -54,6 +54,7 @@ pub fn run() -> ExitCode {
   }
   application.run(move |cx| {
     gpui_base::init(cx);
+    register_fonts(cx);
     open_window(title, app_id, outcome, cx);
   });
   status.get()
@@ -74,16 +75,23 @@ fn open_window(
       Destination::Home
     };
     let navigation = cx.new(|_| Navigation::new(initial));
+    let home = cx.new(pages::HomeState::new);
     let library = cx.new(|cx| pages::LibraryState::new(cx));
     let page_navigation = navigation.clone();
-    let page = move |layer: &Layer<Destination>, show_cached| match layer.key {
-      Destination::Home => pages::home(layer.frame()).into_any_element(),
+    let page = move |layer: &Layer<Destination>, context: PageContext| match layer.key {
+      Destination::Home => pages::HomePage {
+        state: home.clone(),
+        exiting: layer.exiting,
+        motion: layer.frame(),
+        context,
+      }
+      .into_any_element(),
       Destination::Library => pages::LibraryPage {
         navigation: page_navigation.clone(),
         state: library.clone(),
         exiting: layer.exiting,
         motion: layer.frame(),
-        show_cached,
+        show_cached: context.show_cached,
       }
       .into_any_element(),
       Destination::Collection(kind) => pages::collection(kind, layer.frame()).into_any_element(),

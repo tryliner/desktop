@@ -8,7 +8,7 @@ use gpui_base::motion::{Easing, Transition, transition};
 use super::Settings;
 use crate::shared::{
   motion::{ACCENT_EASE, ControlMotion, color_transition},
-  ui::ThemePreference,
+  ui::{AccentTones, ThemePreference},
 };
 
 mod custom;
@@ -145,23 +145,55 @@ impl Accent {
     }
   }
 
-  /// Returns `(control_fill, ink)` matching `accentTones` in Electron.
+  /// Returns `(control_fill, ink)` matching Settings control styling in Electron.
   pub(super) fn tones(self, dark: bool) -> (Rgba, Rgba) {
+    let tones = self.full_tones(dark);
+    let control = if !dark && self == Self::Preset(LEGACY_ACCENT) {
+      tones.text
+    } else {
+      tones.fill
+    };
+    (control, tones.ink)
+  }
+
+  /// Returns `{ fill, text, ink }` matching `accentTones` in Electron.
+  pub(super) fn full_tones(self, dark: bool) -> AccentTones {
     match self {
       Self::Mono => {
         if dark {
-          (rgb(0xffffff), rgb(0x0a0a0a))
+          AccentTones {
+            fill: rgb(0xffffff),
+            text: rgb(0xffffff),
+            ink: rgb(0x0a0a0a),
+          }
         } else {
-          (rgb(0x111111), rgb(0xffffff))
+          AccentTones {
+            fill: rgb(0x111111),
+            text: rgb(0x111111),
+            ink: rgb(0xffffff),
+          }
         }
       }
       Self::Preset(hex) => {
         if dark {
-          (rgb(hex), rgb(DARK_INK))
+          AccentTones {
+            fill: rgb(hex),
+            text: rgb(hex),
+            ink: rgb(DARK_INK),
+          }
         } else if hex == LEGACY_ACCENT {
-          (rgb(0x86b864), rgb(DARK_INK))
+          AccentTones {
+            fill: rgb(0xc4e8a8),
+            text: rgb(0x86b864),
+            ink: rgb(DARK_INK),
+          }
         } else {
-          deep_tone(hex)
+          let (color, ink) = deep_tone(hex);
+          AccentTones {
+            fill: color,
+            text: color,
+            ink,
+          }
         }
       }
     }
@@ -635,6 +667,7 @@ impl Settings {
             element.on_click(cx.listener(move |view, _, _, cx| {
               view.appearance_preview.dismiss();
               view.accent = accent;
+              cx.emit(super::Changed);
               cx.notify();
             }))
           })

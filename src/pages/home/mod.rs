@@ -1,0 +1,481 @@
+mod backdrop;
+mod modal;
+
+use std::{cell::Cell, rc::Rc, time::Duration};
+
+use gpui::{
+  App, Bounds, Context, Entity, FocusHandle, IntoElement, Pixels, RenderOnce, Rgba, Role, Window,
+  canvas, div, prelude::*, px, rgb, svg,
+};
+use gpui_base::motion::Easing;
+
+use crate::shared::{
+  motion::{ControlMotion, Frame, Morph, PILL_SWAP_DOWN, color_transition, state_switch},
+  ui::{PageContext, WAVE_FONT_FAMILY, spinner},
+};
+
+pub(super) const UI_FONT: &str = if cfg!(target_os = "linux") {
+  "Inter"
+} else {
+  "SF Pro Text"
+};
+
+const TITLE_TOP_SIZE: f32 = 50.;
+const TITLE_BOTTOM_SIZE: f32 = 80.;
+const TITLE_LINE_HEIGHT: f32 = 0.93;
+const PLAY_BTN_WIDTH: f32 = 132.;
+const PLAY_BTN_HEIGHT: f32 = 32.;
+pub(super) const SETTINGS_BTN_WIDTH: f32 = 52.;
+pub(super) const SETTINGS_BTN_HEIGHT: f32 = 32.;
+pub(super) const HERO_BTN_RADIUS: f32 = 9.;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WaveDiscovery {
+  Familiar,
+  #[default]
+  Balanced,
+  Fresh,
+}
+
+impl WaveDiscovery {
+  pub(super) const ALL: [Self; 3] = [Self::Familiar, Self::Balanced, Self::Fresh];
+
+  pub(super) fn index(self) -> usize {
+    match self {
+      Self::Familiar => 0,
+      Self::Balanced => 1,
+      Self::Fresh => 2,
+    }
+  }
+
+  pub(super) fn id(self) -> &'static str {
+    match self {
+      Self::Familiar => "familiar",
+      Self::Balanced => "balanced",
+      Self::Fresh => "fresh",
+    }
+  }
+
+  pub(super) fn label(self) -> &'static str {
+    match self {
+      Self::Familiar => "Familiar",
+      Self::Balanced => "Balanced",
+      Self::Fresh => "Fresh",
+    }
+  }
+
+  pub(super) fn caption(self) -> &'static str {
+    match self {
+      Self::Familiar => "~10% new",
+      Self::Balanced => "Your pace",
+      Self::Fresh => "~70% new",
+    }
+  }
+}
+
+pub struct HomeState {
+  playing: bool,
+  starting: bool,
+  settings_open: bool,
+  style_id: Option<&'static str>,
+  discovery: WaveDiscovery,
+  pub(super) draft_style_id: Option<&'static str>,
+  pub(super) draft_discovery: WaveDiscovery,
+  hovered_play: bool,
+  hovered_settings: bool,
+  pub(super) hovered_modal_close: bool,
+  pub(super) hovered_modal_cancel: bool,
+  pub(super) hovered_modal_play: bool,
+  pub(super) hovered_chip: Option<usize>,
+  pub(super) hovered_discovery: Option<WaveDiscovery>,
+  pub(super) settings_anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
+  pub(super) modal_height: Rc<Cell<Option<Pixels>>>,
+  pub(super) modal_focus: FocusHandle,
+}
+
+impl HomeState {
+  pub fn new(cx: &mut Context<Self>) -> Self {
+    Self {
+      playing: false,
+      starting: false,
+      settings_open: false,
+      style_id: None,
+      discovery: WaveDiscovery::Balanced,
+      draft_style_id: None,
+      draft_discovery: WaveDiscovery::Balanced,
+      hovered_play: false,
+      hovered_settings: false,
+      hovered_modal_close: false,
+      hovered_modal_cancel: false,
+      hovered_modal_play: false,
+      hovered_chip: None,
+      hovered_discovery: None,
+      settings_anchor: Rc::new(Cell::new(None)),
+      modal_height: Rc::new(Cell::new(None)),
+      modal_focus: cx.focus_handle(),
+    }
+  }
+
+  fn toggle_play(&mut self, cx: &mut Context<Self>) {
+    self.playing = !self.playing;
+    cx.notify();
+  }
+
+  fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.draft_style_id = self.style_id;
+    self.draft_discovery = self.discovery;
+    self.hovered_modal_close = false;
+    self.hovered_modal_cancel = false;
+    self.hovered_modal_play = false;
+    self.hovered_chip = None;
+    self.hovered_discovery = None;
+    self.settings_open = true;
+    self.modal_focus.focus(window, cx);
+    cx.notify();
+  }
+
+  pub(super) fn close_settings(&mut self, cx: &mut Context<Self>) {
+    if self.settings_open {
+      self.settings_open = false;
+      cx.notify();
+    }
+  }
+
+  pub(super) fn apply_settings(&mut self, cx: &mut Context<Self>) {
+    self.style_id = self.draft_style_id;
+    self.discovery = self.draft_discovery;
+    self.playing = true;
+    self.settings_open = false;
+    cx.notify();
+  }
+}
+
+#[derive(IntoElement)]
+pub struct HomePage {
+  pub state: Entity<HomeState>,
+  pub exiting: bool,
+  pub motion: Frame,
+  pub context: PageContext,
+}
+
+impl RenderOnce for HomePage {
+  fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let dark = self.context.dark();
+    let accent = self.context.accent;
+
+    let (playing, starting, settings_open, hovered_play, hovered_settings, settings_anchor_cell) = {
+      let state = self.state.read(cx);
+      (
+        state.playing,
+        state.starting,
+        state.settings_open,
+        state.hovered_play,
+        state.hovered_settings,
+        state.settings_anchor.clone(),
+      )
+    };
+
+    let modal_morph = Morph::popup("wave-settings-popup", settings_open, window, cx);
+    let show_modal = settings_open || modal_morph.progress > 0.;
+
+    let primary = rgb(if dark { 0xffffff } else { 0x18181b });
+    let accent_text = color_transition(
+      "wave-accent-text",
+      accent.text,
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let play_bg = color_transition(
+      "wave-play-bg",
+      Rgba {
+        a: if hovered_play && !self.exiting {
+          0.9
+        } else {
+          1.
+        },
+        ..accent.fill
+      },
+      Duration::from_millis(150),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let play_ink = color_transition(
+      "wave-play-ink",
+      accent.ink,
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+
+    let settings_bg_target = if dark {
+      Rgba {
+        r: 1.,
+        g: 1.,
+        b: 1.,
+        a: if hovered_settings && !self.exiting {
+          0.16
+        } else {
+          0.10
+        },
+      }
+    } else {
+      Rgba {
+        r: 0.,
+        g: 0.,
+        b: 0.,
+        a: if hovered_settings && !self.exiting {
+          0.09
+        } else {
+          0.05
+        },
+      }
+    };
+    let settings_bg = color_transition(
+      "wave-settings-bg",
+      settings_bg_target,
+      Duration::from_millis(150),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+
+    let play_layers = state_switch(
+      "my-wave-play-swap",
+      playing,
+      if playing { "Pause" } else { "Play" },
+      px(PLAY_BTN_HEIGHT),
+      PILL_SWAP_DOWN,
+      window,
+      cx,
+      |layer| {
+        let icon = if layer.key {
+          "home/pause.svg"
+        } else {
+          "home/play.svg"
+        };
+        div()
+          .w_full()
+          .px(px(22.))
+          .flex()
+          .items_center()
+          .justify_center()
+          .gap(px(7.))
+          .child(
+            svg()
+              .path(icon)
+              .size(px(16.))
+              .flex_shrink_0()
+              .text_color(play_ink),
+          )
+          .child(div().whitespace_nowrap().child(layer.text))
+      },
+    );
+
+    let backdrop_tint = if dark { accent.fill } else { accent.text };
+    let motion = self.motion;
+
+    let play_hover_state = self.state.clone();
+    let play_click_state = self.state.clone();
+    let play_button = div()
+      .id("my-wave-play")
+      .relative()
+      .h(px(PLAY_BTN_HEIGHT))
+      .min_w(px(PLAY_BTN_WIDTH))
+      .rounded(px(HERO_BTN_RADIUS))
+      .overflow_hidden()
+      .bg(play_bg)
+      .text_color(play_ink)
+      .text_size(px(14.))
+      .line_height(px(16.))
+      .when(!self.exiting, |btn| {
+        btn
+          .press_motion(window, cx)
+          .role(Role::Button)
+          .aria_label(if playing { "Pause" } else { "Play" })
+          .tab_index(0)
+          .cursor_pointer()
+          .on_hover(move |on: &bool, _, cx| {
+            play_hover_state.update(cx, |s, cx| {
+              s.hovered_play = *on;
+              cx.notify();
+            });
+          })
+          .on_click(move |_, _, cx| {
+            play_click_state.update(cx, |s, cx| s.toggle_play(cx));
+          })
+      })
+      .child(
+        div()
+          .relative()
+          .size_full()
+          .opacity(if starting { 0.3 } else { 1. })
+          .children(play_layers),
+      )
+      .when(starting, |btn| {
+        btn.child(
+          div()
+            .absolute()
+            .inset_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(spinner(
+              "my-wave-spinner",
+              px(14.),
+              1.8,
+              play_ink,
+              window,
+              cx,
+            )),
+        )
+      });
+
+    let settings_hover_state = self.state.clone();
+    let settings_click_state = self.state.clone();
+    let anchor_recorder = settings_anchor_cell;
+    let settings_button = div()
+      .id("my-wave-settings")
+      .relative()
+      .w(px(SETTINGS_BTN_WIDTH))
+      .h(px(SETTINGS_BTN_HEIGHT))
+      .rounded(px(HERO_BTN_RADIUS))
+      .flex()
+      .items_center()
+      .justify_center()
+      .bg(settings_bg)
+      .when(!self.exiting, |btn| {
+        btn
+          .press_motion(window, cx)
+          .role(Role::Button)
+          .aria_label("Configure My Wave")
+          .aria_expanded(settings_open)
+          .tab_index(0)
+          .cursor_pointer()
+          .on_hover(move |on: &bool, _, cx| {
+            settings_hover_state.update(cx, |s, cx| {
+              s.hovered_settings = *on;
+              cx.notify();
+            });
+          })
+          .on_click(move |_, window, cx| {
+            settings_click_state.update(cx, |s, cx| s.open_settings(window, cx));
+          })
+      })
+      .child(
+        canvas(
+          move |bounds, _, _| anchor_recorder.set(Some(bounds)),
+          |_, (), _, _| {},
+        )
+        .absolute()
+        .inset_0(),
+      )
+      .child(
+        svg()
+          .path("home/settings.svg")
+          .size(px(16.))
+          .flex_shrink_0()
+          .text_color(primary),
+      );
+
+    let hero = div()
+      .relative()
+      .w_full()
+      .flex()
+      .items_center()
+      .justify_between()
+      .gap(px(24.))
+      .px(px(24.))
+      .pt(px(24.))
+      .pb(px(14.))
+      .child(
+        div()
+          .flex()
+          .flex_col()
+          .items_start()
+          .child(
+            div()
+              .id("my-wave-title")
+              .role(Role::Heading)
+              .aria_level(1)
+              .flex()
+              .flex_col()
+              .font_family(WAVE_FONT_FAMILY)
+              .child(
+                div()
+                  .text_size(px(TITLE_TOP_SIZE))
+                  .line_height(px(TITLE_TOP_SIZE * TITLE_LINE_HEIGHT))
+                  .text_color(primary)
+                  .child(motion.label("My")),
+              )
+              .child(
+                div()
+                  .text_size(px(TITLE_BOTTOM_SIZE))
+                  .line_height(px(TITLE_BOTTOM_SIZE * TITLE_LINE_HEIGHT))
+                  .text_color(accent_text)
+                  .child(motion.label("Wave")),
+              ),
+          )
+          .child(
+            div()
+              .mt(px(20.))
+              .flex()
+              .items_center()
+              .gap(px(8.))
+              .font_family(UI_FONT)
+              .child(play_button)
+              .child(settings_button),
+          ),
+      );
+
+    div()
+      .id("home-page")
+      .relative()
+      .size_full()
+      .overflow_y_scroll()
+      .pt(px(10.))
+      .child(backdrop::my_wave_backdrop(dark, backdrop_tint, window))
+      .child(hero)
+      .when(show_modal, |page| {
+        page.child(modal::wave_settings_modal(
+          &self.state,
+          dark,
+          accent,
+          modal_morph,
+          settings_open,
+          window,
+          cx,
+        ))
+      })
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn discovery_modes_match_electron_copy_and_order() {
+    let items: Vec<_> = WaveDiscovery::ALL
+      .into_iter()
+      .map(|m| (m.index(), m.id(), m.label(), m.caption()))
+      .collect();
+    assert_eq!(
+      items,
+      vec![
+        (0, "familiar", "Familiar", "~10% new"),
+        (1, "balanced", "Balanced", "Your pace"),
+        (2, "fresh", "Fresh", "~70% new"),
+      ]
+    );
+  }
+
+  #[test]
+  fn title_line_heights_match_electron_leading_093() {
+    assert!((TITLE_TOP_SIZE * TITLE_LINE_HEIGHT - 46.5).abs() < 0.001);
+    assert!((TITLE_BOTTOM_SIZE * TITLE_LINE_HEIGHT - 74.4).abs() < 0.001);
+  }
+}

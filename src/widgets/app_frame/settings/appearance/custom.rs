@@ -126,6 +126,7 @@ impl Settings {
     let color = Color::from_point(pos, bounds);
     self.appearance_preview.picker.color = color;
     self.accent = Accent::Preset(color.hex());
+    cx.emit(super::super::Changed);
     cx.notify();
   }
 
@@ -167,6 +168,7 @@ impl Settings {
             if !picker.dismiss() {
               picker.open = true;
               view.accent = Accent::Preset(picker.color.hex());
+              cx.emit(super::super::Changed);
             }
             cx.notify();
           }))
@@ -251,6 +253,7 @@ impl Settings {
             let color = &mut view.appearance_preview.picker.color;
             if color.step(&event.keystroke.key, event.keystroke.modifiers.shift) {
               view.accent = Accent::Preset(color.hex());
+              cx.emit(super::super::Changed);
               cx.stop_propagation();
               cx.notify();
             }

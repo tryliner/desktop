@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-  AnyElement, Context, Div, FontWeight, Pixels, Rgba, Role, SharedString, TimedTransformation,
-  Transformation, Window, div, linear_color_stop, linear_gradient, prelude::*, px, svg,
+  AnyElement, Context, Div, FontWeight, Pixels, Rgba, Role, SharedString, Window, div,
+  linear_color_stop, linear_gradient, prelude::*, px, svg,
 };
 use gpui_base::{
   input::Input,
@@ -17,7 +17,7 @@ use crate::{
   },
   shared::{
     motion::{Frame, TextSwitch},
-    ui::thumbnail,
+    ui::{spinner, thumbnail},
   },
 };
 
@@ -40,27 +40,28 @@ impl Search {
     query: &str,
     motion: Frame,
     switch: &TextSwitch,
-    cx: &Context<Self>,
+    window: &mut Window,
+    cx: &mut Context<Self>,
   ) -> impl IntoElement {
     let line_height = px(20.);
     let colors = self.palette;
     let loading = self.debounce.is_some();
     let icon = if loading {
-      svg()
-        .path("navigation/loading.svg")
-        .size(px(18.))
-        .text_color(colors.secondary)
-        .when(!cx.reduce_motion(), |icon| {
-          icon.with_timed_transformation(TimedTransformation::rotation(
-            Duration::from_secs(1),
-            Transformation::default(),
-          ))
-        })
+      spinner(
+        "search-loading-spinner",
+        px(17.),
+        1.5,
+        colors.secondary,
+        window,
+        cx,
+      )
+      .into_any_element()
     } else {
       svg()
         .path("navigation/search-line.svg")
         .size(line_height)
         .text_color(colors.muted)
+        .into_any_element()
     };
     let switching = if query.is_empty() {
       switch.lower.opacity > 0.

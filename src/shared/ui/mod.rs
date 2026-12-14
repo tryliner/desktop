@@ -1,13 +1,47 @@
 mod assets;
+mod spinner;
 mod thumbnail;
 
 pub use assets::Assets;
+pub use spinner::spinner;
 pub use thumbnail::thumbnail;
 
-use gpui::{Rgba, WindowAppearance, rgb, rgba};
+use std::borrow::Cow;
+
+use gpui::{App, Rgba, WindowAppearance, rgb, rgba};
 
 pub const FRAME_INSET: f32 = 6.;
 pub const SIDEBAR_WIDTH: f32 = 56.;
+pub const WAVE_FONT_FAMILY: &str = "Roboto Flex Wave";
+
+pub fn register_fonts(cx: &mut App) {
+  let _ = cx
+    .text_system()
+    .add_fonts(vec![Cow::Borrowed(assets::WAVE_FONT_BYTES)]);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AccentTones {
+  pub fill: Rgba,
+  pub text: Rgba,
+  pub ink: Rgba,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PageContext {
+  pub show_cached: bool,
+  pub appearance: WindowAppearance,
+  pub accent: AccentTones,
+}
+
+impl PageContext {
+  pub fn dark(self) -> bool {
+    matches!(
+      self.appearance,
+      WindowAppearance::Dark | WindowAppearance::VibrantDark
+    )
+  }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemePreference {
