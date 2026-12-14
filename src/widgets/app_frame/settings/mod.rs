@@ -281,32 +281,52 @@ impl Settings {
       .relative()
       .flex_1()
       .min_w_0()
-      .children(layers.into_iter().map(|layer| {
-        let frame = layer.frame;
-        let subtitle = layer.key.header().1;
+      // Resting origins stay at 0 and 26. Give each line its own mask
+      // and use the outer padding during the exchange: the shared
+      // phase opens a little space between the pairs, then closes it.
+      .child(
         div()
           .absolute()
           .left_0()
           .right_0()
-          .top(px(frame.y))
-          .opacity(frame.opacity)
-          .flex()
-          .flex_col()
-          .gap(px(4.))
-          .child(
-            div()
-              .text_size(px(18.))
-              .line_height(px(22.))
-              .font_weight(FontWeight::SEMIBOLD)
-              .child(frame.label(layer.text)),
-          )
-          .child(
-            div()
-              .text_color(c.muted)
-              .line_height(px(19.))
-              .child(frame.label(subtitle)),
-          )
-      }))
+          .top(px(-17.))
+          .h(px(40.))
+          .overflow_hidden()
+          .text_size(px(18.))
+          .line_height(px(22.))
+          .font_weight(FontWeight::SEMIBOLD)
+          .children(layers.iter().map(|layer| {
+            let frame = layer.frame;
+            frame
+              .label(layer.text.clone())
+              .absolute()
+              .left_0()
+              .right_0()
+              .top(px(17. + frame.y - frame.y.abs() * frame.opacity))
+              .opacity(frame.opacity)
+          })),
+      )
+      .child(
+        div()
+          .absolute()
+          .left_0()
+          .right_0()
+          .top(px(25.))
+          .bottom_0()
+          .overflow_hidden()
+          .text_color(c.muted)
+          .line_height(px(19.))
+          .children(layers.iter().map(|layer| {
+            let frame = layer.frame;
+            frame
+              .label(layer.key.header().1)
+              .absolute()
+              .left_0()
+              .right_0()
+              .top(px(1. + (frame.y + frame.y.abs() * frame.opacity) * 0.85))
+              .opacity(frame.opacity)
+          })),
+      )
   }
 
   fn theme_label(&self, id: &'static str) -> (gpui::Div, Palette) {

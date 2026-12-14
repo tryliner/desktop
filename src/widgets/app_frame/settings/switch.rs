@@ -1,23 +1,19 @@
-//! A switch stays a native click target. Only the thumb follows the drag;
+//! A switch stays a native click target. Dragging previews a snap;
 //! the caller's state changes once, when a release chooses a different side.
-use std::{
-  cell::Cell,
-  rc::Rc,
-  time::{Duration, Instant},
-};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 use gpui::{
   ClickEvent, Context, Div, MouseButton, MouseMoveEvent, Pixels, Point, Rgba, Role, Stateful,
   Toggled, Window, canvas, div, prelude::*, px,
 };
-use gpui_base::motion::{Easing, Transition, transition};
+use gpui_base::motion::{Easing, Transition, spring, transition};
 
 use super::Settings;
-use crate::shared::motion::{SWITCH_EASE, color_mix};
+use crate::shared::motion::{color_mix, physics_spring};
 
-const TRAVEL: f32 = 16.;
+// Three-pixel dead band around the midpoint prevents jitter after a snap.
+const HYSTERESIS: f32 = 1.5;
 const SLOP: f32 = 3.;
-const RELAX: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy)]
 pub(super) struct Press {
@@ -25,47 +21,30 @@ pub(super) struct Press {
   down: Point<Pixels>,
   middle: Pixels,
   dragging: bool,
-  x: Pixels,
-  moved: Instant,
-  speed: f32,
+  preview: bool,
 }
 
 impl Press {
-  fn update(&mut self, pos: Point<Pixels>, now: Instant) -> bool {
+  fn update(&mut self, pos: Point<Pixels>) -> bool {
     if (pos.y - self.down.y).abs() > px(12.) {
       return false;
     }
     self.dragging |= (pos.x - self.down.x).abs() >= px(SLOP);
-    let elapsed = now.saturating_duration_since(self.moved).as_secs_f32();
-    self.speed = (f32::from((pos.x - self.x).abs()) / elapsed.max(0.008) / 750.).min(1.);
-    self.x = pos.x;
-    self.moved = now;
+    if self.dragging {
+      let delta = pos.x - self.middle;
+      if delta.abs() >= px(HYSTERESIS) {
+        self.preview = delta > px(0.);
+      }
+    }
     true
-  }
-
-  fn position(self) -> f32 {
-    (0.5 + f32::from(self.x - self.middle) / TRAVEL).clamp(0., 1.)
   }
 
   fn changes(self, checked: bool, inside: bool) -> bool {
     if self.dragging {
-      if (self.x - self.middle).abs() <= px(0.5) {
-        return false;
-      }
-      (self.x > self.middle) != checked
+      self.preview != checked
     } else {
       inside
     }
-  }
-
-  fn strain(self, now: Instant, window: &Window) -> f32 {
-    let edge = ((f32::from((self.x - self.middle).abs()) - TRAVEL / 2.) / 12.).clamp(0., 1.);
-    let age = now.saturating_duration_since(self.moved).as_secs_f32() / RELAX.as_secs_f32();
-    let speed = self.speed * (1. - Easing::EaseOut.sample(age.min(1.)));
-    if speed > 0.01 {
-      window.request_animation_frame();
-    }
-    speed * 1.6 - edge * 0.9
   }
 }
 
@@ -90,7 +69,7 @@ impl Settings {
       return false;
     };
     self.cancel_switch(cx);
-    press.update(position, cx.background_executor().now()) && press.changes(checked, inside)
+    press.update(position) && press.changes(checked, inside)
   }
 
   pub(super) fn setting_switch(
@@ -108,32 +87,32 @@ impl Settings {
       .pressed_toggle
       .filter(|p| enabled && !self.passive_body && p.label == label);
     let drag = press.filter(|p| p.dragging);
-    let reduced = cx.reduce_motion();
-    let endpoint = if checked { 1. } else { 0. };
-    let policy = if drag.is_some() || reduced {
-      Duration::ZERO
-    } else {
-      Duration::from_millis(150)
-    };
-    let position = transition(
+    // No continuous pointer target: retarget only at a detent or release.
+    // GPUI settles both springs immediately when motion is reduced.
+    let preview = drag.map_or(checked, |p| p.preview);
+    let snap = physics_spring(2500., 80., 1.).with_epsilon(0.002);
+    let position = spring(
       (label, "switch-position"),
-      drag.map_or(endpoint, Press::position),
-      Transition::new(policy).easing(SWITCH_EASE),
+      if preview { 1_f32 } else { 0. },
+      snap,
       window,
       cx,
-    );
-    let strain = drag
-      .filter(|_| !reduced)
-      .map_or(0., |p| p.strain(cx.background_executor().now(), window));
-    let strain = transition(
-      (label, "switch-strain"),
-      strain,
-      Transition::new(policy).easing(SWITCH_EASE),
+    )
+    .clamp(0., 1.);
+    let stretch = spring(
+      (label, "switch-stretch"),
+      if drag.is_some() && !cx.reduce_motion() {
+        1_f32
+      } else {
+        0.
+      },
+      physics_spring(1950., 70., 1.).with_epsilon(0.005),
       window,
       cx,
-    );
-    let width = px(18. + strain);
-    let height = px(18. - strain * 0.5);
+    )
+    .clamp(0., 1.);
+    let width = px(18. + 4. * stretch);
+    let height = px(18. - stretch);
     let left = px(2.) + (px(34.) - width) * position;
     let hover = transition(
       (label, "switch-hover"),
@@ -191,9 +170,7 @@ impl Settings {
                 down: event.position,
                 middle: middle.get(),
                 dragging: false,
-                x: event.position.x,
-                moved: cx.background_executor().now(),
-                speed: 0.,
+                preview: checked,
               });
               cx.notify();
             }),
@@ -236,7 +213,7 @@ impl Settings {
         // drag/drop session. Listeners disappear with the active press.
         let moved = cx.listener(move |view, event: &MouseMoveEvent, _, cx| {
           if let Some(p) = view.pressed_toggle.as_mut().filter(|p| p.label == label) {
-            if !event.dragging() || !p.update(event.position, cx.background_executor().now()) {
+            if !event.dragging() || !p.update(event.position) {
               view.pressed_toggle = None;
             }
             cx.notify();
@@ -279,38 +256,52 @@ mod tests {
       down: point(px(x), px(11.)),
       middle: px(19.),
       dragging: false,
-      x: px(x),
-      moved: Instant::now(),
-      speed: 0.,
+      preview: x > 19.,
     }
   }
 
   #[test]
   fn jitter_is_a_click_but_a_reversed_drag_does_not_toggle() {
     let mut p = press(11.);
-    let now = p.moved;
-    assert!(p.update(point(px(13.), px(12.)), now));
+    assert!(p.update(point(px(13.), px(12.))));
     assert!(p.changes(false, true));
     assert!(!p.changes(false, false));
-    assert!(p.update(point(px(27.), px(11.)), now));
+    assert!(p.update(point(px(27.), px(11.))));
     assert!(p.changes(false, true));
-    assert!(p.update(point(px(11.), px(11.)), now));
+    assert!(p.update(point(px(11.), px(11.))));
     assert!(!p.changes(false, true));
   }
 
   #[test]
   fn drag_clamps_to_both_ends_and_vertical_travel_cancels() {
     let mut p = press(27.);
-    let now = p.moved;
-    assert!(p.update(point(px(-20.), px(12.)), now));
-    assert_eq!(p.position(), 0.);
+    assert!(p.update(point(px(-20.), px(12.))));
+    assert!(!p.preview);
     assert!(p.changes(true, false));
-    assert!(p.update(point(px(19.), px(11.)), now));
-    assert_eq!(p.position(), 0.5);
-    assert!(!p.changes(true, true));
-    assert!(p.update(point(px(48.), px(11.)), now));
-    assert_eq!(p.position(), 1.);
+    assert!(p.update(point(px(19.), px(11.))));
+    assert!(!p.preview);
+    assert!(p.changes(true, true));
+    assert!(p.update(point(px(48.), px(11.))));
+    assert!(p.preview);
     assert!(!p.changes(true, false));
-    assert!(!p.update(point(px(0.), px(35.)), now));
+    assert!(!p.update(point(px(0.), px(35.))));
+  }
+
+  #[test]
+  fn drag_preview_latches_until_crossing_back_and_commits_only_on_release() {
+    let mut p = press(11.);
+    for (x, expected) in [
+      (18., false),
+      (20., false),
+      (21., true),
+      (18., true),
+      (17., false),
+    ] {
+      assert!(p.update(point(px(x), px(11.))));
+      assert_eq!(p.preview, expected);
+      assert_eq!(p.changes(false, true), expected);
+    }
+    assert!(p.dragging);
+    assert!(!p.changes(false, false));
   }
 }

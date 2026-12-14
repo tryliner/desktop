@@ -5,8 +5,8 @@ mod morph;
 mod paint;
 
 pub use controls::{
-  ACCENT_EASE, CONFIRM_SWAP, HEADING_SWAP, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, SWITCH_EASE,
-  TextSwap, color_mix, color_transition, physics_spring, repeat_progress, smooth, tween_number,
+  ACCENT_EASE, CONFIRM_SWAP, HEADING_SWAP, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, TextSwap,
+  color_mix, color_transition, physics_spring, repeat_progress, smooth, tween_number,
 };
 pub use feedback::ControlMotion;
 pub use morph::{Morph, TextSwitch};
