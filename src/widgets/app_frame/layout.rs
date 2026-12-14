@@ -64,9 +64,7 @@ impl FrameLayout<'_> {
         .rounded(px(PANEL_RADIUS))
         .bg(self.colors.panel)
         .when_some(self.disk, |panel, d| {
-          d.paint(panel, PANEL_RADIUS, |a| {
-            crate::shared::ui::window_colors(a).panel
-          })
+          d.paint(panel, |a| crate::shared::ui::window_colors(a).panel)
         })
         .overflow_hidden(),
       self.trace,

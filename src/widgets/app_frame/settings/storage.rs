@@ -9,7 +9,7 @@ use gpui_base::motion::transition;
 use super::{Screen, Settings};
 use crate::{
   features::storage::{Category, GB, SignOut, format_bytes},
-  shared::motion::{SMOOTH_EASE, repeat_progress, smooth, tween_number},
+  shared::motion::{ControlMotion, SMOOTH_EASE, repeat_progress, smooth, tween_number},
 };
 
 const LIKED: &str = "downloads liked songs download automatically";
@@ -479,13 +479,6 @@ impl Settings {
         .flex()
         .items_center()
         .justify_center()
-        .hover(move |s| {
-          if label == "Move" {
-            s.opacity(0.9)
-          } else {
-            s.bg(c.hover)
-          }
-        })
         .child(label)
     };
     let progress = matches!(self.screen, Screen::Working(_)).then(|| {
@@ -584,16 +577,17 @@ impl Settings {
               .gap(px(8.))
               .mt(px(24.))
               .child(
-                button(if moving { "Cancel" } else { "Done" }).on_click(cx.listener(
-                  |view, _, _, cx| {
+                button(if moving { "Cancel" } else { "Done" })
+                  .pointer_motion(window, cx)
+                  .on_click(cx.listener(|view, _, _, cx| {
                     view.set_screen(Screen::Main);
                     cx.notify();
-                  },
-                )),
+                  })),
               )
               .when(moving, |actions| {
                 actions.child(
                   button("Move")
+                    .pointer_motion(window, cx)
                     .bg(c.accent_fill)
                     .text_color(c.accent_ink)
                     .on_click(cx.listener(|view, _, _, cx| {

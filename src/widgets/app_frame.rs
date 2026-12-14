@@ -28,6 +28,7 @@ type PageRenderer = dyn Fn(&Layer<Destination>, bool) -> AnyElement;
 
 pub struct AppFrame {
   page: Box<PageRenderer>,
+  backdrop: Entity<Backdrop>,
   pages: Presence<Destination>,
   dialog: settings_motion::SettingsMotion,
   controls: WindowControls,
@@ -74,8 +75,11 @@ impl AppFrame {
     .detach();
 
     let settings = cx.new(|cx| settings::Settings::new(app_id, navigation.clone(), window, cx));
-    cx.subscribe(&settings, |_, _, _: &settings::Changed, cx| cx.notify())
-      .detach();
+    cx.subscribe(&settings, |view, _, _: &settings::Changed, cx| {
+      view.backdrop.update(cx, |_, cx| cx.notify());
+      cx.notify();
+    })
+    .detach();
     let search_anchor = search::Anchor::default();
     let search = cx.new(|cx| {
       search::Search::new(
@@ -86,8 +90,10 @@ impl AppFrame {
         cx,
       )
     });
+    let owner = cx.weak_entity();
     Self {
       page: Box::new(page),
+      backdrop: cx.new(|_| Backdrop(owner)),
       pages: Presence::new(motion::PAGE),
       dialog: settings_motion::SettingsMotion::new(),
       controls: WindowControls::new(session, window, cx),
@@ -138,7 +144,60 @@ impl AppFrame {
         }
       }
     }
+    self.backdrop.update(cx, |_, cx| cx.notify());
     self.overlay = current;
+  }
+}
+
+// The page behind Settings does not move with the dialog. Reuse its GPUI
+// scene until navigation, preferences, bounds or the inherited palette change.
+// Never freeze an active page transition or a live theme reveal.
+struct Backdrop(gpui::WeakEntity<AppFrame>);
+impl Render for Backdrop {
+  fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    let Some(owner) = self.0.upgrade() else {
+      return div();
+    };
+    let frame = owner.read(cx);
+    let colors = window_colors(frame.appearance(window, cx));
+    frame.layout(window, cx, &colors, None)
+  }
+}
+
+impl AppFrame {
+  fn layout(
+    &self,
+    window: &Window,
+    cx: &gpui::App,
+    colors: &crate::shared::ui::WindowColors,
+    disk: Option<reveal::Disk>,
+  ) -> gpui::Div {
+    let show_cached = self.settings.read(cx).show_cached();
+    let pages = div()
+      .absolute()
+      .inset_0()
+      .children(self.pages.layers().iter().map(|layer| {
+        let motion = layer.frame();
+        div()
+          .absolute()
+          .left_0()
+          .top(px(motion.y))
+          .size_full()
+          .opacity(motion.opacity)
+          .when(!layer.exiting, |page| page.occlude())
+          .child((self.page)(layer, show_cached))
+      }));
+    layout::FrameLayout {
+      pages,
+      show_cached,
+      search_anchor: &self.search_anchor,
+      controls: &self.controls,
+      navigation: &self.navigation,
+      colors,
+      disk,
+      trace: self.trace.as_ref(),
+    }
+    .render(window, cx)
   }
 }
 
@@ -169,33 +228,16 @@ impl Render for AppFrame {
       window.request_animation_frame();
     }
 
-    let show_cached = self.settings.read(cx).show_cached();
-    let pages = div()
-      .absolute()
-      .inset_0()
-      .children(self.pages.layers().iter().map(|layer| {
-        let motion = layer.frame();
-        div()
-          .absolute()
-          .left_0()
-          .top(px(motion.y))
-          .size_full()
-          .opacity(motion.opacity)
-          .when(!layer.exiting, |page| page.occlude())
-          .child((self.page)(layer, show_cached))
-      }));
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
-    let layout = layout::FrameLayout {
-      pages,
-      show_cached,
-      search_anchor: &self.search_anchor,
-      controls: &self.controls,
-      navigation: &self.navigation,
-      colors: &colors,
-      disk,
-      trace: self.trace.as_ref(),
-    }
-    .render(window, cx);
+    let layout = if dialog.is_some() && !page_moving && disk.is_none() && self.trace.is_none() {
+      self
+        .backdrop
+        .clone()
+        .cached(gpui::StyleRefinement::default().size_full())
+        .into_any_element()
+    } else {
+      self.layout(window, cx, &colors, disk).into_any_element()
+    };
     let nav = self.navigation.clone();
     let shortcuts = nav.clone();
 
@@ -203,21 +245,11 @@ impl Render for AppFrame {
       .relative()
       .size_full()
       .bg(colors.canvas)
-      .when_some(disk, |frame, d| {
-        d.paint(
-          frame,
-          if window.is_maximized() || window.is_fullscreen() {
-            0.
-          } else {
-            12.
-          },
-          |a| window_colors(a).canvas,
-        )
-      })
       .text_color(colors.foreground)
       .when(!window.is_maximized() && !window.is_fullscreen(), |frame| {
         frame.rounded(px(12.)).overflow_hidden()
       })
+      .when_some(disk, |frame, d| d.paint(frame, |a| window_colors(a).canvas))
       .child(layout)
       .child(self.search.clone())
       .when_some(dialog, |frame, motion| {

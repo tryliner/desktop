@@ -4,7 +4,9 @@ use gpui::{Context, Div, FontWeight, Rgba, Window, div, prelude::*, px, rgb, svg
 use gpui_base::motion::{Easing, transition};
 
 use super::{Settings, controls::measure_text};
-use crate::shared::motion::{CONFIRM_SWAP, PILL_SWAP, TextSwap, color_transition, smooth};
+use crate::shared::motion::{
+  CONFIRM_SWAP, ControlMotion, PILL_SWAP, TextSwap, color_transition, smooth,
+};
 
 const SIGN_IN: &str = "Sign in to Liner";
 const SIGNED_OUT: &str = "Not currently signed in to a recognized session.";
@@ -236,7 +238,7 @@ impl Settings {
             div()
               .id("account-delete")
               .cursor_pointer()
-              .hover(|v| v.opacity(0.8))
+              .pointer_motion(window, cx)
               .on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Delete, cx)))
               .child("Delete account…"),
           ),
@@ -411,6 +413,7 @@ impl Settings {
       div()
         .id(id)
         .cursor_pointer()
+        .press_motion(window, cx)
         .on_click(cx.listener(move |v, _, _, cx| {
           if session {
             v.pill_settle(id, cx);
@@ -490,6 +493,7 @@ impl Settings {
       div()
         .id(ID)
         .cursor_pointer()
+        .press_motion(window, cx)
         .on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Others, cx)))
         .w(width)
         .h(px(28.))

@@ -10,7 +10,7 @@ use gpui::{
 use gpui_base::motion::{Easing, Transition, transition};
 
 use super::Settings;
-use crate::shared::motion::{PILL_SWAP, TextSwap, color_transition, smooth};
+use crate::shared::motion::{ControlMotion, PILL_SWAP, TextSwap, color_transition, smooth};
 
 #[derive(Default)]
 pub(super) struct MenuState {
@@ -141,6 +141,7 @@ impl Settings {
       .when(enabled, |trigger| {
         trigger
           .tab_index(0)
+          .press_motion(window, cx)
           .cursor_pointer()
           .on_hover(cx.listener(move |view, hovered: &bool, _, cx| {
             if *hovered {
@@ -261,6 +262,7 @@ impl Settings {
         .when(open, |row| {
           row
             .cursor_pointer()
+            .press_motion(window, cx)
             .on_hover(cx.listener(move |view, on: &bool, _, cx| {
               if view.menu.open != Some(label) {
                 return;

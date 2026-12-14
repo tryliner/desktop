@@ -1,5 +1,6 @@
 //! Keyed enter/exit animation. Each layer has a single track for all its content.
 mod controls;
+mod feedback;
 mod morph;
 mod paint;
 
@@ -7,6 +8,7 @@ pub use controls::{
   ACCENT_EASE, CONFIRM_SWAP, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, SWITCH_EASE, TextSwap,
   color_transition, physics_spring, repeat_progress, smooth, tween_number,
 };
+pub use feedback::ControlMotion;
 pub use morph::{Morph, TextSwitch};
 
 use std::time::{Duration, Instant};
@@ -32,49 +34,42 @@ impl Frame {
 }
 
 #[derive(Clone, Copy)]
-pub struct Preset {
-  pub initial: Frame,
-  pub exit: Frame,
-  pub enter_duration: Duration,
-  pub exit_duration: Duration,
-  pub spring: SpringConfig,
+pub enum Preset {
+  Page,
+  Popup { travel: f32 },
 }
 
-pub const PAGE: Preset = Preset {
-  initial: Frame {
-    opacity: 0.,
-    y: 4.,
-    blur: 0.75,
-    ..Frame::VISIBLE
-  },
-  exit: Frame {
-    opacity: 0.,
-    blur: 1.,
-    ..Frame::VISIBLE
-  },
-  enter_duration: Duration::from_millis(130),
-  exit_duration: Duration::from_millis(75),
-  // Critical damping keeps the incoming page from overshooting its baseline.
-  spring: SpringConfig::new(2704., 104., 1.),
-};
+impl Preset {
+  pub const fn initial(self) -> Frame {
+    match self {
+      Self::Page => PAGE_START,
+      Self::Popup { travel } => Frame {
+        opacity: 0.,
+        blur: 1.,
+        y: travel,
+        ..Frame::VISIBLE
+      },
+    }
+  }
+}
 
-pub const DIALOG: Preset = Preset {
-  initial: Frame {
-    opacity: 0.,
-    y: 10.,
-    scale: 0.96,
-    blur: 0.,
-  },
-  exit: Frame {
-    opacity: 0.,
-    y: 4.,
-    scale: 0.98,
-    blur: 0.,
-  },
-  enter_duration: Duration::from_millis(180),
-  exit_duration: Duration::from_millis(110),
-  spring: SpringConfig::new(740., 42., 0.8),
+pub const PAGE: Preset = Preset::Page;
+pub const DIALOG: Preset = Preset::Popup { travel: 10. };
+
+const PAGE_START: Frame = Frame {
+  opacity: 0.,
+  y: 4.,
+  blur: 0.75,
+  ..Frame::VISIBLE
 };
+const PAGE_EXIT: Frame = Frame {
+  opacity: 0.,
+  blur: 1.,
+  ..Frame::VISIBLE
+};
+const PAGE_ENTER_TIME: Duration = Duration::from_millis(130);
+const PAGE_EXIT_TIME: Duration = Duration::from_millis(75);
+const PAGE_SPRING: SpringConfig = SpringConfig::new(2704., 104., 1.);
 
 #[derive(Clone, Copy)]
 struct Sample {
@@ -97,6 +92,7 @@ struct Track {
   from: Sample,
   current: Sample,
   start: Instant,
+  progress: SpringState,
 }
 
 impl Track {
@@ -106,15 +102,48 @@ impl Track {
       from: sample,
       current: sample,
       start,
+      progress: SpringState {
+        position: frame.opacity,
+        velocity: 0.,
+      },
     }
   }
 
   fn sample(&mut self, now: Instant, preset: Preset, exiting: bool) -> bool {
     let elapsed = now.saturating_duration_since(self.start);
+    // Search and Settings share a single normalized spring for travel, fade
+    // and focus. Presence retains the outgoing layers across rapid reversals.
+    if let Preset::Popup { travel } = preset {
+      let target = if exiting { 0. } else { 1. };
+      if self.progress.position == target && self.progress.velocity == 0. {
+        return false;
+      }
+      let next = morph::POPUP_SPRING.step(self.progress, target, elapsed.as_secs_f32());
+      self.start = now;
+      if morph::POPUP_SPRING.is_settled(next, target, morph::POPUP_EPSILON) {
+        self.progress = SpringState {
+          position: target,
+          velocity: 0.,
+        };
+        self.current = Sample::still(if exiting {
+          preset.initial()
+        } else {
+          Frame::VISIBLE
+        });
+        return false;
+      }
+      self.progress = next;
+      let popup = Morph::at(next.position, false);
+      self.current = Sample::still(Frame {
+        y: travel * (1. - popup.progress),
+        ..popup.frame()
+      });
+      return true;
+    }
     let (target, duration) = if exiting {
-      (preset.exit, preset.exit_duration)
+      (PAGE_EXIT, PAGE_EXIT_TIME)
     } else {
-      (Frame::VISIBLE, preset.enter_duration)
+      (Frame::VISIBLE, PAGE_ENTER_TIME)
     };
     if elapsed >= duration || self.from.frame == target {
       self.current = Sample::still(target);
@@ -134,7 +163,7 @@ impl Track {
       cubic_bezier(0.4, 0., 0.45, 1.)(progress)
     };
     let spring = |position, velocity, target| {
-      preset.spring.step(
+      PAGE_SPRING.step(
         SpringState { position, velocity },
         target,
         elapsed.as_secs_f32(),
@@ -166,6 +195,16 @@ pub struct Layer<K> {
 impl<K> Layer<K> {
   pub fn frame(&self) -> Frame {
     self.track.current.frame
+  }
+
+  /// Two headings share one baseline. Unlike a single popup, each must
+  /// fade out early enough not to leave lettering under its replacement.
+  pub fn popup_heading(&self) -> Option<Frame> {
+    let opacity = self.track.progress.position.clamp(0., 1.).powi(2);
+    (opacity >= 1. / 255.).then(|| Frame {
+      opacity,
+      ..self.frame()
+    })
   }
 }
 
@@ -221,7 +260,7 @@ impl<K: Copy + Eq> Presence<K> {
         let initial = if immediate {
           Frame::VISIBLE
         } else {
-          self.preset.initial
+          self.preset.initial()
         };
         self.layers.push(Layer {
           key,
@@ -247,12 +286,12 @@ mod tests {
     assert_eq!(pages.layers()[0].frame(), Frame::VISIBLE);
     assert!(pages.update(Some("library"), start, false));
     let mut previous = pages.layers()[1].frame();
-    assert_eq!(previous, PAGE.initial);
-    for ms in 1..=PAGE.enter_duration.as_millis() as u64 {
+    assert_eq!(previous, PAGE_START);
+    for ms in 1..=PAGE_ENTER_TIME.as_millis() as u64 {
       let elapsed = Duration::from_millis(ms);
       let moving = pages.update(Some("library"), start + elapsed, false);
-      assert_eq!(moving, elapsed < PAGE.enter_duration);
-      if elapsed < PAGE.exit_duration {
+      assert_eq!(moving, elapsed < PAGE_ENTER_TIME);
+      if elapsed < PAGE_EXIT_TIME {
         let old = &pages.layers()[0];
         assert!(old.exiting);
         assert_eq!(old.frame().y, 0.);
@@ -281,7 +320,7 @@ mod tests {
     assert_eq!(pages.layers()[1].key, 1);
     assert_eq!(pages.layers().len(), 2);
     let y = pages.layers()[0].frame().y;
-    assert!(y > 0. && y < PAGE.initial.y);
+    assert!(y > 0. && y < PAGE_START.y);
     pages.update(Some(1), reverse + Duration::from_millis(1), false);
     assert!(pages.layers()[0].frame().y < y);
     assert!(!pages.update(Some(1), reverse + Duration::from_secs(2), false));
@@ -311,6 +350,38 @@ mod tests {
   }
 
   #[test]
+  fn popup_uses_search_progress_on_both_sides_of_a_refresh_boundary() {
+    for hz in [60, 120, 144] {
+      let mut popup = Presence::new(DIALOG);
+      let start = Instant::now();
+      popup.update(None, start, false);
+      popup.update(Some(()), start, false);
+      for tick in 1..=hz {
+        let elapsed = Duration::from_secs_f64(tick as f64 / hz as f64);
+        let moving = popup.update(Some(()), start + elapsed, false);
+        let expected = morph::POPUP_SPRING.step(
+          SpringState {
+            position: 0.,
+            velocity: 0.,
+          },
+          1.,
+          elapsed.as_secs_f32(),
+        );
+        let settled = morph::POPUP_SPRING.is_settled(expected, 1., morph::POPUP_EPSILON);
+        assert_eq!(moving, !settled);
+        let frame = popup.layers()[0].frame();
+        if settled {
+          assert_eq!(frame, Frame::VISIBLE);
+        } else {
+          let search = Morph::at(expected.position, false);
+          assert!((frame.opacity - search.frame().opacity).abs() < 0.00001);
+          assert!((frame.y - 10. * (1. - search.progress)).abs() < 0.0001);
+        }
+      }
+    }
+  }
+
+  #[test]
   fn dialog_can_be_dismissed_mid_entry_or_finished_immediately() {
     let mut dialog = Presence::new(DIALOG);
     let start = Instant::now();
@@ -319,7 +390,7 @@ mod tests {
     let dismiss = start + Duration::from_millis(80);
     assert!(dialog.update(None, dismiss, false));
     assert!(dialog.layers()[0].exiting);
-    assert!(!dialog.update(None, dismiss + DIALOG.exit_duration, false));
+    assert!(!dialog.update(None, dismiss + Duration::from_millis(600), false));
     assert!(dialog.layers().is_empty());
     assert!(dialog.update(Some(()), dismiss + Duration::from_secs(1), false));
     assert!(!dialog.update(Some(()), dismiss + Duration::from_secs(1), true));

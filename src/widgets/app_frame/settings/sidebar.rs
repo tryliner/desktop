@@ -7,7 +7,7 @@ use gpui_base::{
 };
 
 use super::{Screen, Settings, Tab};
-use crate::shared::motion::{color_transition, physics_spring};
+use crate::shared::motion::{ControlMotion, color_transition, physics_spring};
 
 type Item = (&'static str, &'static str);
 const GROUPS: &[(&str, &[Item])] = &[
@@ -172,6 +172,7 @@ impl Settings {
         bar.child(
           div()
             .id("reset-settings-search")
+            .pointer_motion(window, cx)
             .role(Role::Button)
             .aria_label("Clear search")
             .cursor_pointer()
@@ -325,6 +326,7 @@ impl Settings {
             .when(enabled, |item| {
               item
                 .tab_index(0)
+                .press_motion(window, cx)
                 .cursor_pointer()
                 .on_hover(cx.listener(move |view, on: &bool, _, cx| {
                   if *on {
