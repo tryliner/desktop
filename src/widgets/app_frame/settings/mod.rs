@@ -341,6 +341,23 @@ impl Settings {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
+    let fonts = cx.text_system().clone();
+    cx.background_executor()
+      .spawn(async move {
+        let regular = gpui::font(SETTINGS_FONT);
+        fonts.prewarm_fonts(&[
+          gpui::Font {
+            weight: FontWeight::MEDIUM,
+            ..regular.clone()
+          },
+          gpui::Font {
+            weight: FontWeight::SEMIBOLD,
+            ..regular.clone()
+          },
+          regular,
+        ]);
+      })
+      .detach();
     let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search settings..."));
     cx.subscribe(&input, |view, _, event, cx| {
       if matches!(event, InputEvent::Change) {
@@ -403,6 +420,17 @@ impl Settings {
 
   pub(super) fn show_cached(&self) -> bool {
     self.store.as_ref().map_or(true, |s| s.prefs().show_cached)
+  }
+
+  pub(super) fn accent_tones(
+    &self,
+    appearance: WindowAppearance,
+  ) -> crate::shared::ui::AccentTones {
+    let dark = matches!(
+      appearance,
+      WindowAppearance::Dark | WindowAppearance::VibrantDark
+    );
+    self.accent.full_tones(dark)
   }
 
   pub(super) fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {

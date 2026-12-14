@@ -4,7 +4,35 @@ use gpui::{AssetSource, Result, SharedString};
 
 pub struct Assets;
 
+pub(crate) const WAVE_FONT_BYTES: &[u8] =
+  include_bytes!("../../../assets/fonts/RobotoFlex-Wave.ttf");
+
 const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
+  (
+    "home/my-wave-backdrop-dark.png",
+    include_bytes!("../../../assets/home/my-wave-backdrop-dark.png"),
+  ),
+  (
+    "home/my-wave-backdrop-light.png",
+    include_bytes!("../../../assets/home/my-wave-backdrop-light.png"),
+  ),
+  // Monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE).
+  (
+    "home/play.svg",
+    include_bytes!("../../../assets/home/play.svg"),
+  ),
+  (
+    "home/pause.svg",
+    include_bytes!("../../../assets/home/pause.svg"),
+  ),
+  (
+    "home/settings.svg",
+    include_bytes!("../../../assets/home/settings.svg"),
+  ),
+  (
+    "home/check.svg",
+    include_bytes!("../../../assets/home/check.svg"),
+  ),
   (
     "settings/search.svg",
     include_bytes!("../../../assets/settings/search.svg"),

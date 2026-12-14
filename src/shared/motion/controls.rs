@@ -1,6 +1,9 @@
 use std::time::{Duration, Instant};
 
-use gpui::{App, ElementId, Rgba, SharedString, SpringConfig, Window};
+use gpui::{
+  App, Div, ElementId, IntoElement, Pixels, Rgba, SharedString, SpringConfig, Window, div,
+  prelude::*, px,
+};
 use gpui_base::motion::{
   Easing, Interpolate, ReducedMotion, Spring, Transition, TransitionId, transition,
 };
@@ -126,6 +129,12 @@ pub const PILL_SWAP: SwapPreset = SwapPreset {
   duration: Duration::from_millis(280),
   exit_opacity_duration: Duration::from_millis(120),
   bezier: (0.22, 1., 0.36, 1.),
+};
+
+pub const PILL_SWAP_DOWN: SwapPreset = SwapPreset {
+  enter_y: -18.,
+  exit_y: 18.,
+  ..PILL_SWAP
 };
 
 /// Destructive confirmations roll down; plain pills and menus keep their own direction.
@@ -393,6 +402,43 @@ impl TextSwap {
     }
     layers
   }
+}
+
+/// Renders a vertically rolling state-switch slot (matching Settings'
+/// `Storage location` pill) inside a fixed-height clipped container.
+#[allow(clippy::too_many_arguments)]
+pub fn state_switch<K, E>(
+  id: impl Into<TransitionId>,
+  key: K,
+  text: impl Into<SharedString>,
+  height: Pixels,
+  preset: SwapPreset,
+  window: &mut Window,
+  cx: &mut App,
+  mut render_layer: impl FnMut(SwapLayer<K>) -> E,
+) -> Vec<Div>
+where
+  K: Copy + Eq + 'static,
+  E: IntoElement,
+{
+  TextSwap::sample(id, key, text, preset, true, window, cx)
+    .into_iter()
+    .map(|layer| {
+      let y = layer.frame.y;
+      let opacity = layer.frame.opacity;
+      div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .top(px(y))
+        .h(height)
+        .flex()
+        .items_center()
+        .justify_center()
+        .opacity(opacity)
+        .child(render_layer(layer))
+    })
+    .collect()
 }
 
 #[cfg(test)]

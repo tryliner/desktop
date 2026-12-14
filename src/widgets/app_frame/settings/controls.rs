@@ -16,7 +16,7 @@ use crate::{
   features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes},
   shared::motion::{
     CONFIRM_SWAP, ControlMotion, Frame, PILL_SWAP, ROW_DESC_SWAP, TextSwap, color_transition,
-    physics_spring, smooth, tween_number,
+    physics_spring, smooth, state_switch, tween_number,
   },
 };
 
@@ -550,18 +550,36 @@ impl Settings {
   ) -> Stateful<Div> {
     let id = spec.id;
     let disarm = spec.disarm;
-    let layers = TextSwap::sample(
+    let truncate = spec.truncate;
+    let layers = state_switch(
       (id, "swap"),
       spec.swap_key,
       spec.shown,
+      px(PILL_HEIGHT),
       if disarm.is_some() {
         CONFIRM_SWAP
       } else {
         PILL_SWAP
       },
-      true,
       window,
       cx,
+      |layer| {
+        let label = if disarm.is_some() {
+          layer.frame.label(layer.text).whitespace_nowrap()
+        } else {
+          div()
+            .whitespace_nowrap()
+            .when(truncate, |text| text.max_w_full().truncate())
+            .child(layer.text)
+        };
+        div()
+          .w_full()
+          .px(px(PILL_PAD_X))
+          .flex()
+          .items_center()
+          .justify_center()
+          .child(label)
+      },
     );
     div()
       .id(id)
@@ -601,28 +619,7 @@ impl Settings {
             )
           })
       })
-      .children(layers.into_iter().map(|layer| {
-        let label = if disarm.is_some() {
-          layer.frame.label(layer.text).whitespace_nowrap()
-        } else {
-          div()
-            .whitespace_nowrap()
-            .when(spec.truncate, |text| text.max_w_full().truncate())
-            .child(layer.text)
-        };
-        div()
-          .absolute()
-          .left_0()
-          .right_0()
-          .top(px(layer.frame.y))
-          .h(px(PILL_HEIGHT))
-          .px(px(PILL_PAD_X))
-          .flex()
-          .items_center()
-          .justify_center()
-          .opacity(layer.frame.opacity)
-          .child(label)
-      }))
+      .children(layers)
   }
 
   pub(super) fn size_action(

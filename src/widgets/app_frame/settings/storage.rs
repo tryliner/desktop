@@ -1,15 +1,18 @@
 use std::time::Duration;
 
 use gpui::{
-  Context, Div, FontWeight, Rgba, Role, TimedTransformation, Transformation, Window, div,
-  linear_color_stop, linear_gradient, prelude::*, px, rgb, svg,
+  Context, Div, FontWeight, Rgba, Role, Window, div, linear_color_stop, linear_gradient,
+  prelude::*, px, rgb, svg,
 };
 use gpui_base::motion::transition;
 
 use super::{Screen, Settings};
 use crate::{
   features::storage::{Category, GB, SignOut, format_bytes},
-  shared::motion::{ControlMotion, SMOOTH_EASE, repeat_progress, smooth, tween_number},
+  shared::{
+    motion::{ControlMotion, SMOOTH_EASE, repeat_progress, smooth, tween_number},
+    ui::spinner,
+  },
 };
 
 const LIKED: &str = "downloads liked songs download automatically";
@@ -529,17 +532,15 @@ impl Settings {
           .text_size(px(30.))
           .line_height(px(36.))
           .child(match self.screen {
-            Screen::Working(_) => svg()
-              .path("navigation/loading.svg")
-              .size(px(30.))
-              .text_color(c.primary)
-              .when(!cx.reduce_motion(), |icon| {
-                icon.with_timed_transformation(TimedTransformation::rotation(
-                  Duration::from_secs(1),
-                  Transformation::default(),
-                ))
-              })
-              .into_any_element(),
+            Screen::Working(_) => spinner(
+              "storage-working-spinner",
+              px(30.),
+              2.4,
+              c.primary,
+              window,
+              cx,
+            )
+            .into_any_element(),
             Screen::Done(..) => div().child("✓").into_any_element(),
             Screen::Error(_) => div().child("!").into_any_element(),
             _ => svg()
