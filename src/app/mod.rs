@@ -76,13 +76,14 @@ fn open_window(
     let navigation = cx.new(|_| Navigation::new(initial));
     let library = cx.new(|cx| pages::LibraryState::new(cx));
     let page_navigation = navigation.clone();
-    let page = move |layer: &Layer<Destination>| match layer.key {
+    let page = move |layer: &Layer<Destination>, show_cached| match layer.key {
       Destination::Home => pages::home(layer.frame()).into_any_element(),
       Destination::Library => pages::LibraryPage {
         navigation: page_navigation.clone(),
         state: library.clone(),
         exiting: layer.exiting,
         motion: layer.frame(),
+        show_cached,
       }
       .into_any_element(),
       Destination::Collection(kind) => pages::collection(kind, layer.frame()).into_any_element(),

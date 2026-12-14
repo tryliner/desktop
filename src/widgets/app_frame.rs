@@ -1,7 +1,7 @@
 mod layout;
 mod navigation;
-mod panels;
 mod search;
+mod settings;
 mod trace;
 
 use std::{rc::Rc, time::Instant};
@@ -18,11 +18,11 @@ use crate::{
   },
   shared::{
     motion::{self, Layer, Presence},
-    ui::{ThemePreference, window_colors},
+    ui::window_colors,
   },
 };
 
-type PageRenderer = dyn Fn(&Layer<Destination>) -> AnyElement;
+type PageRenderer = dyn Fn(&Layer<Destination>, bool) -> AnyElement;
 
 pub struct AppFrame {
   page: Box<PageRenderer>,
@@ -31,7 +31,7 @@ pub struct AppFrame {
   controls: WindowControls,
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
-  theme: ThemePreference,
+  settings: Entity<settings::Settings>,
   overlay: Option<Overlay>,
   search: Entity<search::Search>,
   search_anchor: search::Anchor,
@@ -42,7 +42,7 @@ pub struct AppFrame {
 impl AppFrame {
   pub fn new(
     navigation: Entity<Navigation>,
-    page: impl Fn(&Layer<Destination>) -> AnyElement + 'static,
+    page: impl Fn(&Layer<Destination>, bool) -> AnyElement + 'static,
     session: WindowSession,
     app_id: &'static str,
     window: &mut Window,
@@ -71,6 +71,9 @@ impl AppFrame {
     })
     .detach();
 
+    let settings = cx.new(|cx| settings::Settings::new(app_id, navigation.clone(), window, cx));
+    cx.subscribe(&settings, |_, _, _: &settings::Changed, cx| cx.notify())
+      .detach();
     let search_anchor = search::Anchor::default();
     let search = cx.new(|cx| {
       search::Search::new(
@@ -88,7 +91,7 @@ impl AppFrame {
       controls: WindowControls::new(session, window, cx),
       navigation,
       trace: trace::FrameTrace::from_env(),
-      theme: ThemePreference::System,
+      settings,
       overlay: None,
       search,
       search_anchor,
@@ -97,11 +100,11 @@ impl AppFrame {
     }
   }
 
-  fn appearance(&self, window: &Window) -> WindowAppearance {
+  fn appearance(&self, window: &Window, cx: &gpui::App) -> WindowAppearance {
     if self.trace.is_some() {
       WindowAppearance::Dark
     } else {
-      self.theme.resolve(window.appearance())
+      self.settings.read(cx).theme.resolve(window.appearance())
     }
   }
 
@@ -113,10 +116,15 @@ impl AppFrame {
     if self.overlay.is_none() {
       self.previous_focus = window.focused(cx);
     }
-    let appearance = self.appearance(window);
+    let appearance = self.appearance(window, cx);
     self.search.update(cx, |search, cx| {
       search.set_open(current == Some(Overlay::Search), appearance, window, cx);
     });
+    if current == Some(Overlay::Settings) {
+      self
+        .settings
+        .update(cx, |settings, cx| settings.open(window, cx));
+    }
     match current {
       Some(Overlay::Settings) => self.overlay_focus.focus(window, cx),
       Some(Overlay::Search) => {}
@@ -134,7 +142,7 @@ impl AppFrame {
 
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-    let colors = window_colors(self.appearance(window));
+    let colors = window_colors(self.appearance(window, cx));
     let state = self.navigation.read(cx);
     let destination = state.destination();
     let overlay = state.overlay();
@@ -149,6 +157,7 @@ impl Render for AppFrame {
       window.request_animation_frame();
     }
 
+    let show_cached = self.settings.read(cx).show_cached();
     let pages = div()
       .absolute()
       .inset_0()
@@ -161,11 +170,12 @@ impl Render for AppFrame {
           .size_full()
           .opacity(motion.opacity)
           .when(!layer.exiting, |page| page.occlude())
-          .child((self.page)(layer))
+          .child((self.page)(layer, show_cached))
       }));
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = layout::FrameLayout {
       pages,
+      show_cached,
       search_anchor: &self.search_anchor,
       controls: &self.controls,
       navigation: &self.navigation,
@@ -175,7 +185,6 @@ impl Render for AppFrame {
     .render(window, cx);
     let nav = self.navigation.clone();
     let shortcuts = nav.clone();
-    let theme_view = cx.weak_entity();
 
     div()
       .relative()
@@ -189,33 +198,13 @@ impl Render for AppFrame {
       .child(self.search.clone())
       .when_some(self.dialog.layers().first(), |frame, dialog| {
         let motion = dialog.frame();
-        let dismiss = nav.clone();
-        let layer = div()
-          .absolute()
-          .inset_0()
-          .opacity(motion.opacity)
-          .on_key_down(move |event, _, cx| {
-            if settings_open && event.keystroke.key == "escape" {
-              Navigation::send(&dismiss, NavigationAction::Dismiss, cx);
-              cx.stop_propagation();
-            }
-          })
-          .child(panels::backdrop(&nav, settings_open));
-        frame.child(layer.child(panels::settings(
-          self.theme,
-          motion,
-          settings_open.then_some(&self.overlay_focus),
-          &colors,
+        frame.child(settings::dialog(
+          self.settings.clone(),
           &nav,
-          move |theme, _, cx| {
-            theme_view
-              .update(cx, |view, cx| {
-                view.theme = theme;
-                cx.notify();
-              })
-              .ok();
-          },
-        )))
+          settings_open.then_some(&self.overlay_focus),
+          motion,
+          window,
+        ))
       })
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))

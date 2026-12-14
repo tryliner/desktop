@@ -9,6 +9,7 @@ pub(super) fn sidebar(
   navigation: &Entity<Navigation>,
   colors: &WindowColors,
   search_anchor: &super::search::Anchor,
+  show_cached: bool,
   cx: &App,
 ) -> Div {
   let state = navigation.read(cx);
@@ -94,7 +95,7 @@ pub(super) fn sidebar(
         .h(px(1.))
         .bg(colors.line),
     )
-    .children(Collection::ALL.into_iter().map(|collection| {
+    .children(Collection::visible(show_cached).map(|collection| {
       let nav = navigation.clone();
       let destination = Destination::Collection(collection);
       div()

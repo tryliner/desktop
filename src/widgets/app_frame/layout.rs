@@ -18,6 +18,7 @@ const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,
+  pub show_cached: bool,
   pub search_anchor: &'a super::search::Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
@@ -36,6 +37,7 @@ impl FrameLayout<'_> {
       self.navigation,
       self.colors,
       self.search_anchor,
+      self.show_cached,
       cx,
     ));
 

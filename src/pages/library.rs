@@ -59,6 +59,7 @@ pub struct LibraryPage {
   pub state: Entity<LibraryState>,
   pub exiting: bool,
   pub motion: Frame,
+  pub show_cached: bool,
 }
 
 impl RenderOnce for LibraryPage {
@@ -109,59 +110,56 @@ impl RenderOnce for LibraryPage {
           .child(motion.label(filter.label()))
       }));
 
-    let cards =
-      div()
-        .grid()
-        .grid_cols(columns)
-        .gap(px(GRID_GAP))
-        .children(Collection::ALL.into_iter().map(|kind| {
-          let navigation = self.navigation.clone();
-          div()
-            .id(kind.cover())
-            .when(!self.exiting, |card| {
-              card
-                .role(Role::Button)
-                .aria_label(kind.title())
-                .tab_index(0)
-                .cursor_pointer()
-                .on_click(move |_, _, cx| {
-                  Navigation::send(
-                    &navigation,
-                    NavigationAction::Open(Destination::Collection(kind)),
-                    cx,
-                  )
-                })
-            })
-            .flex()
-            .flex_col()
-            .gap(px(8.))
-            .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
-            .child(
-              motion
-                .artwork(kind.cover(), soft_cover(kind), 9.)
-                .w_full()
-                .aspect_ratio(1.),
-            )
-            .child(
-              div()
-                .flex()
-                .flex_col()
-                .child(
-                  div()
-                    .text_size(px(14.))
-                    .line_height(px(20.))
-                    .font_weight(gpui::FontWeight::MEDIUM)
-                    .child(motion.label(kind.title())),
+    let cards = div().grid().grid_cols(columns).gap(px(GRID_GAP)).children(
+      Collection::visible(self.show_cached).map(|kind| {
+        let navigation = self.navigation.clone();
+        div()
+          .id(kind.cover())
+          .when(!self.exiting, |card| {
+            card
+              .role(Role::Button)
+              .aria_label(kind.title())
+              .tab_index(0)
+              .cursor_pointer()
+              .on_click(move |_, _, cx| {
+                Navigation::send(
+                  &navigation,
+                  NavigationAction::Open(Destination::Collection(kind)),
+                  cx,
                 )
-                .child(
-                  div()
-                    .text_size(px(13.))
-                    .line_height(px(18.))
-                    .opacity(0.55)
-                    .child(motion.label("0 songs")),
-                ),
-            )
-        }));
+              })
+          })
+          .flex()
+          .flex_col()
+          .gap(px(8.))
+          .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
+          .child(
+            motion
+              .artwork(kind.cover(), soft_cover(kind), 9.)
+              .w_full()
+              .aspect_ratio(1.),
+          )
+          .child(
+            div()
+              .flex()
+              .flex_col()
+              .child(
+                div()
+                  .text_size(px(14.))
+                  .line_height(px(20.))
+                  .font_weight(gpui::FontWeight::MEDIUM)
+                  .child(motion.label(kind.title())),
+              )
+              .child(
+                div()
+                  .text_size(px(13.))
+                  .line_height(px(18.))
+                  .opacity(0.55)
+                  .child(motion.label("0 songs")),
+              ),
+          )
+      }),
+    );
 
     div()
       .id("library-page")
