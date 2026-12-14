@@ -66,6 +66,10 @@ pub enum Report {
         duration: Option<Duration>,
         position: Duration,
     },
+    DeviceLost {
+        position: Duration,
+        error: String,
+    },
     Ended,
     Failed(String),
 }
@@ -146,6 +150,24 @@ impl Prepared {
     }
 }
 
+enum Outcome {
+    Seek(Playback),
+    Ended,
+    DeviceLost { position: Duration, error: String },
+}
+
+fn output_failure(error: cpal::Error, position: Duration) -> Result<Outcome, String> {
+    match error.kind() {
+        cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => {
+            Ok(Outcome::DeviceLost {
+                position,
+                error: error.to_string(),
+            })
+        }
+        _ => Err(error.to_string()),
+    }
+}
+
 fn run<S>(
     source: Arc<dyn Source>,
     mut playback: Playback,
@@ -167,10 +189,10 @@ fn run<S>(
             let Some(first) =
                 Prepared::open(&*source, &playback.queue[playback.index], playback.from)?
             else {
-                return Ok(None);
+                return Ok(Outcome::Ended);
             };
             if controls.is_stopped() {
-                return Ok(None);
+                return Ok(Outcome::Ended);
             }
             if device.is_none() {
                 device = Some(open(first.spec.rate, controls.clone())?);
@@ -179,11 +201,15 @@ fn run<S>(
             play(&source, &playback, first, output, &controls, &seeks)
         })();
         match result {
-            Ok(Some(seek)) => {
+            Ok(Outcome::Seek(seek)) => {
                 playback = seek;
                 continue;
             }
-            Ok(None) => (playback.report)(Report::Ended),
+            Ok(Outcome::DeviceLost { position, error }) => {
+                device = None;
+                (playback.report)(Report::DeviceLost { position, error });
+            }
+            Ok(Outcome::Ended) => (playback.report)(Report::Ended),
             Err(error) => {
                 device = None;
                 (playback.report)(Report::Failed(error));
@@ -237,7 +263,7 @@ fn play(
     output: &mut Output,
     controls: &Controls,
     seeks: &Receiver<Playback>,
-) -> Result<Option<Playback>, String> {
+) -> Result<Outcome, String> {
     let report = &playback.report;
     let mut timeline = Timeline {
         from: playback.from,
@@ -255,10 +281,10 @@ fn play(
     converter.push(&current.decoded, &mut ready)?;
     while output.flushing() {
         if let Some(error) = output.error() {
-            return Err(error);
+            return output_failure(error, playback.from);
         }
         if controls.is_stopped() {
-            return Ok(None);
+            return Ok(Outcome::Ended);
         }
         thread::sleep(IDLE);
     }
@@ -268,10 +294,10 @@ fn play(
 
     while !controls.is_stopped() {
         if let Ok(seek) = seeks.try_recv() {
-            return Ok(Some(seek));
+            return Ok(Outcome::Seek(seek));
         }
         if let Some(error) = output.error() {
-            return Err(error);
+            return output_failure(error, timeline.update(output.played(), report));
         }
 
         let count = output.push(&ready[sent..]);
@@ -330,11 +356,11 @@ fn play(
             && drained.get_or_insert_with(Instant::now).elapsed() >= output.latency()
         {
             timeline.update(timeline.elapsed(output.spec.rate), report);
-            return failure.map_or(Ok(None), Err);
+            return failure.map_or(Ok(Outcome::Ended), Err);
         }
         thread::sleep(IDLE);
     }
-    Ok(None)
+    Ok(Outcome::Ended)
 }
 
 #[cfg(test)]

@@ -295,3 +295,32 @@ fn gapless_advance_and_paused_seek_keep_one_device_and_ignore_old_reports() {
     assert_eq!(rig.state().track.as_ref().unwrap().id, "c");
     assert!(rig.session(0, |s| s.controls.is_stopped()));
 }
+
+#[test]
+fn a_lost_device_reopens_at_the_heard_position_and_does_not_retry_forever() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::SetVolume(0.3));
+    rig.send(Action::Pause);
+    let lost = || Report::DeviceLost {
+        position: secs(23),
+        error: "lost device".into(),
+    };
+    rig.report(0, lost());
+    assert_eq!(rig.sessions(), 2);
+    assert_eq!(rig.state().load_id, 1);
+    assert_eq!(rig.state().status, Status::Loading);
+    assert!(rig.session(0, |s| s.controls.is_stopped()));
+    rig.session(1, |s| {
+        assert_eq!(s.from, secs(23));
+        assert_eq!(s.controls.volume(), 0.3);
+        assert!(s.controls.is_paused());
+    });
+    rig.ready(1);
+    assert_eq!(rig.state().status, Status::Paused);
+    rig.report(1, lost());
+    assert_eq!(rig.sessions(), 2);
+    assert_eq!(rig.state().status, Status::Failed);
+    assert_eq!(rig.state().anchor.position, secs(23));
+    rig.send(Action::Play);
+    assert_eq!(rig.sessions(), 3);
+}

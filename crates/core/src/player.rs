@@ -103,6 +103,7 @@ struct Session {
     id: u64,
     controls: Arc<Controls>,
     seeks: Sender<Playback>,
+    recovering: bool,
     ready: bool,
     stalled: bool,
 }
@@ -226,6 +227,7 @@ impl<E: Engine> Actor<E> {
                 self.refresh(self.state.anchor.position);
             }
             Report::Progress { position, stalled } => {
+                session.recovering = false;
                 let changed = session.stalled != stalled;
                 session.stalled = stalled;
                 let now = Instant::now();
@@ -241,6 +243,22 @@ impl<E: Engine> Actor<E> {
                 self.state.duration = duration;
                 session.stalled = false;
                 self.refresh(position);
+            }
+            Report::DeviceLost { position, error } => {
+                // Some backends lose the stream instead of following the new
+                // default. Retry once until a progress tick confirms it works.
+                let recovering = session.recovering;
+                self.end_session();
+                if recovering {
+                    self.state.status = Status::Failed;
+                    self.state.error = Some(error);
+                    self.state.anchor = Anchor::still(position);
+                } else {
+                    self.start_at(position);
+                    if let Some(session) = &mut self.session {
+                        session.recovering = true;
+                    }
+                }
             }
             Report::Ended => self.load(self.index + 1),
             Report::Failed(error) => {
@@ -304,6 +322,7 @@ impl<E: Engine> Actor<E> {
                     id,
                     controls,
                     seeks,
+                    recovering: false,
                     ready: false,
                     stalled: false,
                 }
