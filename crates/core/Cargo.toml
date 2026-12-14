@@ -6,7 +6,7 @@ publish.workspace = true
 
 [dependencies]
 audioadapter-buffers = "5.2.0"
-cpal = "0.18"
+cpal = { version = "0.18", features = ["pulseaudio"] }
 ringbuf = "0.4"
 realfft = "3.5"
 rubato = "5.1.1"

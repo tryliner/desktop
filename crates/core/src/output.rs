@@ -69,14 +69,21 @@ impl Output {
         controls: Arc<Controls>,
         id: Option<&str>,
     ) -> Result<(Self, cpal::Stream), String> {
-        let host = cpal::default_host();
-        let device = match id {
-            Some(id) => {
-                let key = id.parse::<cpal::DeviceId>().map_err(|e| e.to_string())?;
-                host.device_by_id(&key)
-                    .filter(DeviceTrait::supports_output)
-                    .ok_or_else(|| format!("audio output unavailable: {id}"))?
-            }
+        let key = id
+            .map(str::parse::<cpal::DeviceId>)
+            .transpose()
+            .map_err(|e| e.to_string())?;
+        // A saved ALSA device remains selectable if a PulseAudio server
+        // becomes available between enumeration and playback.
+        let host = match &key {
+            Some(key) => cpal::host_from_id(key.host()).map_err(|e| e.to_string())?,
+            None => cpal::default_host(),
+        };
+        let device = match key {
+            Some(key) => host
+                .device_by_id(&key)
+                .filter(DeviceTrait::supports_output)
+                .ok_or_else(|| format!("audio output unavailable: {key}"))?,
             None => host
                 .default_output_device()
                 .ok_or("no audio output device")?,
@@ -85,10 +92,18 @@ impl Output {
             .default_output_config()
             .map_err(|error| error.to_string())?;
 
+        let format = default.sample_format();
+        #[cfg(target_os = "linux")]
+        let format = if host.id() == cpal::HostId::PulseAudio {
+            // PulseAudio accepts float PCM regardless of the sink format.
+            SampleFormat::F32
+        } else {
+            format
+        };
         let native = device.supported_output_configs().is_ok_and(|mut configs| {
             configs.any(|config| {
                 config.channels() == default.channels()
-                    && config.sample_format() == default.sample_format()
+                    && config.sample_format() == format
                     && config.min_sample_rate() <= rate
                     && config.max_sample_rate() >= rate
             })
@@ -98,12 +113,18 @@ impl Output {
             config.sample_rate = rate;
         }
 
+        #[cfg(target_os = "linux")]
+        if host.id() == cpal::HostId::PulseAudio {
+            // The server default can enqueue seconds of audio, including
+            // silence before the first packet. CPAL requests two periods.
+            config.buffer_size = cpal::BufferSize::Fixed((config.sample_rate / 50).max(1));
+        }
         let spec = Spec {
             rate: config.sample_rate,
             channels: usize::from(config.channels),
         };
         let (output, renderer) = Self::buffer(spec, controls);
-        let build = match default.sample_format() {
+        let build = match format {
             SampleFormat::F32 => build::<f32>,
             SampleFormat::I16 => build::<i16>,
             SampleFormat::I32 => build::<i32>,
