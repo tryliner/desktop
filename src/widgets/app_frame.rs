@@ -38,6 +38,7 @@ pub struct AppFrame {
   overlay: Option<Overlay>,
   search: Entity<search::Search>,
   search_anchor: search::Anchor,
+  settings_anchor: search::Anchor,
   overlay_focus: FocusHandle,
   previous_focus: Option<FocusHandle>,
 }
@@ -103,6 +104,7 @@ impl AppFrame {
       overlay: None,
       search,
       search_anchor,
+      settings_anchor: search::Anchor::default(),
       overlay_focus: cx.focus_handle(),
       previous_focus: None,
     }
@@ -203,6 +205,7 @@ impl AppFrame {
       pages,
       show_cached,
       search_anchor: &self.search_anchor,
+      settings_anchor: &self.settings_anchor,
       controls: &self.controls,
       navigation: &self.navigation,
       colors,
@@ -230,16 +233,17 @@ impl Render for AppFrame {
     let now = cx.background_executor().now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
     let page_moving = self.pages.update(Some(destination), now, immediate);
-    let (dialog, dialog_moving) = self.dialog.sample(settings_open, now, immediate, || {
-      cx.on_next_frame(window, |view, _, cx| {
-        view.dialog.did_mount();
-        cx.notify();
-      });
-    });
-    if page_moving || dialog_moving {
+    let dialog = self.dialog.sample(settings_open, window, cx);
+    if page_moving {
       window.request_animation_frame();
     }
-
+    let blur = dialog.map_or(0., |motion| motion.frame().blur);
+    if self.settings.read(cx).opening_blur != blur {
+      self.settings.update(cx, |settings, cx| {
+        settings.opening_blur = blur;
+        cx.notify();
+      });
+    }
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = if dialog.is_some() && !page_moving && disk.is_none() && self.trace.is_none() {
       self
@@ -270,6 +274,7 @@ impl Render for AppFrame {
           &nav,
           settings_open.then_some(&self.overlay_focus),
           motion,
+          self.settings_anchor.get(),
           window,
         ))
       })

@@ -44,6 +44,17 @@ fn dark(a: WindowAppearance) -> bool {
   matches!(a, WindowAppearance::Dark | WindowAppearance::VibrantDark)
 }
 
+// A flex line often fills the entire settings pane, independently of
+// the actual text on its left. Probe the leading ink, not empty space at
+// the far-away center of that layout box. Compact icons still use their
+// center. This anchor never changes the element's measured position.
+fn leading_ink(bounds: Bounds<Pixels>) -> Point<Pixels> {
+  point(
+    bounds.left() + (bounds.size.width / 2.).min(px(8.)),
+    bounds.center().y,
+  )
+}
+
 impl Reveal {
   // Text runs stay live and change ink as the edge crosses each label.
   // Only sample layout while moving: no extra elements in settled frames.
@@ -59,7 +70,7 @@ impl Reveal {
       .unwrap_or(wave.from);
     let row = gpui::div().on_children_prepainted(move |children, _, _| {
       if let Some(first) = children.first() {
-        probes.borrow_mut().insert(id, first.center());
+        probes.borrow_mut().insert(id, leading_ink(*first));
       }
     });
     (row, Some(theme))
@@ -273,6 +284,29 @@ impl Disk {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_stretched_label_keeps_old_ink_until_the_wave_reaches_its_leading_text() {
+    let line = Bounds::new(point(px(406.), px(418.)), size(px(620.), px(18.)));
+    let ink = leading_ink(line);
+    let wave = Disk {
+      from: WindowAppearance::Light,
+      to: WindowAppearance::Dark,
+      origin: point(px(919.), px(300.)),
+      radius: px(445.),
+    };
+    assert!(dark(wave.at(line.center())));
+    assert!(!dark(wave.at(ink)));
+    assert!(dark(
+      Disk {
+        radius: px(525.),
+        ..wave
+      }
+      .at(ink)
+    ));
+    let icon = Bounds::new(point(px(100.), px(118.)), size(px(14.), px(14.)));
+    assert_eq!(leading_ink(icon), icon.center());
+  }
 
   #[test]
   fn retarget_starts_at_the_latest_press_but_same_palette_keeps_the_wave() {

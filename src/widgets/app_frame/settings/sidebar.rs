@@ -240,7 +240,7 @@ impl Settings {
           .line_height(px(16.))
           .font_weight(FontWeight::MEDIUM)
           .text_color(group_colors.muted)
-          .child(group),
+          .child(self.opening_label(group)),
       );
       cursor_y += header_h;
 
@@ -354,7 +354,7 @@ impl Settings {
                 .size(px(16.))
                 .text_color(icon_fg),
             )
-            .child(label),
+            .child(self.opening_label(label)),
         );
         cursor_y += item_h;
       }
@@ -396,14 +396,17 @@ impl Settings {
           .children(sections),
       );
 
-    let footer = div()
+    // The pinned footer is not at the search field's height, especially
+    // when the navigation list is scrolled. Sample its own footprint.
+    let (footer, footer_colors) = self.theme_label("settings-sidebar-footer");
+    let footer = footer
       .mx(px(10.))
       .mt(px(6.))
       .mb(px(10.))
       .h(px(49.))
       .flex_shrink_0()
       .rounded(px(12.))
-      .bg(c.fill)
+      .bg(footer_colors.fill)
       .flex()
       .items_center()
       .gap(px(10.))
@@ -413,7 +416,7 @@ impl Settings {
         div()
           .relative()
           .size(px(32.))
-          .bg(c.border_alpha)
+          .bg(footer_colors.border_alpha)
           .rounded(px(12.))
           .flex()
           .items_center()
@@ -422,7 +425,7 @@ impl Settings {
             svg()
               .path("settings/account.svg")
               .size(px(14.))
-              .text_color(c.secondary),
+              .text_color(footer_colors.secondary),
           )
           .child(
             div()
@@ -451,7 +454,7 @@ impl Settings {
             div()
               .text_size(px(12.))
               .line_height(px(15.))
-              .text_color(c.muted)
+              .text_color(footer_colors.muted)
               .child("Manage account"),
           ),
       )
@@ -466,7 +469,7 @@ impl Settings {
             svg()
               .path("settings/account-exit.svg")
               .size(px(16.))
-              .text_color(c.muted),
+              .text_color(footer_colors.muted),
           ),
       );
 
