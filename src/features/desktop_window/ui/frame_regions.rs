@@ -6,7 +6,12 @@ use gpui::{
 use super::controls::toggle_maximized;
 
 pub fn drag_region(window: &Window) -> Div {
-  let region = div().absolute().top_0().left_0().right(px(104.)).bottom_0();
+  let region = div()
+    .absolute()
+    .top_0()
+    .left(px(76.))
+    .right(px(104.))
+    .bottom_0();
   if window.is_fullscreen() {
     return region;
   }

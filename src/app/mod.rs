@@ -1,10 +1,13 @@
 use std::{cell::Cell, process::ExitCode, rc::Rc};
 
-use gpui::{App, AppContext};
+use gpui::{App, AppContext, IntoElement};
 
 use crate::{
-  features::desktop_window::WindowSession,
-  pages::StarterPage,
+  features::{
+    desktop_window::WindowSession,
+    navigation::{Destination, Navigation},
+  },
+  pages,
   shared::{
     config::{Config, DEEP_LINK_SCHEME},
     ui::Assets,
@@ -48,7 +51,10 @@ pub fn run() -> ExitCode {
       }
     });
   }
-  application.run(move |cx| open_window(title, app_id, outcome, cx));
+  application.run(move |cx| {
+    gpui_base::init(cx);
+    open_window(title, app_id, outcome, cx);
+  });
   status.get()
 }
 
@@ -56,8 +62,20 @@ fn open_window(title: &'static str, app_id: &str, outcome: Rc<Cell<ExitCode>>, c
   let session = WindowSession::load(app_id);
   let options = session.options(title, app_id, cx);
   let window = cx.open_window(options, move |window, cx| {
-    let page = cx.new(|_| StarterPage::new(title));
-    cx.new(|cx| AppFrame::new(page.into(), session, window, cx))
+    let initial = if std::env::var_os("LINER_FRAME_TRACE").is_some() {
+      Destination::Library
+    } else {
+      Destination::Home
+    };
+    let navigation = cx.new(|_| Navigation::new(initial));
+    let library_page = cx.new(|_| pages::LibraryPage::new(navigation.clone()));
+    let page = move |destination| match destination {
+      Destination::Home => pages::home().into_any_element(),
+      Destination::Library => library_page.clone().into_any_element(),
+      Destination::Collection(kind) => pages::collection(kind).into_any_element(),
+    };
+    let frame = cx.new(|cx| AppFrame::new(navigation, page, session, window, cx));
+    cx.new(|cx| gpui_base::Root::new(frame, window, cx))
   });
   cx.spawn(async move |cx| match window.await {
     Ok(_) => {

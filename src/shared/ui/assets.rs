@@ -4,10 +4,34 @@ use gpui::{AssetSource, Result, SharedString};
 
 pub struct Assets;
 
-const EMBEDDED_ASSETS: [(&str, &[u8]); 5] = [
+const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
     "brand/liner-mark.svg",
     include_bytes!("../../../assets/brand/liner-mark.svg"),
+  ),
+  (
+    "navigation/home.svg",
+    include_bytes!("../../../assets/navigation/home.svg"),
+  ),
+  (
+    "navigation/search.svg",
+    include_bytes!("../../../assets/navigation/search.svg"),
+  ),
+  (
+    "navigation/library.svg",
+    include_bytes!("../../../assets/navigation/library.svg"),
+  ),
+  (
+    "navigation/settings.svg",
+    include_bytes!("../../../assets/navigation/settings.svg"),
+  ),
+  (
+    "navigation/back.svg",
+    include_bytes!("../../../assets/navigation/back.svg"),
+  ),
+  (
+    "navigation/forward.svg",
+    include_bytes!("../../../assets/navigation/forward.svg"),
   ),
   (
     "window/minimize.svg",
@@ -24,6 +48,18 @@ const EMBEDDED_ASSETS: [(&str, &[u8]); 5] = [
   (
     "window/close.svg",
     include_bytes!("../../../assets/window/close.svg"),
+  ),
+  (
+    "library/likes-cover.png",
+    include_bytes!("../../../assets/library/likes-cover.png"),
+  ),
+  (
+    "library/cached-songs-cover.png",
+    include_bytes!("../../../assets/library/cached-songs-cover.png"),
+  ),
+  (
+    "library/local-files-cover.png",
+    include_bytes!("../../../assets/library/local-files-cover.png"),
   ),
 ];
 
