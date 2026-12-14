@@ -6,6 +6,8 @@ use symphonia::core::io::MediaSource;
 
 use crate::Track;
 
+pub mod youtube;
+
 pub struct Input {
     pub media: Box<dyn MediaSource>,
     /// Only a hint for the format probe.

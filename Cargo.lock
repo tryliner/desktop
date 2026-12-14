@@ -1810,6 +1810,7 @@ dependencies = [
  "realfft",
  "ringbuf",
  "rubato",
+ "serde_json",
  "ssstretch",
  "symphonia",
  "symphonia-adapter-libopus",
