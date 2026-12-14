@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 /// Exercise the compiled application and platform webview. Only a successful sequence
 /// in the fixture sends the final native close command.
 #[test]
-#[ignore = "requires an desktop and the platform webview runtime"]
+#[ignore = "requires a desktop and the platform webview runtime"]
 fn webview_round_trip() {
     run("tests/webview", "bridge");
 }
@@ -35,6 +35,7 @@ fn run(ui: &str, name: &str) {
         if start.elapsed() > Duration::from_secs(45) {
             let _ = child.kill();
             let _ = child.wait();
+            let _ = std::fs::remove_dir_all(&dir);
             panic!("Webview never completed the {name} checks");
         }
         std::thread::sleep(Duration::from_millis(100));
