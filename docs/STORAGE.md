@@ -29,13 +29,15 @@ played tracks are evicted (`src/shared/storage/audioCache.ts`).
 
 ## Files managed by the main process
 
-| Path                               | Holds                                          | Code                               |
-| ---------------------------------- | ---------------------------------------------- | ---------------------------------- |
-| `auth/session.json`                | Liner session, encrypted with `safeStorage`    | `electron/auth-session-store.ts`   |
-| `auth/youtube-session.json`        | YouTube account tokens, encrypted the same way | `electron/auth-session-ipc.ts`     |
-| `local-tracks/library.json`        | Index of imported audio files                  | `electron/local-tracks/library.ts` |
-| `local-tracks/audio/<hash>.<ext>`  | Copies of imported audio files                 | same                               |
-| `local-tracks/covers/<hash>.<ext>` | Artwork taken from their tags                  | same                               |
+| Path                               | Holds                                                       | Code                                    |
+| ---------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| `auth/session.json`                | Liner session, encrypted with `safeStorage`                 | `electron/auth-session-store.ts`        |
+| `auth/youtube-session.json`        | YouTube account tokens, encrypted the same way              | `electron/auth-session-ipc.ts`          |
+| `auth/youtube-web.json`            | Account index and page id of a pasted YouTube Music session | `electron/youtube/web-session-store.ts` |
+| `Partitions/youtube-web/`          | Cookies of that session, kept by Chromium                   | same                                    |
+| `local-tracks/library.json`        | Index of imported audio files                               | `electron/local-tracks/library.ts`      |
+| `local-tracks/audio/<hash>.<ext>`  | Copies of imported audio files                              | same                                    |
+| `local-tracks/covers/<hash>.<ext>` | Artwork taken from their tags                               | same                                    |
 
 Imported files are copies, so the originals can be moved or deleted. They are served to
 the renderer through the `liner-local://audio/<hash>` and `liner-local://cover/<hash>`
