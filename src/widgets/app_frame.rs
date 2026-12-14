@@ -19,7 +19,7 @@ use crate::{
 };
 
 pub struct AppFrame {
-  page: Box<dyn Fn(Destination) -> AnyElement>,
+  page: Rc<layout::PageRenderer>,
   controls: WindowControls,
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
@@ -32,7 +32,7 @@ pub struct AppFrame {
 impl AppFrame {
   pub fn new(
     navigation: Entity<Navigation>,
-    page: impl Fn(Destination) -> AnyElement + 'static,
+    page: impl Fn(Destination, f32) -> AnyElement + 'static,
     session: WindowSession,
     window: &mut Window,
     cx: &mut Context<Self>,
@@ -61,7 +61,7 @@ impl AppFrame {
     .detach();
 
     Self {
-      page: Box::new(page),
+      page: Rc::new(page),
       controls: WindowControls::new(session, window, cx),
       navigation,
       trace: trace::FrameTrace::from_env(),
@@ -101,7 +101,7 @@ impl Render for AppFrame {
     let state = self.navigation.read(cx);
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = layout::FrameLayout {
-      page: (self.page)(state.destination()),
+      page: self.page.clone(),
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,

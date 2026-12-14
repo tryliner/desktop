@@ -57,6 +57,18 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     "library/local-files-cover.png",
     include_bytes!("../../../assets/library/local-files-cover.png"),
   ),
+  (
+    "library/likes-cover-soft.png",
+    include_bytes!("../../../assets/library/likes-cover-soft.png"),
+  ),
+  (
+    "library/cached-songs-cover-soft.png",
+    include_bytes!("../../../assets/library/cached-songs-cover-soft.png"),
+  ),
+  (
+    "library/local-files-cover-soft.png",
+    include_bytes!("../../../assets/library/local-files-cover-soft.png"),
+  ),
 ];
 
 impl AssetSource for Assets {

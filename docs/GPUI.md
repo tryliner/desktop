@@ -78,11 +78,11 @@ Settings includes the system, light and dark appearance choices for the
 current session. Library renders the built-in collection cards and filter
 tabs. These collections are empty until storage and playback are connected.
 
-Incoming pages slide 24 logical pixels into place over 160 ms with a soft
-gradient at the moving edge. The content reaches full opacity after 96 ms.
-Back reverses the direction. The navigation chrome stays in place, and the
-system's reduced-motion preference skips the transition. Sidebar covers are
-filtered and cached at the display's physical thumbnail size.
+Page changes use a 150 ms fade at a fixed position. Library artwork briefly
+crossfades from a pre-blurred cover to the sharp cover. The render loop
+blends the textures without running a blur filter on every frame. Text remains
+sharp. Reduced motion skips the transition. Sidebar covers are filtered and
+cached at the display's physical thumbnail size.
 
 The navigation glyphs are from MingCute, as used in the Electron reference.
 The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).

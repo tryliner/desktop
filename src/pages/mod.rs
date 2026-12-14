@@ -1,6 +1,6 @@
 mod library;
 
-pub use library::{LibraryPage, collection};
+pub use library::{LibraryPage, LibraryState, collection};
 
 use gpui::{IntoElement, Role, div, prelude::*, px};
 
