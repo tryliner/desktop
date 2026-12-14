@@ -1,6 +1,7 @@
 # Native engine
 
 Liner is moving to a Rust host. **Rust does everything, the web layer only draws.**
+The experimental GPUI app and its migration plan are documented in [GPUI.md](GPUI.md).
 
 ## The boundary
 
