@@ -239,7 +239,7 @@ fn background(morph: &Morph, palette: Palette) -> Div {
 impl Render for Search {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let viewport = window.viewport_size();
-    let bar = bar_bounds(viewport.width);
+    let bar = window.pixel_snap_bounds(bar_bounds(viewport.width));
     let anchor = self
       .anchor
       .get()
@@ -254,19 +254,19 @@ impl Render for Search {
     }
     let has_query = !query.trim().is_empty();
 
-    let list_y = bar.bottom() + px(8.);
-    let history_height = 49.5 + 45.75 * self.history.items().len() as f32;
+    let list_y = bar.bottom() + window.pixel_snap(px(8.));
+    let history_height = self.history_height(window);
     let history_available = !self.history.items().is_empty();
     let show_list = self.open && (has_query || history_available);
     let height = if has_query || !history_available {
-      500.
+      px(500.)
     } else {
-      history_height.min(480.)
+      history_height.min(px(480.))
     };
     let available_height = (viewport.height - list_y - px(6.)).max(px(0.));
     let list = Bounds::new(
       point(bar.origin.x, list_y),
-      size(bar.size.width, px(height).min(available_height)),
+      size(bar.size.width, height.min(available_height)),
     );
     let bar_motion = Morph::popup("search-bar", anchor, bar, self.open, window, cx);
     // Collapse along both axes into the middle of the input. Closing the
@@ -355,7 +355,7 @@ impl Render for Search {
         .opacity(content_motion.opacity)
         .child(content)
         .when(
-          !show_results && px(history_height) > list.size.height,
+          !show_results && history_height > list.size.height,
           |panel| {
             let offset = -self.history_scroll.offset().y;
             let fade = |angle| {
@@ -374,7 +374,7 @@ impl Render for Search {
             panel
               .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
               .when(
-                offset + list.size.height < px(history_height - 1.),
+                offset + list.size.height < history_height - px(1.),
                 |panel| panel.child(fade(180.).bottom_0()),
               )
           },

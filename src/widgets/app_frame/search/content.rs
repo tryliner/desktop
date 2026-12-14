@@ -1,15 +1,15 @@
 use std::time::Duration;
 
 use gpui::{
-  AnyElement, Context, FontWeight, Role, SharedString, TimedTransformation, Transformation, Window,
-  div, prelude::*, px, svg,
+  AnyElement, Context, FontWeight, Pixels, Role, SharedString, TimedTransformation, Transformation,
+  Window, div, prelude::*, px, svg,
 };
 use gpui_base::{
   input::Input,
   motion::{Spring, spring},
 };
 
-use super::{BAR_HEIGHT, Search};
+use super::Search;
 use crate::{
   features::{
     navigation::{Collection, Destination, Navigation, NavigationAction},
@@ -21,7 +21,20 @@ use crate::{
   },
 };
 
+const HISTORY_HEADER: Pixels = px(42.);
+const HISTORY_ROW: Pixels = px(40.);
+const ROW_GAP: Pixels = px(6.);
+const LIST_PADDING: Pixels = px(14.);
+
 impl Search {
+  pub(super) fn history_height(&self, window: &Window) -> Pixels {
+    let count = self.history.items().len();
+    window.pixel_snap(HISTORY_HEADER)
+      + window.pixel_snap(HISTORY_ROW) * count as f32
+      + window.pixel_snap(ROW_GAP) * count.saturating_sub(1) as f32
+      + window.pixel_snap(LIST_PADDING)
+  }
+
   pub(super) fn field(
     &self,
     query: &str,
@@ -29,12 +42,13 @@ impl Search {
     switch: &TextSwitch,
     cx: &Context<Self>,
   ) -> impl IntoElement {
+    let line_height = px(20.);
     let colors = self.palette;
     let loading = self.debounce.is_some();
     let icon = if loading {
       svg()
         .path("navigation/loading.svg")
-        .size(px(17.))
+        .size(px(18.))
         .text_color(colors.secondary)
         .when(!cx.reduce_motion(), |icon| {
           icon.with_timed_transformation(TimedTransformation::rotation(
@@ -45,7 +59,7 @@ impl Search {
     } else {
       svg()
         .path("navigation/search-line.svg")
-        .size(px(19.))
+        .size(line_height)
         .text_color(colors.muted)
     };
     let switching = if query.is_empty() {
@@ -54,8 +68,6 @@ impl Search {
       switch.upper.opacity > 0.
     };
     let animate_text = switching || !self.open || motion.blur > 0.01;
-    let line_height = px(19.2);
-    let line_top = (px(BAR_HEIGHT) - line_height) / 2.;
     let line = |text: SharedString, frame: Frame, offset| {
       let frame = Frame {
         blur: frame.blur.max(motion.blur),
@@ -65,27 +77,22 @@ impl Search {
         .label(text)
         .absolute()
         .left(offset)
-        .top(line_top + px(frame.y))
+        .top(px(frame.y))
         .opacity(frame.opacity)
         .whitespace_nowrap()
     };
-    // Keep the native editor mounted and focused throughout the handoff.
+    // Apply SF Pro Text’s optical offset to the editor and both moving labels together.
     let field = div()
       .relative()
-      .flex_1()
-      .min_w_0()
-      .overflow_hidden()
-      .h_full()
+      .top(px(-1.))
+      .w_full()
+      .h(line_height)
       .text_size(px(16.))
       .line_height(line_height)
       .when(self.open, |field| {
         field.child(
           div()
-            .absolute()
-            .top(line_top)
-            .left_0()
-            .w_full()
-            .h(line_height)
+            .size_full()
             .opacity(if animate_text { 0. } else { 1. })
             .child(Input::new(&self.input)),
         )
@@ -105,17 +112,26 @@ impl Search {
       .flex()
       .items_center()
       .px(px(18.))
-      .gap(px(14.))
+      .gap(px(13.))
       .child(
         div()
-          .size(px(19.))
+          .size(line_height)
           .flex_shrink_0()
           .flex()
           .items_center()
           .justify_center()
           .child(icon),
       )
-      .child(field)
+      .child(
+        div()
+          .flex_1()
+          .min_w_0()
+          .h_full()
+          .overflow_hidden()
+          .flex()
+          .items_center()
+          .child(field),
+      )
       .when(!query.is_empty() || switch.lower.opacity > 0., |bar| {
         bar.child(
           div()
@@ -123,7 +139,7 @@ impl Search {
             .opacity(switch.lower.opacity)
             .role(Role::Button)
             .aria_label("Clear search")
-            .size(px(18.))
+            .size(px(19.))
             .flex_shrink_0()
             .group("clear-search")
             .child(
@@ -152,23 +168,22 @@ impl Search {
       .track_scroll(&self.history_scroll)
       .size_full()
       .overflow_y_scroll()
-      .px(px(14.))
-      .pt(px(8.))
-      .pb(px(14.))
+      .px(LIST_PADDING)
+      .pb(LIST_PADDING)
       .child(
         div()
           .flex()
           .items_center()
           .justify_between()
           .px(px(6.))
-          .pt(px(4.))
-          .pb(px(10.))
+          .h(HISTORY_HEADER)
+          .pt(px(2.))
           .child(
             motion
               .label("Recent searches")
               .text_size(px(13.))
               .font_weight(FontWeight::MEDIUM)
-              .line_height(px(19.5))
+              .line_height(px(20.))
               .text_color(colors.secondary),
           )
           .child(
@@ -177,7 +192,7 @@ impl Search {
               .role(Role::Button)
               .aria_label("Clear")
               .text_size(px(12.))
-              .line_height(px(18.))
+              .line_height(px(20.))
               .text_color(colors.muted)
               .hover(move |style| style.text_color(colors.primary))
               .when(self.open, |button| {
@@ -193,7 +208,7 @@ impl Search {
           ),
       )
       .child(
-        div().flex().flex_col().gap(px(6.)).children(
+        div().flex().flex_col().gap(ROW_GAP).children(
           self
             .history
             .items()
@@ -215,7 +230,7 @@ impl Search {
       .flex()
       .items_center()
       .rounded(px(8.))
-      .h(px(39.75))
+      .h(HISTORY_ROW)
       .flex_shrink_0()
       .hover(move |style| style.bg(colors.highlight))
       .child(
@@ -242,7 +257,7 @@ impl Search {
           .child(
             svg()
               .path("navigation/search-line.svg")
-              .size(px(17.))
+              .size(px(18.))
               .flex_shrink_0()
               .text_color(colors.muted)
               .group_hover("history-row", move |style| style.text_color(colors.primary)),
@@ -252,6 +267,7 @@ impl Search {
               .min_w_0()
               .truncate()
               .text_size(px(14.5))
+              .line_height(px(20.))
               .child(query.to_owned()),
           ),
       )
@@ -338,12 +354,12 @@ impl Search {
           .flex_1()
           .min_h_0()
           .overflow_y_scroll()
-          .px(px(14.))
+          .px(LIST_PADDING)
           .pt(px(8.))
-          .pb(px(14.))
+          .pb(LIST_PADDING)
           .flex()
           .flex_col()
-          .gap(px(6.))
+          .gap(ROW_GAP)
           .children(matches.map(|kind| self.result_row(kind, motion, cx))),
       );
     }
@@ -389,12 +405,14 @@ impl Search {
             motion
               .label(kind.title())
               .text_size(px(15.))
+              .line_height(px(22.))
               .font_weight(FontWeight::MEDIUM),
           )
           .child(
             motion
               .label("0 tracks")
               .text_size(px(13.))
+              .line_height(px(18.))
               .text_color(colors.secondary),
           ),
       )
@@ -407,37 +425,39 @@ impl Search {
     cx: &mut Context<Self>,
   ) -> impl IntoElement {
     let colors = self.palette;
-    // SF Pro at 13.5 px, including the 15 px icon, gap and horizontal padding.
-    let widths = [63.94, 87.75, 89.45, 95.5, 100.11, 84.81];
+    // GPUI snaps each flex item separately. Sum those same widths for the indicator.
+    let widths = [63.94, 87.75, 89.45, 95.5, 100.11, 84.81].map(|w| window.pixel_snap(px(w)));
+    let gap = window.pixel_snap(px(6.));
+    let height = px(30.);
     let index = Filter::TABS
       .iter()
       .position(|(filter, _, _)| *filter == self.filter)
       .unwrap();
-    let offset = widths[..index].iter().sum::<f32>() + 6. * index as f32;
+    let offset = widths[..index].iter().fold(px(0.), |x, w| x + *w + gap);
     let policy = Spring::new(Duration::from_millis(296))
       .with_damping(0.825)
       .with_epsilon(0.25);
-    let left = spring("filter-left", px(offset), policy, window, cx);
-    let width = spring("filter-width", px(widths[index]), policy, window, cx);
+    let left = spring("filter-left", offset, policy, window, cx);
+    let width = spring("filter-width", widths[index], policy, window, cx);
     div()
       .id("search-filters")
       .overflow_x_scroll()
       .flex_shrink_0()
-      .px(px(14.))
+      .px(LIST_PADDING)
       .pt(px(12.))
       .pb(px(6.))
       .child(
         div()
           .relative()
           .flex()
-          .gap(px(6.))
+          .gap(gap)
           .child(
             div()
               .absolute()
               .left(left)
               .top_0()
               .w(width)
-              .h(px(30.19))
+              .h(height)
               .rounded(px(12.))
               .bg(colors.highlight),
           )
@@ -457,12 +477,12 @@ impl Search {
                   .flex_shrink_0()
                   .items_center()
                   .gap(px(7.))
-                  .w(px(width))
-                  .h(px(30.19))
-                  .pl(px(13.))
+                  .w(width)
+                  .h(height)
+                  .justify_center()
                   .rounded(px(12.))
                   .text_size(px(13.5))
-                  .line_height(px(16.2))
+                  .line_height(px(16.))
                   .when(!selected, |tab| {
                     tab
                       .text_color(colors.secondary)
@@ -481,7 +501,7 @@ impl Search {
                   .child(
                     svg()
                       .path(icon)
-                      .size(px(15.))
+                      .size(px(16.))
                       .flex_shrink_0()
                       .text_color(if selected {
                         colors.primary
