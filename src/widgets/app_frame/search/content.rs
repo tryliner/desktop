@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-  AnyElement, Context, FontWeight, Pixels, Role, SharedString, TimedTransformation, Transformation,
-  Window, div, prelude::*, px, svg,
+  AnyElement, Context, Div, FontWeight, Pixels, Rgba, Role, SharedString, TimedTransformation,
+  Transformation, Window, div, linear_color_stop, linear_gradient, prelude::*, px, svg,
 };
 use gpui_base::{
   input::Input,
@@ -161,7 +161,37 @@ impl Search {
       })
   }
 
-  pub(super) fn recent(&self, motion: Frame, cx: &Context<Self>) -> AnyElement {
+  pub(super) fn history_panel(
+    &self,
+    height: Pixels,
+    full_height: Pixels,
+    motion: Frame,
+    cx: &Context<Self>,
+  ) -> Div {
+    let offset = -self.history_scroll.offset().y;
+    let fade = |angle| {
+      let color = self.palette.background;
+      div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .h(height * 0.07)
+        .bg(linear_gradient(
+          angle,
+          linear_color_stop(Rgba { a: 0., ..color }, 0.),
+          linear_color_stop(color, 1.),
+        ))
+    };
+    div()
+      .size_full()
+      .child(self.recent(motion, cx))
+      .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
+      .when(offset + height < full_height - px(1.), |panel| {
+        panel.child(fade(180.).bottom_0())
+      })
+  }
+
+  fn recent(&self, motion: Frame, cx: &Context<Self>) -> AnyElement {
     let colors = self.palette;
     div()
       .id("search-history")
@@ -315,14 +345,7 @@ impl Search {
     if query.encode_utf16().count() < 2 || self.debounce.is_some() {
       return list.into_any_element();
     }
-    let lower = query.to_lowercase();
-    let mut matches = Collection::ALL
-      .into_iter()
-      .filter(|kind| {
-        matches!(self.filter, Filter::All | Filter::Playlists)
-          && kind.title().to_lowercase().contains(&lower)
-      })
-      .peekable();
+    let mut matches = self.local_matches(query).peekable();
     if matches.peek().is_none() {
       list = list.child(
         div()

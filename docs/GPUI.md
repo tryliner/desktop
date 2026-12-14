@@ -100,6 +100,12 @@ covers blend between prefiltered and sharp textures. The settings dialog
 uses a separate spring and duration preset. Sidebar covers are filtered and
 cached at the display's physical thumbnail size.
 
+Search uses one spring for the field and the list as they move from the
+sidebar. Each panel clips its children in local coordinates. The same
+progress controls the panel bounds, opacity and text focus. When the query
+changes, the list blends history and results as its height changes. Local
+matches appear immediately. Only the empty state waits for a pause in typing.
+
 The navigation glyphs are from MingCute, as used in the Electron reference.
 The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).
 

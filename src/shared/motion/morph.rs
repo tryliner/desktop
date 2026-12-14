@@ -8,12 +8,11 @@ use gpui_base::{
 
 use super::Frame;
 
-/// A surface and its contents have separate clocks. Only the background
-/// changes bounds, so input, labels and hit areas never stretch.
+/// Geometry, opacity and focus follow the same reversible spring.
+#[derive(Clone, Copy)]
 pub struct Morph {
-  pub bounds: Bounds<Pixels>,
-  pub opacity: f32,
-  pub content: Frame,
+  pub progress: f32,
+  reduced: bool,
 }
 
 /// A pair of clipped lines driven by one reversible timeline. At zero the
@@ -50,68 +49,67 @@ impl TextSwitch {
 }
 
 impl Morph {
-  pub fn popup(
-    id: &'static str,
-    origin: Bounds<Pixels>,
-    target: Bounds<Pixels>,
-    open: bool,
-    window: &mut Window,
-    cx: &mut App,
-  ) -> Self {
-    let bounds = if open || cx.reduce_motion() {
-      target
-    } else {
-      origin
-    };
-    let alpha = if open { 1_f32 } else { 0. };
-    let fade = if cx.reduce_motion() {
-      Transition::new(Duration::from_millis(180))
-    } else if open {
-      Transition::new(Duration::from_millis(80))
-    } else {
-      Transition::new(Duration::from_millis(100)).delay(Duration::from_millis(120))
-    };
-    let reveal = if open {
-      Transition::new(Duration::from_millis(160))
-        .delay(Duration::from_millis(70))
-        .ease(cubic_bezier(0., 0., 0.58, 1.))
-    } else {
-      Transition::new(Duration::from_millis(80)).ease(cubic_bezier(0.42, 0., 1., 1.))
-    };
-    let opacity = transition(
-      (id, "background"),
-      alpha,
-      fade.reduced_motion(ReducedMotion::Continue),
-      window,
-      cx,
-    );
-    let focus = if cx.reduce_motion() {
-      opacity
-    } else {
-      transition((id, "content"), alpha, reveal, window, cx)
-    };
+  fn spring() -> Spring {
     let (frequency, damping) = SpringConfig::new(520., 41., 0.8).canonical();
-    let spring_policy = Spring::new(Duration::from_secs_f32(std::f32::consts::TAU / frequency))
-      .with_damping(damping)
-      .with_epsilon(0.25)
-      .with_travel(open || opacity > 0.);
-    let mut animate = |channel: &'static str, value: Pixels| {
-      spring((id, channel), value, spring_policy, window, cx)
+    Spring::new(Duration::from_secs_f32(std::f32::consts::TAU / frequency)).with_damping(damping)
+  }
+
+  pub fn popup(id: &'static str, open: bool, window: &mut Window, cx: &mut App) -> Self {
+    let target = if open { 1_f32 } else { 0. };
+    let reduced = cx.reduce_motion();
+    let progress = if reduced {
+      transition(
+        (id, "opacity"),
+        target,
+        Transition::new(Duration::from_millis(180)).reduced_motion(ReducedMotion::Continue),
+        window,
+        cx,
+      )
+    } else {
+      spring(id, target, Self::spring().with_epsilon(0.0004), window, cx)
     };
     Self {
-      bounds: Bounds::new(
-        point(animate("x", bounds.origin.x), animate("y", bounds.origin.y)),
-        size(
-          animate("width", bounds.size.width),
-          animate("height", bounds.size.height),
-        ),
+      progress: progress.clamp(0., 1.),
+      reduced,
+    }
+  }
+
+  pub fn resize(
+    id: &'static str,
+    target: Pixels,
+    travel: bool,
+    window: &mut Window,
+    cx: &mut App,
+  ) -> Pixels {
+    spring(
+      id,
+      target,
+      Self::spring().with_epsilon(0.25).with_travel(travel),
+      window,
+      cx,
+    )
+  }
+
+  pub fn bounds(self, from: Bounds<Pixels>, to: Bounds<Pixels>) -> Bounds<Pixels> {
+    if self.reduced || self.progress == 1. {
+      return to;
+    }
+    let mix = |a: Pixels, b: Pixels| a + (b - a) * self.progress;
+    Bounds::new(
+      point(mix(from.left(), to.left()), mix(from.top(), to.top())),
+      size(
+        mix(from.size.width, to.size.width),
+        mix(from.size.height, to.size.height),
       ),
-      opacity,
-      content: Frame {
-        opacity: focus,
-        blur: if cx.reduce_motion() { 0. } else { 1. - focus },
-        ..Frame::VISIBLE
-      },
+    )
+  }
+
+  pub fn frame(self) -> Frame {
+    let p = self.progress;
+    Frame {
+      opacity: p * (2. - p),
+      blur: if self.reduced { 0. } else { (1. - p).powi(2) },
+      ..Frame::VISIBLE
     }
   }
 }
@@ -119,6 +117,32 @@ impl Morph {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use gpui::px;
+
+  #[test]
+  fn popup_reveals_its_contents_as_soon_as_the_surface_moves() {
+    let from = Bounds::new(point(px(10.), px(100.)), size(px(40.), px(36.)));
+    let to = Bounds::new(point(px(300.), px(60.)), size(px(660.), px(54.)));
+    let sample = |progress| Morph {
+      progress,
+      reduced: false,
+    };
+    assert_eq!(sample(0.).bounds(from, to), from);
+    assert_eq!(sample(0.).frame().opacity, 0.);
+    assert!(sample(0.01).frame().opacity > 0.);
+    let half = sample(0.5);
+    assert_eq!(half.bounds(from, to).origin, point(px(155.), px(80.)));
+    assert_eq!(half.bounds(from, to).size, size(px(350.), px(45.)));
+    assert_eq!(half.frame().opacity + half.frame().blur, 1.);
+    assert_eq!(sample(1.).bounds(from, to), to);
+    assert_eq!(sample(1.).frame(), Frame::VISIBLE);
+    let reduced = Morph {
+      reduced: true,
+      ..half
+    };
+    assert_eq!(reduced.bounds(from, to), to);
+    assert_eq!(reduced.frame().blur, 0.);
+  }
 
   #[test]
   fn clearing_moves_both_lines_down_and_exchanges_focus() {
