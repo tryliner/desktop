@@ -53,7 +53,8 @@ from source. The first build downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chr
 Windows builds use Rust MSVC, Visual Studio C++ Build Tools, CMake and the
 Evergreen WebView2 Runtime. Run `pnpm build` then `cargo run -p liner-app` from
 the repository root. The CLI works independently of the WebView2 window.
-Run `cargo test -p liner-app --test windows -- --ignored webview2_round_trip` on a desktop to
+
+Run `cargo test -p liner-app --test webview -- --ignored webview_round_trip` on a Linux or Windows desktop to
 exercise the native window and bundled test page. The Windows engine workflow
 also builds the React UI, then uses its maximize, restore and close buttons.
 
