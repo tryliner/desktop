@@ -1,12 +1,12 @@
 use std::time::Duration;
 
-use gpui::{App, Bounds, Pixels, SpringConfig, Window, point, size};
+use gpui::{App, Bounds, Pixels, Window, point, size};
 use gpui_base::{
   animation::cubic_bezier,
   motion::{ReducedMotion, Spring, Transition, spring, transition},
 };
 
-use super::Frame;
+use super::{Frame, physics_spring};
 
 /// Geometry, opacity and focus follow the same reversible spring.
 #[derive(Clone, Copy)]
@@ -50,8 +50,7 @@ impl TextSwitch {
 
 impl Morph {
   fn spring() -> Spring {
-    let (frequency, damping) = SpringConfig::new(520., 41., 0.8).canonical();
-    Spring::new(Duration::from_secs_f32(std::f32::consts::TAU / frequency)).with_damping(damping)
+    physics_spring(520., 41., 0.8)
   }
 
   pub fn popup(id: &'static str, open: bool, window: &mut Window, cx: &mut App) -> Self {

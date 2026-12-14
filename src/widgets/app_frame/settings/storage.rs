@@ -1,10 +1,16 @@
-use super::{Screen, Settings};
-use crate::features::storage::{Category, GB, SignOut, format_bytes};
+use std::time::Duration;
+
 use gpui::{
   Context, Div, FontWeight, Rgba, Role, TimedTransformation, Transformation, Window, div,
   linear_color_stop, linear_gradient, prelude::*, px, rgb, svg,
 };
-use std::time::Duration;
+use gpui_base::motion::transition;
+
+use super::{Screen, Settings};
+use crate::{
+  features::storage::{Category, GB, SignOut, format_bytes},
+  shared::motion::{SMOOTH_EASE, repeat_progress, smooth, tween_number},
+};
 
 const LIKED: &str = "downloads liked songs download automatically";
 const SHARED: &str = "downloads kept from earlier sign-ins";
@@ -38,16 +44,30 @@ fn songs(count: usize) -> String {
 }
 
 impl Settings {
-  fn summary(&self) -> Div {
+  fn summary(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
     let stats = self.overview;
     let total = stats.total();
-    let size = format_bytes(total);
+    let tweened_total = tween_number("storage-total", total as f32, window, cx)
+      .max(0.)
+      .round() as u64;
+    let size = format_bytes(tweened_total);
     let (value, unit) = size.split_once(' ').unwrap();
+
+    let music = stats.music();
+    let cache = stats.cache.bytes;
+    let share = |bytes: u64| {
+      if total > 0 && bytes > 0 {
+        (bytes as f32 / total as f32).max(0.015)
+      } else {
+        0.
+      }
+    };
     let parts = [
-      (stats.music(), "Your music", c.primary),
+      ("music", music, "Your music", c.primary),
       (
-        stats.cache.bytes,
+        "cache",
+        cache,
         "Cache",
         Rgba {
           a: 0.27,
@@ -55,6 +75,29 @@ impl Settings {
         },
       ),
     ];
+    let bar_policy = smooth(Duration::from_millis(700));
+    let bar_segments: Vec<_> = parts
+      .into_iter()
+      .map(|(key, bytes, _, color)| {
+        let target = share(bytes);
+        let grow = transition(
+          ("storage-seg", key),
+          target * 100.,
+          bar_policy.clone(),
+          window,
+          cx,
+        );
+        let opacity = transition(
+          ("storage-seg-op", key),
+          if target > 0. { 1_f32 } else { 0. },
+          bar_policy.clone(),
+          window,
+          cx,
+        );
+        (grow, opacity, color)
+      })
+      .collect();
+
     div()
       .flex()
       .flex_col()
@@ -106,16 +149,22 @@ impl Settings {
           .gap(px(3.))
           .rounded_full()
           .when(total == 0, |bar| bar.bg(c.fill))
-          .children(parts.into_iter().filter(|(bytes, _, _)| *bytes > 0).map(
-            |(bytes, _, color)| {
-              div()
-                .h_full()
-                .rounded_full()
-                .bg(color)
-                .flex_basis(px(0.))
-                .flex_grow((bytes as f32 / total as f32).max(0.015) * 100.)
-            },
-          )),
+          .when(total > 0, |bar| {
+            bar.children(
+              bar_segments
+                .into_iter()
+                .filter(|(grow, opacity, _)| *grow > 0.01 && *opacity > 0.01)
+                .map(|(grow, opacity, color)| {
+                  div()
+                    .h_full()
+                    .rounded_full()
+                    .bg(color)
+                    .opacity(opacity.clamp(0., 1.))
+                    .flex_basis(px(0.))
+                    .flex_grow(grow.max(0.))
+                }),
+            )
+          }),
       )
       .child(
         div()
@@ -125,7 +174,7 @@ impl Settings {
           .items_center()
           .gap(px(20.))
           .text_color(c.muted)
-          .children(parts.into_iter().map(|(bytes, label, color)| {
+          .children(parts.into_iter().map(|(_, bytes, label, color)| {
             div()
               .flex()
               .items_center()
@@ -161,7 +210,11 @@ impl Settings {
               .font_weight(FontWeight::SEMIBOLD)
               .child(title),
           )
-          .child(self.folder_button(title == "Cache", window, cx)),
+          .child(
+            div()
+              .mr(px(4.))
+              .child(self.folder_button(title == "Cache", window, cx)),
+          ),
       )
       .child(
         div()
@@ -200,9 +253,16 @@ impl Settings {
         .flex()
         .items_center()
         .gap(px(12.))
-        .child(self.size_action(Category::Liked, stats.liked, cx))
+        .child(self.size_action(Category::Liked, stats.liked, window, cx))
         .child(self.toggle(true, p.download_likes, window, cx));
-      downloads.push(self.row("Liked songs", desc, Some("settings/heart.svg"), control));
+      downloads.push(self.row(
+        "Liked songs",
+        desc,
+        Some("settings/heart.svg"),
+        control,
+        window,
+        cx,
+      ));
     }
     if stats.shared.count > 0 && show(SHARED) {
       downloads.push(self.row(
@@ -212,7 +272,9 @@ impl Settings {
           songs(stats.shared.count)
         ),
         Some("settings/storage.svg"),
-        self.size_action(Category::Shared, stats.shared, cx),
+        self.size_action(Category::Shared, stats.shared, window, cx),
+        window,
+        cx,
       ));
     }
     if show(IMPORTED) {
@@ -228,7 +290,9 @@ impl Settings {
         "Imported files",
         desc,
         Some("settings/local.svg"),
-        self.size_action(Category::Imported, stats.imported, cx),
+        self.size_action(Category::Imported, stats.imported, window, cx),
+        window,
+        cx,
       ));
     }
     if show(DOWNLOAD_LIMIT) {
@@ -245,6 +309,8 @@ impl Settings {
         desc,
         None,
         self.limits(true, p, window, cx),
+        window,
+        cx,
       ));
     }
     if show(SIGN_OUT) {
@@ -258,6 +324,8 @@ impl Settings {
         desc.into(),
         None,
         self.sign_out(p.on_sign_out, window, cx),
+        window,
+        cx,
       ));
     }
     if show(CACHE) {
@@ -265,7 +333,9 @@ impl Settings {
         "Songs, lyrics and artwork",
         "Saved while you listen. Liner gets them again when needed.".into(),
         None,
-        self.size_action(Category::Cache, stats.cache, cx),
+        self.size_action(Category::Cache, stats.cache, window, cx),
+        window,
+        cx,
       ));
     }
     if show(CACHE_LIMIT) {
@@ -282,6 +352,8 @@ impl Settings {
         desc,
         None,
         self.limits(false, p, window, cx),
+        window,
+        cx,
       ));
     }
     if show(LOCATION) {
@@ -290,7 +362,14 @@ impl Settings {
       } else {
         "Where cached and downloaded songs are kept.".into()
       };
-      cache.push(self.row("Storage location", desc, None, self.location(cx)));
+      cache.push(self.row(
+        "Storage location",
+        desc,
+        None,
+        self.location(window, cx),
+        window,
+        cx,
+      ));
     }
     if show(SHOW_CACHED) {
       cache.push(self.row(
@@ -298,6 +377,8 @@ impl Settings {
         "When off, they appear only in offline mode.".into(),
         None,
         self.toggle(false, p.show_cached, window, cx),
+        window,
+        cx,
       ));
     }
 
@@ -310,7 +391,9 @@ impl Settings {
       .px(px(20.))
       .pt(px(10.))
       .pb(px(24.))
-      .when(query.is_empty(), |list| list.child(self.summary()))
+      .when(query.is_empty(), |list| {
+        list.child(self.summary(window, cx))
+      })
       .when(!downloads.is_empty(), |list| {
         list.child(self.section("Downloads", downloads, window, cx))
       })
@@ -351,7 +434,7 @@ impl Settings {
       })
   }
 
-  pub(super) fn status(&self, cx: &Context<Self>) -> Div {
+  pub(super) fn status(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
     let (title, description) = match &self.screen {
       Screen::Move(path) => {
@@ -397,14 +480,43 @@ impl Settings {
         .items_center()
         .justify_center()
         .hover(move |s| {
-          s.bg(if label == "Move" {
-            c.secondary
+          if label == "Move" {
+            s.opacity(0.9)
           } else {
-            c.hover
-          })
+            s.bg(c.hover)
+          }
         })
         .child(label)
     };
+    let progress = matches!(self.screen, Screen::Working(_)).then(|| {
+      let t = repeat_progress(
+        "storage-working-bar",
+        Duration::from_millis(1300),
+        SMOOTH_EASE,
+        window,
+        cx,
+      );
+      let left = -80. + 280. * t;
+      div()
+        .relative()
+        .w(px(200.))
+        .h(px(4.))
+        .mt(px(20.))
+        .rounded_full()
+        .overflow_hidden()
+        .bg(c.border_alpha)
+        .child(
+          div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(px(left))
+            .w(px(80.))
+            .rounded_full()
+            .bg(c.primary),
+        )
+    });
+
     div()
       .flex_1()
       .min_h_0()
@@ -420,7 +532,7 @@ impl Settings {
           .flex()
           .items_center()
           .justify_center()
-          .bg(c.hover)
+          .bg(c.border_alpha)
           .text_size(px(30.))
           .line_height(px(36.))
           .child(match self.screen {
@@ -458,6 +570,7 @@ impl Settings {
           .text_color(c.muted)
           .child(description),
       )
+      .when_some(progress, |panel, bar| panel.child(bar))
       .when(
         matches!(
           self.screen,
@@ -473,30 +586,33 @@ impl Settings {
               .child(
                 button(if moving { "Cancel" } else { "Done" }).on_click(cx.listener(
                   |view, _, _, cx| {
-                    view.screen = Screen::Main;
+                    view.set_screen(Screen::Main);
                     cx.notify();
                   },
                 )),
               )
               .when(moving, |actions| {
-                actions.child(button("Move").bg(c.primary).text_color(c.canvas).on_click(
-                  cx.listener(|view, _, _, cx| {
-                    if let Screen::Move(target) = &view.screen {
-                      let target = target.clone();
-                      view.run(
-                        "Moving storage…",
-                        move |store| {
-                          store.relocate(target)?;
-                          Ok(Screen::Done(
-                            "Storage moved".into(),
-                            store.root().display().to_string(),
-                          ))
-                        },
-                        cx,
-                      );
-                    }
-                  }),
-                ))
+                actions.child(
+                  button("Move")
+                    .bg(c.accent_fill)
+                    .text_color(c.accent_ink)
+                    .on_click(cx.listener(|view, _, _, cx| {
+                      if let Screen::Move(target) = &view.screen {
+                        let target = target.clone();
+                        view.run(
+                          "Moving storage…",
+                          move |store| {
+                            store.relocate(target)?;
+                            Ok(Screen::Done(
+                              "Storage moved".into(),
+                              store.root().display().to_string(),
+                            ))
+                          },
+                          cx,
+                        );
+                      }
+                    })),
+                )
               }),
           )
         },

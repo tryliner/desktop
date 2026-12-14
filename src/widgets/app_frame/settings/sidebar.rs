@@ -1,7 +1,13 @@
+use std::time::{Duration, Instant};
+
+use gpui::{Context, Div, FontWeight, Role, Window, div, prelude::*, px, svg};
+use gpui_base::{
+  input::Input,
+  motion::{Easing, spring},
+};
+
 use super::{Screen, Settings, Tab};
-use crate::shared::ui::ThemePreference;
-use gpui::{Context, Div, FontWeight, Role, div, prelude::*, px, svg};
-use gpui_base::input::Input;
+use crate::shared::motion::{color_transition, physics_spring};
 
 type Item = (&'static str, &'static str);
 const GROUPS: &[(&str, &[Item])] = &[
@@ -29,7 +35,7 @@ fn matches_tab(id: &str, label: &str, query: &str) -> bool {
   label.to_lowercase().contains(query)
     || match id {
       "storage" => super::storage::matches_query(query),
-      "appearance" => "theme system dark light".contains(query),
+      "appearance" => "theme system dark light accent color".contains(query),
       "docs" | "support" => true,
       _ => false,
     }
@@ -40,10 +46,17 @@ impl Settings {
     if !matches!(self.screen, Screen::Main) {
       return;
     }
-    self.tab = tab;
+    if self.tab != tab {
+      self.tab = tab;
+      self.tab_entered_at = Some(Instant::now());
+      self.opened_at = Instant::now();
+      self.user_interacted = false;
+      self.scroll.set_offset(Default::default());
+    }
     self.armed = None;
-    self.hovered = None;
-    self.scroll.set_offset(Default::default());
+    self.disarm = None;
+    self.hovered_pill = None;
+    self.hover_intent = None;
     cx.notify();
   }
 
@@ -60,7 +73,7 @@ impl Settings {
     self.select(tab, cx);
   }
 
-  pub(super) fn sidebar(&self, query: &str, cx: &Context<Self>) -> Div {
+  pub(super) fn sidebar(&self, query: &str, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
     let search = div()
       .flex()
@@ -114,22 +127,46 @@ impl Settings {
             ),
         )
       });
-    let mut nav = div()
-      .id("settings-navigation")
-      .flex_1()
-      .min_h_0()
-      .overflow_y_scroll()
-      .track_scroll(&self.sidebar_scroll)
-      .flex()
-      .flex_col()
-      .gap(px(18.))
-      .px(px(10.))
-      .pt(px(4.))
-      .pb(px(12.));
+
+    let group_gap = window.pixel_snap(px(18.));
+    let header_h = window.pixel_snap(px(22.));
+    let item_h = window.pixel_snap(px(32.));
+    let item_gap = window.pixel_snap(px(1.));
+    let empty_h = window.pixel_snap(px(20.));
+
+    let mut sections = Vec::new();
+    let mut cursor_y = px(0.);
+    let mut active_y = None;
     let mut found = false;
+
     for &(group, items) in GROUPS {
-      let mut section = div().flex().flex_col().flex_shrink_0().gap(px(1.)).child(
+      let visible: Vec<Item> = items
+        .iter()
+        .copied()
+        .filter(|&(id, label)| matches_tab(id, label, query))
+        .collect();
+      if visible.is_empty() {
+        continue;
+      }
+      if group == "Help" && !found {
+        if !sections.is_empty() {
+          cursor_y += group_gap;
+        }
+        sections.push(
+          div()
+            .h(empty_h)
+            .px(px(8.))
+            .text_color(c.muted)
+            .child("No results found"),
+        );
+        cursor_y += empty_h;
+      }
+      if !sections.is_empty() {
+        cursor_y += group_gap;
+      }
+      let mut section = div().flex().flex_col().flex_shrink_0().gap(item_gap).child(
         div()
+          .h(header_h)
           .px(px(9.))
           .pb(px(6.))
           .text_size(px(12.))
@@ -138,33 +175,53 @@ impl Settings {
           .text_color(c.muted)
           .child(group),
       );
-      let mut any = false;
-      for &(id, label) in items {
-        if !matches_tab(id, label, query) {
-          continue;
-        }
-        if group == "Help" && !found {
-          nav = nav.child(
-            div()
-              .px(px(8.))
-              .text_color(c.muted)
-              .child("No results found"),
-          );
-          found = true;
-        }
-        any = true;
+      cursor_y += header_h;
+
+      for &(id, label) in &visible {
+        cursor_y += item_gap;
         let tab = match id {
           "storage" => Some(Tab::Storage),
           "appearance" => Some(Tab::Appearance),
           _ => None,
         };
         let selected = tab == Some(self.tab);
+        if selected {
+          active_y = Some(cursor_y);
+        }
         let link = match id {
           "docs" => Some("https://github.com/tryliner/desktop/blob/main/README.md"),
           "support" => Some("https://discord.gg/liner"),
           _ => None,
         };
         let enabled = tab.is_some() || link.is_some();
+        let hovered = enabled && self.hovered_nav == Some(id);
+        let text_fg = color_transition(
+          ("nav-fg", id),
+          if selected || hovered {
+            c.primary
+          } else {
+            c.secondary
+          },
+          Duration::from_millis(150),
+          Easing::EaseOut,
+          window,
+          cx,
+        );
+        let icon_fg = color_transition(
+          ("nav-icon", id),
+          if selected {
+            c.primary
+          } else if hovered {
+            c.secondary
+          } else {
+            c.muted
+          },
+          Duration::from_millis(150),
+          Easing::EaseOut,
+          window,
+          cx,
+        );
+
         section = section.child(
           div()
             .id(id)
@@ -175,11 +232,10 @@ impl Settings {
             .items_center()
             .gap(px(10.))
             .px(px(9.))
-            .h(px(32.))
+            .h(item_h)
             .rounded(px(8.))
             .font_weight(FontWeight::MEDIUM)
-            .text_color(if selected { c.primary } else { c.secondary })
-            .when(selected, |item| item.bg(c.hover))
+            .text_color(text_fg)
             .when(!enabled, |item| {
               item.opacity(0.58).aria_description("Not available yet")
             })
@@ -187,7 +243,14 @@ impl Settings {
               item
                 .tab_index(0)
                 .cursor_pointer()
-                .hover(move |s| s.bg(c.hover).text_color(c.primary))
+                .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+                  if *on {
+                    view.hovered_nav = Some(id);
+                  } else if view.hovered_nav == Some(id) {
+                    view.hovered_nav = None;
+                  }
+                  cx.notify();
+                }))
                 .on_click(cx.listener(move |view, _, _, cx| {
                   if let Some(tab) = tab {
                     view.select(tab, cx);
@@ -201,16 +264,49 @@ impl Settings {
               svg()
                 .path(format!("settings/{id}.svg"))
                 .size(px(16.))
-                .text_color(if selected { c.primary } else { c.muted }),
+                .text_color(icon_fg),
             )
             .child(label),
         );
+        cursor_y += item_h;
       }
-      if any {
-        found = true;
-        nav = nav.child(section);
-      }
+      found = true;
+      sections.push(section);
     }
+
+    let indicator = active_y.map(|target_y| {
+      let policy = physics_spring(520., 40., 1.).with_epsilon(0.25);
+      let y = spring("settings-nav-y", target_y, policy, window, cx);
+      div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .top(y)
+        .h(item_h)
+        .rounded(px(8.))
+        .bg(c.hover)
+    });
+
+    let nav = div()
+      .id("settings-navigation")
+      .flex_1()
+      .min_h_0()
+      .overflow_y_scroll()
+      .track_scroll(&self.sidebar_scroll)
+      .px(px(10.))
+      .pt(px(4.))
+      .pb(px(12.))
+      .child(
+        div()
+          .relative()
+          .w_full()
+          .flex()
+          .flex_col()
+          .gap(group_gap)
+          .when_some(indicator, |list, pill| list.child(pill))
+          .children(sections),
+      );
+
     let footer = div()
       .mx(px(10.))
       .mt(px(6.))
@@ -258,6 +354,7 @@ impl Settings {
               .child("Local profile"),
           ),
       );
+
     div()
       .w(px(240.))
       .h_full()
@@ -267,49 +364,5 @@ impl Settings {
       .child(search)
       .child(nav)
       .child(footer)
-  }
-
-  pub(super) fn appearance(&self, cx: &Context<Self>) -> Div {
-    let c = self.colors;
-    div().p(px(20.)).child(
-      div()
-        .rounded(px(12.))
-        .bg(c.fill)
-        .flex()
-        .items_center()
-        .justify_between()
-        .p(px(16.))
-        .child("Theme")
-        .child(
-          div().flex().gap(px(6.)).children(
-            [
-              (ThemePreference::System, "System"),
-              (ThemePreference::Light, "Light"),
-              (ThemePreference::Dark, "Dark"),
-            ]
-            .into_iter()
-            .map(|(theme, label)| {
-              div()
-                .id(label)
-                .role(Role::Button)
-                .aria_label(label)
-                .aria_selected(theme == self.theme)
-                .tab_index(0)
-                .px(px(14.))
-                .py(px(6.))
-                .rounded(px(8.))
-                .cursor_pointer()
-                .hover(move |s| s.bg(c.fill))
-                .when(theme == self.theme, |button| button.bg(c.hover))
-                .on_click(cx.listener(move |view, _, window, cx| {
-                  view.theme = theme;
-                  view.open(window, cx);
-                  cx.emit(super::Changed);
-                }))
-                .child(label)
-            }),
-          ),
-        ),
-    )
   }
 }
