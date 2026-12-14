@@ -1,5 +1,5 @@
 //! Local preview only. Nothing here contacts Discord or persists preferences.
-use gpui::{Context, Div, FontWeight, Window, div, prelude::*, px, svg};
+use gpui::{Context, Div, FontWeight, Window, div, prelude::*, px};
 
 use super::Settings;
 
@@ -134,10 +134,9 @@ impl Settings {
           .rounded(px(8.))
           .bg(c.fill)
           .child(
-            svg()
-              .path("settings/discord.svg")
-              .size(px(18.))
-              .text_color(c.muted),
+            self
+              .wave_icon("settings/discord.svg", c.muted, |p| p.muted)
+              .size(px(18.)),
           ),
       )
       .child(

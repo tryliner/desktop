@@ -112,7 +112,7 @@ const LEGACY_ACCENT: u32 = 0xdcf4ca;
 const DARK_INK: u32 = 0x10140d;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Accent {
+pub(in crate::widgets) enum Accent {
   Mono,
   Preset(u32),
 }
@@ -145,19 +145,8 @@ impl Accent {
     }
   }
 
-  /// Returns `(control_fill, ink)` matching Settings control styling in Electron.
-  pub(super) fn tones(self, dark: bool) -> (Rgba, Rgba) {
-    let tones = self.full_tones(dark);
-    let control = if !dark && self == Self::Preset(LEGACY_ACCENT) {
-      tones.text
-    } else {
-      tones.fill
-    };
-    (control, tones.ink)
-  }
-
   /// Returns `{ fill, text, ink }` matching `accentTones` in Electron.
-  pub(super) fn full_tones(self, dark: bool) -> AccentTones {
+  pub(in crate::widgets) fn full_tones(self, dark: bool) -> AccentTones {
     match self {
       Self::Mono => {
         if dark {
@@ -200,10 +189,7 @@ impl Accent {
   }
 
   fn swatch(self, dark: bool) -> Rgba {
-    match self {
-      Self::Preset(LEGACY_ACCENT) if !dark => rgb(0xc4e8a8),
-      _ => self.tones(dark).0,
-    }
+    self.full_tones(dark).fill
   }
 }
 
@@ -223,7 +209,7 @@ fn from_linear(channel: f64) -> f32 {
   } else {
     1.055 * c.powf(1. / 2.4) - 0.055
   };
-  v as f32
+  (v * 255.).round() as f32 / 255.
 }
 
 fn hex_to_oklch(hex: u32) -> (f64, f64) {
@@ -893,15 +879,47 @@ mod tests {
   }
 
   #[test]
-  fn accent_tones_match_mono_and_light_dark_presets() {
-    assert_eq!(Accent::Mono.tones(true), (rgb(0xffffff), rgb(0x0a0a0a)));
-    assert_eq!(Accent::Mono.tones(false), (rgb(0x111111), rgb(0xffffff)));
-    assert_eq!(
-      Accent::Preset(0xdcf4ca).tones(false),
-      (rgb(0x86b864), rgb(0x10140d))
+  fn accent_tones_match_electron_presets_and_custom() {
+    fn check(accent: Accent, dark: bool, fill: u32, text: u32, ink: u32) {
+      let expected = AccentTones {
+        fill: rgb(fill),
+        text: rgb(text),
+        ink: rgb(ink),
+      };
+      assert_eq!(accent.full_tones(dark), expected);
+    }
+    check(Accent::Mono, true, 0xffffff, 0xffffff, 0x0a0a0a);
+    check(Accent::Mono, false, 0x111111, 0x111111, 0xffffff);
+    check(
+      Accent::Preset(0xdcf4ca),
+      false,
+      0xc4e8a8,
+      0x86b864,
+      0x10140d,
     );
-    let (blue, ink) = Accent::Preset(0x508bff).tones(false);
-    assert!(blue.b > blue.r && blue.b > blue.g);
-    assert_eq!(ink, rgb(0xffffff));
+    check(
+      Accent::Preset(0xcaffe9),
+      false,
+      0x12cf9e,
+      0x12cf9e,
+      0x10140d,
+    );
+    check(
+      Accent::Preset(0x508bff),
+      false,
+      0x4680f3,
+      0x4680f3,
+      0xffffff,
+    );
+    check(
+      Accent::Preset(0xf16821),
+      false,
+      0xdb5702,
+      0xdb5702,
+      0xffffff,
+    );
+    for hex in [0x508bff, 0xcaffe9, 0xf16821] {
+      check(Accent::Preset(hex), true, hex, hex, 0x10140d);
+    }
   }
 }

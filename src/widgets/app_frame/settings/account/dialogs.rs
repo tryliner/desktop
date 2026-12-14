@@ -214,11 +214,20 @@ impl Settings {
       )
       .child(
         button("account-submit", submit)
-          .bg(if delete { c.danger_fill } else { c.primary })
-          .text_color(if delete {
+          .bg(if delete {
+            c.danger_fill
+          } else if c.dark {
+            // The Electron account forms explicitly override primary buttons in dark.
             gpui::rgb(0xffffff)
           } else {
-            c.surface
+            c.accent.fill
+          })
+          .text_color(if delete {
+            gpui::rgb(0xffffff)
+          } else if c.dark {
+            gpui::rgb(0x000000)
+          } else {
+            c.accent.ink
           })
           .when(disabled, |v| v.opacity(0.45))
           .when(!disabled, |v| {

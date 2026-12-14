@@ -8,10 +8,13 @@ use crate::{
 pub(super) fn sidebar(
   navigation: &Entity<Navigation>,
   colors: &WindowColors,
+  disk: Option<super::reveal::Disk>,
+  accent: (super::settings::Accent, gpui::WindowAppearance),
   search_anchor: &super::search::Anchor,
   show_cached: bool,
   cx: &App,
 ) -> Div {
+  let (accent, appearance) = accent;
   let state = navigation.read(cx);
   let current = state.destination();
   let actions = [
@@ -64,7 +67,27 @@ pub(super) fn sidebar(
         .w(px(34.))
         .h(px(26.))
         .focus_visible(|style| style.border_1().border_color(colors.foreground))
-        .child(icon("brand/liner-mark.svg", colors.foreground).size_full())
+        .child(
+          super::reveal::wave_svg(
+            disk,
+            "brand/liner-mark.svg",
+            accent
+              .full_tones(matches!(
+                appearance,
+                gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
+              ))
+              .text,
+            move |appearance| {
+              accent
+                .full_tones(matches!(
+                  appearance,
+                  gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
+                ))
+                .text
+            },
+          )
+          .size_full(),
+        )
         .on_click(move |_, _, cx| {
           Navigation::send(&home, NavigationAction::Open(Destination::Home), cx)
         }),
@@ -74,9 +97,19 @@ pub(super) fn sidebar(
         .into_iter()
         .map(|(id, label, asset, action, selected)| {
           let nav = navigation.clone();
-          icon_button(id, label, asset, colors, true, selected, move |_, cx| {
-            Navigation::send(&nav, action, cx)
-          })
+          icon_button(
+            id,
+            label,
+            asset,
+            colors,
+            disk,
+            if selected {
+              IconState::Selected
+            } else {
+              IconState::Ready
+            },
+            move |_, cx| Navigation::send(&nav, action, cx),
+          )
           .w(px(44.))
           .h(px(36.))
           .rounded(px(9.))
@@ -119,7 +152,12 @@ pub(super) fn sidebar(
     }))
 }
 
-pub(super) fn history(navigation: &Entity<Navigation>, colors: &WindowColors, cx: &App) -> Div {
+pub(super) fn history(
+  navigation: &Entity<Navigation>,
+  colors: &WindowColors,
+  disk: Option<super::reveal::Disk>,
+  cx: &App,
+) -> Div {
   let state = navigation.read(cx);
   div().flex().items_center().ml(px(8.)).gap(px(8.)).children(
     [
@@ -141,9 +179,19 @@ pub(super) fn history(navigation: &Entity<Navigation>, colors: &WindowColors, cx
     .into_iter()
     .map(|(id, label, asset, action, enabled)| {
       let nav = navigation.clone();
-      icon_button(id, label, asset, colors, enabled, false, move |_, cx| {
-        Navigation::send(&nav, action, cx)
-      })
+      icon_button(
+        id,
+        label,
+        asset,
+        colors,
+        disk,
+        if enabled {
+          IconState::Ready
+        } else {
+          IconState::Disabled
+        },
+        move |_, cx| Navigation::send(&nav, action, cx),
+      )
       .size(px(26.))
     }),
   )
@@ -153,15 +201,23 @@ fn icon(asset: &'static str, color: Rgba) -> gpui::Svg {
   svg().path(asset).text_color(color)
 }
 
+enum IconState {
+  Disabled,
+  Ready,
+  Selected,
+}
+
 fn icon_button(
   id: &'static str,
   label: &'static str,
   asset: &'static str,
   colors: &WindowColors,
-  enabled: bool,
-  selected: bool,
+  disk: Option<super::reveal::Disk>,
+  state: IconState,
   on_click: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+  let enabled = !matches!(state, IconState::Disabled);
+  let selected = matches!(state, IconState::Selected);
   let foreground = colors.foreground;
   let hover = colors.hover;
   let icon_size = if id.starts_with("history-") { 18. } else { 26. };
@@ -175,25 +231,34 @@ fn icon_button(
     .flex()
     .items_center()
     .justify_center()
-    .child(
-      icon(
-        asset,
-        Rgba {
-          a: if selected {
-            1.
-          } else if enabled {
-            0.65
-          } else {
-            0.25
-          },
-          ..foreground
-        },
-      )
-      .size(px(icon_size))
-      .when(enabled && !selected, |icon| {
-        icon.group_hover("nav-icon", |style| style.text_color(foreground))
-      }),
-    );
+    .child({
+      let alpha = if selected {
+        1.
+      } else if enabled {
+        0.65
+      } else {
+        0.25
+      };
+      let fg = Rgba {
+        a: alpha,
+        ..foreground
+      };
+      if disk.is_some() {
+        super::reveal::wave_svg(disk, asset, fg, move |appearance| Rgba {
+          a: alpha,
+          ..crate::shared::ui::window_colors(appearance).foreground
+        })
+        .size(px(icon_size))
+        .into_any_element()
+      } else {
+        icon(asset, fg)
+          .size(px(icon_size))
+          .when(enabled && !selected, |icon| {
+            icon.group_hover("nav-icon", |style| style.text_color(foreground))
+          })
+          .into_any_element()
+      }
+    });
   if enabled {
     button
       .cursor_pointer()

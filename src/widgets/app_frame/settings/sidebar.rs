@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Div, FontWeight, Role, WeakEntity, Window, div, prelude::*, px, svg};
+use gpui::{Context, Div, FontWeight, Role, WeakEntity, Window, div, prelude::*, px};
 use gpui_base::{
   input::Input,
   motion::{Easing, spring},
@@ -158,10 +158,9 @@ impl Settings {
         }),
       )
       .child(
-        svg()
-          .path("settings/search.svg")
-          .size(px(14.))
-          .text_color(c.muted),
+        self
+          .wave_icon("settings/search.svg", c.muted, |p| p.muted)
+          .size(px(14.)),
       )
       .child(
         div()
@@ -185,10 +184,9 @@ impl Settings {
               view.search_changed(cx);
             }))
             .child(
-              svg()
-                .path("navigation/clear.svg")
-                .size(px(15.))
-                .text_color(c.muted),
+              self
+                .wave_icon("navigation/clear.svg", c.muted, |p| p.muted)
+                .size(px(15.)),
             ),
         )
       });
@@ -286,23 +284,14 @@ impl Settings {
         );
 
         let (item, ink) = self.theme_label(id);
-        let (text_fg, icon_fg) = if self.disk.is_some() {
-          (
-            if selected || hovered {
-              ink.primary
-            } else {
-              ink.secondary
-            },
-            if selected {
-              ink.primary
-            } else if hovered {
-              ink.secondary
-            } else {
-              ink.muted
-            },
-          )
+        let text_fg = if self.disk.is_some() {
+          if selected || hovered {
+            ink.primary
+          } else {
+            ink.secondary
+          }
         } else {
-          (text_fg, icon_fg)
+          text_fg
         };
         section = section.child(
           item
@@ -349,10 +338,17 @@ impl Settings {
                 }))
             })
             .child(
-              svg()
-                .path(format!("settings/{id}.svg"))
-                .size(px(16.))
-                .text_color(icon_fg),
+              self
+                .wave_icon(format!("settings/{id}.svg"), icon_fg, move |p| {
+                  if selected {
+                    p.primary
+                  } else if hovered {
+                    p.secondary
+                  } else {
+                    p.muted
+                  }
+                })
+                .size(px(16.)),
             )
             .child(label),
         );
@@ -419,10 +415,9 @@ impl Settings {
           .items_center()
           .justify_center()
           .child(
-            svg()
-              .path("settings/account.svg")
-              .size(px(14.))
-              .text_color(c.secondary),
+            self
+              .wave_icon("settings/account.svg", c.secondary, |p| p.secondary)
+              .size(px(14.)),
           )
           .child(
             div()
@@ -463,10 +458,9 @@ impl Settings {
           .items_center()
           .justify_center()
           .child(
-            svg()
-              .path("settings/account-exit.svg")
-              .size(px(16.))
-              .text_color(c.muted),
+            self
+              .wave_icon("settings/account-exit.svg", c.muted, |p| p.muted)
+              .size(px(16.)),
           ),
       );
 

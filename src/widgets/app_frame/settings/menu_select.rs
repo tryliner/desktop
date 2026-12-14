@@ -4,8 +4,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 
 use gpui::{
   Anchor, AnchoredPositionMode, Bounds, Context, Div, FontWeight, MouseDownEvent, Pixels, Rgba,
-  Role, Transformation, Window, anchored, deferred, div, point, prelude::*, px, radians, rgb, size,
-  svg,
+  Role, Window, anchored, deferred, div, point, prelude::*, px, radians, rgb, size,
 };
 use gpui_base::motion::{Easing, Transition, transition};
 
@@ -128,14 +127,18 @@ impl Settings {
       .font_weight(FontWeight::MEDIUM)
       .child(value_slot)
       .child(
-        svg()
-          .path("navigation/forward.svg")
-          .size(px(14.))
-          .flex_shrink_0()
-          .text_color(c.muted)
-          .with_transformation(Transformation::rotate(radians(
-            std::f32::consts::PI * (0.5 + rotation),
-          ))),
+        super::super::reveal::wave_svg_rotated(
+          self.disk,
+          "navigation/forward.svg",
+          c.muted,
+          radians(std::f32::consts::PI * (0.5 + rotation)),
+          {
+            let accent = self.accent;
+            move |a| super::Palette::new(a, accent).muted
+          },
+        )
+        .size(px(14.))
+        .flex_shrink_0(),
       )
       .when(!enabled, |trigger| trigger.opacity(0.5))
       .when(enabled, |trigger| {

@@ -4,8 +4,8 @@
 use crate::shared::motion::smooth;
 use gpui::{
   AbsoluteLength, App, Background, Bounds, ClickEvent, ContentMask, Corners, Div, Pixels, Point,
-  Refineable, Rgba, Size, Window, WindowAppearance, canvas, fill, linear_color_stop,
-  linear_gradient, point, prelude::*, px, size,
+  Radians, Refineable, Rgba, SharedString, Size, Transformation, TransformationMatrix, Window,
+  WindowAppearance, canvas, fill, linear_color_stop, linear_gradient, point, prelude::*, px, size,
 };
 use gpui_base::motion::TransitionState;
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
@@ -124,6 +124,172 @@ impl Reveal {
       to: wave.to,
       radius: farthest(wave.origin, window.viewport_size()) * t,
     })
+  }
+}
+
+/// Paint the same monochrome SVG atlas mask with the palette on each side
+/// of the wave. Keep the hitbox and focus on the surrounding control.
+pub(super) fn wave_svg(
+  disk: Option<Disk>,
+  asset: impl Into<SharedString>,
+  color: Rgba,
+  palette: impl Fn(WindowAppearance) -> Rgba,
+) -> Div {
+  wave_svg_rotated(disk, asset, color, gpui::radians(0.), palette)
+}
+
+pub(super) fn wave_svg_rotated(
+  disk: Option<Disk>,
+  asset: impl Into<SharedString>,
+  color: Rgba,
+  angle: Radians,
+  palette: impl Fn(WindowAppearance) -> Rgba,
+) -> Div {
+  let asset = asset.into();
+  let plain = |color| {
+    gpui::div().child(
+      gpui::svg()
+        .path(asset.clone())
+        .size_full()
+        .text_color(color)
+        .when(angle.0 != 0., |svg| {
+          svg.with_transformation(Transformation::rotate(angle))
+        }),
+    )
+  };
+  let Some(disk) = disk else {
+    return plain(color);
+  };
+  let from = palette(disk.from);
+  let to = palette(disk.to);
+  if from == to {
+    return plain(color);
+  }
+  gpui::div().child(
+    canvas(
+      |_, _, _| (),
+      move |bounds, _, window, cx| {
+        let scale = window.scale_factor();
+        let coverage = PixelDisk::new(disk, scale);
+        let center = bounds.center().scale(scale);
+        let transform = TransformationMatrix::unit()
+          .translate(center)
+          .rotate(angle)
+          .translate(bounds.center().scale(-scale));
+        // Include one device pixel for GPUI's centered SVG texture rounding.
+        // For a rotated icon cover its transformed rectangle, not its layout.
+        let half_x = f32::from(bounds.size.width) * scale * 0.5 + 1.;
+        let half_y = f32::from(bounds.size.height) * scale * 0.5 + 1.;
+        let (sin, cos) = angle.0.sin_cos();
+        let extent_x = cos.abs() * half_x + sin.abs() * half_y;
+        let extent_y = sin.abs() * half_x + cos.abs() * half_y;
+        let left = (center.x.0 - extent_x).floor() as i32;
+        let right = (center.x.0 + extent_x).ceil() as i32;
+        let top = (center.y.0 - extent_y).floor() as i32;
+        let bottom = (center.y.0 + extent_y).ceil() as i32;
+        // Every span uses the same SVG bounds and existing texture atlas entry.
+        // Never paint an old SVG under a new SVG: that would apply the SVG
+        // silhouette's alpha twice and leave a dark/light halo.
+        let paint = |window: &mut Window, color: Rgba| {
+          let _ = window.paint_svg(bounds, asset.clone(), None, transform, color.into(), cx);
+        };
+        if let Some(inside) = coverage.uniform(left, right, top, bottom) {
+          paint(window, if inside { to } else { from });
+          return;
+        }
+        // GPUI expands masks outward with floor/ceil. Move each edge a
+        // quarter pixel inward before expansion, so even fractional-scale
+        // floating point roundoff cannot create an overlapping scanline.
+        let logical = |v: f32| px(v / scale);
+        for y in top..bottom {
+          coverage.row(left, right, y, |start, end, amount| {
+            let clip = Bounds::from_corners(
+              point(logical(start as f32 + 0.25), logical(y as f32 + 0.25)),
+              point(logical(end as f32 - 0.25), logical(y as f32 + 0.75)),
+            );
+            window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+              paint(window, mix_ink(from, to, amount));
+            });
+          });
+        }
+      },
+    )
+    .size_full(),
+  )
+}
+
+fn mix_ink(from: Rgba, to: Rgba, t: f32) -> Rgba {
+  if t == 0. {
+    return from;
+  }
+  if t == 1. {
+    return to;
+  }
+  // Premultiplied interpolation also keeps disabled/pressed glyph opacity.
+  let aa = from.a * (1. - t);
+  let ab = to.a * t;
+  let a = aa + ab;
+  if a == 0. {
+    return from;
+  }
+  Rgba {
+    r: (from.r * aa + to.r * ab) / a,
+    g: (from.g * aa + to.g * ab) / a,
+    b: (from.b * aa + to.b * ab) / a,
+    a,
+  }
+}
+
+struct PixelDisk {
+  x: f32,
+  y: f32,
+  r: f32,
+}
+
+impl PixelDisk {
+  fn new(disk: Disk, scale: f32) -> Self {
+    Self {
+      x: f32::from(disk.origin.x) * scale,
+      y: f32::from(disk.origin.y) * scale,
+      r: f32::from(disk.radius) * scale,
+    }
+  }
+
+  /// Conservative one-sprite test, including the edge's antialias ramp.
+  fn uniform(&self, left: i32, right: i32, top: i32, bottom: i32) -> Option<bool> {
+    let (left, right, top, bottom) = (left as f32, right as f32, top as f32, bottom as f32);
+    let far_x = (self.x - left).abs().max((self.x - right).abs());
+    let far_y = (self.y - top).abs().max((self.y - bottom).abs());
+    if self.r > 0.5 && far_x * far_x + far_y * far_y <= (self.r - 0.5).powi(2) {
+      return Some(true);
+    }
+    let near_x = self.x - self.x.clamp(left, right);
+    let near_y = self.y - self.y.clamp(top, bottom);
+    if self.r <= 0. || near_x * near_x + near_y * near_y >= (self.r + 0.5).powi(2) {
+      return Some(false);
+    }
+    None
+  }
+
+  /// Disjoint runs in one physical scanline. At most one alpha sample is
+  /// applied to any pixel, and flat-color neighbors share a draw primitive.
+  fn row(&self, left: i32, right: i32, y: i32, mut emit: impl FnMut(i32, i32, f32)) {
+    let dy = y as f32 + 0.5 - self.y;
+    let coverage = |x: i32| {
+      let dx = x as f32 + 0.5 - self.x;
+      (self.r + 0.5 - (dx * dx + dy * dy).sqrt()).clamp(0., 1.)
+    };
+    let mut start = left;
+    let mut amount = coverage(left);
+    for x in left + 1..right {
+      let next = coverage(x);
+      if next != amount {
+        emit(start, x, amount);
+        start = x;
+        amount = next;
+      }
+    }
+    emit(start, right, amount);
   }
 }
 
@@ -422,5 +588,48 @@ mod tests {
       assert!(dark(start.at(p)));
       assert!(!dark(start.at(p + point(px(2.), px(0.)))));
     }
+  }
+}
+
+#[cfg(test)]
+mod svg_wave_tests {
+  use super::*;
+
+  #[test]
+  fn circle_scanline_partitions_ink_without_gap_or_overlap() {
+    let circle = PixelDisk {
+      x: 8.5,
+      y: 8.5,
+      r: 4.25,
+    };
+    let mut runs = Vec::new();
+    circle.row(0, 17, 8, |start, stop, amount| {
+      runs.push((start, stop, amount))
+    });
+    assert_eq!(
+      runs,
+      [
+        (0, 4, 0.),
+        (4, 5, 0.75),
+        (5, 12, 1.),
+        (12, 13, 0.75),
+        (13, 17, 0.)
+      ]
+    );
+    assert_eq!(circle.uniform(5, 12, 8, 9), Some(true));
+    assert_eq!(circle.uniform(0, 2, 0, 17), Some(false));
+    assert_eq!(circle.uniform(0, 17, 0, 17), None);
+  }
+
+  #[test]
+  fn boundary_ink_uses_premultiplied_color() {
+    let mut opaque = gpui::rgb(0x0000ff);
+    let mut transparent = gpui::rgb(0xff0000);
+    opaque.a = 0.6;
+    transparent.a = 0.;
+    let ink = mix_ink(transparent, opaque, 0.5);
+    assert_eq!(ink.a, 0.3);
+    assert_eq!(ink.r, 0.);
+    assert_eq!(ink.b, 1.);
   }
 }

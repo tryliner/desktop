@@ -6,7 +6,7 @@ use crate::shared::motion::{
 };
 use gpui::{
   Context, Div, Entity, FontWeight, KeyDownEvent, Modifiers, MouseButton, Role, Task, Window, div,
-  prelude::*, px, rgb, rgba, svg,
+  prelude::*, px, rgb, rgba,
 };
 use gpui_base::{
   input::{Input, InputEditorStyle, InputEvent, InputState},
@@ -311,10 +311,9 @@ impl Settings {
             })
           })
           .child(
-            svg()
-              .path("settings/shortcuts/Search2Line.svg")
-              .size(px(15.))
-              .text_color(c.muted),
+            self
+              .wave_icon("settings/shortcuts/Search2Line.svg", c.muted, |p| p.muted)
+              .size(px(15.)),
           )
           .child(div().flex_1().min_w_0().h(px(20.)).when_else(
             !self.passive_body,
@@ -339,10 +338,9 @@ impl Settings {
                   })
                 })
                 .child(
-                  svg()
-                    .path("settings/close.svg")
-                    .size(px(14.))
-                    .text_color(c.muted),
+                  self
+                    .wave_icon("settings/close.svg", c.muted, |p| p.muted)
+                    .size(px(14.)),
                 ),
             )
           }),
@@ -590,7 +588,11 @@ impl Settings {
               .flex()
               .items_center()
               .justify_center()
-              .child(svg().path(row.icon).size(px(20.)).text_color(c.primary))
+              .child(
+                self
+                  .wave_icon(row.icon, c.primary, |p| p.primary)
+                  .size(px(20.)),
+              )
               .mr(px(-4.)),
           )
           .child(
@@ -722,10 +724,13 @@ impl Settings {
                 ..self.colors.primary
               })
               .child(
-                svg()
-                  .path("settings/shortcuts/Refresh1Line.svg")
-                  .size(px(15.))
-                  .text_color(self.colors.secondary),
+                self
+                  .wave_icon(
+                    "settings/shortcuts/Refresh1Line.svg",
+                    self.colors.secondary,
+                    |p| p.secondary,
+                  )
+                  .size(px(15.)),
               ),
           )
         },

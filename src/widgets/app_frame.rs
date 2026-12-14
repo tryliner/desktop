@@ -200,6 +200,8 @@ impl AppFrame {
           .child((self.page)(layer, page_ctx))
       }));
     layout::FrameLayout {
+      accent: settings.accent(),
+      appearance,
       pages,
       show_cached,
       search_anchor: &self.search_anchor,

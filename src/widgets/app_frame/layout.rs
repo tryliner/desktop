@@ -22,6 +22,8 @@ pub(super) struct FrameLayout<'a> {
   pub search_anchor: &'a super::search::Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
+  pub accent: super::settings::Accent,
+  pub appearance: gpui::WindowAppearance,
   pub disk: Option<super::reveal::Disk>,
   pub colors: &'a WindowColors,
   pub trace: Option<&'a Rc<FrameTrace>>,
@@ -37,6 +39,8 @@ impl FrameLayout<'_> {
     .child(navigation::sidebar(
       self.navigation,
       self.colors,
+      self.disk,
+      (self.accent, self.appearance),
       self.search_anchor,
       self.show_cached,
       cx,
@@ -52,9 +56,32 @@ impl FrameLayout<'_> {
     .items_center()
     .justify_between()
     .when(custom_titlebar, |header| header.child(drag_region(window)))
-    .child(navigation::history(self.navigation, self.colors, cx))
+    .child(navigation::history(
+      self.navigation,
+      self.colors,
+      self.disk,
+      cx,
+    ))
     .when(custom_titlebar, |header| {
-      header.child(self.controls.render(window, self.colors.foreground))
+      header.child(
+        self
+          .controls
+          .render(window, self.colors.foreground, |asset, enabled| {
+            let alpha = if enabled { 0.7 } else { 0.25 };
+            super::reveal::wave_svg(
+              self.disk,
+              asset,
+              gpui::Rgba {
+                a: alpha,
+                ..self.colors.foreground
+              },
+              |a| gpui::Rgba {
+                a: alpha,
+                ..crate::shared::ui::window_colors(a).foreground
+              },
+            )
+          }),
+      )
     });
 
     let content = region(
