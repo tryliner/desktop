@@ -847,6 +847,18 @@
       "title": "Mémoriser la taille et la position de la fenêtre",
       "description": "Rouvrir la fenêtre à la taille et à l'endroit où vous l'avez laissée."
     },
+    "minimize_to_tray": {
+      "title": "Fermer dans la zone de notification",
+      "description": "Fermer Liner le cache dans la zone de notification et la musique continue. Clique sur l'icône pour le faire revenir, ou fais un clic droit pour le quitter depuis le menu.",
+      "show": "Afficher Liner",
+      "quit": "Quitter Liner",
+      "previous": "Précédent",
+      "play": "Lecture",
+      "pause": "Pause",
+      "next": "Suivant",
+      "overlay_show": "Afficher l'overlay",
+      "overlay_hide": "Masquer l'overlay"
+    },
     "autoplay_similar": {
       "title": "Lecture automatique de titres similaires",
       "description": "Ajoute automatiquement des titres similaires quand la file d'attente se termine."

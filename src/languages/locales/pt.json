@@ -832,6 +832,18 @@
       "title": "Lembrar tamanho e posição da janela",
       "description": "Reabrir a janela com o mesmo tamanho e no mesmo lugar onde você a deixou."
     },
+    "minimize_to_tray": {
+      "title": "Fechar para a bandeja",
+      "description": "Ao fechar, o Liner vai para a bandeja e a música continua tocando. Clique no ícone para trazê-lo de volta ou clique com o botão direito para sair pelo menu.",
+      "show": "Mostrar Liner",
+      "quit": "Sair do Liner",
+      "previous": "Anterior",
+      "play": "Reproduzir",
+      "pause": "Pausar",
+      "next": "Próxima",
+      "overlay_show": "Mostrar overlay",
+      "overlay_hide": "Ocultar overlay"
+    },
     "autoplay_similar": {
       "title": "Reproduzir faixas similares automaticamente",
       "description": "Adiciona músicas similares automaticamente quando a sua fila termina."

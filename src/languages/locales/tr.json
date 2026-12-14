@@ -820,6 +820,18 @@
       "title": "Pencere boyutunu ve konumunu hatırla",
       "description": "Pencereyi kapattığınız boyut ve konumda yeniden açın."
     },
+    "minimize_to_tray": {
+      "title": "Sistem tepsisine kapat",
+      "description": "Liner kapatıldığında sistem tepsisine gizlenir ve müzik çalmaya devam eder. Geri getirmek için simgeye tıkla, menüden çıkmak için sağ tıkla.",
+      "show": "Liner'ı göster",
+      "quit": "Liner'dan çık",
+      "previous": "Önceki",
+      "play": "Oynat",
+      "pause": "Duraklat",
+      "next": "Sonraki",
+      "overlay_show": "Katmanı göster",
+      "overlay_hide": "Katmanı gizle"
+    },
     "autoplay_similar": {
       "title": "Benzer parçaları otomatik çal",
       "description": "Sıra bittiğinde benzer şarkıları otomatik olarak ekler."

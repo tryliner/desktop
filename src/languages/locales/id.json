@@ -821,6 +821,18 @@
       "title": "Ingat ukuran dan posisi jendela",
       "description": "Buka kembali jendela dengan ukuran dan posisi terakhir."
     },
+    "minimize_to_tray": {
+      "title": "Tutup ke tray",
+      "description": "Saat ditutup, Liner bersembunyi di tray dan musik tetap diputar. Klik ikonnya untuk memunculkannya lagi, atau klik kanan untuk keluar lewat menu.",
+      "show": "Tampilkan Liner",
+      "quit": "Keluar dari Liner",
+      "previous": "Sebelumnya",
+      "play": "Putar",
+      "pause": "Jeda",
+      "next": "Berikutnya",
+      "overlay_show": "Tampilkan overlay",
+      "overlay_hide": "Sembunyikan overlay"
+    },
     "autoplay_similar": {
       "title": "Putar otomatis lagu serupa",
       "description": "Tambahkan lagu serupa secara otomatis saat antreanmu habis."

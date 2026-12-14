@@ -824,6 +824,18 @@
       "title": "Zapamiętuj rozmiar i położenie okna",
       "description": "Otwieraj okno w tym samym rozmiarze i miejscu, w którym zostało zamknięte."
     },
+    "minimize_to_tray": {
+      "title": "Zamykaj do zasobnika",
+      "description": "Po zamknięciu Liner chowa się do zasobnika, a muzyka gra dalej. Kliknij ikonę, aby go przywrócić, albo kliknij prawym przyciskiem, aby zamknąć go z menu.",
+      "show": "Pokaż Liner",
+      "quit": "Zamknij Liner",
+      "previous": "Poprzedni",
+      "play": "Odtwórz",
+      "pause": "Wstrzymaj",
+      "next": "Następny",
+      "overlay_show": "Pokaż nakładkę",
+      "overlay_hide": "Ukryj nakładkę"
+    },
     "autoplay_similar": {
       "title": "Automatycznie odtwarzaj podobne utwory",
       "description": "Automatycznie dodaje podobne utwory, gdy kolejka się skończy."

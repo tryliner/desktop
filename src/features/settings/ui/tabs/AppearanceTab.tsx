@@ -6,6 +6,7 @@ import { revealThemeChange } from "@/shared/lib";
 import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
 import { ThemePicker, type ThemeMode } from "./ThemePicker";
+import { MinimizeToTrayRow } from "./MinimizeToTrayRow";
 import { useAccentStore } from "../../store/accentStore";
 import { useMotionPrefsStore } from "../../store/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
@@ -195,6 +196,10 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
               )
             }
           />
+        ) : null}
+
+        {electron?.platform === "win32" ? (
+          <MinimizeToTrayRow searchQuery={searchQuery} />
         ) : null}
       </SettingSection>
       <SidebarSection searchQuery={searchQuery} />

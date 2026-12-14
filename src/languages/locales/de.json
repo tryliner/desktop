@@ -825,6 +825,18 @@
       "title": "Größe und Position des Fensters merken",
       "description": "Das Fenster in derselben Größe und an derselben Stelle wieder öffnen."
     },
+    "minimize_to_tray": {
+      "title": "In den Infobereich schließen",
+      "description": "Beim Schließen verschwindet Liner in den Infobereich und die Musik läuft weiter. Klick auf das Symbol holt es zurück, per Rechtsklick kannst du es über das Menü beenden.",
+      "show": "Liner öffnen",
+      "quit": "Liner beenden",
+      "previous": "Zurück",
+      "play": "Abspielen",
+      "pause": "Pausieren",
+      "next": "Weiter",
+      "overlay_show": "Overlay anzeigen",
+      "overlay_hide": "Overlay ausblenden"
+    },
     "autoplay_similar": {
       "title": "Ähnliche Titel automatisch abspielen",
       "description": "Fügt automatisch ähnliche Titel hinzu, wenn deine Warteschlange endet."

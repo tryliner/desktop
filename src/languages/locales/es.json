@@ -942,6 +942,18 @@
       "title": "Recordar tamaño y posición de la ventana",
       "description": "Abrir la ventana con el mismo tamaño y en el mismo lugar donde la dejaste."
     },
+    "minimize_to_tray": {
+      "title": "Cerrar a la bandeja",
+      "description": "Al cerrar Liner, se oculta en la bandeja y la música sigue sonando. Haz clic en el icono para recuperarlo o clic derecho para salir desde el menú.",
+      "show": "Mostrar Liner",
+      "quit": "Salir de Liner",
+      "previous": "Anterior",
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "next": "Siguiente",
+      "overlay_show": "Mostrar superposición",
+      "overlay_hide": "Ocultar superposición"
+    },
     "autoplay_similar": {
       "title": "Reproducir canciones similares automáticamente",
       "description": "Añade canciones similares de forma automática cuando finalice la cola."

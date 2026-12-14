@@ -304,6 +304,27 @@ describe("OverlayManager", () => {
     expect(overlay.showInactive).toHaveBeenCalledTimes(1);
   });
 
+  it("tells listeners when it opens and closes", async () => {
+    const { manager, overlays, ready } = setup();
+    await warm();
+    ready(overlays()[0]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    const seen: boolean[] = [];
+    manager.onOpenChange = () => seen.push(manager.isOpen());
+    manager.showOverlay();
+    expect(seen).toEqual([true]);
+    manager.closeOverlay();
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("does not report a show it refused", () => {
+    const { manager } = setup(false);
+    const notify = vi.fn();
+    manager.onOpenChange = notify;
+    manager.showOverlay();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("never shows while signed out", async () => {
     const { main, overlays } = setup(false);
     main.emit("minimize");

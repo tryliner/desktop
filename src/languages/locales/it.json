@@ -820,6 +820,18 @@
       "title": "Ricorda dimensione e posizione della finestra",
       "description": "Riapri la finestra con le stesse dimensioni e nella stessa posizione in cui l'hai lasciata."
     },
+    "minimize_to_tray": {
+      "title": "Chiudi nell'area di notifica",
+      "description": "Chiudendo Liner, si nasconde nell'area di notifica e la musica continua. Fai clic sull'icona per riaprirlo, oppure clic destro per uscire dal menu.",
+      "show": "Mostra Liner",
+      "quit": "Esci da Liner",
+      "previous": "Precedente",
+      "play": "Riproduci",
+      "pause": "Pausa",
+      "next": "Successivo",
+      "overlay_show": "Mostra overlay",
+      "overlay_hide": "Nascondi overlay"
+    },
     "autoplay_similar": {
       "title": "Riproduci automaticamente brani simili",
       "description": "Aggiungi automaticamente brani simili quando la coda termina."

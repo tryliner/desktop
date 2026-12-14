@@ -60,6 +60,9 @@ import {
   withEdgeHeaders,
 } from "./edge-headers.js";
 import { createShutdown } from "./shutdown.js";
+import { createAppTray, type AppTray } from "./tray.js";
+import { createTrayPrefsStore } from "./tray-prefs.js";
+import { trayMenuPlayer, type TrayMenuPlayer } from "./tray-menu-state.js";
 import {
   clampResizeToArea,
   computeDragBounds,
@@ -155,12 +158,61 @@ let thumbar: ThumbarController | null = null;
 let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
 let windowStateStore: ReturnType<typeof createWindowStateStore> | null = null;
+let trayPrefsStore: ReturnType<typeof createTrayPrefsStore> | null = null;
+let appTray: AppTray | null = null;
+let trayPlayer: TrayMenuPlayer | null = null;
+const canMinimizeToTray = process.platform === "win32";
 
 function getWindowStateStore() {
   windowStateStore ??= createWindowStateStore(
     path.join(app.getPath("userData"), "window-state.json"),
   );
   return windowStateStore;
+}
+
+function getTrayPrefsStore() {
+  trayPrefsStore ??= createTrayPrefsStore(
+    path.join(app.getPath("userData"), "tray.json"),
+  );
+  return trayPrefsStore;
+}
+
+function minimizesToTray() {
+  return canMinimizeToTray && getTrayPrefsStore().minimizeToTray();
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function syncTray() {
+  if (minimizesToTray() && !appTray) {
+    appTray = createAppTray(process.env.VITE_PUBLIC!, RENDERER_DIST, {
+      show: showMainWindow,
+      quit: () => shutdown.quit(),
+      player: (type) => {
+        if (mainWindow && !mainWindow.isDestroyed())
+          mainWindow.webContents.send("overlay:action", { type });
+      },
+      toggleOverlay: () => overlayManager?.toggleOverlay(),
+      state: () => ({
+        player: trayPlayer,
+        overlayOpen: overlayManager?.isOpen() ?? false,
+      }),
+    });
+  } else if (!minimizesToTray() && appTray) {
+    appTray.destroy();
+    appTray = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setSkipTaskbar(false);
+    }
+  }
 }
 
 function mainWindowSnapshot(): WindowSnapshot | null {
@@ -305,6 +357,10 @@ const shutdown = createShutdown({
       spawnedChildren.clear();
     },
     () => windowStateStore?.flush(mainWindowSnapshot),
+    () => {
+      appTray?.destroy();
+      appTray = null;
+    },
     () => {
       // destroy() skips close handlers, so a hidden or stuck window cannot veto the quit
       for (const win of BrowserWindow.getAllWindows()) {
@@ -482,12 +538,19 @@ function createWindow() {
   mainWindow.on("maximize", trackWindowState);
   mainWindow.on("unmaximize", trackWindowState);
   mainWindow.on("close", () => windowState.flush(mainWindowSnapshot));
+  mainWindow.on("close", (event) => {
+    if (!minimizesToTray() || shutdown.isQuitting()) return;
+    event.preventDefault();
+    mainWindow?.minimize();
+    mainWindow?.setSkipTaskbar(true);
+  });
   mainWindow.on("minimize", () => {
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:minimized");
   });
   mainWindow.on("restore", () => {
+    mainWindow?.setSkipTaskbar(false);
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:restored");
@@ -670,6 +733,8 @@ if (!gotTheLock) {
           state.status === "playing" || state.status === "loading",
         );
         thumbar?.update(state);
+        trayPlayer = trayMenuPlayer(state);
+        appTray?.refresh();
       },
     );
 
@@ -678,6 +743,7 @@ if (!gotTheLock) {
       RENDERER_DIST,
     );
     overlayManager.setMainWindow(mainWindow);
+    overlayManager.onOpenChange = () => appTray?.refresh();
     overlayManager.registerShortcut();
     overlayManager.registerMediaShortcuts();
 
@@ -750,6 +816,15 @@ if (!gotTheLock) {
         remember ? mainWindowSnapshot() : null,
       );
       return remember;
+    });
+
+    handleTrusted("window:get-minimize-to-tray", () => minimizesToTray());
+
+    handleTrusted("window:set-minimize-to-tray", (_event, enabled: unknown) => {
+      if (!canMinimizeToTray) return false;
+      getTrayPrefsStore().setMinimizeToTray(enabled === true);
+      syncTray();
+      return minimizesToTray();
     });
 
     handleTrusted("app:get-version", () => {
@@ -1407,6 +1482,7 @@ if (!gotTheLock) {
     );
 
     createWindow();
+    syncTray();
 
     // offline-dump diagnostics: real dns + tcp from the user machine.
     // hosts come from the renderer but are re-validated here.

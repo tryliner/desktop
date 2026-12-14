@@ -1004,6 +1004,18 @@
       "title": "Remember window size and position",
       "description": "Reopen the window at the size and place you left it."
     },
+    "minimize_to_tray": {
+      "title": "Close to tray",
+      "description": "Closing Liner hides it in the system tray and the music keeps playing. Click the tray icon to bring it back, or right-click it to quit from the menu.",
+      "show": "Show Liner",
+      "quit": "Quit Liner",
+      "previous": "Previous",
+      "play": "Play",
+      "pause": "Pause",
+      "next": "Next",
+      "overlay_show": "Show overlay",
+      "overlay_hide": "Hide overlay"
+    },
     "autoplay_similar": {
       "title": "Autoplay similar tracks",
       "description": "Automatically add similar songs when your queue ends."
