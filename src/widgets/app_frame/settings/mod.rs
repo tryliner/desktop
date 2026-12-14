@@ -1,8 +1,16 @@
+mod about;
+mod account;
 mod appearance;
 mod controls;
 mod dialog;
+mod discord;
+mod menu_select;
+mod overlay;
+mod playback;
+mod shortcuts;
 mod sidebar;
 mod storage;
+mod youtube;
 
 pub(crate) use dialog::dialog;
 use std::{
@@ -26,7 +34,7 @@ use crate::{
     storage::{Category, Overview, Preferences, Storage, format_bytes},
   },
   shared::{
-    motion::{SMOOTH_EASE, color_transition},
+    motion::{self, Frame, Presence, Preset, SMOOTH_EASE, color_transition},
     ui::ThemePreference,
   },
 };
@@ -37,13 +45,69 @@ impl EventEmitter<Changed> for Settings {}
 const DISARM_AFTER: Duration = Duration::from_secs(3);
 const SETTLED_SPEED_PX_PER_MS: f32 = 0.25;
 const STOPPED_AFTER: Duration = Duration::from_millis(50);
-const TAB_TRANSITION: Duration = Duration::from_millis(160);
+// Use the same reversible timeline as page navigation. The dialog owns its own
+// entrance; a newly selected settings page travels just six logical pixels.
+const TAB_MOTION: Preset = Preset {
+  initial: Frame {
+    y: 6.,
+    ..motion::PAGE.initial
+  },
+  enter_duration: Duration::from_millis(160),
+  ..motion::PAGE
+};
 const SCREEN_TRANSITION: Duration = Duration::from_millis(320);
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tab {
-  Storage,
+  Account,
+  Playback,
+  Shortcuts,
   Appearance,
+  Overlay,
+  Youtube,
+  Discord,
+  Storage,
+  About,
+}
+
+impl Tab {
+  fn header(self) -> (&'static str, &'static str) {
+    match self {
+      Self::Account => (
+        "Account",
+        "Your email, password and the devices signed in to Liner.",
+      ),
+      Self::Playback => (
+        "Playback",
+        "Queue behavior, click actions and audio output.",
+      ),
+      Self::Shortcuts => (
+        "Shortcuts",
+        "Customize global system-wide and player keyboard shortcuts.",
+      ),
+      Self::Appearance => ("Appearance", "Choose the overall appearance of the app."),
+      Self::Overlay => (
+        "Overlay",
+        "Desktop overlay behavior, global shortcut and position settings.",
+      ),
+      Self::Youtube => (
+        "YouTube",
+        "Sign in to your YouTube account to prevent playback errors.",
+      ),
+      Self::Discord => (
+        "Discord RPC",
+        "Show what you're listening to on Discord with album art, artist badge and progress bar.",
+      ),
+      Self::Storage => (
+        "Cache & Storage",
+        "Storage breakdown, local cache analytics and media files.",
+      ),
+      Self::About => (
+        "About",
+        "Modern desktop music streaming player with syllable-synced lyrics",
+      ),
+    }
+  }
 }
 
 enum Screen {
@@ -88,12 +152,13 @@ impl Palette {
       appearance,
       WindowAppearance::Dark | WindowAppearance::VibrantDark
     );
-    let primary = rgb(if dark { 0xffffff } else { 0x151515 });
-    let alpha = |a| Rgba { a, ..primary };
+    let primary = rgb(if dark { 0xffffff } else { 0x18181b });
+    let ink = rgb(if dark { 0xffffff } else { 0 });
+    let alpha = |a| Rgba { a, ..ink };
     let (accent_fill, accent_ink) = accent.tones(dark);
     Self {
       dark,
-      canvas: rgb(if dark { 0 } else { 0xededf0 }),
+      canvas: rgb(if dark { 0 } else { 0xe4e4e7 }),
       surface: rgb(if dark { 0x141414 } else { 0xffffff }),
       primary,
       secondary: alpha(if dark { 0.7 } else { 0.65 }),
@@ -131,7 +196,16 @@ pub(super) struct Settings {
   accent: appearance::Accent,
   colors: Palette,
   tab: Tab,
-  tab_entered_at: Option<Instant>,
+  tabs: Presence<Tab>,
+  playback_state: playback::PlaybackState,
+  youtube_ui: youtube::YoutubeUi,
+  overlay_state: overlay::OverlayState,
+  discord: discord::DiscordUi,
+  shortcut_editor: shortcuts::Editor,
+  menu: menu_select::MenuState,
+  about_state: about::AboutState,
+  appearance_preview: appearance::Preview,
+  account_dialog: account::Dialog,
   screen_entered_at: Option<Instant>,
   opened_at: Instant,
   user_interacted: bool,
@@ -177,8 +251,17 @@ impl Settings {
       theme: ThemePreference::System,
       accent,
       colors: Palette::new(window.appearance(), accent),
-      tab: Tab::Storage,
-      tab_entered_at: None,
+      tab: Tab::Playback,
+      tabs: Presence::new(TAB_MOTION),
+      playback_state: Default::default(),
+      youtube_ui: Default::default(),
+      overlay_state: Default::default(),
+      discord: Default::default(),
+      shortcut_editor: shortcuts::Editor::new(app_id, window, cx),
+      menu: Default::default(),
+      about_state: Default::default(),
+      appearance_preview: Default::default(),
+      account_dialog: Default::default(),
       screen_entered_at: None,
       opened_at: Instant::now(),
       user_interacted: false,
@@ -211,7 +294,7 @@ impl Settings {
     self.clear_interactions();
     self.opened_at = Instant::now();
     self.user_interacted = false;
-    self.tab_entered_at = None;
+    self.tabs = Presence::new(TAB_MOTION);
     self.screen_entered_at = None;
     self.scroll.set_offset(Default::default());
     self.sidebar_scroll.set_offset(Default::default());
@@ -220,12 +303,20 @@ impl Settings {
     self.picker = None;
     if !matches!(self.screen, Screen::Working(_)) {
       self.screen = Screen::Main;
-      self.refresh(cx);
+      // Storage::overview prepares media directories. A preview-only tab must
+      // not create them simply because the settings dialog was opened.
+      if self.tab == Tab::Storage {
+        self.refresh(cx);
+      }
     }
     cx.notify();
   }
 
   fn clear_interactions(&mut self) {
+    self.shortcut_editor.cancel();
+    self.menu = Default::default();
+    self.appearance_preview.dismiss();
+    self.account_dialog.dismiss();
     self.hovered_pill = None;
     self.hover_intent = None;
     self.hovered_folder = None;
@@ -520,13 +611,13 @@ impl Render for Settings {
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
     let c = self.colors;
     let query = self.input.read(cx).value().trim().to_lowercase();
-    let (title, desc) = match self.tab {
-      Tab::Storage => (
-        "Cache & Storage",
-        "Storage breakdown, local cache analytics and media files.",
-      ),
-      Tab::Appearance => ("Appearance", "Choose how Liner looks on this device."),
-    };
+    if self
+      .tabs
+      .update(Some(self.tab), Instant::now(), cx.reduce_motion())
+    {
+      window.request_animation_frame();
+    }
+    let tab_frame = self.tabs.layers().last().unwrap().frame();
     let close_bg = color_transition(
       ("close-settings", "bg"),
       if self.hovered_close {
@@ -556,22 +647,36 @@ impl Render for Settings {
       .flex()
       .justify_between()
       .px(px(20.))
-      .pt(px(18.))
-      .h(px(80.))
+      .pt(px(20.))
+      .h(px(81.))
+      .gap(px(12.))
       .flex_shrink_0()
       .child(
         div()
-          .flex()
-          .flex_col()
-          .gap(px(4.))
-          .child(
+          .relative()
+          .flex_1()
+          .min_w_0()
+          .children(self.tabs.layers().iter().map(|layer| {
+            let frame = layer.frame();
+            let (title, desc) = layer.key.header();
             div()
-              .text_size(px(18.))
-              .line_height(px(22.))
-              .font_weight(FontWeight::SEMIBOLD)
-              .child(title),
-          )
-          .child(div().text_color(c.muted).line_height(px(19.)).child(desc)),
+              .absolute()
+              .left_0()
+              .right_0()
+              .top(px(frame.y))
+              .opacity(frame.opacity)
+              .flex()
+              .flex_col()
+              .gap(px(4.))
+              .child(
+                div()
+                  .text_size(px(18.))
+                  .line_height(px(22.))
+                  .font_weight(FontWeight::SEMIBOLD)
+                  .child(frame.label(title)),
+              )
+              .child(div().text_color(c.muted).line_height(px(19.)).child(desc))
+          })),
       )
       .child(
         div()
@@ -582,6 +687,7 @@ impl Render for Settings {
           .cursor_pointer()
           .size(px(30.))
           .rounded(px(8.))
+          .mt(px(-2.))
           .mr(px(-6.))
           .flex()
           .items_center()
@@ -596,12 +702,23 @@ impl Render for Settings {
           .child(svg().path("settings/close.svg").size(px(17.))),
       );
 
-    let tab_p = Self::sample_enter(&mut self.tab_entered_at, TAB_TRANSITION, window, cx);
     let screen_p = Self::sample_enter(&mut self.screen_entered_at, SCREEN_TRANSITION, window, cx);
-    let main_content = match &self.screen {
-      Screen::Main if self.tab == Tab::Appearance => self.appearance(&query, window, cx),
-      Screen::Main => self.storage(&query, window, cx),
-      _ => self.status(window, cx),
+    // Only the active page owns focus, the scroll handle, and deferred popups.
+    // The title can crossfade, but outgoing controls must never catch clicks.
+    let main_content = if !matches!(self.screen, Screen::Main) {
+      self.status(window, cx)
+    } else {
+      match self.tab {
+        Tab::Account => self.account(&query, window, cx),
+        Tab::Playback => self.playback(&query, window, cx),
+        Tab::Shortcuts => self.shortcuts(&query, window, cx),
+        Tab::Appearance => self.appearance(&query, window, cx),
+        Tab::Overlay => self.overlay(&query, window, cx),
+        Tab::Youtube => self.youtube(&query, window, cx),
+        Tab::Discord => self.discord(&query, window, cx),
+        Tab::Storage => self.storage(&query, window, cx),
+        Tab::About => self.about(&query, window, cx),
+      }
     };
     let main = div()
       .relative()
@@ -609,8 +726,8 @@ impl Render for Settings {
       .min_h_0()
       .flex()
       .flex_col()
-      .top(px((1. - tab_p) * 6.))
-      .opacity((tab_p * screen_p).clamp(0., 1.))
+      .top(px(tab_frame.y))
+      .opacity((tab_frame.opacity * screen_p).clamp(0., 1.))
       .child(main_content);
 
     div()
@@ -638,5 +755,36 @@ impl Render for Settings {
           .child(header)
           .child(main),
       )
+      .children(self.account_overlay(window, cx))
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn settings_transition_reverses_without_reset_and_stops() {
+    let mut tabs = Presence::new(TAB_MOTION);
+    let at = Instant::now();
+    assert!(!tabs.update(Some(Tab::Playback), at, false));
+    assert!(tabs.update(Some(Tab::Overlay), at, false));
+    let reverse = at + Duration::from_millis(32);
+    tabs.update(Some(Tab::Overlay), reverse, false);
+    let sampled = tabs.layers()[0].frame();
+    assert!(sampled.opacity > 0. && sampled.opacity < 1.);
+    assert!(tabs.update(Some(Tab::Playback), reverse, false));
+    assert_eq!(tabs.layers().last().unwrap().frame(), sampled);
+    assert!(!tabs.update(
+      Some(Tab::Playback),
+      reverse + TAB_MOTION.enter_duration,
+      false
+    ));
+    assert_eq!(tabs.layers().len(), 1);
+    assert_eq!(tabs.layers()[0].frame(), Frame::VISIBLE);
+    assert!(!tabs.update(Some(Tab::Shortcuts), reverse + Duration::from_secs(1), true));
+    assert_eq!(tabs.layers().len(), 1);
+    assert_eq!(tabs.layers()[0].key, Tab::Shortcuts);
+    assert_eq!(tabs.layers()[0].frame(), Frame::VISIBLE);
   }
 }

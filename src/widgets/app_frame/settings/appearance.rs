@@ -9,6 +9,77 @@ use crate::shared::{
   ui::ThemePreference,
 };
 
+mod custom;
+mod labels;
+
+use labels::{LABELS, LANGUAGES, Label, Labels};
+
+pub(super) struct Preview {
+  language: usize,
+  morph: bool,
+  remember_bounds: bool,
+  cached: bool,
+  local: bool,
+  pinned: bool,
+  picker: custom::Picker,
+}
+
+impl Default for Preview {
+  fn default() -> Self {
+    Self {
+      language: 0,
+      morph: true,
+      remember_bounds: false,
+      cached: true,
+      local: true,
+      pinned: false,
+      picker: custom::Picker::default(),
+    }
+  }
+}
+
+impl Preview {
+  pub(super) fn dismiss(&mut self) -> bool {
+    self.picker.dismiss()
+  }
+}
+
+fn matches_row(query: &str, get: impl Fn(&Labels) -> Label) -> bool {
+  query.is_empty()
+    || LABELS.iter().any(|labels| {
+      let (title, description) = get(labels);
+      title.to_lowercase().contains(query) || description.to_lowercase().contains(query)
+    })
+}
+
+fn matches_theme(query: &str) -> bool {
+  matches_row(query, |labels| labels.theme)
+    || LABELS.iter().any(|labels| {
+      labels
+        .modes
+        .iter()
+        .any(|mode| mode.to_lowercase().contains(query))
+    })
+}
+
+fn matches_sidebar(query: &str) -> bool {
+  LABELS
+    .iter()
+    .any(|labels| labels.sidebar.to_lowercase().contains(query))
+}
+
+pub(super) fn matches_query(query: &str) -> bool {
+  matches_theme(query)
+    || matches_sidebar(query)
+    || matches_row(query, |labels| labels.language)
+    || matches_row(query, |labels| labels.accent)
+    || matches_row(query, |labels| labels.morph)
+    || matches_row(query, |labels| labels.bounds)
+    || matches_row(query, |labels| labels.cached)
+    || matches_row(query, |labels| labels.local)
+    || matches_row(query, |labels| labels.pinned)
+}
+
 const SWATCH_SIZE: f32 = 22.;
 const SWATCH_GAP: f32 = 10.;
 const RING_PAD: f32 = 4.;
@@ -224,6 +295,8 @@ fn window_mockup(
     .flex()
     .gap(px(5.))
     .p(px(5.))
+    // GPUI clips overflowing children to a rectangle; round the painted window too.
+    .rounded(px(10.))
     .bg(p.window)
     .child(
       div()
@@ -232,8 +305,8 @@ fn window_mockup(
         .flex()
         .flex_col()
         .items_center()
-        .gap(px(7.))
-        .py(px(5.))
+        .gap(px(8.))
+        .py(px(6.))
         .child(div().size(px(7.)).rounded_full().bg(p.lead))
         .child(div().size(px(7.)).rounded_full().bg(p.dot))
         .child(div().size(px(7.)).rounded_full().bg(p.dot))
@@ -295,10 +368,11 @@ fn window_mockup(
 impl Settings {
   fn theme_picker(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
+    let [system, light, dark] = LABELS[self.appearance_preview.language].modes;
     let options = [
-      (ThemePreference::System, "theme-system", "System"),
-      (ThemePreference::Light, "theme-light", "Light"),
-      (ThemePreference::Dark, "theme-dark", "Dark"),
+      (ThemePreference::System, "theme-system", system),
+      (ThemePreference::Light, "theme-light", light),
+      (ThemePreference::Dark, "theme-dark", dark),
     ];
     div()
       .grid()
@@ -343,7 +417,7 @@ impl Settings {
           ThemePreference::System => div()
             .relative()
             .w_full()
-            .h(px(106.))
+            .aspect_ratio(16. / 9.)
             .rounded(px(10.))
             .overflow_hidden()
             .child(
@@ -384,13 +458,13 @@ impl Settings {
             ),
           ThemePreference::Light => div()
             .w_full()
-            .h(px(106.))
+            .aspect_ratio(16. / 9.)
             .rounded(px(10.))
             .overflow_hidden()
             .child(window_mockup("card-light", false, picked, window, cx)),
           ThemePreference::Dark => div()
             .w_full()
-            .h(px(106.))
+            .aspect_ratio(16. / 9.)
             .rounded(px(10.))
             .overflow_hidden()
             .child(window_mockup("card-dark", true, picked, window, cx)),
@@ -398,9 +472,13 @@ impl Settings {
 
         div()
           .id(id)
-          .role(Role::Button)
+          .role(Role::RadioButton)
           .aria_label(label)
-          .aria_selected(picked)
+          .aria_toggled(if picked {
+            gpui::Toggled::True
+          } else {
+            gpui::Toggled::False
+          })
           .tab_index(0)
           .cursor_pointer()
           .flex()
@@ -449,9 +527,9 @@ impl Settings {
     let index = Accent::ALL
       .iter()
       .position(|a| *a == self.accent)
-      .unwrap_or(0);
+      .unwrap_or(Accent::ALL.len());
     let step = SWATCH_SIZE + SWATCH_GAP;
-    let total_w = Accent::ALL.len() as f32 * step - SWATCH_GAP + RING_PAD * 2.;
+    let total_w = (Accent::ALL.len() + 1) as f32 * step - SWATCH_GAP + RING_PAD * 2.;
     let target_x = px(index as f32 * step);
     let ring_x = transition(
       "accent-ring-x",
@@ -473,6 +551,7 @@ impl Settings {
       .relative()
       .flex_shrink_0()
       .w(px(total_w))
+      .mx(px(-RING_PAD))
       .h(px(RING_SIZE))
       .child(
         div()
@@ -488,9 +567,13 @@ impl Settings {
         let selected = accent == self.accent;
         div()
           .id(("accent-swatch", i))
-          .role(Role::Button)
+          .role(Role::RadioButton)
           .aria_label(accent.label())
-          .aria_selected(selected)
+          .aria_toggled(if selected {
+            gpui::Toggled::True
+          } else {
+            gpui::Toggled::False
+          })
           .tab_index(0)
           .cursor_pointer()
           .absolute()
@@ -500,34 +583,57 @@ impl Settings {
           .rounded_full()
           .bg(accent.swatch(dark))
           .on_click(cx.listener(move |view, _, _, cx| {
+            view.appearance_preview.dismiss();
             view.accent = accent;
             cx.notify();
           }))
       }))
+      .child(self.custom_swatch(index == Accent::ALL.len(), window, cx))
   }
 
   pub(super) fn appearance(&self, query: &str, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
-    let show =
-      |keywords: &str| query.is_empty() || query == "appearance" || keywords.contains(query);
-    let show_theme = show("theme system light dark choose how liner looks");
-    let show_accent = show("accent color highlight buttons switches");
-
-    let mut card = div()
-      .flex()
-      .flex_col()
-      .py(px(4.))
-      .bg(c.fill)
-      .rounded(px(12.));
-
-    if show_theme {
-      card = card.child(
+    let preview = &self.appearance_preview;
+    let labels = &LABELS[preview.language];
+    let regular = if query == "appearance" { "" } else { query };
+    let sidebar = if matches_sidebar(regular) {
+      ""
+    } else {
+      regular
+    };
+    let mut general = Vec::new();
+    if matches_row(regular, |l| l.language) {
+      let (label, desc) = labels.language;
+      let width = f32::from(super::controls::measure_text(
+        LANGUAGES[preview.language],
+        13.,
+        FontWeight::MEDIUM,
+        window,
+      )) + 44.;
+      let menu = self.menu_select(
+        label,
+        LANGUAGES,
+        preview.language,
+        width.max(130.),
+        true,
+        window,
+        cx,
+        |view, selected, cx| {
+          view.appearance_preview.language = selected;
+          cx.notify();
+        },
+      );
+      general.push(self.setting_row(label, desc.into(), None, menu, window, cx));
+    }
+    if matches_theme(regular) {
+      general.push(
         div()
           .flex()
           .flex_col()
           .gap(px(12.))
           .px(px(16.))
           .py(px(10.))
+          .flex_shrink_0()
           .child(
             div()
               .flex()
@@ -538,24 +644,23 @@ impl Settings {
                   .text_size(px(14.))
                   .line_height(px(18.))
                   .font_weight(FontWeight::MEDIUM)
-                  .child("Theme"),
+                  .child(labels.theme.0),
               )
               .child(
                 div()
                   .text_size(px(12.))
                   .line_height(px(17.))
                   .text_color(c.muted)
-                  .child("Choose how Liner looks on this device."),
+                  .child(labels.theme.1),
               ),
           )
           .child(self.theme_picker(window, cx)),
       );
     }
-
-    if show_accent {
-      card = card.child(self.row(
-        "Accent color",
-        "Tint switches and primary highlights.".into(),
+    if matches_row(regular, |l| l.accent) {
+      general.push(self.setting_row(
+        labels.accent.0,
+        labels.accent.1.into(),
         None,
         self.accent_picker(window, cx),
         window,
@@ -563,19 +668,119 @@ impl Settings {
       ));
     }
 
-    div()
-      .flex_1()
-      .min_h_0()
+    // Desktop Electron exposes setRememberWindowBounds on every OS. These
+    // switches preview its controls only; they never alter window or library state.
+    let mut shortcuts = Vec::new();
+    type Toggle = (fn(&Labels) -> Label, bool, fn(&mut Preview) -> &mut bool);
+    let primary: [Toggle; 2] = [
+      (|l| l.morph, preview.morph, |p| &mut p.morph),
+      (
+        |l| l.bounds,
+        preview.remember_bounds,
+        |p| &mut p.remember_bounds,
+      ),
+    ];
+    let library: [Toggle; 3] = [
+      (|l| l.cached, preview.cached, |p| &mut p.cached),
+      (|l| l.local, preview.local, |p| &mut p.local),
+      (|l| l.pinned, preview.pinned, |p| &mut p.pinned),
+    ];
+    for (rows, toggles, filter) in [
+      (&mut general, primary.as_slice(), regular),
+      (&mut shortcuts, library.as_slice(), sidebar),
+    ] {
+      for &(copy, checked, field) in toggles {
+        if !matches_row(filter, copy) {
+          continue;
+        }
+        let (label, desc) = copy(labels);
+        let control = self
+          .setting_switch(label, checked, true, window, cx)
+          .on_click(cx.listener(move |view, _, _, cx| {
+            let switch = field(&mut view.appearance_preview);
+            *switch = !*switch;
+            view.pressed_toggle = None;
+            cx.notify();
+          }));
+        rows.push(self.setting_row(label, desc.into(), None, control, window, cx));
+      }
+    }
+
+    let card = |rows| {
+      div()
+        .flex()
+        .flex_col()
+        .flex_shrink_0()
+        .py(px(4.))
+        .bg(c.fill)
+        .rounded(px(12.))
+        .children(rows)
+    };
+    let content = div()
+      .flex()
+      .flex_col()
+      .w_full()
+      .gap(px(28.))
       .px(px(20.))
-      .pt(px(10.))
-      .pb(px(24.))
-      .child(card)
+      .pt(px(2.))
+      .pb(px(20.))
+      .when(!general.is_empty(), |body| body.child(card(general)))
+      .when(!shortcuts.is_empty(), |body| {
+        body.child(
+          div()
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .gap(px(8.))
+            .child(
+              div()
+                .px(px(2.))
+                .line_height(px(20.))
+                .text_size(px(14.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(labels.sidebar),
+            )
+            .child(card(shortcuts)),
+        )
+      });
+    div().flex_1().min_h_0().child(
+      div()
+        .id("appearance-scroll")
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&self.scroll)
+        .child(content),
+    )
   }
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn preview_defaults_and_search_match_appearance() {
+    let preview = Preview::default();
+    assert_eq!(LANGUAGES.len(), 11);
+    assert_eq!(LANGUAGES.len(), LABELS.len());
+    assert_eq!(preview.language, 0);
+    assert!(preview.morph && preview.cached && preview.local);
+    assert!(!preview.remember_bounds && !preview.pinned);
+    for term in [
+      "accent color",
+      "popup",
+      "window size",
+      "cached songs",
+      "only pinned",
+      "тёмная",
+      "боковая панель",
+      "język",
+      "interfaz",
+    ] {
+      assert!(matches_query(term), "{term}");
+    }
+    assert!(!matches_query("sign-in methods"));
+  }
 
   #[test]
   fn accent_tones_match_mono_and_light_dark_presets() {

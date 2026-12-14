@@ -31,14 +31,49 @@ const GROUPS: &[(&str, &[Item])] = &[
   ("Help", &[("docs", "Docs"), ("support", "Support")]),
 ];
 
-fn matches_tab(id: &str, label: &str, query: &str) -> bool {
-  label.to_lowercase().contains(query)
-    || match id {
-      "storage" => super::storage::matches_query(query),
-      "appearance" => "theme system dark light accent color".contains(query),
-      "docs" | "support" => true,
-      _ => false,
+fn tab_for(id: &str) -> Option<Tab> {
+  match id {
+    "account" => Some(Tab::Account),
+    "playback" => Some(Tab::Playback),
+    "shortcuts" => Some(Tab::Shortcuts),
+    "appearance" => Some(Tab::Appearance),
+    "overlay" => Some(Tab::Overlay),
+    "youtube" => Some(Tab::Youtube),
+    "discord" => Some(Tab::Discord),
+    "storage" => Some(Tab::Storage),
+    "about" => Some(Tab::About),
+    _ => None,
+  }
+}
+
+fn matches_tab(tab: Tab, query: &str) -> bool {
+  let (label, description) = tab.header();
+  query.is_empty()
+    || label.to_ascii_lowercase().contains(query)
+    || description.to_ascii_lowercase().contains(query)
+    || match tab {
+      Tab::Account => super::account::matches_query(query),
+      Tab::Playback => super::playback::matches_query(query),
+      Tab::Shortcuts => super::shortcuts::matches_query(query),
+      Tab::Appearance => super::appearance::matches_query(query),
+      Tab::Overlay => super::overlay::matches_query(query),
+      Tab::Youtube => super::youtube::matches_query(query),
+      Tab::Discord => super::discord::matches_query(query),
+      Tab::Storage => super::storage::matches_query(query),
+      Tab::About => super::about::matches_query(query),
     }
+}
+
+fn search_target(current: Tab, query: &str) -> Tab {
+  if matches_tab(current, query) {
+    return current;
+  }
+  GROUPS
+    .iter()
+    .flat_map(|(_, group)| group.iter())
+    .filter_map(|(id, _)| tab_for(id))
+    .find(|&tab| matches_tab(tab, query))
+    .unwrap_or(current)
 }
 
 impl Settings {
@@ -48,7 +83,12 @@ impl Settings {
     }
     if self.tab != tab {
       self.tab = tab;
-      self.tab_entered_at = Some(Instant::now());
+      self.clear_interactions();
+      if tab == Tab::Storage {
+        self.refresh(cx);
+      } else {
+        self.scan = None;
+      }
       self.opened_at = Instant::now();
       self.user_interacted = false;
       self.scroll.set_offset(Default::default());
@@ -62,15 +102,13 @@ impl Settings {
 
   pub(super) fn search_changed(&mut self, cx: &mut Context<Self>) {
     let query = self.input.read(cx).value().trim().to_lowercase();
-    let storage = matches_tab("storage", "Cache & Storage", &query);
-    let appearance = matches_tab("appearance", "Appearance", &query);
+    self.shortcut_editor.cancel();
+    self.menu = Default::default();
+    self.appearance_preview.dismiss();
+    self.account_dialog.dismiss();
     self.sidebar_scroll.set_offset(Default::default());
-    let tab = match (storage, appearance) {
-      (true, false) => Tab::Storage,
-      (false, true) => Tab::Appearance,
-      _ => self.tab,
-    };
-    self.select(tab, cx);
+    self.scroll.set_offset(Default::default());
+    self.select(search_target(self.tab, &query), cx);
   }
 
   pub(super) fn sidebar(&self, query: &str, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -143,7 +181,7 @@ impl Settings {
       let visible: Vec<Item> = items
         .iter()
         .copied()
-        .filter(|&(id, label)| matches_tab(id, label, query))
+        .filter(|&(id, _)| tab_for(id).is_none_or(|tab| matches_tab(tab, query)))
         .collect();
       if visible.is_empty() {
         continue;
@@ -155,6 +193,7 @@ impl Settings {
         sections.push(
           div()
             .h(empty_h)
+            .text_size(px(12.))
             .px(px(8.))
             .text_color(c.muted)
             .child("No results found"),
@@ -179,11 +218,7 @@ impl Settings {
 
       for &(id, label) in &visible {
         cursor_y += item_gap;
-        let tab = match id {
-          "storage" => Some(Tab::Storage),
-          "appearance" => Some(Tab::Appearance),
-          _ => None,
-        };
+        let tab = tab_for(id);
         let selected = tab == Some(self.tab);
         if selected {
           active_y = Some(cursor_y);
@@ -225,7 +260,11 @@ impl Settings {
         section = section.child(
           div()
             .id(id)
-            .role(Role::Button)
+            .role(if tab.is_some() {
+              Role::Tab
+            } else {
+              Role::Button
+            })
             .aria_label(label)
             .aria_selected(selected)
             .flex()
@@ -253,6 +292,7 @@ impl Settings {
                 }))
                 .on_click(cx.listener(move |view, _, _, cx| {
                   if let Some(tab) = tab {
+                    view.overlay_tab_clicked(tab == Tab::Overlay, cx);
                     view.select(tab, cx);
                   }
                   if let Some(url) = link {
@@ -289,6 +329,8 @@ impl Settings {
 
     let nav = div()
       .id("settings-navigation")
+      .role(Role::TabList)
+      .aria_label("Settings")
       .flex_1()
       .min_h_0()
       .overflow_y_scroll()
@@ -318,25 +360,37 @@ impl Settings {
       .flex()
       .items_center()
       .gap(px(10.))
-      .px(px(8.))
+      .pl(px(8.))
+      .pr(px(6.))
       .child(
         div()
+          .relative()
           .size(px(32.))
-          .bg(c.fill)
-          .rounded(px(10.))
+          .bg(c.border_alpha)
+          .rounded(px(12.))
           .flex()
           .items_center()
           .justify_center()
           .child(
             svg()
-              .path("brand/liner-mark.svg")
-              .w(px(19.))
-              .h(px(15.))
-              .text_color(c.primary),
+              .path("settings/account.svg")
+              .size(px(14.))
+              .text_color(c.secondary),
+          )
+          .child(
+            div()
+              .absolute()
+              .right(px(-1.))
+              .bottom(px(-1.))
+              .size(px(9.))
+              .rounded_full()
+              .bg(gpui::rgb(0x10b981)),
           ),
       )
       .child(
         div()
+          .flex_1()
+          .min_w_0()
           .flex()
           .flex_col()
           .gap(px(2.))
@@ -351,7 +405,21 @@ impl Settings {
               .text_size(px(12.))
               .line_height(px(15.))
               .text_color(c.muted)
-              .child("Local profile"),
+              .child("Manage account"),
+          ),
+      )
+      .child(
+        div()
+          .size(px(30.))
+          .flex_shrink_0()
+          .flex()
+          .items_center()
+          .justify_center()
+          .child(
+            svg()
+              .path("settings/account-exit.svg")
+              .size(px(16.))
+              .text_color(c.muted),
           ),
       );
 
@@ -364,5 +432,35 @@ impl Settings {
       .child(search)
       .child(nav)
       .child(footer)
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn sidebar_and_headers_agree_and_help_is_not_a_page() {
+    for &(group, items) in GROUPS {
+      for &(id, label) in items {
+        if group == "Help" {
+          assert_eq!(tab_for(id), None);
+        } else {
+          let tab = tab_for(id).unwrap();
+          assert_eq!(tab.header().0, label);
+          assert!(matches_tab(tab, &label.to_lowercase()));
+        }
+      }
+    }
+  }
+
+  #[test]
+  fn search_prefers_the_active_page_then_the_first_matching_group() {
+    assert_eq!(search_target(Tab::Youtube, "account"), Tab::Youtube);
+    assert_eq!(search_target(Tab::Storage, "account"), Tab::Account);
+    assert_eq!(search_target(Tab::About, "skip"), Tab::Shortcuts);
+    assert_eq!(search_target(Tab::About, "ask to sign in"), Tab::Youtube);
+    assert_eq!(search_target(Tab::Overlay, "zzzzzz"), Tab::Overlay);
+    assert_eq!(search_target(Tab::Overlay, ""), Tab::Overlay);
   }
 }
