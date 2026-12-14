@@ -27,6 +27,11 @@ export {
   type RepeatMode,
 } from "./store/playerStore";
 export { useHiddenStore } from "./store/hiddenStore";
+export { useCrossfadeStore } from "./store/crossfadeStore";
+export {
+  CROSSFADE_MAX_SECONDS,
+  CROSSFADE_MIN_SECONDS,
+} from "./engine/crossfade";
 export { usePlayerState } from "./hooks/usePlayerState";
 export { useAppIconSync } from "./hooks/useAppIconSync";
 export {

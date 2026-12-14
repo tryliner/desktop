@@ -7,6 +7,7 @@ vi.mock("./streamResolver", () => ({
 }));
 
 import { playerRuntime, PlayerRuntime } from "./playerRuntime";
+import { CrossfadeTail } from "./crossfadeTail";
 import { usePlayerStore } from "../store/playerStore";
 import { linerDb } from "@/shared/storage";
 import type { Track } from "@/shared/types";
@@ -112,6 +113,32 @@ describe("PlayerRuntime — status must always match the real audio state", () =
     await Promise.resolve();
 
     expect(usePlayerStore.getState().status).toBe("paused");
+  });
+});
+
+describe("PlayerRuntime — crossfade tail", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("pausing stops an active crossfade tail", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const stop = vi.spyOn(CrossfadeTail.prototype, "stop");
+    playerRuntime!.pause();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it("seeking cuts the outgoing tail", () => {
+    const cut = vi.spyOn(CrossfadeTail.prototype, "cut");
+    playerRuntime!.seek(0);
+    expect(cut).toHaveBeenCalled();
+  });
+
+  it("cancelling a pending load stops the tail too", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const stop = vi.spyOn(CrossfadeTail.prototype, "stop");
+    playerRuntime!.cancelPendingLoad();
+    expect(stop).toHaveBeenCalled();
   });
 });
 

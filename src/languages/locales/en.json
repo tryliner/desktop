@@ -1008,6 +1008,13 @@
       "title": "Autoplay similar tracks",
       "description": "Automatically add similar songs when your queue ends."
     },
+    "crossfade": {
+      "title": "Crossfade",
+      "description": "Fades the end of a song into the next one when the queue moves on by itself.",
+      "duration": "Crossfade length",
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
+    },
     "track_double_click": {
       "title": "Double-click on track",
       "description": "Action when double-clicking a song.",

@@ -17,6 +17,9 @@ import {
   type AudioOutputSnapshot,
 } from "./audioOutput";
 import { resolvePlaybackStream, type PlaybackStream } from "./streamResolver";
+import { shouldStartCrossfade } from "./crossfade";
+import { CrossfadeTail } from "./crossfadeTail";
+import { useCrossfadeStore } from "../store/crossfadeStore";
 import { logNowPlaying, getStreamOrigin } from "./nowPlayingLog";
 import type { PlaybackSource } from "./playbackStream";
 import {
@@ -105,6 +108,9 @@ export class PlayerRuntime {
   private waitingTimer: ReturnType<typeof setTimeout> | null = null;
   private lastOutputSnapshot: AudioOutputSnapshot | null = null;
   private deviceChangeTimer: ReturnType<typeof setTimeout> | null = null;
+  private crossfadeTail = new CrossfadeTail();
+  private crossfadeTrackId: string | null = null;
+  private nextFadeInMs: number | null = null;
   private streamMeta: {
     trackId: string;
     videoId: string | null;
@@ -160,6 +166,7 @@ export class PlayerRuntime {
         this.syncMediaSessionState(state.status);
       }
       if (state.volume !== prevState.volume) {
+        this.crossfadeTail.setVolume(state.volume);
         this.cancelFade();
         if (!this.audio.paused) {
           this.audio.volume = state.volume;
@@ -387,6 +394,7 @@ export class PlayerRuntime {
         this.recoveryHoldUntilMs = null;
         this.recoveryAttempts = 0;
       }
+      this.maybeStartCrossfade();
     });
 
     audioEl.addEventListener("durationchange", () => {
@@ -536,6 +544,106 @@ export class PlayerRuntime {
       usePlayerStore.getState().setStatus("error", message);
       this.onError?.({ trackId: this.currentTrackId, message });
     });
+  }
+
+  private maybeStartCrossfade() {
+    const trackId = this.currentTrackId;
+    const audioEl = this.audio;
+    if (!trackId || this.attachedTrackId !== trackId) return;
+    const store = usePlayerStore.getState();
+    const crossfade = useCrossfadeStore.getState();
+    const seconds = crossfade.enabled ? crossfade.seconds : 0;
+    const src = audioEl.currentSrc || audioEl.src;
+    const isFeed = src.startsWith("blob:") && src !== this.activeBlobUrl;
+    if (
+      isFeed ||
+      !shouldStartCrossfade({
+        seconds,
+        positionMs: audioEl.currentTime * 1000,
+        durationMs: audioEl.duration * 1000,
+        playing: store.status === "playing" && !audioEl.paused,
+        repeatOne: store.repeat === "one",
+        hasNext: store.currentIndex + 1 < store.queue.length,
+        started: this.crossfadeTrackId === trackId,
+      })
+    )
+      return;
+
+    this.crossfadeTrackId = trackId;
+    const heldBlobUrl = src === this.activeBlobUrl ? this.activeBlobUrl : null;
+    const heldRelease = this.releaseActiveStream;
+    this.activeBlobUrl = heldBlobUrl ? null : this.activeBlobUrl;
+    this.releaseActiveStream = null;
+    const giveBack = () => {
+      if (this.audio.src === src && this.currentTrackId === trackId) {
+        if (heldBlobUrl) this.activeBlobUrl = heldBlobUrl;
+        this.releaseActiveStream = heldRelease;
+        return;
+      }
+      if (heldBlobUrl) URL.revokeObjectURL(heldBlobUrl);
+      heldRelease?.();
+    };
+    log("cyan", "crossfade", `starting ${seconds}s crossfade`);
+    const readPlayback = () => {
+      const state = usePlayerStore.getState();
+      const linked = state.isPitchLinked ?? true;
+      return {
+        rate: state.playbackRate ?? 1,
+        preservesPitch: !linked,
+        semitones: linked ? 0 : (state.pitchSemitones ?? 0),
+      };
+    };
+    let playback = readPlayback();
+    const ownsPlayback = () =>
+      this.currentTrackId === trackId &&
+      usePlayerStore.getState().currentTrack?.id === trackId;
+
+    void this.crossfadeTail
+      .start({
+        src,
+        positionSec: audioEl.currentTime,
+        syncTo: () => audioEl.currentTime,
+        volume: audioEl.volume,
+        playback: () => {
+          if (ownsPlayback()) playback = readPlayback();
+          return playback;
+        },
+        deviceId: usePlayerStore.getState().audioOutputDeviceId,
+      })
+      .then((ok) => {
+        const remainingMs = (audioEl.duration - audioEl.currentTime) * 1000;
+        const inWindow = remainingMs <= seconds * 1000 + 500;
+        const now = usePlayerStore.getState();
+        const stillEligible =
+          useCrossfadeStore.getState().enabled &&
+          now.repeat !== "one" &&
+          now.currentIndex + 1 < now.queue.length &&
+          ownsPlayback();
+        if (
+          !ok ||
+          !inWindow ||
+          !stillEligible ||
+          this.currentTrackId !== trackId ||
+          this.audio.paused
+        ) {
+          if (ok) this.crossfadeTail.stop();
+          if (!inWindow) this.crossfadeTrackId = null;
+          giveBack();
+          return;
+        }
+        const rate = audioEl.playbackRate || 1;
+        this.crossfadeTail.fadeOut(remainingMs / rate, () => {
+          if (heldBlobUrl) URL.revokeObjectURL(heldBlobUrl);
+          heldRelease?.();
+        });
+        this.nextFadeInMs = seconds * 1000;
+        this.audio.volume = 0;
+        this.pauseForTransition();
+        this.onEnded?.();
+        usePlayerStore
+          .getState()
+          .dispatch({ type: "SKIP_NEXT", isAutoEnd: true });
+      });
   }
 
   public getCurrentTrackId(): string | null {
@@ -733,6 +841,7 @@ export class PlayerRuntime {
   }
 
   public cancelPendingLoad(): void {
+    this.crossfadeTail.stop();
     this.loadEpoch += 1;
     this.loadAbortController?.abort();
     this.loadAbortController = null;
@@ -841,10 +950,14 @@ export class PlayerRuntime {
     this.cancelFade();
     this.pendingStartPositionMs = startPositionMs;
     const epoch = ++this.loadEpoch;
+    const fadeInMs = this.nextFadeInMs ?? 180;
+    if (this.nextFadeInMs === null) this.crossfadeTail.cut();
+    this.nextFadeInMs = null;
 
     if (this.currentTrackId !== track.id) {
       this.recoveryAttempts = 0;
       this.recoveryHoldUntilMs = null;
+      this.crossfadeTrackId = null;
     }
 
     if (this.preloadingTrackId === track.id && this.preloadingPromise) {
@@ -959,7 +1072,7 @@ export class PlayerRuntime {
 
         if (epoch === this.loadEpoch) {
           usePlayerStore.getState().setStatus("playing");
-          this.fadeVolume(usePlayerStore.getState().volume, 180);
+          this.fadeVolume(usePlayerStore.getState().volume, fadeInMs);
         }
         logNowPlaying(track, true, audioStartLatencyMs);
         return;
@@ -1048,7 +1161,7 @@ export class PlayerRuntime {
 
       if (epoch === this.loadEpoch) {
         usePlayerStore.getState().setStatus("playing");
-        this.fadeVolume(usePlayerStore.getState().volume, 180);
+        this.fadeVolume(usePlayerStore.getState().volume, fadeInMs);
         this.cacheAudioInBackground(track, stream, bgCacheController.signal);
       }
       logNowPlaying(track, false, audioStartLatencyMs);
@@ -1124,6 +1237,7 @@ export class PlayerRuntime {
     this.loadAbortController = null;
     usePlayerStore.getState().setStatus("paused");
     log("cyan", "audio", "pause requested (fading out)");
+    this.crossfadeTail.stop();
 
     this.fadeVolume(0, 180, () => {
       if (epoch !== this.loadEpoch) return;
@@ -1200,6 +1314,7 @@ export class PlayerRuntime {
   }
 
   public seek(positionMs: number) {
+    this.crossfadeTail.cut();
     if (!this.audio.src || this.audio.src === window.location.href) return;
     try {
       if (this.audio.readyState >= 1) {
