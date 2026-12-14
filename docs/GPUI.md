@@ -87,18 +87,18 @@ tabs. These collections are empty until storage and playback are connected.
 ### Motion
 
 `src/shared/motion` drives page and dialog presence. Each keyed layer has
-independent tracks sampled at the same monotonic time. The first render and
+one track. All layers share a monotonic timestamp. The first render and
 reduced motion adopt the destination immediately. On reversal, the layer
 resumes at its sampled position with its spring velocity. The frame requests
 stop once all tracks finish.
 
-Pages exit over 120 ms. The incoming header starts after 16 ms, followed by
-cards at 16 ms intervals. Each group resolves over 200 ms. Springs control
-vertical position and artwork scale. Separate Bézier curves control opacity
-and focus. Single-line labels soften through weighted glyph samples, and
-covers blend between prefiltered and sharp textures. The settings dialog
-uses a separate spring and duration preset. Sidebar covers are filtered and
-cached at the display's physical thumbnail size.
+Pages fade out in place over 100 ms. The incoming page rises 4 px as a
+single unit and settles within 180 ms without overshoot. Covers keep their
+final size. Separate Bézier curves control opacity and focus. Single-line
+labels soften through weighted glyph samples, and covers blend between
+prefiltered and sharp textures. The settings dialog uses a separate spring
+and duration preset. Sidebar covers are filtered and cached at the display's
+physical thumbnail size.
 
 Search uses one spring for the field and the list as they move from the
 sidebar. Each panel clips its children in local coordinates. The same

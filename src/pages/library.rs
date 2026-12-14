@@ -58,8 +58,7 @@ pub struct LibraryPage {
   pub navigation: Entity<Navigation>,
   pub state: Entity<LibraryState>,
   pub exiting: bool,
-  pub header: Frame,
-  pub cards: [Frame; Collection::ALL.len()],
+  pub motion: Frame,
 }
 
 impl RenderOnce for LibraryPage {
@@ -70,9 +69,8 @@ impl RenderOnce for LibraryPage {
     let columns = ((grid_width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))
       .floor()
       .max(1.) as u16;
-    let tabs = self
-      .header
-      .apply(div())
+    let motion = self.motion;
+    let tabs = div()
       .flex()
       .gap(px(8.))
       .children(Filter::ALL.into_iter().map(|filter| {
@@ -108,17 +106,17 @@ impl RenderOnce for LibraryPage {
               .hover(|style| style.bg(gpui::rgba(0x88888848)))
           })
           .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
-          .child(self.header.label(filter.label()))
+          .child(motion.label(filter.label()))
       }));
 
-    let cards = div().grid().grid_cols(columns).gap(px(GRID_GAP)).children(
-      Collection::ALL
-        .into_iter()
-        .zip(self.cards)
-        .map(|(kind, motion)| {
+    let cards =
+      div()
+        .grid()
+        .grid_cols(columns)
+        .gap(px(GRID_GAP))
+        .children(Collection::ALL.into_iter().map(|kind| {
           let navigation = self.navigation.clone();
-          motion
-            .apply(div())
+          div()
             .id(kind.cover())
             .when(!self.exiting, |card| {
               card
@@ -163,8 +161,7 @@ impl RenderOnce for LibraryPage {
                     .child(motion.label("0 songs")),
                 ),
             )
-        }),
-    );
+        }));
 
     div()
       .id("library-page")
@@ -177,13 +174,13 @@ impl RenderOnce for LibraryPage {
       .child(tabs)
       .map(|page| match current_filter {
         Filter::All | Filter::Playlists => page.child(cards),
-        Filter::Albums => page.child(empty("No saved albums", self.cards[0])),
-        Filter::Artists => page.child(empty("No saved artists", self.cards[0])),
+        Filter::Albums => page.child(empty("No saved albums", motion)),
+        Filter::Artists => page.child(empty("No saved artists", motion)),
       })
   }
 }
 
-pub fn collection(kind: Collection, motion: Frame, body: Frame) -> impl IntoElement {
+pub fn collection(kind: Collection, motion: Frame) -> impl IntoElement {
   div()
     .size_full()
     .flex()
@@ -191,8 +188,7 @@ pub fn collection(kind: Collection, motion: Frame, body: Frame) -> impl IntoElem
     .gap(px(24.))
     .p(px(24.))
     .child(
-      motion
-        .apply(div())
+      div()
         .flex()
         .items_end()
         .gap(px(24.))
@@ -203,7 +199,7 @@ pub fn collection(kind: Collection, motion: Frame, body: Frame) -> impl IntoElem
         )
         .child(div().text_xl().child(motion.label(kind.title()))),
     )
-    .child(empty("No songs", body))
+    .child(empty("No songs", motion))
 }
 
 fn soft_cover(kind: Collection) -> &'static str {
@@ -219,7 +215,6 @@ fn empty(label: &'static str, motion: Frame) -> Div {
     .w_full()
     .py(px(36.))
     .text_center()
-    .top(px(motion.y))
-    .opacity(0.6 * motion.opacity)
+    .opacity(0.6)
     .child(motion.label(label))
 }

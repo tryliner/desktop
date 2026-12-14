@@ -77,18 +77,15 @@ fn open_window(
     let library = cx.new(|cx| pages::LibraryState::new(cx));
     let page_navigation = navigation.clone();
     let page = move |layer: &Layer<Destination>| match layer.key {
-      Destination::Home => pages::home(layer.frame(0)).into_any_element(),
+      Destination::Home => pages::home(layer.frame()).into_any_element(),
       Destination::Library => pages::LibraryPage {
         navigation: page_navigation.clone(),
         state: library.clone(),
         exiting: layer.exiting,
-        header: layer.frame(0),
-        cards: std::array::from_fn(|index| layer.frame(index + 1)),
+        motion: layer.frame(),
       }
       .into_any_element(),
-      Destination::Collection(kind) => {
-        pages::collection(kind, layer.frame(0), layer.frame(1)).into_any_element()
-      }
+      Destination::Collection(kind) => pages::collection(kind, layer.frame()).into_any_element(),
     };
     let frame = cx.new(|cx| AppFrame::new(navigation, page, session, app_id, window, cx));
     cx.new(|cx| gpui_base::Root::new(frame, window, cx))
