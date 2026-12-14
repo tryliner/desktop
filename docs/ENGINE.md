@@ -30,12 +30,12 @@ Liner is moving to a Rust host. **Rust does everything, the web layer only draws
 
 ## Layout
 
-| Crate           | What                                                     | State      |
-| --------------- | -------------------------------------------------------- | ---------- |
-| `crates/core`   | player, sources, API, storage; knows nothing of webviews | started    |
-| `crates/shell`  | the window: CEF on Linux, wry on Windows and macOS       | Linux only |
-| `crates/app`    | the binary and the contract with the page                | started    |
-| `crates/system` | Linux MPRIS media controls                               | Linux only |
+| Crate           | What                                                     | State          |
+| --------------- | -------------------------------------------------------- | -------------- |
+| `crates/core`   | player, sources, API, storage; knows nothing of webviews | started        |
+| `crates/shell`  | CEF on Linux and Wry/WebView2 on Windows                 | Linux, Windows |
+| `crates/app`    | the binary and the contract with the page                | started        |
+| `crates/system` | MPRIS on Linux and SMTC on Windows                       | Linux, Windows |
 
 ```bash
 pnpm build && cargo run -p liner-app              # window with the built UI
@@ -50,21 +50,31 @@ cargo test                                        # also regenerates the TS type
 Linux needs the ALSA headers, CMake and Ninja. Cargo builds libopus and libdbus
 from source. The first build downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chrome DevTools Protocol.
 
+Windows builds use Rust MSVC, Visual Studio C++ Build Tools, CMake and the
+Evergreen WebView2 Runtime. Run `pnpm build` then `cargo run -p liner-app` from
+the repository root. The CLI works independently of the WebView2 window.
+Run `cargo test -p liner-app --test windows -- --ignored webview2_round_trip` on a desktop to
+exercise the native window and bundled test page. The Windows engine workflow
+also builds the React UI, then uses its maximize, restore and close buttons.
+
 ## The window and the contract
 
-- The built UI is served from `dist/` as `liner://app/`.
+- The built UI loads from `dist/` through `liner://app/` on Linux.
+  Wry maps the Windows custom protocol to `https://liner.localhost/`.
+  WebView2 stores its profile in `%LOCALAPPDATA%\liner\webview`.
+  Tao dispatches window actions and page events on the UI thread.
 - The page calls `window.liner.send(text)` and receives through `window.liner.receive`.
   Only the main frame of our own origin is listened to.
 - Messages are declared in `crates/app/src/contract.rs`; TypeScript is generated into
   `src/shared/host/generated`, and `src/shared/host/host.ts` is the only client.
-- The frameless Linux window uses CEF drag regions. Mark headers with
+- The frameless windows use CEF and WebView2 drag regions. Mark headers with
   `data-window-drag` and interactive areas with `data-no-window-drag`.
   F11 toggles fullscreen and Escape exits. The page receives native maximize,
   minimize, fullscreen, focus and always-on-top state through `watchWindow`.
   Dragging, edge and corner resizing, maximize and restore were tested against
   Weston with CEF using the Wayland protocol.
 - Top-level navigation stays on the app origin. External HTTP(S) links and
-  popups from the app go to the desktop browser through `xdg-open`.
+  popups from the app go to the desktop browser through `xdg-open` on Linux and the default browser on Windows.
 - The React player still uses `<audio>` and Web Audio. Native player commands
   and desktop playback controls act on the Rust player only.
 
@@ -173,6 +183,14 @@ With a local track playing, use `playerctl -p liner pause`,
 `playerctl -p liner position 30`, `playerctl -p liner volume 0.5` and
 `playerctl -p liner play` to check the desktop controls.
 
+### Windows media controls
+
+The window attaches System Media Transport Controls (SMTC) to its HWND.
+The native player publishes the track title, playback status, speed and
+timeline. Play, pause, stop, next, previous, seek and rate requests go to
+the same player actor as the CLI. To test with a local file, run
+`cargo run -p liner-app -- song.flac` and use the Windows media panel.
+
 ## Network and YouTube
 
 - Electron rewrote CORS and request headers on the fly. WKWebView cannot intercept
@@ -182,9 +200,9 @@ With a local track playing, use `playerctl -p liner pause`,
 
 ## Order of work
 
-1. Base. `core` plays local files and `shell` opens the UI on Linux. Still missing:
+1. Base. `core` plays local files and `shell` opens the UI on Linux and Windows. Still missing:
    - verify default output changes on physical devices across backends;
-   - the wry backend for Windows and macOS.
+   - the Wry backend for macOS.
 2. The YouTube module as a `Source`, ported as it is.
 3. The UI's player moves onto the contract; its `<audio>` and Web Audio code goes.
 4. The rest, module by module: Liner API and sign-in (tokens in the OS keyring),
@@ -197,7 +215,7 @@ With a local track playing, use `playerctl -p liner pause`,
   SoundCloud clients about 7k. The interface stays.
 - Hardest: matching the sound of the effects, and YouTube's token and deciphering.
 - Global hotkeys need extra work on Wayland.
-- Windows and macOS need CI or real machines; so far only Linux is tried.
+- Check Windows media keys and device switching on physical hardware. macOS still needs CI.
 - The API types come from the api repository. They need a Rust version generated from
   the same contract, not a second copy by hand.
 

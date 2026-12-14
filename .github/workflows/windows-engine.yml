@@ -21,5 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --workspace --locked
-      - run: cargo test -p liner-app --locked --test windows -- --ignored
+      - run: cargo test -p liner-app --locked --test windows -- --ignored webview2_round_trip
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test production window controls on WebView2
+        shell: pwsh
+        run: |
+          $ui = "crates/app/tests/dist-smoke"
+          Copy-Item dist $ui -Recurse
+          Copy-Item crates/app/tests/webview/controls.js $ui
+          Add-Content "$ui/index.html" '<script type="module" src="./controls.js"></script>'
+          cargo test -p liner-app --locked --test windows -- --ignored production_window_controls
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
