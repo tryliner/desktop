@@ -122,14 +122,13 @@ impl Decoder {
 
             if !self.skip.is_zero() {
                 let frames = out.len() / spec.channels;
-                let drop = ((self.skip.as_secs_f64() * f64::from(spec.rate)) as usize).min(frames);
+                // Symphonia truncates the packet offset to nanoseconds. A
+                // second truncation here would replay one frame at 44.1 kHz.
+                let remaining = (self.skip.as_secs_f64() * f64::from(spec.rate)).round() as usize;
+                let drop = remaining.min(frames);
                 out.drain(..drop * spec.channels);
-                self.skip = self
-                    .skip
-                    .saturating_sub(Duration::from_secs_f64(drop as f64 / f64::from(spec.rate)));
-                if drop == 0 {
-                    self.skip = Duration::ZERO;
-                }
+                self.skip =
+                    Duration::from_secs_f64((remaining - drop) as f64 / f64::from(spec.rate));
             }
             if !out.is_empty() {
                 return Ok(Some(spec));
