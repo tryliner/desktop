@@ -143,6 +143,7 @@ impl Render for AppFrame {
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = layout::FrameLayout {
       page: (self.page)(state.destination()),
+      page_revision: state.page_revision(),
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,

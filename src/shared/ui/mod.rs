@@ -1,6 +1,8 @@
 mod assets;
+mod thumbnail;
 
 pub use assets::Assets;
+pub use thumbnail::thumbnail;
 
 use gpui::{Rgba, WindowAppearance, rgb, rgba};
 

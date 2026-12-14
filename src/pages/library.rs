@@ -99,7 +99,7 @@ impl Render for LibraryPage {
             .cursor_pointer()
             .flex()
             .flex_col()
-            .gap(px(6.))
+            .gap(px(8.))
             .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
             .child(
               div().relative().w_full().aspect_ratio(1.).child(
@@ -110,8 +110,25 @@ impl Render for LibraryPage {
                   .rounded(px(9.)),
               ),
             )
-            .child(div().text_size(px(14.)).child(kind.title()))
-            .child(div().text_size(px(12.)).opacity(0.55).child("0 songs"))
+            .child(
+              div()
+                .flex()
+                .flex_col()
+                .child(
+                  div()
+                    .text_size(px(14.))
+                    .line_height(px(20.))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(kind.title()),
+                )
+                .child(
+                  div()
+                    .text_size(px(13.))
+                    .line_height(px(18.))
+                    .opacity(0.55)
+                    .child("0 songs"),
+                ),
+            )
             .on_click(move |_, _, cx| {
               Navigation::send(
                 &navigation,
