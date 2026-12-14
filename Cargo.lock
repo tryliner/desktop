@@ -1834,6 +1834,7 @@ dependencies = [
  "dbus",
  "dbus-crossroads",
  "liner-core",
+ "windows",
 ]
 
 [[package]]

@@ -13,3 +13,8 @@ pub fn media_controls(remote: liner_core::Remote) {
     #[cfg(not(target_os = "linux"))]
     let _ = remote;
 }
+
+#[cfg(target_os = "windows")]
+mod smtc;
+#[cfg(target_os = "windows")]
+pub use smtc::attach;

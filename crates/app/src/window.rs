@@ -17,6 +17,11 @@ struct Bridge {
 }
 
 impl Host for Bridge {
+    #[cfg(target_os = "windows")]
+    fn window_created(&self, hwnd: isize) {
+        liner_system::attach(hwnd, self.player.clone());
+    }
+
     fn window_changed(&self, page: Page, state: liner_shell::WindowState) {
         emit(
             &page,
