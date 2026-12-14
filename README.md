@@ -48,6 +48,7 @@ The renderer follows [Feature-Sliced Design](https://feature-sliced.design): imp
 
 ```
 liner/desktop/
+├── crates/                  # Native player, shell, system integration and app
 ├── src/
 │   ├── app/                 # App shell, routes, providers, global styles
 │   ├── widgets/             # Screen blocks: sidebar, header, player bar, fullscreen player, modals
@@ -63,10 +64,12 @@ liner/desktop/
 ```
 
 > [!IMPORTANT]
-> This branch has no desktop shell. A native webview host written in Rust will replace it.
-> Until then the UI runs in a browser, and everything that needs the host (window controls,
-> mini-player window, global shortcuts, Discord, local and offline files, updates,
-> YouTube stream deciphering) is not wired up.
+> The [native Rust host](./docs/ENGINE.md) runs on Linux. Build the UI with
+> `pnpm build`, then run `cargo run -p liner-app`. The app uses CEF for window
+> controls and links. The React player still handles playback in the UI.
+> Try the native player separately with `cargo run -p liner-app -- --cli song.flac`.
+> Windows and macOS hosts, mini-player windows, global shortcuts, Discord,
+> library imports, updates and YouTube stream deciphering are still pending.
 
 ---
 

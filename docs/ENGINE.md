@@ -30,12 +30,12 @@ Liner is moving to a Rust host. **Rust does everything, the web layer only draws
 
 ## Layout
 
-| Crate           | What                                                     | State       |
-| --------------- | -------------------------------------------------------- | ----------- |
-| `crates/core`   | player, sources, API, storage; knows nothing of webviews | started     |
-| `crates/shell`  | the window: CEF on Linux, wry on Windows and macOS       | Linux only  |
-| `crates/app`    | the binary and the contract with the page                | started     |
-| `crates/system` | OS integration                                           | not started |
+| Crate           | What                                                     | State      |
+| --------------- | -------------------------------------------------------- | ---------- |
+| `crates/core`   | player, sources, API, storage; knows nothing of webviews | started    |
+| `crates/shell`  | the window: CEF on Linux, wry on Windows and macOS       | Linux only |
+| `crates/app`    | the binary and the contract with the page                | started    |
+| `crates/system` | Linux MPRIS media controls                               | Linux only |
 
 ```bash
 pnpm build && cargo run -p liner-app              # window with the built UI
@@ -47,8 +47,8 @@ cargo run -p liner-app -- --cli --output ID first.wav second.flac
 cargo test                                        # also regenerates the TS types
 ```
 
-Linux needs the ALSA headers and CMake (libopus is built from source). The first build
-downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chrome DevTools Protocol.
+Linux needs the ALSA headers, CMake and Ninja. Cargo builds libopus and libdbus
+from source. The first build downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chrome DevTools Protocol.
 
 ## The window and the contract
 
@@ -57,7 +57,14 @@ downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chrome DevTools Protocol.
   Only the main frame of our own origin is listened to.
 - Messages are declared in `crates/app/src/contract.rs`; TypeScript is generated into
   `src/shared/host/generated`, and `src/shared/host/host.ts` is the only client.
-- The page does not drive the native player yet: the React player still uses `<audio>`.
+- The frameless Linux window uses CEF drag regions. Mark headers with
+  `data-window-drag` and interactive areas with `data-no-window-drag`.
+  F11 toggles fullscreen and Escape exits. The page receives native maximize,
+  minimize, fullscreen, focus and always-on-top state through `watchWindow`.
+- Top-level navigation stays on the app origin. External HTTP(S) links and
+  popups from the app go to the desktop browser through `xdg-open`.
+- The React player still uses `<audio>` and Web Audio. Native player commands
+  and desktop playback controls act on the Rust player only.
 
 ## No races, no lag
 
@@ -100,8 +107,9 @@ send the anchor's age, or sync the two clocks.
 - symphonia decodes AAC-LC, MP3, FLAC, Vorbis, ALAC and PCM. Opus goes through libopus.
   HE-AAC needs fdk-aac.
 - Check the AAC patent question before a release.
-- Equalizer, pitch and reverb are Web Audio today. The Rust versions must sound the
-  same.
+- The native equalizer uses the same band layout and preamp as Web Audio.
+  Compare the impulse response with the Web Audio reference in the core tests.
+  Pitch and reverb still run only in the web player.
 - Visuals do not read the audio signal (no `AnalyserNode`), so moving playback out of
   the webview breaks none of them.
 
@@ -123,6 +131,26 @@ send the anchor's age, or sync the two clocks.
   invalid stream, the actor tries to reopen at the last audible position. This
   depends on the backend reporting the change.
 
+### Equalizer
+
+In the CLI, enter `eq 3 2.5 1 -0.5 -1 -0.5 1 2 2.5 2.5` for the Rock
+preset or `eq` to reset. The host action is `setEqualizer` with ten `gains`
+in dB, from 32 Hz through 16 kHz. The actor normalizes gains to half-dB
+steps between −12 and +12. The output callback crossfades presets over
+20 ms and clears filter history on seek.
+
+### Linux media controls
+
+When a native track is loaded, `liner-system` registers
+`org.mpris.MediaPlayer2.liner` on the session bus. It publishes the title,
+duration, playback state, position and volume. The desktop can play, pause,
+stop, skip, seek and adjust volume. The service releases its name when the
+queue goes idle. Playback works without a session bus.
+
+With a local track playing, use `playerctl -p liner pause`,
+`playerctl -p liner position 30`, `playerctl -p liner volume 0.5` and
+`playerctl -p liner play` to check the desktop controls.
+
 ## Network and YouTube
 
 - Electron rewrote CORS and request headers on the fly. WKWebView cannot intercept
@@ -134,9 +162,8 @@ send the anchor's age, or sync the two clocks.
 
 1. Base. `core` plays local files and `shell` opens the UI on Linux. Still missing:
    - verify default output changes on physical devices across backends;
-   - equalizer, pitch, speed and reverb;
-   - a frameless window, drag regions and the UI's window buttons;
-   - blocking navigation away from the app, opening links in the system browser;
+   - pitch, speed and reverb;
+   - verify frameless resizing and dragging on native Wayland;
    - the wry backend for Windows and macOS.
 2. The YouTube module as a `Source`, ported as it is.
 3. The UI's player moves onto the contract; its `<audio>` and Web Audio code goes.
