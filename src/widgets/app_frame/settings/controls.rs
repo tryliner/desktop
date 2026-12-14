@@ -126,6 +126,57 @@ impl Settings {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Div {
+    let icon = icon.map(|path| {
+      div()
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(px(36.))
+        .flex_shrink_0()
+        .rounded(px(8.))
+        .bg(self.colors.fill)
+        .child(
+          svg()
+            .path(path)
+            .size(px(18.))
+            .text_color(self.colors.secondary),
+        )
+    });
+    self
+      .row_content(title, description, icon, control, window, cx)
+      .min_h(px(58.))
+  }
+
+  pub(super) fn setting_row(
+    &self,
+    title: &'static str,
+    description: String,
+    icon: Option<&'static str>,
+    control: impl IntoElement,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Div {
+    let icon = icon.map(|path| {
+      div()
+        .self_start()
+        .pt(px(1.))
+        .flex_shrink_0()
+        .child(svg().path(path).size(px(18.)).text_color(self.colors.muted))
+    });
+    self
+      .row_content(title, description, icon, control, window, cx)
+      .min_h(px(52.))
+  }
+
+  fn row_content(
+    &self,
+    title: &'static str,
+    description: String,
+    icon: Option<Div>,
+    control: impl IntoElement,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Div {
     let c = self.colors;
     let animate = self.animate_descriptions();
     let layers = TextSwap::sample(
@@ -175,22 +226,9 @@ impl Settings {
       .flex_shrink_0()
       .items_center()
       .gap(px(14.))
-      .min_h(px(58.))
       .px(px(16.))
       .py(px(10.))
-      .when_some(icon, |row, path| {
-        row.child(
-          div()
-            .flex()
-            .items_center()
-            .justify_center()
-            .size(px(36.))
-            .flex_shrink_0()
-            .rounded(px(8.))
-            .bg(c.fill)
-            .child(svg().path(path).size(px(18.)).text_color(c.secondary)),
-        )
-      })
+      .children(icon)
       .child(
         div()
           .flex_1()
@@ -217,14 +255,40 @@ impl Settings {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Stateful<Div> {
-    let c = self.colors;
     let label = if liked {
       "Download automatically"
     } else {
       "Show cached songs in library"
     };
-    let hovered = self.hovered_toggle == Some(label);
-    let pressed = self.pressed_toggle == Some(label);
+    self
+      .setting_switch(label, checked, true, window, cx)
+      .on_click(cx.listener(move |view, _, _, cx| {
+        view.pressed_toggle = None;
+        view.change(
+          |p| {
+            if liked {
+              p.download_likes = !checked
+            } else {
+              p.show_cached = !checked
+            }
+          },
+          cx,
+        )
+      }))
+  }
+
+  /// The calling tab binds the click only when enabled.
+  pub(super) fn setting_switch(
+    &self,
+    label: &'static str,
+    checked: bool,
+    enabled: bool,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Stateful<Div> {
+    let c = self.colors;
+    let hovered = enabled && self.hovered_toggle == Some(label);
+    let pressed = enabled && self.pressed_toggle == Some(label);
 
     let target_track = if checked {
       if hovered {
@@ -292,46 +356,50 @@ impl Settings {
       } else {
         Toggled::False
       })
-      .tab_index(0)
-      .cursor_pointer()
+      .when(!enabled, |toggle| toggle.opacity(0.4))
       .relative()
       .flex_shrink_0()
       .w(px(38.))
       .h(px(22.))
       .rounded_full()
       .bg(track_bg)
-      .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-        view.hovered_toggle = on.then_some(label);
-        if !*on && view.pressed_toggle == Some(label) {
-          view.pressed_toggle = None;
-        }
-        cx.notify();
-      }))
-      .on_mouse_down(
-        MouseButton::Left,
-        cx.listener(move |view, _, _, cx| {
-          view.pressed_toggle = Some(label);
-          cx.notify();
-        }),
-      )
-      .on_mouse_up(
-        MouseButton::Left,
-        cx.listener(move |view, _, _, cx| {
-          if view.pressed_toggle == Some(label) {
-            view.pressed_toggle = None;
+      .when(enabled, |toggle| {
+        toggle
+          .tab_index(0)
+          .cursor_pointer()
+          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+            view.hovered_toggle = on.then_some(label);
+            if !*on && view.pressed_toggle == Some(label) {
+              view.pressed_toggle = None;
+            }
             cx.notify();
-          }
-        }),
-      )
-      .on_mouse_up_out(
-        MouseButton::Left,
-        cx.listener(move |view, _, _, cx| {
-          if view.pressed_toggle == Some(label) {
-            view.pressed_toggle = None;
-            cx.notify();
-          }
-        }),
-      )
+          }))
+          .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |view, _, _, cx| {
+              view.pressed_toggle = Some(label);
+              cx.notify();
+            }),
+          )
+          .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(move |view, _, _, cx| {
+              if view.pressed_toggle == Some(label) {
+                view.pressed_toggle = None;
+                cx.notify();
+              }
+            }),
+          )
+          .on_mouse_up_out(
+            MouseButton::Left,
+            cx.listener(move |view, _, _, cx| {
+              if view.pressed_toggle == Some(label) {
+                view.pressed_toggle = None;
+                cx.notify();
+              }
+            }),
+          )
+      })
       .child(
         div()
           .absolute()
@@ -343,19 +411,6 @@ impl Settings {
           .bg(knob_bg)
           .when_some(knob_shadow, |knob, shadow| knob.shadow(shadow)),
       )
-      .on_click(cx.listener(move |view, _, _, cx| {
-        view.pressed_toggle = None;
-        view.change(
-          |p| {
-            if liked {
-              p.download_likes = !checked
-            } else {
-              p.show_cached = !checked
-            }
-          },
-          cx,
-        )
-      }))
   }
 
   pub(super) fn limits(
@@ -457,40 +512,75 @@ impl Settings {
       (SignOut::Keep, "Keep"),
     ];
     let selected = options.iter().position(|(v, _)| *v == choice).unwrap();
-    let widths = options.map(|(_, label)| {
-      window.pixel_snap(measure_text(label, 13., FontWeight::MEDIUM, window) + px(24.))
-    });
-    let policy = physics_spring(500., 38., 1.).with_epsilon(0.25);
-    let mut group = self.segments(
-      &widths,
-      SegmentStyle {
-        id: "on-sign-out",
-        selected,
-        gap: 0.,
-        policy,
-      },
+    self.setting_segments(
+      "on-sign-out",
+      &options.map(|(_, label)| label),
+      selected,
+      true,
       window,
       cx,
-    );
-    for (index, (value, label)) in options.into_iter().enumerate() {
+      move |view, index, cx| view.change(|p| p.on_sign_out = options[index].0, cx),
+    )
+  }
+
+  #[allow(clippy::too_many_arguments)]
+  pub(super) fn setting_segments(
+    &self,
+    id: &'static str,
+    labels: &[&str],
+    selected: usize,
+    enabled: bool,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+    select: impl Fn(&mut Self, usize, &mut Context<Self>) + 'static,
+  ) -> Div {
+    if selected >= labels.len() {
+      return div();
+    }
+    let widths: Vec<_> = labels
+      .iter()
+      .map(|label| {
+        window.pixel_snap(measure_text(label, 13., FontWeight::MEDIUM, window) + px(24.))
+      })
+      .collect();
+    let policy = physics_spring(500., 38., 1.).with_epsilon(0.25);
+    let mut group = self
+      .segments(
+        &widths,
+        SegmentStyle {
+          id,
+          selected,
+          gap: 0.,
+          policy,
+        },
+        window,
+        cx,
+      )
+      .when(!enabled, |group| group.opacity(0.5));
+    let select = std::rc::Rc::new(select);
+    for (index, &label) in labels.iter().enumerate() {
+      let select = select.clone();
       group = group.child(
         self
           .option(
             OptionSpec {
-              id: "on-sign-out",
+              id,
               index,
               width: widths[index],
               label: label.to_owned(),
               active: index == selected,
-              enabled: true,
+              enabled,
             },
             window,
             cx,
           )
           .font_weight(FontWeight::MEDIUM)
-          .cursor_pointer()
-          .tab_index(0)
-          .on_click(cx.listener(move |view, _, _, cx| view.change(|p| p.on_sign_out = value, cx))),
+          .when(enabled, |button| {
+            button
+              .cursor_pointer()
+              .tab_index(0)
+              .on_click(cx.listener(move |view, _, _, cx| select(view, index, cx)))
+          }),
       );
     }
     group

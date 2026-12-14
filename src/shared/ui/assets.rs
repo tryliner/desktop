@@ -13,6 +13,31 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     "settings/account.svg",
     include_bytes!("../../../assets/settings/account.svg"),
   ),
+  // Monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE).
+  (
+    "settings/account-mail.svg",
+    include_bytes!("../../../assets/settings/account-mail.svg"),
+  ),
+  (
+    "settings/account-lock.svg",
+    include_bytes!("../../../assets/settings/account-lock.svg"),
+  ),
+  (
+    "settings/account-google.svg",
+    include_bytes!("../../../assets/settings/account-google.svg"),
+  ),
+  (
+    "settings/account-linux.svg",
+    include_bytes!("../../../assets/settings/account-linux.svg"),
+  ),
+  (
+    "settings/account-cellphone.svg",
+    include_bytes!("../../../assets/settings/account-cellphone.svg"),
+  ),
+  (
+    "settings/account-exit.svg",
+    include_bytes!("../../../assets/settings/account-exit.svg"),
+  ),
   (
     "settings/playback.svg",
     include_bytes!("../../../assets/settings/playback.svg"),
@@ -32,6 +57,22 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
     "settings/youtube.svg",
     include_bytes!("../../../assets/settings/youtube.svg"),
+  ),
+  (
+    "settings/youtube-play-circle.svg",
+    include_bytes!("../../../assets/settings/youtube-play-circle.svg"),
+  ),
+  (
+    "settings/youtube-user-question.svg",
+    include_bytes!("../../../assets/settings/youtube-user-question.svg"),
+  ),
+  (
+    "settings/youtube-playlist-2.svg",
+    include_bytes!("../../../assets/settings/youtube-playlist-2.svg"),
+  ),
+  (
+    "settings/youtube-exit.svg",
+    include_bytes!("../../../assets/settings/youtube-exit.svg"),
   ),
   (
     "settings/discord.svg",
@@ -68,6 +109,62 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
     "settings/local.svg",
     include_bytes!("../../../assets/settings/local.svg"),
+  ),
+  (
+    "settings/shortcuts/ExternalLinkLine.svg",
+    include_bytes!("../../../assets/settings/shortcuts/ExternalLinkLine.svg"),
+  ),
+  (
+    "settings/shortcuts/FastForwardLine.svg",
+    include_bytes!("../../../assets/settings/shortcuts/FastForwardLine.svg"),
+  ),
+  (
+    "settings/shortcuts/FastRewindLine.svg",
+    include_bytes!("../../../assets/settings/shortcuts/FastRewindLine.svg"),
+  ),
+  (
+    "settings/shortcuts/HeartLine.svg",
+    include_bytes!("../../../assets/settings/shortcuts/HeartLine.svg"),
+  ),
+  (
+    "settings/shortcuts/MaximizeSquare.svg",
+    include_bytes!("../../../assets/settings/shortcuts/MaximizeSquare.svg"),
+  ),
+  (
+    "settings/shortcuts/PlaylistFill.svg",
+    include_bytes!("../../../assets/settings/shortcuts/PlaylistFill.svg"),
+  ),
+  (
+    "settings/shortcuts/Search2Line.svg",
+    include_bytes!("../../../assets/settings/shortcuts/Search2Line.svg"),
+  ),
+  (
+    "settings/shortcuts/SkipNext.svg",
+    include_bytes!("../../../assets/settings/shortcuts/SkipNext.svg"),
+  ),
+  (
+    "settings/shortcuts/SkipPrevious.svg",
+    include_bytes!("../../../assets/settings/shortcuts/SkipPrevious.svg"),
+  ),
+  (
+    "settings/shortcuts/VolumeCross.svg",
+    include_bytes!("../../../assets/settings/shortcuts/VolumeCross.svg"),
+  ),
+  (
+    "settings/shortcuts/VolumeLoud.svg",
+    include_bytes!("../../../assets/settings/shortcuts/VolumeLoud.svg"),
+  ),
+  (
+    "settings/shortcuts/VolumeSmall.svg",
+    include_bytes!("../../../assets/settings/shortcuts/VolumeSmall.svg"),
+  ),
+  (
+    "settings/shortcuts/Widget5.svg",
+    include_bytes!("../../../assets/settings/shortcuts/Widget5.svg"),
+  ),
+  (
+    "settings/shortcuts/Refresh1Line.svg",
+    include_bytes!("../../../assets/settings/shortcuts/Refresh1Line.svg"),
   ),
   (
     "brand/liner-mark.svg",
@@ -176,6 +273,30 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
   (
     "library/local-files-cover-soft.png",
     include_bytes!("../../../assets/library/local-files-cover-soft.png"),
+  ),
+  (
+    "settings/about-backdrop.svg",
+    include_bytes!("../../../assets/settings/about-backdrop.svg"),
+  ),
+  (
+    "settings/about-discord.svg",
+    include_bytes!("../../../assets/settings/about-discord.svg"),
+  ),
+  (
+    "settings/about-github.svg",
+    include_bytes!("../../../assets/settings/about-github.svg"),
+  ),
+  (
+    "settings/about-refresh-1.svg",
+    include_bytes!("../../../assets/settings/about-refresh-1.svg"),
+  ),
+  (
+    "settings/about-telegram.svg",
+    include_bytes!("../../../assets/settings/about-telegram.svg"),
+  ),
+  (
+    "settings/about-world-2.svg",
+    include_bytes!("../../../assets/settings/about-world-2.svg"),
   ),
 ];
 
