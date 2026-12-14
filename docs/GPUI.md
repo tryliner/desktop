@@ -31,9 +31,47 @@ The window was resized to 1290 × 840 and reopened at the saved size. On native
 Wayland with Hyprland, the custom controls, drag, close, and F11/Escape were
 exercised. Hyprland controls the result of maximize and resize requests.
 
+## First visual fixture
+
+`library-mini-player` captures the production Electron renderer from
+`188cbe889f20bf2ea6b03e33db93008d095b6298` and the GPUI AppFrame.
+The fixture uses English, a dark palette, a 1200 × 780 client area at 100%,
+synthetic account and playlist data, and a paused track at 0:40. Playwright
+serves the fixture responses locally inside the Electron session. Both apps use
+temporary profiles.
+
+The capture needs a composited X11 desktop at 100% scale, such as Xvfb with
+Xfwm4, and a working Vulkan driver for GPUI. Install Node.js, pnpm, `xdotool`
+and ImageMagick for the capture tools.
+
+```sh
+git worktree add --detach ../desktop-electron-reference 188cbe88
+(cd ../desktop-electron-reference && pnpm install --frozen-lockfile && pnpm build)
+
+parity_tools=$(mktemp -d)
+npm install --prefix "$parity_tools" --save-exact playwright@1.66.0
+PLAYWRIGHT_MODULE="$parity_tools/node_modules/playwright" \
+  tools/ui-parity/capture.sh ../desktop-electron-reference /tmp/liner-ui-parity
+```
+
+The output contains the two PNGs, a 50% overlay, an amplified pixel difference
+and `geometry-diff.json`. The runner reads Electron's DOM bounds and GPUI's
+actual layout bounds independently. Geometry is checked at 0.5 logical px.
+
+| Region | X | Y | Width | Height | Observed geometry delta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Header | 68 | 6 | 1126 | 28 | 0 px |
+| Sidebar | 6 | 6 | 56 | 768 | 0 px |
+| Content | 68 | 38 | 1126 | 666 | 0 px |
+| Mini-player | 68 | 708 | 1126 | 66 | 0 px |
+
+This comparison covers the AppFrame geometry, its base surfaces, the brand mark
+and placement of the window controls. The library grid, navigation and player
+contents remain to be ported. Pixel differences are saved for inspection.
+
 ## Next milestone work
 
-Create replayable captures for login, library and player at the pinned reference
-revisions, then compare the GPUI AppFrame and the first player slice using those
-fixtures. Continue window acceptance with display changes, high-DPI input,
-keyboard and accessibility checks on each platform.
+Port the sidebar and library grid against the library fixture, then fill the
+mini-player and compare its interaction and animation states. Add login and
+fullscreen player fixtures, followed by light theme, localization and DPI
+variants. Continue window acceptance on each platform.

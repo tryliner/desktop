@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-  App, CursorStyle, Decorations, Div, FocusHandle, Role, Stateful, Window, div, prelude::*, px,
-  rgb, rgba, svg,
+  App, CursorStyle, Decorations, Div, FocusHandle, Rgba, Role, Stateful, Window, div, prelude::*,
+  px, rgb, rgba, svg,
 };
 
 use super::super::model::WindowSession;
@@ -71,7 +71,7 @@ impl WindowControls {
       })
   }
 
-  pub fn render(&self, window: &Window) -> impl IntoElement {
+  pub fn render(&self, window: &Window, foreground: Rgba) -> impl IntoElement {
     let capabilities = window.window_controls();
     let fullscreen = window.is_fullscreen();
     let maximized = window.is_maximized();
@@ -92,21 +92,16 @@ impl WindowControls {
     div()
       .id("window-controls")
       .tab_group()
-      .absolute()
-      .top(px(6.))
-      .right(px(6.))
-      .w(px(88.))
-      .h(px(32.))
-      .px(px(3.))
-      .gap(px(2.))
+      .mr(px(6.))
+      .h_full()
+      .gap(px(10.))
       .flex()
       .items_center()
-      .rounded_lg()
-      .bg(rgba(0x00000080))
       .child(button(
         "window-minimize",
         "Minimize",
         "window/minimize.svg",
+        foreground,
         capabilities.minimize && !fullscreen && !self.hyprland,
         |window| window.minimize_window(),
       ))
@@ -114,6 +109,7 @@ impl WindowControls {
         "window-maximize",
         action,
         max_icon,
+        foreground,
         capabilities.maximize || fullscreen,
         move |window| {
           maximize_session.capture(window);
@@ -124,6 +120,7 @@ impl WindowControls {
         "window-close",
         "Close",
         "window/close.svg",
+        foreground,
         true,
         move |window| {
           session.save(window);
@@ -137,6 +134,7 @@ fn button(
   id: &'static str,
   label: &'static str,
   icon: &'static str,
+  foreground: Rgba,
   enabled: bool,
   action: impl Fn(&mut Window) + 'static,
 ) -> Stateful<Div> {
@@ -150,10 +148,9 @@ fn button(
     .flex()
     .items_center()
     .justify_center()
-    .child(svg().path(icon).size(px(14.)).text_color(if enabled {
-      rgba(0xffffffb3)
-    } else {
-      rgba(0xffffff40)
+    .child(svg().path(icon).size(px(14.)).text_color(Rgba {
+      a: if enabled { 0.7 } else { 0.25 },
+      ..foreground
     }));
 
   if !enabled {
@@ -171,7 +168,7 @@ fn button(
     .tab_index(0)
     .cursor_pointer()
     .hover(move |style| style.bg(hover))
-    .focus_visible(|style| style.border_1().border_color(rgb(0xffffff)))
+    .focus_visible(move |style| style.border_1().border_color(foreground))
     .on_click(move |_, window, _| action(window))
 }
 
