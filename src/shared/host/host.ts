@@ -61,27 +61,69 @@ export function watchWindow(onState: (state: WindowState) => void): () => void {
   return stop;
 }
 
-/** Calls `onState` with the current state, then with every newer one. */
-export function watchPlayer(
-  onState: (state: PlayerState) => void,
-  onOutputs?: (event: Extract<Event, { type: "outputs" }>) => void,
-): () => void {
-  let rev = -1;
+type PlayerWatcher = {
+  onState: (state: PlayerState) => void;
+  onOutputs?: (event: Extract<Event, { type: "outputs" }>) => void;
+};
+
+type PlayerFeed = {
+  watchers: Set<PlayerWatcher>;
+  latest?: { state: PlayerState; receivedAt: number };
+  stop: () => void;
+};
+
+// Rust treats subscribe as a page reload and invalidates pending device
+// requests. Share one subscription across the player and settings views.
+const players = new WeakMap<NonNullable<Window["liner"]>, PlayerFeed>();
+
+function openPlayerFeed(): PlayerFeed {
+  const watchers = new Set<PlayerWatcher>();
   const stop = listen((event) => {
     if (event.type === "window") return;
     if (event.type === "outputs") {
-      onOutputs?.(event);
+      for (const watcher of watchers) watcher.onOutputs?.(event);
       return;
     }
     const { state } = event;
-    if (state.rev <= rev) return;
-    rev = state.rev;
+    if (feed.latest && state.rev <= feed.latest.state.rev) return;
+    feed.latest = { state, receivedAt: performance.now() };
     // after a reload our ids must not look already handled
     nextId = Math.max(nextId, state.ack + 1);
-    onState(state);
+    // A view added during this dispatch receives the replay below instead.
+    const current = [...watchers];
+    for (const watcher of current) {
+      if (watchers.has(watcher)) watcher.onState(state);
+    }
   });
-  send({ type: "subscribe" });
-  return stop;
+  const feed: PlayerFeed = { watchers, stop };
+  return feed;
+}
+
+/** Calls `onState` with the current state, then with every newer one. */
+export function watchPlayer(
+  onState: PlayerWatcher["onState"],
+  onOutputs?: PlayerWatcher["onOutputs"],
+): () => void {
+  const host = window.liner;
+  if (!host) return () => {};
+  const feed = players.get(host) ?? openPlayerFeed();
+  const watcher = { onState, onOutputs };
+  feed.watchers.add(watcher);
+  if (feed.watchers.size === 1) {
+    players.set(host, feed);
+    send({ type: "subscribe" });
+  } else if (feed.latest) {
+    // The original anchor was already aged when the snapshot arrived.
+    const { state, receivedAt } = feed.latest;
+    const ageMs = state.anchor.ageMs + (performance.now() - receivedAt);
+    onState({ ...state, anchor: { ...state.anchor, ageMs } });
+  }
+  return () => {
+    if (feed.watchers.delete(watcher) && !feed.watchers.size) {
+      players.delete(host);
+      feed.stop();
+    }
+  };
 }
 
 /** Request the currently available audio devices for the active watcher. */

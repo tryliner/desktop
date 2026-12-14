@@ -101,6 +101,94 @@ describe("host", () => {
     expect(window.liner.receive).toBeUndefined();
   });
 
+  it("does not invalidate a pending output request when another player view mounts", () => {
+    const send = vi.fn();
+    window.liner = { send };
+    const outputs = vi.fn();
+    const first = vi.fn();
+    const second = vi.fn();
+    const stopFirst = watchPlayer(first, outputs);
+    listOutputs();
+    const stopSecond = watchPlayer(second);
+    // Rust drops pending output replies if the page subscribes again.
+    expect(send.mock.calls).toEqual([
+      ['{"type":"subscribe"}'],
+      ['{"type":"listOutputs"}'],
+    ]);
+    window.liner.receive?.({ type: "outputs", devices: [], error: null });
+    expect(outputs).toHaveBeenCalledOnce();
+    window.liner.receive?.({ type: "state", state: state(4) });
+    expect(first).toHaveBeenCalledWith(state(4));
+    expect(second).toHaveBeenCalledWith(state(4));
+
+    stopFirst();
+    stopFirst();
+    window.liner.receive?.({ type: "state", state: state(5) });
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenLastCalledWith(state(5));
+    stopSecond();
+    expect(window.liner.receive).toBeUndefined();
+
+    const remount = vi.fn();
+    const stop = watchPlayer(remount);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenLastCalledWith('{"type":"subscribe"}');
+    expect(remount).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("replays the latest anchor without rewinding a late view or mutating the original", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(5_000);
+    try {
+      const send = vi.fn();
+      window.liner = { send };
+      const stop = watchPlayer(() => {});
+      const playing = state(7);
+      playing.anchor.rate = 1.5;
+      window.liner.receive?.({ type: "state", state: playing });
+      window.liner.receive?.({ type: "state", state: state(6) });
+
+      now.mockReturnValue(5_400);
+      const positions: number[] = [];
+      const stopLate = watchPlayer((next) =>
+        positions.push(positionMs(next, performance.now())),
+      );
+      expect(positions).toEqual([1_630]);
+      expect(playing.anchor.ageMs).toBe(20);
+      expect(send).toHaveBeenCalledOnce();
+      window.liner.receive?.({ type: "state", state: state(7) });
+      const paused = state(8);
+      paused.status = "paused";
+      paused.anchor.rate = 0;
+      window.liner.receive?.({ type: "state", state: paused });
+      expect(positions).toEqual([1_630, 1_000]);
+      now.mockReturnValue(6_000);
+      const stopPaused = watchPlayer((next) =>
+        expect(positionMs(next, performance.now())).toBe(1_000),
+      );
+      stopPaused();
+      stopLate();
+      stop();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("delivers a revision once if a callback mounts another view", () => {
+    window.liner = { send: vi.fn() };
+    const late = vi.fn();
+    let stopLate: (() => void) | undefined;
+    const stop = watchPlayer(() => {
+      stopLate ??= watchPlayer(late);
+    });
+    window.liner.receive?.({ type: "state", state: state(2) });
+    expect(late).toHaveBeenCalledOnce();
+    window.liner.receive?.({ type: "state", state: state(3) });
+    expect(late).toHaveBeenCalledTimes(2);
+    stopLate?.();
+    stop();
+  });
+
   it("works out the position from the anchor", () => {
     expect(positionMs(state(1), 5_000, 5_500)).toBe(1_520);
   });
