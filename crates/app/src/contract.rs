@@ -86,6 +86,15 @@ pub enum Action {
     SetVolume {
         volume: f32,
     },
+    SetSpeed {
+        speed: f64,
+    },
+    SetPitch {
+        semitones: Option<f32>,
+    },
+    SetReverb {
+        level: f32,
+    },
     SetEqualizer {
         gains: [f32; 10],
     },
@@ -112,6 +121,9 @@ impl From<Action> for core::Action {
             Action::Previous => Self::Previous,
             Action::Seek { position_ms } => Self::Seek(Duration::from_millis(position_ms.into())),
             Action::SetVolume { volume } => Self::SetVolume(volume),
+            Action::SetSpeed { speed } => Self::SetSpeed(speed),
+            Action::SetPitch { semitones } => Self::SetPitch(semitones),
+            Action::SetReverb { level } => Self::SetReverb(level),
             Action::SetEqualizer { gains } => Self::SetEqualizer(gains),
             Action::SetOutput { id } => Self::SetOutput(id),
             Action::Stop => Self::Stop,
@@ -156,6 +168,9 @@ pub struct PlayerState {
     duration_ms: Option<u32>,
     anchor: Anchor,
     volume: f32,
+    speed: f64,
+    pitch: Option<f32>,
+    reverb: f32,
     eq_gains: [f32; 10],
     output_id: Option<String>,
     error: Option<String>,
@@ -198,6 +213,9 @@ impl From<&State> for PlayerState {
                 rate: state.anchor.rate,
             },
             volume: state.volume,
+            speed: state.effects.speed,
+            pitch: state.effects.pitch,
+            reverb: state.effects.reverb,
             eq_gains: state.eq_gains,
             output_id: state.output_id.clone(),
             error: state.error.clone(),

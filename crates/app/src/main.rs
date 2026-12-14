@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use liner_core::source::Files;
 use liner_core::{Action, AudioEngine, Player, State, Status, Track};
 
-const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · eq [10 gains in dB] · q quit";
+const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · eq [10 gains in dB] · speed <0.5-2> · pitch <−12 to 12 or linked> · reverb <0-1> · q quit";
 
 fn main() -> ExitCode {
     // must come before anything else, see `liner_shell::init`
@@ -94,7 +94,9 @@ fn main() -> ExitCode {
             let mut words = line.trim().splitn(2, char::is_whitespace);
             let command = words.next();
             let argument = words.next().map(str::trim).filter(|s| !s.is_empty());
-            let number = argument.and_then(|n| n.parse::<f64>().ok());
+            let number = argument
+                .and_then(|n| n.parse::<f64>().ok())
+                .filter(|v| v.is_finite());
             let action = match (command, number) {
                 (Some("eq"), _) => {
                     let Some(gains) = parse_eq(argument) else {
@@ -112,6 +114,10 @@ fn main() -> ExitCode {
                     Err(_) => continue,
                 },
                 (Some("v"), Some(percent)) => Action::SetVolume(percent as f32 / 100.0),
+                (Some("speed"), Some(rate)) => Action::SetSpeed(rate),
+                (Some("pitch"), None) if argument == Some("linked") => Action::SetPitch(None),
+                (Some("pitch"), Some(pitch)) => Action::SetPitch(Some(pitch as f32)),
+                (Some("reverb"), Some(level)) => Action::SetReverb(level as f32),
                 (Some("q"), _) => Action::Stop,
                 _ => {
                     println!("{HELP}");
@@ -174,8 +180,20 @@ fn describe(state: &State) -> String {
     let position = clock(state.anchor.position_at(Instant::now()));
     let duration = state.duration.map_or("?".into(), clock);
     let error = state.error.as_deref().unwrap_or_default();
+    let effects = state.effects;
+    let settings = if effects == liner_core::Effects::default() {
+        String::new()
+    } else {
+        let pitch = effects
+            .pitch
+            .map_or_else(|| "linked".to_owned(), |p| format!("{p:+}st"));
+        format!(
+            " speed {} pitch {pitch} reverb {}",
+            effects.speed, effects.reverb
+        )
+    };
     format!(
-        "{:?} {position}/{duration} vol {:.0} {title} {error}",
+        "{:?} {position}/{duration} vol {:.0} {title}{settings} {error}",
         state.status,
         state.volume * 100.0
     )
