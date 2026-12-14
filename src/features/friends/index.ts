@@ -1,5 +1,6 @@
 export type { FriendsTab } from "./model/types";
 export { FriendsModal } from "./ui/FriendsModal";
+export { OnlineFriendsStrip } from "./ui/OnlineFriendsStrip";
 export { VisitorFriendsModal } from "./ui/VisitorFriendsModal";
 export {
   IncomingRow,
