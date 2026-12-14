@@ -1,5 +1,5 @@
 mod collection_detail;
-mod home;
+pub(crate) mod home;
 mod library;
 pub(crate) mod profile;
 

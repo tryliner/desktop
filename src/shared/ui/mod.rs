@@ -15,9 +15,21 @@ pub const SIDEBAR_WIDTH: f32 = 56.;
 pub const WAVE_FONT_FAMILY: &str = "Roboto Flex Wave";
 
 pub fn register_fonts(cx: &mut App) {
-  let _ = cx
-    .text_system()
-    .add_fonts(vec![Cow::Borrowed(assets::WAVE_FONT_BYTES)]);
+  let _ = cx.text_system().add_fonts(vec![
+    Cow::Borrowed(assets::WAVE_FONT_BYTES),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/RobotoFlex-HomeLead.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/RobotoFlex-HomeAccent.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/RobotoFlex-MixLabel.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/RobotoFlex-MixNumber.ttf"
+    )),
+  ]);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
