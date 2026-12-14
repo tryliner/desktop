@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use crate::Track;
 use crate::decode::{Decoder, Spec};
+use crate::effects::{Effects, Pipeline};
 use crate::output::Output;
-use crate::resample::Converter;
 use crate::source::Source;
 
 /// What the player can change while a session is running. Atomics, because the
@@ -93,6 +93,7 @@ pub struct Playback {
     pub queue: Arc<[Track]>,
     pub output_id: Option<String>,
     pub index: usize,
+    pub effects: Effects,
     pub from: Duration,
     pub report: Reporter,
 }
@@ -247,6 +248,7 @@ struct Boundary {
 /// the first frame of the new track reaches the listener.
 #[derive(Default)]
 struct Timeline {
+    speed: f64,
     written: u64,
     boundaries: VecDeque<Boundary>,
     start: Duration,
@@ -254,8 +256,8 @@ struct Timeline {
 }
 
 impl Timeline {
-    fn elapsed(&self, rate: u32) -> Duration {
-        Duration::from_secs_f64(self.written as f64 / f64::from(rate))
+    fn elapsed(&self, rate: u32, pending: usize) -> Duration {
+        Duration::from_secs_f64((self.written + pending as u64) as f64 / f64::from(rate))
     }
 
     fn update(&mut self, heard: Duration, report: &Reporter) -> Duration {
@@ -265,10 +267,10 @@ impl Timeline {
             self.from = Duration::ZERO;
             report(Report::Advanced {
                 duration: boundary.duration,
-                position: heard - self.start,
+                position: (heard - self.start).mul_f64(self.speed),
             });
         }
-        self.from + heard.saturating_sub(self.start)
+        self.from + heard.saturating_sub(self.start).mul_f64(self.speed)
     }
 }
 
@@ -283,6 +285,7 @@ fn play(
     let report = &playback.report;
     let mut timeline = Timeline {
         from: playback.from,
+        speed: playback.effects.speed,
         ..Timeline::default()
     };
     let mut last_tick = Instant::now();
@@ -293,8 +296,8 @@ fn play(
     let mut finished = false;
     let mut drained = None;
     let mut failure = None;
-    let mut converter = Converter::new(current.spec, output.spec)?;
-    converter.push(&current.decoded, &mut ready)?;
+    let mut pipeline = Pipeline::new(current.spec, output.spec, playback.effects)?;
+    pipeline.process(Some(&current.decoded), &mut ready)?;
     while output.flushing() {
         if let Some(error) = output.error() {
             return output_failure(error, playback.from);
@@ -304,9 +307,7 @@ fn play(
         }
         thread::sleep(IDLE);
     }
-    report(Report::Ready {
-        duration: current.decoder.duration,
-    });
+    let mut primed = false;
 
     while !controls.is_stopped() {
         if let Ok(seek) = seeks.try_recv() {
@@ -316,6 +317,12 @@ fn play(
             return output_failure(error, timeline.update(output.played(), report));
         }
 
+        if !primed && (!ready.is_empty() || finished) {
+            report(Report::Ready {
+                duration: current.decoder.duration,
+            });
+            primed = true;
+        }
         let count = output.push(&ready[sent..]);
         timeline.written += (count / output.spec.channels) as u64;
         sent += count;
@@ -337,7 +344,7 @@ fn play(
         sent = 0;
         if !finished {
             match current.decoder.read(&mut current.decoded) {
-                Ok(Some(_)) => converter.push(&current.decoded, &mut ready)?,
+                Ok(Some(_)) => pipeline.process(Some(&current.decoded), &mut ready)?,
                 result => {
                     // Don't let a decode failure in a queued track cut off the
                     // one still playing or put the error on the wrong track.
@@ -345,7 +352,7 @@ fn play(
                         failure = Some(error.to_string());
                         next = None;
                     }
-                    converter.finish(&mut ready)?;
+                    pipeline.process(None, &mut ready)?;
                     finished = true;
                 }
             }
@@ -354,10 +361,11 @@ fn play(
         if let Some(rx) = &next {
             match rx.try_recv() {
                 Ok(prepared) => {
-                    converter = Converter::new(prepared.spec, output.spec)?;
-                    converter.push(&prepared.decoded, &mut ready)?;
+                    pipeline.next_track(prepared.spec, output.spec, playback.effects)?;
+                    let at = timeline.elapsed(output.spec.rate, pipeline.pending_frames());
+                    pipeline.process(Some(&prepared.decoded), &mut ready)?;
                     timeline.boundaries.push_back(Boundary {
-                        at: timeline.elapsed(output.spec.rate),
+                        at,
                         duration: prepared.decoder.duration,
                     });
                     current = prepared;
@@ -368,10 +376,13 @@ fn play(
                 Err(mpsc::TryRecvError::Empty) => {}
                 Err(mpsc::TryRecvError::Disconnected) => next = None,
             }
+        } else if pipeline.pending_frames() != 0 {
+            pipeline.finish(&mut ready);
+            continue;
         } else if output.is_drained()
             && drained.get_or_insert_with(Instant::now).elapsed() >= output.latency()
         {
-            timeline.update(timeline.elapsed(output.spec.rate), report);
+            timeline.update(timeline.elapsed(output.spec.rate, 0), report);
             return failure.map_or(Ok(Outcome::Ended), Err);
         }
         thread::sleep(IDLE);

@@ -6,3 +6,7 @@ members = ["crates/core", "crates/app", "crates/shell", "crates/system"]
 edition = "2024"
 version = "0.1.0"
 publish = false
+
+# Keep time stretching fast enough for real-time playback in development.
+[profile.dev.package.ssstretch]
+opt-level = 2
