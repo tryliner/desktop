@@ -1,6 +1,8 @@
 mod backdrop;
+pub(crate) mod feed;
 mod glyph;
 mod hint;
+mod mix_art;
 mod modal;
 
 use std::{
@@ -80,6 +82,7 @@ impl WaveDiscovery {
 }
 
 pub struct HomeState {
+  feed: feed::Feed,
   playing: bool,
   starting: bool,
   settings_open: bool,
@@ -106,6 +109,7 @@ pub struct HomeState {
 impl HomeState {
   pub fn new(cx: &mut Context<Self>) -> Self {
     Self {
+      feed: feed::Feed::default(),
       playing: false,
       starting: false,
       settings_open: false,
@@ -128,6 +132,16 @@ impl HomeState {
       modal_height: Rc::new(Cell::new(None)),
       modal_focus: cx.focus_handle(),
     }
+  }
+
+  /// A future catalog/history provider owns loading and supplies only real actions.
+  #[allow(
+    dead_code,
+    reason = "a connected Home provider is not part of this port"
+  )]
+  pub(crate) fn update_feed(&mut self, feed: feed::Feed, cx: &mut Context<Self>) {
+    self.feed = feed;
+    cx.notify();
   }
 
   fn toggle_play(&mut self, cx: &mut Context<Self>) {
@@ -176,6 +190,25 @@ pub struct HomePage {
 impl RenderOnce for HomePage {
   fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let dark = self.context.dark();
+    let home_feed = self.state.read(cx).feed.clone();
+    let layout = home_feed.layout();
+    let loading = matches!(layout, feed::Layout::Skeleton);
+    let skeleton = feed::skeleton(self.context, loading, window, cx);
+    let offline = matches!(layout, feed::Layout::Offline);
+    let sections = match layout {
+      feed::Layout::Populated(sections) => Some(feed::lanes(
+        sections,
+        self.context,
+        !self.exiting,
+        window,
+        cx,
+      )),
+      feed::Layout::Empty(retry) => {
+        Some(feed::empty(retry, self.context, !self.exiting, window, cx))
+      }
+      _ => None,
+    };
+    let show_hero = matches!(layout, feed::Layout::Offline | feed::Layout::Populated(_));
     let accent = self.context.accent;
 
     let (playing, starting, settings_open, hovered_play, hovered_settings, settings_anchor_cell) = {
@@ -551,8 +584,16 @@ impl RenderOnce for HomePage {
       .size_full()
       .overflow_y_scroll()
       .pt(px(10.))
-      .child(backdrop::my_wave_backdrop(dark, backdrop_tint, window))
-      .child(hero)
+      .pb(px(16.))
+      .min_w_0()
+      .when(show_hero, |page| {
+        page
+          .child(backdrop::my_wave_backdrop(dark, backdrop_tint, window))
+          .child(hero)
+      })
+      .when(offline, |page| page.child(feed::offline(self.context)))
+      .children(sections)
+      .child(skeleton)
       .when(show_modal, |page| {
         page.child(modal::wave_settings_modal(
           &self.state,
