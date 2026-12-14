@@ -12,6 +12,14 @@ mod sidebar;
 mod storage;
 mod youtube;
 
+// Use the same family for painted labels and measured controls. On Linux,
+// SF Pro otherwise resolves to a platform fallback with narrower metrics.
+const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
+  "Inter"
+} else {
+  "SF Pro Text"
+};
+
 pub(crate) use dialog::dialog;
 use std::{
   io,
@@ -735,7 +743,7 @@ impl Render for Settings {
       .flex()
       .bg(c.canvas)
       .rounded(px(20.))
-      .font_family("SF Pro Text")
+      .font_family(SETTINGS_FONT)
       .text_color(c.primary)
       .text_size(px(13.))
       .line_height(px(20.))

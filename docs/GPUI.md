@@ -85,9 +85,18 @@ collections stay empty until the catalog and playback are connected.
 
 ### Settings
 
-Settings opens on Cache & Storage. Search filters the sidebar and matching
-rows. Appearance still offers system, light and dark for the current session.
-The remaining settings pages are disabled until they are ported.
+Settings opens on Playback. Search filters the sidebar and matching rows
+across Account, Playback, Shortcuts, Appearance, Overlay, YouTube, Discord RPC,
+Cache & Storage and About. Page transitions and controls use the shared
+motion primitives used by Search.
+
+The new controls are in-memory previews. They do not connect accounts, start
+services, register system shortcuts or persist preview choices. To inspect
+the synthetic signed-in Account layout, launch with
+`LINER_SETTINGS_FIXTURE=account-signed-in`. No real credentials are needed.
+Manual visual checks compared all nine tabs at 1200 × 780 (light theme,
+1× scale) with the Electron UI using synthetic data, including the menu
+position and shortcut recorder. Cache & Storage remains functional.
 
 Storage preferences live in `storage.json` in the channel's OS config
 directory. Media lives under `<local data>/<app id>/media` or
