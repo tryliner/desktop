@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlayerState } from "./generated/PlayerState";
-import { listOutputs, positionMs, sendAction, watchPlayer } from "./host";
+import {
+  listOutputs,
+  positionMs,
+  sendAction,
+  watchPlayer,
+  watchWindow,
+} from "./host";
 
 const state = (rev: number, ack = 0): PlayerState => ({
   rev,
@@ -64,6 +70,31 @@ describe("host", () => {
         action: { type: "setOutput", id: null },
       }),
     );
+  });
+
+  it("keeps window and player subscriptions independent", () => {
+    window.liner = { send: vi.fn() };
+    const player = vi.fn();
+    const view = vi.fn();
+    const stopWindow = watchWindow(view);
+    const stopPlayer = watchPlayer(player);
+    window.liner.receive?.({
+      type: "window",
+      state: {
+        maximized: true,
+        minimized: false,
+        fullscreen: false,
+        focused: true,
+        alwaysOnTop: false,
+      },
+    });
+    expect(view).toHaveBeenCalledOnce();
+    expect(player).not.toHaveBeenCalled();
+    stopWindow();
+    window.liner.receive?.({ type: "state", state: state(4) });
+    expect(player).toHaveBeenCalledWith(state(4));
+    stopPlayer();
+    expect(window.liner.receive).toBeUndefined();
   });
 
   it("works out the position from the anchor", () => {

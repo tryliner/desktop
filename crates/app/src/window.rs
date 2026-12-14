@@ -8,7 +8,7 @@ use std::thread;
 use liner_core::{Command, Remote};
 use liner_shell::{Config, Content, Host, Page, Shell};
 
-use crate::contract::{Event, OutputDevice, Request};
+use crate::contract::{Event, OutputDevice, Request, WindowAction};
 
 struct Bridge {
     player: Remote,
@@ -17,8 +17,29 @@ struct Bridge {
 }
 
 impl Host for Bridge {
+    fn window_changed(&self, page: Page, state: liner_shell::WindowState) {
+        emit(
+            &page,
+            Event::Window {
+                state: state.into(),
+            },
+        );
+    }
+
     fn message(&self, page: Page, text: &str) {
         match serde_json::from_str(text) {
+            Ok(Request::Window { action }) => {
+                let Some(window) = page.window() else { return };
+                match action {
+                    WindowAction::GetState => {}
+                    WindowAction::Minimize => window.minimize(),
+                    WindowAction::ToggleMaximize => window.toggle_maximize(),
+                    WindowAction::ToggleFullscreen => window.toggle_fullscreen(),
+                    WindowAction::SetAlwaysOnTop { enabled } => window.set_always_on_top(enabled),
+                    WindowAction::Close => return window.close(),
+                }
+                self.window_changed(page, window.state());
+            }
             Ok(Request::Subscribe) => self.subscribe(page),
             Ok(Request::ListOutputs) => {
                 let current = self.subscription.clone();

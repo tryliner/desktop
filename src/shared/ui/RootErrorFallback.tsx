@@ -149,6 +149,7 @@ export function RootErrorFallback({
       className="relative flex flex-col h-screen w-screen overflow-hidden rounded-item bg-bg-canvas p-1.5 select-none"
     >
       {/* Window Controls */}
+      <div data-window-drag className="absolute inset-x-0 top-0 z-50 h-7" />
       <WindowControls />
 
       {/* Main Container */}

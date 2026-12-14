@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
+import { watchWindow } from "@/shared/host/host";
+import type { WindowState } from "@/shared/host/generated/WindowState";
+
 export interface WindowStateHookResult {
   isFullScreen: boolean;
+  isMaximized: boolean;
   isEdgeToEdge: boolean;
 }
 
@@ -29,8 +33,12 @@ function syncBodyEdgeToEdge(isEdge: boolean) {
 }
 
 export function useWindowState(): WindowStateHookResult {
-  const [isFullScreen, setIsFullScreen] = useState(false);
-  const isEdgeToEdge = isFullScreen;
+  const [native, setNative] = useState<WindowState>();
+  const [domFullscreen, setDomFullscreen] = useState(false);
+  useEffect(() => watchWindow(setNative), []);
+  const isMaximized = native?.maximized ?? false;
+  const isFullScreen = native?.fullscreen || domFullscreen;
+  const isEdgeToEdge = isFullScreen || isMaximized;
 
   useEffect(() => {
     activeWindowStateInstances++;
@@ -45,7 +53,7 @@ export function useWindowState(): WindowStateHookResult {
   }, [isEdgeToEdge]);
 
   useEffect(() => {
-    const sync = () => setIsFullScreen(checkDomFullscreen());
+    const sync = () => setDomFullscreen(checkDomFullscreen());
     sync();
     document.addEventListener("fullscreenchange", sync);
     window.addEventListener("resize", sync);
@@ -58,7 +66,7 @@ export function useWindowState(): WindowStateHookResult {
     };
   }, []);
 
-  return { isFullScreen, isEdgeToEdge };
+  return { isFullScreen, isMaximized, isEdgeToEdge };
 }
 
 export default useWindowState;

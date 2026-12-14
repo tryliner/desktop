@@ -1,5 +1,6 @@
 mod assets;
 mod bridge;
+mod navigation;
 mod window;
 
 use std::cell::RefCell;
@@ -17,6 +18,12 @@ pub struct Page {
 }
 
 impl Page {
+    /// Only available during callbacks on CEF's UI thread.
+    pub fn window(&self) -> Option<window::NativeWindow> {
+        let mut browser = bridge::BROWSER.with_borrow(Clone::clone)?;
+        window::native(Some(&mut browser))
+    }
+
     /// Calls `liner.receive` in the page with this json. Any thread.
     pub fn emit(&self, json: String) {
         bridge::emit(json, self.origin.clone());
@@ -57,8 +64,10 @@ impl Shell {
     pub fn run(self, config: Config, host: impl Host) -> Result<(), String> {
         let (url, origin, assets) = match config.content {
             Content::Url(url) => {
-                // scheme://host:port, without the path
-                let origin = url.split('/').take(3).collect::<Vec<_>>().join("/");
+                let origin = navigation::origin(&url)?;
+                let url = url::Url::parse(&url)
+                    .map_err(|e| e.to_string())?
+                    .to_string();
                 (url, origin, None)
             }
             Content::Dir(dir) => {
@@ -174,7 +183,7 @@ wrap_browser_process_handler! {
             );
             window_create_top_level(Some(&mut window::MainWindow::new(
                 RefCell::new(view),
-                self.window.title.clone(),
+                self.window.clone(),
             )));
         }
     }
@@ -186,8 +195,16 @@ wrap_client! {
     }
 
     impl Client {
+        fn request_handler(&self) -> Option<RequestHandler> {
+            Some(navigation::Navigation::new(self.window.page.origin.clone()))
+        }
+
+        fn drag_handler(&self) -> Option<DragHandler> {
+            Some(window::Drag::new())
+        }
+
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
-            Some(LifeSpan::new())
+            Some(LifeSpan::new(self.window.page.origin.clone()))
         }
 
         fn on_process_message_received(
@@ -207,9 +224,32 @@ wrap_client! {
 }
 
 wrap_life_span_handler! {
-    struct LifeSpan {}
+    struct LifeSpan { origin: String, }
 
     impl LifeSpanHandler {
+        fn on_before_popup(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            _popup_id: i32,
+            target_url: Option<&CefString>,
+            _target_frame_name: Option<&CefString>,
+            _target_disposition: WindowOpenDisposition,
+            _user_gesture: i32,
+            _popup_features: Option<&PopupFeatures>,
+            _window_info: Option<&mut WindowInfo>,
+            _client: Option<&mut Option<Client>>,
+            _settings: Option<&mut BrowserSettings>,
+            _extra_info: Option<&mut Option<DictionaryValue>>,
+            _no_javascript_access: Option<&mut i32>,
+        ) -> i32 {
+            // The sign-in flow opens a link after an asynchronous API call.
+            if frame.is_some_and(|frame| bridge::is_ours(frame, &self.origin)) {
+                navigation::open_link(target_url, &self.origin);
+            }
+            1
+        }
+
         fn on_after_created(&self, browser: Option<&mut Browser>) {
             bridge::BROWSER.with_borrow_mut(|slot| {
                 if slot.is_none() {

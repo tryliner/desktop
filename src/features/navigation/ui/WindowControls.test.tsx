@@ -18,6 +18,7 @@ describe("WindowControls", () => {
       root.unmount();
     });
     container.remove();
+    delete window.liner;
   });
 
   const button = (label: string) =>
@@ -25,27 +26,38 @@ describe("WindowControls", () => {
       `button[aria-label='${label}']`,
     ) as HTMLButtonElement;
 
-  it("calls the handlers it is given", async () => {
-    const onMinimize = vi.fn();
-    const onMaximize = vi.fn();
-    const onClose = vi.fn();
-    await act(async () => {
-      root.render(
-        <WindowControls
-          onMinimize={onMinimize}
-          onMaximize={onMaximize}
-          onClose={onClose}
-        />,
-      );
-    });
+  it("sends native commands and follows window manager changes", async () => {
+    const send = vi.fn();
+    window.liner = { send };
+    await act(async () => root.render(<WindowControls />));
+    expect(send).toHaveBeenCalledWith(
+      JSON.stringify({ type: "window", action: { type: "getState" } }),
+    );
     await act(async () => {
       button("Minimize").click();
       button("Maximize").click();
-      button("Close").click();
     });
-    expect(onMinimize).toHaveBeenCalledTimes(1);
-    expect(onMaximize).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    const state = {
+      maximized: true,
+      fullscreen: false,
+      minimized: false,
+      focused: true,
+      alwaysOnTop: false,
+    };
+    await act(async () => window.liner?.receive?.({ type: "window", state }));
+    expect(button("Restore")).toBeTruthy();
+    expect(document.body.dataset.edgeToEdge).toBe("true");
+    await act(async () => {
+      window.liner?.receive?.({
+        type: "window",
+        state: { ...state, fullscreen: true },
+      });
+    });
+    expect(button("Minimize").disabled).toBe(true);
+    button("Close").click();
+    expect(
+      send.mock.calls.map(([json]) => JSON.parse(json).action.type),
+    ).toEqual(["getState", "minimize", "toggleMaximize", "close"]);
   });
 
   it("disables the buttons that have no handler", async () => {

@@ -274,6 +274,7 @@ export default function LoginPage() {
           : "rounded-item border border-black/[0.06] dark:border-white/[0.06]",
       )}
     >
+      <div data-window-drag className="absolute inset-x-0 top-0 z-50 h-7" />
       <WindowControls variant="glass" isFullscreen />
 
       <section className="relative z-10 grid h-full w-full grid-cols-1 md:grid-cols-[1.05fr_1fr]">

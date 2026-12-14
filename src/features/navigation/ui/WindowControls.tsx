@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useTranslation } from "@/languages";
+import { hasHost, windowAction } from "@/shared/host/host";
 import { cn } from "@/shared/lib";
 import { ISLAND_SURFACE } from "@/shared/ui";
 import { useWindowState } from "../hooks/useWindowState";
@@ -18,10 +19,6 @@ export interface WindowControlsProps {
   isFullscreen?: boolean;
   embedded?: boolean;
   bare?: boolean;
-  isMaximized?: boolean;
-  onMinimize?: () => void;
-  onMaximize?: () => void;
-  onClose?: () => void;
 }
 
 // the window goes away right under the cursor (minimize / into the overlay), so
@@ -56,18 +53,16 @@ export default function WindowControls({
   embedded = false,
   bare = false,
   isFullscreen = false,
-  isMaximized: isWindowMaximized = false,
-  onMinimize,
-  onMaximize,
-  onClose,
 }: WindowControlsProps) {
   const { t } = useTranslation();
-  const { isFullScreen: isWindowFullScreen } = useWindowState();
-  const isMinimizeDisabled = isWindowFullScreen || !onMinimize;
+  const { isFullScreen: isWindowFullScreen, isMaximized: isWindowMaximized } =
+    useWindowState();
+  const native = hasHost();
+  const isMinimizeDisabled = isWindowFullScreen || !native;
 
   const handleMinimize = () => {
     suppressStaleHover();
-    onMinimize?.();
+    windowAction({ type: "minimize" });
   };
 
   const onDarkGlass = isFullscreen || !bare;
@@ -99,8 +94,8 @@ export default function WindowControls({
 
       <button
         type="button"
-        onClick={onMaximize}
-        disabled={!onMaximize}
+        onClick={() => windowAction({ type: "toggleMaximize" })}
+        disabled={!native}
         data-no-tooltip="true"
         className={buttonClass}
         aria-label={
@@ -116,8 +111,8 @@ export default function WindowControls({
 
       <button
         type="button"
-        onClick={onClose}
-        disabled={!onClose}
+        onClick={() => windowAction({ type: "close" })}
+        disabled={!native}
         data-no-tooltip="true"
         className={cn(buttonClass, "hover:!bg-[#E81123] hover:!text-white")}
         aria-label="Close"
