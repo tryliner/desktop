@@ -5,8 +5,6 @@ use url::Url;
 pub const PRODUCT_NAME: &str = "Liner";
 pub const APP_ID: &str = "com.hkamori.liner";
 pub const DEEP_LINK_SCHEME: &str = "liner";
-pub const DEFAULT_WINDOW_SIZE: (f32, f32) = (1200., 780.);
-pub const MIN_WINDOW_SIZE: (f32, f32) = (1100., 705.);
 
 pub struct Config {
   pub channel: String,
