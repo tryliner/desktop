@@ -16,6 +16,39 @@ pub struct Morph {
   pub content: Frame,
 }
 
+/// A pair of clipped lines driven by one reversible timeline. At zero the
+/// upper line is at rest. At one the lower line occupies the same baseline.
+pub struct TextSwitch {
+  pub upper: Frame,
+  pub lower: Frame,
+}
+
+impl TextSwitch {
+  pub fn sample(id: &'static str, filled: bool, window: &mut Window, cx: &mut App) -> Self {
+    let progress = transition(
+      id,
+      if filled { 1_f32 } else { 0. },
+      Transition::new(Duration::from_millis(190)).ease(cubic_bezier(0.32, 0., 0.32, 1.)),
+      window,
+      cx,
+    );
+    Self::at(progress)
+  }
+
+  fn at(progress: f32) -> Self {
+    let line = |distance: f32| Frame {
+      y: distance * 31.,
+      opacity: 1. - distance.abs(),
+      blur: (distance.abs() * 1.6).min(1.),
+      ..Frame::VISIBLE
+    };
+    Self {
+      upper: line(-progress),
+      lower: line(1. - progress),
+    }
+  }
+}
+
 impl Morph {
   pub fn popup(
     id: &'static str,
@@ -80,5 +113,25 @@ impl Morph {
         ..Frame::VISIBLE
       },
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn clearing_moves_both_lines_down_and_exchanges_focus() {
+    let before = TextSwitch::at(1.);
+    let middle = TextSwitch::at(0.5);
+    let after = TextSwitch::at(0.);
+    assert_eq!(before.lower, Frame::VISIBLE);
+    assert_eq!(after.upper, Frame::VISIBLE);
+    assert!(before.upper.y < middle.upper.y && middle.upper.y < 0.);
+    assert!(after.lower.y > middle.lower.y && middle.lower.y > 0.);
+    assert_eq!(middle.upper.blur, middle.lower.blur);
+    assert!(middle.upper.blur > 0.5);
+    assert_eq!(middle.upper.opacity + middle.lower.opacity, 1.);
+    assert_eq!(after.lower.opacity, 0.);
   }
 }

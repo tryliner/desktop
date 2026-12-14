@@ -1,25 +1,34 @@
 use std::time::Duration;
 
 use gpui::{
-  AnyElement, Context, FontWeight, Role, TimedTransformation, Transformation, Window, div,
-  prelude::*, px, svg,
+  AnyElement, Context, FontWeight, Role, SharedString, TimedTransformation, Transformation, Window,
+  div, prelude::*, px, svg,
 };
 use gpui_base::{
   input::Input,
   motion::{Spring, spring},
 };
 
-use super::Search;
+use super::{BAR_HEIGHT, Search};
 use crate::{
   features::{
     navigation::{Collection, Destination, Navigation, NavigationAction},
     search::Filter,
   },
-  shared::{motion::Frame, ui::thumbnail},
+  shared::{
+    motion::{Frame, TextSwitch},
+    ui::thumbnail,
+  },
 };
 
 impl Search {
-  pub(super) fn field(&self, query: &str, motion: Frame, cx: &Context<Self>) -> impl IntoElement {
+  pub(super) fn field(
+    &self,
+    query: &str,
+    motion: Frame,
+    switch: &TextSwitch,
+    cx: &Context<Self>,
+  ) -> impl IntoElement {
     let colors = self.palette;
     let loading = self.debounce.is_some();
     let icon = if loading {
@@ -39,31 +48,57 @@ impl Search {
         .size(px(19.))
         .text_color(colors.muted)
     };
+    let switching = if query.is_empty() {
+      switch.lower.opacity > 0.
+    } else {
+      switch.upper.opacity > 0.
+    };
+    let animate_text = switching || !self.open || motion.blur > 0.01;
+    let line_height = px(19.2);
+    let line_top = (px(BAR_HEIGHT) - line_height) / 2.;
+    let line = |text: SharedString, frame: Frame, offset| {
+      let frame = Frame {
+        blur: frame.blur.max(motion.blur),
+        ..frame
+      };
+      frame
+        .label(text)
+        .absolute()
+        .left(offset)
+        .top(line_top + px(frame.y))
+        .opacity(frame.opacity)
+        .whitespace_nowrap()
+    };
+    // Keep the native editor mounted and focused throughout the handoff.
     let field = div()
       .relative()
       .flex_1()
       .min_w_0()
       .overflow_hidden()
-      .h(px(19.2))
+      .h_full()
       .text_size(px(16.))
-      .line_height(px(19.2))
+      .line_height(line_height)
       .when(self.open, |field| {
         field.child(
           div()
-            .opacity(if motion.blur > 0.01 { 0. } else { 1. })
+            .absolute()
+            .top(line_top)
+            .left_0()
+            .w_full()
+            .h(line_height)
+            .opacity(if animate_text { 0. } else { 1. })
             .child(Input::new(&self.input)),
         )
       })
-      .when(!self.open || motion.blur > 0.01, |field| {
-        let label = if query.is_empty() { "Search" } else { query };
-        field.child(
-          motion
-            .label(label.to_owned())
-            .absolute()
-            .inset_0()
-            .whitespace_nowrap()
-            .when(query.is_empty(), |text| text.text_color(colors.muted)),
-        )
+      .when(animate_text && switch.upper.opacity > 0., |field| {
+        field.child(line("Search".into(), switch.upper, px(0.)).text_color(colors.muted))
+      })
+      .when(animate_text && switch.lower.opacity > 0., |field| {
+        field.child(line(
+          self.last_query.clone(),
+          switch.lower,
+          self.last_offset,
+        ))
       });
     div()
       .size_full()
@@ -81,10 +116,11 @@ impl Search {
           .child(icon),
       )
       .child(field)
-      .when(!query.is_empty(), |bar| {
+      .when(!query.is_empty() || switch.lower.opacity > 0., |bar| {
         bar.child(
           div()
             .id("search-clear")
+            .opacity(switch.lower.opacity)
             .role(Role::Button)
             .aria_label("Clear search")
             .size(px(18.))
@@ -99,7 +135,7 @@ impl Search {
                   style.text_color(colors.primary)
                 }),
             )
-            .when(self.open, |button| {
+            .when(self.open && !query.is_empty(), |button| {
               button
                 .cursor_pointer()
                 .tab_index(0)
