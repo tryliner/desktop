@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
+import { OnlineFriendsStrip } from "@/features/friends";
 import { ProfileModalTestButton } from "@/features/profile";
 import { SidebarStatusBadge } from "@/features/connectivity";
 import { SidebarLibrary } from "./SidebarLibrary";
@@ -49,6 +50,7 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
       {/* 40px avatar in the 52px column: 6px from the sides and the bottom,
           so 12px from the window's left and bottom edges alike */}
       <div className="mt-auto shrink-0 flex flex-col items-center pb-[6px]">
+        <OnlineFriendsStrip />
         <SidebarStatusBadge />
         <ProfileModalTestButton />
       </div>
