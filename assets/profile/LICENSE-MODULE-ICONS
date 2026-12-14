@@ -1,0 +1,15 @@
+Profile module glyphs
+
+module-pin.svg: Basil Pin Solid by Craftwork, CC BY 4.0
+  https://www.figma.com/community/file/931906394678748246
+  https://creativecommons.org/licenses/by/4.0/
+module-hidden.svg: Phosphor Eye Slash by Phosphor Icons, MIT
+  https://github.com/phosphor-icons/core/blob/main/LICENSE
+
+The other module-*.svg files use monochrome paths from MingCute 1.4.1.
+  Apache License 2.0, see ../navigation/LICENSE.
+
+Paths were adapted for the native monochrome icon renderer.
+
+module-lock.svg: Lucide Lock from Lucide Contributors; ISC/MIT.
+  https://github.com/lucide-icons/lucide/blob/main/LICENSE

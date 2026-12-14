@@ -20,6 +20,47 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     "home/my-wave-backdrop-light.png",
     include_bytes!("../../../assets/home/my-wave-backdrop-light.png"),
   ),
+  // Profile glyph attribution: assets/profile/LICENSE-MODULE-ICONS.
+  (
+    "profile/module-lock.svg",
+    include_bytes!("../../../assets/profile/module-lock.svg"),
+  ),
+  (
+    "profile/module-album.svg",
+    include_bytes!("../../../assets/profile/module-album.svg"),
+  ),
+  (
+    "profile/module-check.svg",
+    include_bytes!("../../../assets/profile/module-check.svg"),
+  ),
+  (
+    "profile/module-headphone.svg",
+    include_bytes!("../../../assets/profile/module-headphone.svg"),
+  ),
+  (
+    "profile/module-hidden.svg",
+    include_bytes!("../../../assets/profile/module-hidden.svg"),
+  ),
+  (
+    "profile/module-mic.svg",
+    include_bytes!("../../../assets/profile/module-mic.svg"),
+  ),
+  (
+    "profile/module-music.svg",
+    include_bytes!("../../../assets/profile/module-music.svg"),
+  ),
+  (
+    "profile/module-pin.svg",
+    include_bytes!("../../../assets/profile/module-pin.svg"),
+  ),
+  (
+    "profile/module-playlist.svg",
+    include_bytes!("../../../assets/profile/module-playlist.svg"),
+  ),
+  (
+    "profile/module-time.svg",
+    include_bytes!("../../../assets/profile/module-time.svg"),
+  ),
   // Monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE).
   (
     "home/play.svg",
