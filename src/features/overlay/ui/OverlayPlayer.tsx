@@ -47,7 +47,7 @@ const OVERLAY_CARD_TRANSITION = {
 
 // like, previous, play and next: one box and one icon size, so they sit evenly spaced
 const CONTROL_CLASS =
-  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 outline-none cursor-pointer transition-[color,transform] duration-150 active:scale-90";
+  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 outline-none cursor-pointer transition-[color,transform] duration-150 active:scale-90 disabled:pointer-events-none disabled:opacity-35";
 const CONTROL_ICON = 18;
 // the blurred backdrop changes slower than the cover tile: it fills the whole card
 const BACKDROP_FADE = { duration: 0.7, ease: TRACK_SWAP_EASE };
@@ -263,10 +263,10 @@ export function OverlayPlayer() {
     scrubTimerRef.current = null;
     scrubRef.current = null;
     setScrubMs(null);
-  }, [stateTrackId]);
+  }, [stateTrackId, state.transportLocked]);
 
   const handleWheel = (event: React.WheelEvent) => {
-    if (!state.track) return;
+    if (!state.track || state.transportLocked) return;
     // wheel up or right goes forward; a mouse notch (100px) moves 5 seconds
     const delta =
       Math.abs(event.deltaX) > Math.abs(event.deltaY)
@@ -579,6 +579,7 @@ export function OverlayPlayer() {
 
             <button
               type="button"
+              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -596,6 +597,7 @@ export function OverlayPlayer() {
 
             <button
               type="button"
+              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -622,6 +624,7 @@ export function OverlayPlayer() {
 
             <button
               type="button"
+              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();

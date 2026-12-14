@@ -43,6 +43,7 @@ export const usePlayerStore = create<PlayerStore>()(
   persist(
     (set, get) => ({
       // TransportSlice
+      transportLocked: false,
       status: "idle",
       playbackMode: null,
       error: null,

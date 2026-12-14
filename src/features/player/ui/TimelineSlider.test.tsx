@@ -82,6 +82,36 @@ describe("TimelineSlider Component", () => {
     expect(container?.textContent).toContain("3:00");
   });
 
+  it("shows progress but ignores pointer and keyboard input while locked", () => {
+    const onSeek = vi.fn();
+    const onScrub = vi.fn();
+    act(() => {
+      root?.render(
+        <TimelineSlider
+          positionMs={30_000}
+          durationMs={180_000}
+          onSeek={onSeek}
+          onScrub={onScrub}
+          disabled
+          showTime
+        />,
+      );
+    });
+    const slider = container!.querySelector<HTMLElement>('[role="slider"]')!;
+    expect(slider.getAttribute("aria-disabled")).toBe("true");
+    expect(slider.tabIndex).toBe(-1);
+    act(() => {
+      slider.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Home", bubbles: true }),
+      );
+      slider.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      window.dispatchEvent(new MouseEvent("pointerup"));
+    });
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(onScrub).not.toHaveBeenCalled();
+    expect(container?.textContent).toContain("0:30");
+  });
+
   it("handles keyboard seek (ArrowRight/ArrowLeft/Home/End)", () => {
     const handleSeek = vi.fn();
     act(() => {

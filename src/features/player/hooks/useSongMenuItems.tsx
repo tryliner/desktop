@@ -14,7 +14,10 @@ import {
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
-import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import {
+  playerEngine,
+  usePlayerStore,
+} from "@/shared/playback/engine/playerEngine";
 import { usePlaylistsList } from "@/entities/playlist";
 import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
 import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
@@ -31,6 +34,13 @@ import {
   isHiddenTrack,
   useHiddenStore,
 } from "@/shared/playback/store/hiddenStore";
+
+const PLAYBACK_ITEMS = new Set([
+  "start-radio",
+  "play-next",
+  "add-to-queue",
+  "remove-from-queue",
+]);
 
 const CLOUD_ONLY_ITEMS = new Set([
   "start-radio",
@@ -480,7 +490,10 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     t,
   ]);
 
-  const items = buildMenu();
+  const locked = usePlayerStore((state) => state.transportLocked);
+  const items = buildMenu().filter(
+    (item) => !locked || !PLAYBACK_ITEMS.has(item.id),
+  );
   if (!isLocalTrackId(id)) {
     if (!cached) return items;
     const removeFromCacheItem: DropdownMenuItem = {

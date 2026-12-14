@@ -100,7 +100,9 @@ const QueueList = memo(function QueueList({
     },
     [skipMotionRef],
   );
-  const locked = usePlayerStore((state) => state.queueLocked);
+  const locked = usePlayerStore(
+    (state) => state.queueLocked || state.transportLocked,
+  );
   const [removingIndex, setRemovingIndex] = useState<number | null>(null);
   const [restoring, setRestoring] = useState<QueueRestore | null>(null);
   const playRestore = useCallback(
@@ -411,7 +413,12 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
         trackCount={player.queue.length}
         shuffle={player.shuffle}
         repeat={player.repeat}
-        canClear={!player.queueLocked && player.queue.length > 1}
+        transportLocked={player.transportLocked}
+        canClear={
+          !player.transportLocked &&
+          !player.queueLocked &&
+          player.queue.length > 1
+        }
         onShuffleToggle={() => playerEngine.setShuffle(!player.shuffle)}
         onRepeatCycle={() =>
           playerEngine.setRepeat(

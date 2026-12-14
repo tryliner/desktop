@@ -28,6 +28,7 @@ export type AccentVariant =
   | "vhs";
 
 export interface TransportState {
+  transportLocked: boolean;
   status: PlayerStatus;
   playbackMode: "hls" | "mp3" | null;
   error: string | null;

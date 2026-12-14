@@ -120,6 +120,7 @@ function SongCardWithMenu({
 
   const { t } = useTranslation();
   const { toast } = useToast();
+  const transportLocked = usePlayerStore((state) => state.transportLocked);
   const trackDoubleClickBehavior = usePlayerStore(
     (state) => state.trackDoubleClickBehavior,
   );
@@ -211,8 +212,13 @@ function SongCardWithMenu({
       artistsClickable={!isLocalTrackId(id)}
       coverUrl={coverUrl}
       className={className}
-      onPlay={onPlay}
-      onDoubleClick={handleDoubleClick}
+      onPlay={
+        transportLocked &&
+        (searchType === "track" || (!searchType && !onNavigate))
+          ? undefined
+          : onPlay
+      }
+      onDoubleClick={transportLocked ? undefined : handleDoubleClick}
       duration={duration}
       releaseDate={releaseDate}
       subtitle={subtitle}

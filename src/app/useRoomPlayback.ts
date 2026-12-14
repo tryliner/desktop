@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { playerEngine } from "@/features/player";
-import { createRoomSync, useRoomsStore } from "@/features/rooms";
+import { createRoomSync, mayControl, useRoomsStore } from "@/features/rooms";
 import { getAuthSession } from "@/shared/api/auth-session";
 import { realtimeClient } from "@/shared/realtime";
 import { logger } from "@/shared/utils/logger";
@@ -43,22 +43,34 @@ export function useRoomPlayback(): void {
       },
       cue: (track, upcoming, positionMs, mirror) => {
         void playerEngine.playInOrder(track, upcoming, mirror);
-        playerEngine.dispatch({ type: "PAUSE_REQUESTED" });
-        playerEngine.dispatch({ type: "SEEK_COMMITTED", positionMs });
+        playerEngine.pause("room");
+        playerEngine.seek(positionMs, false, "room");
       },
       setUpcoming: (tracks) => playerEngine.setUpcoming(tracks),
       lock: (locked) => playerEngine.setQueueLocked(locked),
-      resume: () => playerEngine.dispatch({ type: "RESUME_REQUESTED" }),
-      pause: () => playerEngine.dispatch({ type: "PAUSE_REQUESTED" }),
-      seek: (positionMs) =>
-        playerEngine.dispatch({ type: "SEEK_COMMITTED", positionMs }),
+      resume: () => playerEngine.resume("room"),
+      pause: () => playerEngine.pause("room"),
+      seek: (positionMs) => playerEngine.seek(positionMs, false, "room"),
       onError: (error) => logger.warn("rooms", "playback sync failed", error),
     });
+    // Mirroring the queue and being allowed to control playback are independent.
+    const syncControls = () => {
+      const { room } = useRoomsStore.getState();
+      const userId = getAuthSession()?.user.id;
+      playerEngine.setTransportLocked(
+        !!room && (!userId || !mayControl(room, userId)),
+      );
+    };
+    syncControls();
     const timer = setInterval(tick, TICK_MS);
-    const offRoom = useRoomsStore.subscribe(tick);
+    const offRoom = useRoomsStore.subscribe(() => {
+      syncControls();
+      tick();
+    });
     return () => {
       clearInterval(timer);
       offRoom();
+      playerEngine.setTransportLocked(false);
     };
   }, []);
 }

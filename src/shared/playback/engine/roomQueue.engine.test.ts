@@ -33,8 +33,64 @@ describe("a queue that follows a room", () => {
   });
 
   afterEach(() => {
+    playerEngine.setTransportLocked(false);
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("blocks local transport, queue changes and track replacement, not volume or EQ", async () => {
+    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    playerEngine.setTransportLocked(true);
+    usePlayerStore.setState({ status: "playing", positionMs: 12_000 });
+    const before = usePlayerStore.getState();
+    before.dispatch({ type: "PAUSE_REQUESTED" });
+    expect(usePlayerStore.getState().status).toBe("playing");
+    playerEngine.togglePlayPause();
+    playerEngine.seekAndPlay(40_000);
+    await playerEngine.skipNext();
+    await playerEngine.skipPrevious();
+    await playerEngine.playTrack(mk("b"), before.queue, null, null, 1, true);
+    await playerEngine.playShuffled([mk("x")]);
+    await playerEngine.startRadioStation(mk("x"));
+    expect(await playerEngine.startWave()).toEqual({ ok: false });
+    playerEngine.playNext(mk("x"));
+    playerEngine.addToQueue(mk("y"));
+    playerEngine.setRepeat("one");
+    playerEngine.setShuffle(false);
+    expect(usePlayerStore.getState()).toBe(before);
+
+    playerEngine.setVolume(0.35);
+    playerEngine.setIsEqEnabled(true);
+    expect(usePlayerStore.getState()).toMatchObject({
+      volume: 0.35,
+      isEqEnabled: true,
+    });
+  });
+
+  it("accepts remote cue, seek and track changes while the local transport is locked", async () => {
+    playerEngine.setTransportLocked(true);
+    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    playerEngine.pause("room");
+    playerEngine.seek(30_000, false, "room");
+    playerEngine.resume();
+    expect(usePlayerStore.getState()).toMatchObject({
+      status: "paused",
+      positionMs: 30_000,
+    });
+    await playerEngine.playInOrder(mk("b"), [], true);
+    expect(usePlayerStore.getState().currentTrack?.id).toBe("b");
+    playerEngine.setTransportLocked(false);
+    playerEngine.pause();
+    expect(usePlayerStore.getState().status).toBe("paused");
+  });
+
+  it("advances in room order on natural end despite a personal repeat setting", async () => {
+    playerEngine.setRepeat("one");
+    playerEngine.setTransportLocked(true);
+    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    usePlayerStore.getState().dispatch({ type: "SKIP_NEXT", isAutoEnd: true });
+    expect(usePlayerStore.getState().currentTrack?.id).toBe("b");
+    expect(usePlayerStore.getState().repeat).toBe("one");
   });
 
   it("keeps the host's order with shuffle on", async () => {

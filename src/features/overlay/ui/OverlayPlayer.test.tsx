@@ -83,6 +83,22 @@ describe("OverlayPlayer animation loop", () => {
     vi.useRealTimers();
   });
 
+  it("disables transport but not likes while following a room", async () => {
+    initialState = { ...playingState, transportLocked: true };
+    await mount();
+    const button = (name: string) =>
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-label="' + name + '"]',
+      )!;
+    for (const name of ["Previous", "Pause", "Next"])
+      expect(button(name).disabled).toBe(true);
+    expect(button("Like").disabled).toBe(false);
+    await act(async () =>
+      pushState?.({ ...playingState, transportLocked: false }),
+    );
+    expect(button("Pause").disabled).toBe(false);
+  });
+
   it("does not animate while the overlay window is hidden", async () => {
     await mount();
     await advance(2_000);
