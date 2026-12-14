@@ -1,9 +1,11 @@
-use std::{rc::Rc, time::Duration};
+use std::rc::Rc;
 
-use gpui::{Animation, AnimationExt, AnyElement, App, Div, Entity, Window, div, prelude::*, px};
-use gpui_base::animation::cubic_bezier;
+use gpui::{
+  AnimationExt, AnyElement, App, Div, Entity, SpringAnimation, SpringConfig, Window, div,
+  prelude::*, px,
+};
 
-use super::{navigation, search::Anchor, trace::FrameTrace};
+use super::{navigation, trace::FrameTrace};
 use crate::{
   features::{
     desktop_window::{WindowControls, drag_region},
@@ -16,11 +18,11 @@ const HEADER_HEIGHT: f32 = 28.;
 const COLUMN_GAP: f32 = 4.;
 const MINI_PLAYER_HEIGHT: f32 = 66.;
 const PANEL_RADIUS: f32 = 14.;
+const PAGE_ENTER_SPRING: SpringConfig = SpringConfig::new(240., 29., 0.85);
 
 pub(super) struct FrameLayout<'a> {
   pub page: AnyElement,
   pub page_revision: usize,
-  pub search_anchor: &'a Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
   pub colors: &'a WindowColors,
@@ -34,12 +36,7 @@ impl FrameLayout<'_> {
       self.trace,
       "sidebar",
     )
-    .child(navigation::sidebar(
-      self.navigation,
-      self.colors,
-      self.search_anchor,
-      cx,
-    ));
+    .child(navigation::sidebar(self.navigation, self.colors, cx));
 
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let header = region(
@@ -76,12 +73,16 @@ impl FrameLayout<'_> {
       if self.trace.is_some() {
         content.child(page)
       } else {
-        let enter =
-          Animation::new(Duration::from_millis(200)).with_easing(cubic_bezier(0.22, 1., 0.36, 1.));
-        content.child(page.with_animation(
+        let enter = SpringAnimation::new(PAGE_ENTER_SPRING).to(1.).from(0.);
+        content.child(page.with_spring(
           ("page-enter", self.page_revision),
           enter,
-          |page, progress| page.top(px(6. * (1. - progress))).opacity(progress),
+          |page, progress| {
+            let progress = progress.clamp(0., 1.);
+            page
+              .top(px(12. * (1. - progress)))
+              .opacity((progress / 0.90).min(1.))
+          },
         ))
       }
     });

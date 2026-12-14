@@ -8,16 +8,6 @@ pub enum Destination {
   Collection(Collection),
 }
 
-impl Destination {
-  pub fn title(self) -> &'static str {
-    match self {
-      Self::Home => "Home",
-      Self::Library => "Library",
-      Self::Collection(collection) => collection.title(),
-    }
-  }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Collection {
   Liked,
@@ -45,18 +35,12 @@ impl Collection {
   }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Overlay {
-  Search,
-  Settings,
-}
-
 #[derive(Clone, Copy)]
 pub enum NavigationAction {
   Open(Destination),
   Back,
   Forward,
-  Toggle(Overlay),
+  ToggleSettings,
   Dismiss,
 }
 
@@ -64,7 +48,7 @@ pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
   page_revision: usize,
-  overlay: Option<Overlay>,
+  settings_open: bool,
 }
 
 impl Navigation {
@@ -73,7 +57,7 @@ impl Navigation {
       history: vec![start],
       index: 0,
       page_revision: 0,
-      overlay: None,
+      settings_open: false,
     }
   }
 
@@ -81,8 +65,8 @@ impl Navigation {
     self.history[self.index]
   }
 
-  pub fn overlay(&self) -> Option<Overlay> {
-    self.overlay
+  pub fn settings_open(&self) -> bool {
+    self.settings_open
   }
 
   pub fn page_revision(&self) -> usize {
@@ -115,27 +99,23 @@ impl Navigation {
           self.history.push(destination);
           self.index += 1;
         }
-        self.overlay.take().is_some() || changed
+        std::mem::take(&mut self.settings_open) || changed
       }
       NavigationAction::Back if self.can_go_back() => {
         self.index -= 1;
-        self.overlay = None;
+        self.settings_open = false;
         true
       }
       NavigationAction::Forward if self.can_go_forward() => {
         self.index += 1;
-        self.overlay = None;
+        self.settings_open = false;
         true
       }
-      NavigationAction::Toggle(overlay) => {
-        self.overlay = if self.overlay == Some(overlay) {
-          None
-        } else {
-          Some(overlay)
-        };
+      NavigationAction::ToggleSettings => {
+        self.settings_open = !self.settings_open;
         true
       }
-      NavigationAction::Dismiss => self.overlay.take().is_some(),
+      NavigationAction::Dismiss => std::mem::take(&mut self.settings_open),
       _ => false,
     };
     if self.destination() != before {
@@ -166,12 +146,12 @@ mod tests {
   }
 
   #[test]
-  fn opening_the_current_destination_dismisses_the_overlay() {
+  fn opening_the_current_destination_dismisses_settings() {
     let mut nav = Navigation::new(Destination::Library);
-    assert!(nav.apply(Toggle(Overlay::Search)));
-    assert_eq!(nav.overlay(), Some(Overlay::Search));
+    assert!(nav.apply(ToggleSettings));
+    assert!(nav.settings_open());
     assert!(nav.apply(Open(Destination::Library)));
-    assert_eq!(nav.overlay(), None);
+    assert!(!nav.settings_open());
     assert!(!nav.can_go_back());
     assert_eq!(nav.page_revision(), 0);
   }

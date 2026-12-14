@@ -1,21 +1,13 @@
 use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, prelude::*, px, svg};
 
-use super::search::{Anchor, track_anchor};
-
 use crate::{
-  features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
+  features::navigation::{Collection, Destination, Navigation, NavigationAction},
   shared::ui::{WindowColors, thumbnail},
 };
 
-pub(super) fn sidebar(
-  navigation: &Entity<Navigation>,
-  colors: &WindowColors,
-  search_anchor: &Anchor,
-  cx: &App,
-) -> Div {
+pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx: &App) -> Div {
   let state = navigation.read(cx);
   let current = state.destination();
-  let overlay = state.overlay();
   let actions = [
     (
       "home",
@@ -23,13 +15,6 @@ pub(super) fn sidebar(
       "navigation/home.svg",
       NavigationAction::Open(Destination::Home),
       current == Destination::Home,
-    ),
-    (
-      "search",
-      "Search",
-      "navigation/search.svg",
-      NavigationAction::Toggle(Overlay::Search),
-      overlay == Some(Overlay::Search),
     ),
     (
       "library",
@@ -42,8 +27,8 @@ pub(super) fn sidebar(
       "settings",
       "Settings",
       "navigation/settings.svg",
-      NavigationAction::Toggle(Overlay::Settings),
-      overlay == Some(Overlay::Settings),
+      NavigationAction::ToggleSettings,
+      state.settings_open(),
     ),
   ];
 
@@ -82,9 +67,6 @@ pub(super) fn sidebar(
           .w(px(44.))
           .h(px(36.))
           .rounded(px(9.))
-          .when(id == "search", |button| {
-            button.relative().child(track_anchor(search_anchor.clone()))
-          })
           .aria_selected(selected)
           .when(selected, |button| button.bg(colors.selected))
         }),
