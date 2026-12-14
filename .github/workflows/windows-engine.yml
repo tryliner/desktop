@@ -1,0 +1,24 @@
+name: Windows engine
+on:
+  push:
+    branches: [rust-webview]
+    paths:
+      - "crates/**"
+      - "Cargo.*"
+      - ".github/workflows/windows-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webview2:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace --locked
+      - run: cargo test -p liner-app --locked --test windows -- --ignored
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
