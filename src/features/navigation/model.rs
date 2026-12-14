@@ -35,19 +35,25 @@ impl Collection {
   }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Overlay {
+  Search,
+  Settings,
+}
+
 #[derive(Clone, Copy)]
 pub enum NavigationAction {
   Open(Destination),
   Back,
   Forward,
-  ToggleSettings,
+  Toggle(Overlay),
   Dismiss,
 }
 
 pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
-  settings_open: bool,
+  overlay: Option<Overlay>,
 }
 
 impl Navigation {
@@ -55,7 +61,7 @@ impl Navigation {
     Self {
       history: vec![start],
       index: 0,
-      settings_open: false,
+      overlay: None,
     }
   }
 
@@ -63,8 +69,8 @@ impl Navigation {
     self.history[self.index]
   }
 
-  pub fn settings_open(&self) -> bool {
-    self.settings_open
+  pub fn overlay(&self) -> Option<Overlay> {
+    self.overlay
   }
 
   pub fn can_go_back(&self) -> bool {
@@ -92,23 +98,23 @@ impl Navigation {
           self.history.push(destination);
           self.index += 1;
         }
-        std::mem::take(&mut self.settings_open) || changed
+        self.overlay.take().is_some() || changed
       }
       NavigationAction::Back if self.can_go_back() => {
         self.index -= 1;
-        self.settings_open = false;
+        self.overlay = None;
         true
       }
       NavigationAction::Forward if self.can_go_forward() => {
         self.index += 1;
-        self.settings_open = false;
+        self.overlay = None;
         true
       }
-      NavigationAction::ToggleSettings => {
-        self.settings_open = !self.settings_open;
+      NavigationAction::Toggle(overlay) => {
+        self.overlay = (self.overlay != Some(overlay)).then_some(overlay);
         true
       }
-      NavigationAction::Dismiss => std::mem::take(&mut self.settings_open),
+      NavigationAction::Dismiss => self.overlay.take().is_some(),
       _ => false,
     }
   }
@@ -137,11 +143,24 @@ mod tests {
   #[test]
   fn opening_the_current_destination_dismisses_settings() {
     let mut nav = Navigation::new(Destination::Library);
-    assert!(nav.apply(ToggleSettings));
-    assert!(nav.settings_open());
+    assert!(nav.apply(Toggle(Overlay::Settings)));
+    assert_eq!(nav.overlay(), Some(Overlay::Settings));
     assert!(nav.apply(Open(Destination::Library)));
-    assert!(!nav.settings_open());
+    assert_eq!(nav.overlay(), None);
     assert!(!nav.can_go_back());
     assert_eq!(nav.destination(), Destination::Library);
+  }
+
+  #[test]
+  fn search_and_settings_are_mutually_exclusive_and_keep_route_history() {
+    let mut nav = Navigation::new(Destination::Library);
+    nav.apply(Toggle(Overlay::Search));
+    assert_eq!(nav.overlay(), Some(Overlay::Search));
+    nav.apply(Toggle(Overlay::Settings));
+    assert_eq!(nav.overlay(), Some(Overlay::Settings));
+    nav.apply(Toggle(Overlay::Search));
+    nav.apply(Toggle(Overlay::Search));
+    assert_eq!(nav.overlay(), None);
+    assert!(!nav.can_go_back());
   }
 }

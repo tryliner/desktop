@@ -14,6 +14,50 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     include_bytes!("../../../assets/navigation/home.svg"),
   ),
   (
+    "navigation/loading.svg",
+    include_bytes!("../../../assets/navigation/loading.svg"),
+  ),
+  (
+    "navigation/search.svg",
+    include_bytes!("../../../assets/navigation/search.svg"),
+  ),
+  (
+    "navigation/search-line.svg",
+    include_bytes!("../../../assets/navigation/search-line.svg"),
+  ),
+  (
+    "navigation/clear.svg",
+    include_bytes!("../../../assets/navigation/clear.svg"),
+  ),
+  (
+    "navigation/remove.svg",
+    include_bytes!("../../../assets/navigation/remove.svg"),
+  ),
+  (
+    "navigation/all.svg",
+    include_bytes!("../../../assets/navigation/all.svg"),
+  ),
+  (
+    "navigation/songs.svg",
+    include_bytes!("../../../assets/navigation/songs.svg"),
+  ),
+  (
+    "navigation/artists.svg",
+    include_bytes!("../../../assets/navigation/artists.svg"),
+  ),
+  (
+    "navigation/albums.svg",
+    include_bytes!("../../../assets/navigation/albums.svg"),
+  ),
+  (
+    "navigation/playlists.svg",
+    include_bytes!("../../../assets/navigation/playlists.svg"),
+  ),
+  (
+    "navigation/users.svg",
+    include_bytes!("../../../assets/navigation/users.svg"),
+  ),
+  (
     "navigation/library.svg",
     include_bytes!("../../../assets/navigation/library.svg"),
   ),

@@ -1,11 +1,16 @@
 use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, prelude::*, px, svg};
 
 use crate::{
-  features::navigation::{Collection, Destination, Navigation, NavigationAction},
+  features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
   shared::ui::{WindowColors, thumbnail},
 };
 
-pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx: &App) -> Div {
+pub(super) fn sidebar(
+  navigation: &Entity<Navigation>,
+  colors: &WindowColors,
+  search_anchor: &super::search::Anchor,
+  cx: &App,
+) -> Div {
   let state = navigation.read(cx);
   let current = state.destination();
   let actions = [
@@ -15,6 +20,13 @@ pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx
       "navigation/home.svg",
       NavigationAction::Open(Destination::Home),
       current == Destination::Home,
+    ),
+    (
+      "search",
+      "Search",
+      "navigation/search.svg",
+      NavigationAction::Toggle(Overlay::Search),
+      state.overlay() == Some(Overlay::Search),
     ),
     (
       "library",
@@ -27,8 +39,8 @@ pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx
       "settings",
       "Settings",
       "navigation/settings.svg",
-      NavigationAction::ToggleSettings,
-      state.settings_open(),
+      NavigationAction::Toggle(Overlay::Settings),
+      state.overlay() == Some(Overlay::Settings),
     ),
   ];
 
@@ -61,13 +73,16 @@ pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx
         .into_iter()
         .map(|(id, label, asset, action, selected)| {
           let nav = navigation.clone();
-          icon_button(id, label, asset, colors, true, move |_, cx| {
+          icon_button(id, label, asset, colors, true, selected, move |_, cx| {
             Navigation::send(&nav, action, cx)
           })
           .w(px(44.))
           .h(px(36.))
           .rounded(px(9.))
           .aria_selected(selected)
+          .when(id == "search", |button| {
+            button.child(super::search::anchor(search_anchor.clone()))
+          })
           .when(selected, |button| button.bg(colors.selected))
         }),
     )
@@ -125,7 +140,7 @@ pub(super) fn history(navigation: &Entity<Navigation>, colors: &WindowColors, cx
     .into_iter()
     .map(|(id, label, asset, action, enabled)| {
       let nav = navigation.clone();
-      icon_button(id, label, asset, colors, enabled, move |_, cx| {
+      icon_button(id, label, asset, colors, enabled, false, move |_, cx| {
         Navigation::send(&nav, action, cx)
       })
       .size(px(26.))
@@ -143,6 +158,7 @@ fn icon_button(
   asset: &'static str,
   colors: &WindowColors,
   enabled: bool,
+  selected: bool,
   on_click: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
   let foreground = colors.foreground;
@@ -150,6 +166,7 @@ fn icon_button(
   let icon_size = if id.starts_with("history-") { 18. } else { 26. };
   let button = div()
     .id(id)
+    .group("nav-icon")
     .role(Role::Button)
     .accessibility_id(id)
     .aria_label(label)
@@ -161,11 +178,20 @@ fn icon_button(
       icon(
         asset,
         Rgba {
-          a: if enabled { 0.7 } else { 0.25 },
+          a: if selected {
+            1.
+          } else if enabled {
+            0.65
+          } else {
+            0.25
+          },
           ..foreground
         },
       )
-      .size(px(icon_size)),
+      .size(px(icon_size))
+      .when(enabled && !selected, |icon| {
+        icon.group_hover("nav-icon", |style| style.text_color(foreground))
+      }),
     );
   if enabled {
     button

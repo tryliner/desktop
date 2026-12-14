@@ -18,6 +18,7 @@ const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,
+  pub search_anchor: &'a super::search::Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
   pub colors: &'a WindowColors,
@@ -31,7 +32,12 @@ impl FrameLayout<'_> {
       self.trace,
       "sidebar",
     )
-    .child(navigation::sidebar(self.navigation, self.colors, cx));
+    .child(navigation::sidebar(
+      self.navigation,
+      self.colors,
+      self.search_anchor,
+      cx,
+    ));
 
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let header = region(

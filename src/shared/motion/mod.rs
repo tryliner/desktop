@@ -1,5 +1,8 @@
 //! Keyed enter/exit animation. All tracks in a frame share a monotonic timestamp.
+mod morph;
 mod paint;
+
+pub use morph::Morph;
 
 use std::time::{Duration, Instant};
 

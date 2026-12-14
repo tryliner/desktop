@@ -29,11 +29,12 @@ impl Frame {
 
   /// Soften a single line using the glyph atlas. Only the original line takes
   /// part in layout and accessibility. No framebuffer copy or CPU raster pass.
-  pub fn label(self, text: &'static str) -> Div {
+  pub fn label(self, text: impl Into<gpui::SharedString>) -> Div {
+    let text = text.into();
     let blur = self.blur;
     div()
       .relative()
-      .child(div().opacity(1. - blur).child(text))
+      .child(div().opacity(1. - blur).child(text.clone()))
       .when(blur > 0.01 && self.opacity > 0., |label| {
         label.child(
           canvas(
@@ -44,9 +45,7 @@ impl Frame {
               let mut run = style.to_run(text.len());
               run.color.a *= blur / SAMPLES as f32;
               let size = style.font_size.to_pixels(window.rem_size());
-              let line = window
-                .text_system()
-                .shape_line(text.into(), size, &[run], None);
+              let line = window.text_system().shape_line(text, size, &[run], None);
               let height = window.line_height();
               // Golden-angle disk, with more weight near the center.
               for i in 0..SAMPLES {

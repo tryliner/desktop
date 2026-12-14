@@ -59,7 +59,12 @@ pub fn run() -> ExitCode {
   status.get()
 }
 
-fn open_window(title: &'static str, app_id: &str, outcome: Rc<Cell<ExitCode>>, cx: &mut App) {
+fn open_window(
+  title: &'static str,
+  app_id: &'static str,
+  outcome: Rc<Cell<ExitCode>>,
+  cx: &mut App,
+) {
   let session = WindowSession::load(app_id);
   let options = session.options(title, app_id, cx);
   let window = cx.open_window(options, move |window, cx| {
@@ -85,7 +90,7 @@ fn open_window(title: &'static str, app_id: &str, outcome: Rc<Cell<ExitCode>>, c
         pages::collection(kind, layer.frame(0), layer.frame(1)).into_any_element()
       }
     };
-    let frame = cx.new(|cx| AppFrame::new(navigation, page, session, window, cx));
+    let frame = cx.new(|cx| AppFrame::new(navigation, page, session, app_id, window, cx));
     cx.new(|cx| gpui_base::Root::new(frame, window, cx))
   });
   cx.spawn(async move |cx| match window.await {
