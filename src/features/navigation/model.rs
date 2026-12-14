@@ -48,7 +48,6 @@ pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
   page_revision: usize,
-  returning: bool,
   settings_open: bool,
 }
 
@@ -58,7 +57,6 @@ impl Navigation {
       history: vec![start],
       index: 0,
       page_revision: 0,
-      returning: false,
       settings_open: false,
     }
   }
@@ -73,10 +71,6 @@ impl Navigation {
 
   pub fn page_revision(&self) -> usize {
     self.page_revision
-  }
-
-  pub fn is_returning(&self) -> bool {
-    self.returning
   }
 
   pub fn can_go_back(&self) -> bool {
@@ -126,7 +120,6 @@ impl Navigation {
     };
     if self.destination() != before {
       self.page_revision = self.page_revision.wrapping_add(1);
-      self.returning = matches!(action, NavigationAction::Back);
     }
     changed
   }
@@ -168,11 +161,8 @@ mod tests {
     let mut nav = Navigation::new(Destination::Home);
     nav.apply(Open(Destination::Library));
     let first_visit = nav.page_revision();
-    assert!(!nav.is_returning());
     nav.apply(Back);
-    assert!(nav.is_returning());
     nav.apply(Forward);
-    assert!(!nav.is_returning());
     assert_eq!(nav.page_revision(), first_visit + 2);
     nav.apply(Open(Destination::Library));
     assert_eq!(nav.page_revision(), first_visit + 2);

@@ -1,4 +1,7 @@
-use gpui::{Context, Div, Entity, IntoElement, Render, Role, Window, div, img, prelude::*, px};
+use gpui::{
+  App, Div, Entity, ImgResourceLoader, IntoElement, RenderOnce, Resource, Role, Window, div, img,
+  prelude::*, px,
+};
 
 use crate::{
   features::navigation::{Collection, Destination, Navigation, NavigationAction},
@@ -9,8 +12,9 @@ const PAGE_GUTTER: f32 = 24.;
 const GRID_GAP: f32 = 24.;
 const MIN_CARD_WIDTH: f32 = 165.;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Filter {
+  #[default]
   All,
   Playlists,
   Albums,
@@ -30,22 +34,32 @@ impl Filter {
   }
 }
 
-pub struct LibraryPage {
-  navigation: Entity<Navigation>,
+#[derive(Default)]
+pub struct LibraryState {
   filter: Filter,
 }
 
-impl LibraryPage {
-  pub fn new(navigation: Entity<Navigation>) -> Self {
-    Self {
-      navigation,
-      filter: Filter::All,
+impl LibraryState {
+  pub fn new(cx: &mut App) -> Self {
+    for kind in Collection::ALL {
+      for path in [kind.cover(), soft_cover(kind)] {
+        cx.fetch_asset::<ImgResourceLoader>(&Resource::Embedded(path.into()));
+      }
     }
+    Self::default()
   }
 }
 
-impl Render for LibraryPage {
-  fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+#[derive(IntoElement)]
+pub struct LibraryPage {
+  pub navigation: Entity<Navigation>,
+  pub state: Entity<LibraryState>,
+  pub blur: f32,
+}
+
+impl RenderOnce for LibraryPage {
+  fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let current_filter = self.state.read(cx).filter;
     let grid_width =
       f32::from(window.viewport_size().width) - 3. * FRAME_INSET - SIDEBAR_WIDTH - 2. * PAGE_GUTTER;
     let columns = ((grid_width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))
@@ -55,7 +69,8 @@ impl Render for LibraryPage {
       .flex()
       .gap(px(8.))
       .children(Filter::ALL.into_iter().map(|filter| {
-        let selected = self.filter == filter;
+        let selected = current_filter == filter;
+        let state = self.state.clone();
         div()
           .id(filter.label())
           .role(Role::Button)
@@ -78,10 +93,12 @@ impl Render for LibraryPage {
           })
           .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
           .child(filter.label())
-          .on_click(cx.listener(move |view, _, _, cx| {
-            view.filter = filter;
-            cx.notify();
-          }))
+          .on_click(move |_, _, cx| {
+            state.update(cx, |state, cx| {
+              state.filter = filter;
+              cx.notify();
+            })
+          })
       }));
 
     let cards =
@@ -101,15 +118,7 @@ impl Render for LibraryPage {
             .flex_col()
             .gap(px(8.))
             .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
-            .child(
-              div().relative().w_full().aspect_ratio(1.).child(
-                img(kind.cover())
-                  .absolute()
-                  .inset_0()
-                  .size_full()
-                  .rounded(px(9.)),
-              ),
-            )
+            .child(cover(kind, self.blur, 9.).w_full().aspect_ratio(1.))
             .child(
               div()
                 .flex()
@@ -147,7 +156,7 @@ impl Render for LibraryPage {
       .p(px(PAGE_GUTTER))
       .gap(px(24.))
       .child(tabs)
-      .map(|page| match self.filter {
+      .map(|page| match current_filter {
         Filter::All | Filter::Playlists => page.child(cards),
         Filter::Albums => page.child(empty("No saved albums")),
         Filter::Artists => page.child(empty("No saved artists")),
@@ -155,7 +164,7 @@ impl Render for LibraryPage {
   }
 }
 
-pub fn collection(kind: Collection) -> impl IntoElement {
+pub fn collection(kind: Collection, blur: f32) -> impl IntoElement {
   div()
     .size_full()
     .flex()
@@ -167,10 +176,34 @@ pub fn collection(kind: Collection) -> impl IntoElement {
         .flex()
         .items_end()
         .gap(px(24.))
-        .child(img(kind.cover()).size(px(120.)).rounded(px(10.)))
+        .child(cover(kind, blur, 10.).size(px(120.)))
         .child(div().text_xl().child(kind.title())),
     )
     .child(empty("No songs"))
+}
+
+fn cover(kind: Collection, blur: f32, radius: f32) -> Div {
+  let image = |path| {
+    img(path)
+      .absolute()
+      .inset_0()
+      .size_full()
+      .rounded(px(radius))
+  };
+  div()
+    .relative()
+    .child(image(kind.cover()))
+    .when(blur > 0., |cover| {
+      cover.child(image(soft_cover(kind)).opacity(blur))
+    })
+}
+
+fn soft_cover(kind: Collection) -> &'static str {
+  match kind {
+    Collection::Liked => "library/likes-cover-soft.png",
+    Collection::Cached => "library/cached-songs-cover-soft.png",
+    Collection::Local => "library/local-files-cover-soft.png",
+  }
 }
 
 fn empty(label: &'static str) -> Div {
