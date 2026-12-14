@@ -1,7 +1,7 @@
 //! YouTube settings preview. Switches are view state only; no account or service is connected.
 use std::time::Duration;
 
-use gpui::{Context, Div, FontWeight, Rgba, Role, Window, div, prelude::*, px, rgb, svg};
+use gpui::{Context, Div, FontWeight, Rgba, Role, Window, div, prelude::*, px, rgb};
 use gpui_base::motion::Easing;
 
 use super::Settings;
@@ -110,10 +110,9 @@ impl Settings {
           .bg(c.fill)
           .rounded(px(8.))
           .child(
-            svg()
-              .path("settings/youtube.svg")
-              .size(px(18.))
-              .text_color(c.muted),
+            self
+              .wave_icon("settings/youtube.svg", c.muted, |p| p.muted)
+              .size(px(18.)),
           ),
       )
       .child(

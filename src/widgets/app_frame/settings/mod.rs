@@ -24,6 +24,7 @@ const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
 
 const SETTINGS_LINE_HEIGHT: f32 = 20.;
 
+pub(in crate::widgets) use appearance::Accent;
 pub(crate) use dialog::dialog;
 use std::{
   io,
@@ -33,7 +34,7 @@ use std::{
 
 use gpui::{
   Context, Div, Entity, EventEmitter, FontWeight, PathPromptOptions, Pixels, Point, Render, Rgba,
-  Role, Task, Window, WindowAppearance, div, prelude::*, px, rgb, svg,
+  Role, Task, Window, WindowAppearance, div, prelude::*, px, rgb,
 };
 use gpui_base::{
   input::{InputEditorStyle, InputEvent, InputState},
@@ -161,8 +162,7 @@ struct Palette {
   track_off: Rgba,
   track_off_hover: Rgba,
   knob_off: Rgba,
-  accent_fill: Rgba,
-  accent_ink: Rgba,
+  accent: crate::shared::ui::AccentTones,
   danger_tint: Rgba,
   danger_text: Rgba,
   danger_fill: Rgba,
@@ -177,7 +177,6 @@ impl Palette {
     let primary = rgb(if dark { 0xffffff } else { 0x18181b });
     let ink = rgb(if dark { 0xffffff } else { 0 });
     let alpha = |a| Rgba { a, ..ink };
-    let (accent_fill, accent_ink) = accent.tones(dark);
     Self {
       dark,
       canvas: rgb(if dark { 0 } else { 0xe4e4e7 }),
@@ -198,8 +197,7 @@ impl Palette {
       } else {
         rgb(0xffffff)
       },
-      accent_fill,
-      accent_ink,
+      accent: accent.full_tones(dark),
       danger_tint: Rgba {
         r: 1.,
         g: 59. / 255.,
@@ -321,6 +319,18 @@ impl Settings {
       )
   }
 
+  fn wave_icon(
+    &self,
+    asset: impl Into<gpui::SharedString>,
+    color: Rgba,
+    ink: impl Fn(Palette) -> Rgba + 'static,
+  ) -> gpui::Div {
+    let accent = self.accent;
+    super::reveal::wave_svg(self.disk, asset, color, move |appearance| {
+      ink(Palette::new(appearance, accent))
+    })
+  }
+
   fn theme_label(&self, id: &'static str) -> (gpui::Div, Palette) {
     let (node, theme) = self.reveal.label(id, self.disk);
     let colors = theme.map_or(self.colors, |a| Palette::new(a, self.accent));
@@ -412,6 +422,10 @@ impl Settings {
 
   pub(super) fn show_cached(&self) -> bool {
     self.store.as_ref().map_or(true, |s| s.prefs().show_cached)
+  }
+
+  pub(super) fn accent(&self) -> Accent {
+    self.accent
   }
 
   pub(super) fn accent_tones(
@@ -903,6 +917,7 @@ impl Render for Settings {
       window,
       cx,
     );
+    let hovered_close = self.hovered_close;
     let close_fg = color_transition(
       ("close-settings", "fg"),
       if self.hovered_close {
@@ -947,7 +962,13 @@ impl Render for Settings {
             cx.notify();
           }))
           .on_click(move |_, _, cx| Navigation::send(&nav, NavigationAction::Dismiss, cx))
-          .child(svg().path("settings/close.svg").size(px(17.))),
+          .child(
+            self
+              .wave_icon("settings/close.svg", close_fg, move |p| {
+                if hovered_close { p.primary } else { p.muted }
+              })
+              .size(px(17.)),
+          ),
       );
 
     let screen_p = Self::sample_enter(&mut self.screen_entered_at, SCREEN_TRANSITION, window, cx);

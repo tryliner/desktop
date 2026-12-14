@@ -7,7 +7,7 @@ use std::{
 
 use gpui::{
   Context, Div, Font, FontWeight, Pixels, Rgba, Role, SharedString, Stateful, TextRun, Window, div,
-  prelude::*, px, rgb, svg,
+  prelude::*, px, rgb,
 };
 use gpui_base::motion::{Easing, Spring, Transition, spring, transition};
 
@@ -136,10 +136,9 @@ impl Settings {
         .rounded(px(8.))
         .bg(self.colors.fill)
         .child(
-          svg()
-            .path(path)
-            .size(px(18.))
-            .text_color(self.colors.secondary),
+          self
+            .wave_icon(path, self.colors.secondary, |p| p.secondary)
+            .size(px(18.)),
         )
     });
     self
@@ -157,11 +156,11 @@ impl Settings {
     cx: &mut Context<Self>,
   ) -> Div {
     let icon = icon.map(|path| {
-      div()
-        .self_start()
-        .pt(px(1.))
-        .flex_shrink_0()
-        .child(svg().path(path).size(px(18.)).text_color(self.colors.muted))
+      div().self_start().pt(px(1.)).flex_shrink_0().child(
+        self
+          .wave_icon(path, self.colors.muted, |p| p.muted)
+          .size(px(18.)),
+      )
     });
     self
       .row_content(title, description, icon, control, window, cx)
@@ -928,7 +927,13 @@ impl Settings {
           .flex()
           .items_center()
           .justify_center()
-          .child(svg().path("settings/folder.svg").size(px(16.))),
+          .child(
+            self
+              .wave_icon("settings/folder.svg", fg, move |p| {
+                if hover { p.primary } else { p.muted }
+              })
+              .size(px(16.)),
+          ),
       )
   }
 

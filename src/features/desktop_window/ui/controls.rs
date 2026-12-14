@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
   App, CursorStyle, Decorations, Div, FocusHandle, Rgba, Role, Stateful, Window, div, prelude::*,
-  px, rgb, rgba, svg,
+  px, rgb, rgba,
 };
 
 use super::super::model::WindowSession;
@@ -58,7 +58,12 @@ impl WindowControls {
       })
   }
 
-  pub fn render(&self, window: &Window, foreground: Rgba) -> impl IntoElement {
+  pub fn render(
+    &self,
+    window: &Window,
+    foreground: Rgba,
+    render_icon: impl Fn(&'static str, bool) -> Div,
+  ) -> impl IntoElement {
     let capabilities = window.window_controls();
     let fullscreen = window.is_fullscreen();
     let maximized = window.is_maximized();
@@ -89,6 +94,7 @@ impl WindowControls {
         "Minimize",
         "window/minimize.svg",
         foreground,
+        &render_icon,
         capabilities.minimize && !fullscreen && !self.hyprland,
         |window| window.minimize_window(),
       ))
@@ -97,6 +103,7 @@ impl WindowControls {
         action,
         max_icon,
         foreground,
+        &render_icon,
         capabilities.maximize || fullscreen,
         move |window| {
           maximize_session.capture(window);
@@ -108,6 +115,7 @@ impl WindowControls {
         "Close",
         "window/close.svg",
         foreground,
+        &render_icon,
         true,
         move |window| {
           session.save(window);
@@ -122,6 +130,7 @@ fn button(
   label: &'static str,
   icon: &'static str,
   foreground: Rgba,
+  render_icon: &impl Fn(&'static str, bool) -> Div,
   enabled: bool,
   action: impl Fn(&mut Window) + 'static,
 ) -> Stateful<Div> {
@@ -135,10 +144,7 @@ fn button(
     .flex()
     .items_center()
     .justify_center()
-    .child(svg().path(icon).size(px(14.)).text_color(Rgba {
-      a: if enabled { 0.7 } else { 0.25 },
-      ..foreground
-    }));
+    .child(render_icon(icon, enabled).size(px(14.)));
 
   if !enabled {
     return button

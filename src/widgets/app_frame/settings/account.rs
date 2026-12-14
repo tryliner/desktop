@@ -1,6 +1,6 @@
 use std::{sync::LazyLock, time::Duration};
 
-use gpui::{Context, Div, FontWeight, Rgba, Window, div, prelude::*, px, rgb, svg};
+use gpui::{Context, Div, FontWeight, Rgba, Window, div, prelude::*, px, rgb};
 use gpui_base::motion::{Easing, transition};
 
 use super::{Settings, controls::measure_text};
@@ -560,7 +560,29 @@ impl Settings {
             .flex()
             .items_center()
             .justify_center()
-            .child(svg().size(px(16.)).path("settings/account-exit.svg")),
+            .child(
+              self
+                .wave_icon(
+                  "settings/account-exit.svg",
+                  if armed {
+                    c.danger_text
+                  } else if open {
+                    c.primary
+                  } else {
+                    c.muted
+                  },
+                  move |p| {
+                    if armed {
+                      p.danger_text
+                    } else if open {
+                      p.primary
+                    } else {
+                      p.muted
+                    }
+                  },
+                )
+                .size(px(16.)),
+            ),
         ),
     )
   }

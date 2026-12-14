@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{
   Context, Div, FontWeight, Rgba, Role, Window, div, linear_color_stop, linear_gradient,
-  prelude::*, px, rgb, svg,
+  prelude::*, px, rgb,
 };
 use gpui_base::motion::transition;
 
@@ -543,10 +543,9 @@ impl Settings {
             .into_any_element(),
             Screen::Done(..) => div().child("✓").into_any_element(),
             Screen::Error(_) => div().child("!").into_any_element(),
-            _ => svg()
-              .path("settings/folder.svg")
+            _ => self
+              .wave_icon("settings/folder.svg", c.primary, |p| p.primary)
               .size(px(30.))
-              .text_color(c.primary)
               .into_any_element(),
           }),
       )
@@ -595,8 +594,8 @@ impl Settings {
                     .when(!self.passive_body, |element| {
                       element.pointer_motion(window, cx)
                     })
-                    .bg(c.accent_fill)
-                    .text_color(c.accent_ink)
+                    .bg(c.accent.fill)
+                    .text_color(c.accent.ink)
                     .when(!self.passive_body, |element| {
                       element.on_click(cx.listener(|view, _, _, cx| {
                         if let Screen::Move(target) = &view.screen {

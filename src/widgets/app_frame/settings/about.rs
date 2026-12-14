@@ -124,18 +124,30 @@ impl Settings {
             element.on_click(cx.listener(|view, _, _, cx| view.preview_check(cx)))
           })
       })
-      .child(
-        svg()
-          .path(icon)
-          .size(px(if update { 18. } else { 17. }))
-          .text_color(fg)
-          .when(checking && !cx.reduce_motion(), |icon| {
-            icon.with_timed_transformation(TimedTransformation::rotation(
+      .child(if checking && !cx.reduce_motion() {
+        // Keep the already-running native spinner uninterrupted. Theme controls
+        // live on Appearance, so this state does not overlap a normal click.
+        div().size(px(18.)).child(
+          svg()
+            .path(icon)
+            .size_full()
+            .text_color(fg)
+            .with_timed_transformation(TimedTransformation::rotation(
               Duration::from_secs(1),
               Transformation::default(),
-            ))
-          }),
-      )
+            )),
+        )
+      } else {
+        super::super::reveal::wave_svg(self.disk, icon, fg, |appearance| {
+          let palette = super::Palette::new(appearance, self.accent);
+          if update {
+            rgb(if palette.dark { 0x0a0a0a } else { 0xf5f5f7 })
+          } else {
+            palette.primary
+          }
+        })
+        .size(px(if update { 18. } else { 17. }))
+      })
       .child(text)
   }
 
@@ -160,11 +172,14 @@ impl Settings {
           .items_start()
           .gap(px(8.))
           .child(
-            svg()
-              .path("brand/liner-mark.svg")
-              .w(px(34. * 45. / 35.))
-              .h(px(34.))
-              .text_color(c.primary),
+            super::super::reveal::wave_svg(
+              self.disk,
+              "brand/liner-mark.svg",
+              c.primary,
+              |appearance| super::Palette::new(appearance, self.accent).primary,
+            )
+            .w(px(34. * 45. / 35.))
+            .h(px(34.)),
           )
           .child(
             div()

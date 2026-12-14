@@ -122,12 +122,14 @@ impl Settings {
       cx,
     );
     let off = color_mix(c.track_off, c.track_off_hover, hover);
+    let track_on = if c.dark { c.accent.fill } else { c.accent.text };
+    let knob_on = if c.dark { c.accent.ink } else { c.knob_off };
     let on = Rgba {
-      a: c.accent_fill.a * (1. - hover * 0.1),
-      ..c.accent_fill
+      a: track_on.a * (1. - hover * 0.1),
+      ..track_on
     };
     let track = color_mix(off, on, position);
-    let ink = color_mix(c.knob_off, c.accent_ink, position);
+    let ink = color_mix(c.knob_off, knob_on, position);
 
     let middle = Rc::new(Cell::new(px(0.)));
     let anchor = middle.clone();
