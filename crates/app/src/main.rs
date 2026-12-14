@@ -56,7 +56,11 @@ fn main() -> ExitCode {
             // chromium's own switches
             _ if arg.starts_with("--") => {}
             _ => tracks.push(Track {
-                title: arg.rsplit('/').next().unwrap_or(&arg).to_owned(),
+                title: std::path::Path::new(&arg)
+                    .file_name()
+                    .unwrap_or_else(|| arg.as_ref())
+                    .to_string_lossy()
+                    .into_owned(),
                 id: arg,
             }),
         }

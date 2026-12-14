@@ -1,7 +1,13 @@
-//! The window with the webview. Linux uses CEF; Windows and macOS will use the
-//! system webview. The app only sees what is in this file.
+//! The window with the webview. Linux uses CEF and Windows uses WebView2. The app only sees what is in this file.
 
 use std::path::PathBuf;
+mod assets;
+mod navigation;
+
+#[cfg(target_os = "windows")]
+mod windows;
+#[cfg(target_os = "windows")]
+pub use windows::{Page, Shell, init};
 
 #[cfg(target_os = "linux")]
 mod linux;
