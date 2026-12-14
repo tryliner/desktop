@@ -165,3 +165,21 @@ fn failed_preparation_does_not_cut_off_the_playing_track() {
     drop(seeks);
     worker.join().unwrap();
 }
+
+#[test]
+fn device_loss_reports_the_audible_track_and_latency_adjusted_position() {
+    let (playback, reports) = request(&["100", "10000"], Duration::ZERO);
+    let (mut device, seeks, worker) = start(playback, Arc::new(Controls::new(false, 1.0)));
+    assert!(matches!(event(&reports), Report::Ready { .. }));
+    wait_for(|| device.buffered() == 16000);
+    device.signal(cpal::ErrorKind::DeviceChanged);
+    device.render(&mut [0i16; 10400], Duration::from_millis(50));
+    device.signal(cpal::ErrorKind::DeviceNotAvailable);
+    assert!(matches!(event(&reports), Report::Advanced { .. }));
+    let Report::DeviceLost { position, .. } = event(&reports) else {
+        panic!()
+    };
+    assert_eq!(position, Duration::from_millis(250));
+    drop(seeks);
+    worker.join().unwrap();
+}

@@ -18,7 +18,23 @@ struct Shared {
     flush: AtomicBool,
     frames: AtomicU64,
     latency_nanos: AtomicU64,
-    error: Mutex<Option<String>>,
+    error: Mutex<Option<cpal::Error>>,
+}
+
+impl Shared {
+    fn record(&self, error: cpal::Error) {
+        match error.kind() {
+            // DeviceChanged means CPAL already rerouted the live stream.
+            cpal::ErrorKind::Xrun
+            | cpal::ErrorKind::RealtimeDenied
+            | cpal::ErrorKind::DeviceChanged => {}
+            _ => {
+                if let Ok(mut slot) = self.error.lock() {
+                    slot.get_or_insert(error);
+                }
+            }
+        }
+    }
 }
 
 pub struct Output {
@@ -120,7 +136,7 @@ impl Output {
             .saturating_sub(self.latency())
     }
 
-    pub fn error(&self) -> Option<String> {
+    pub fn error(&self) -> Option<cpal::Error> {
         self.shared.error.lock().ok()?.take()
     }
 }
@@ -133,6 +149,11 @@ pub(crate) struct Renderer {
 }
 
 impl Renderer {
+    #[cfg(test)]
+    pub fn signal(&self, kind: cpal::ErrorKind) {
+        self.shared.record(cpal::Error::new(kind));
+    }
+
     #[cfg(test)]
     pub fn buffered(&self) -> usize {
         self.consumer.occupied_len()
@@ -180,17 +201,7 @@ where
             let time = info.timestamp();
             renderer.render(data, time.playback.duration_since(time.callback));
         },
-        move |error| match error.kind() {
-            // the stream survives these
-            cpal::ErrorKind::Xrun
-            | cpal::ErrorKind::RealtimeDenied
-            | cpal::ErrorKind::DeviceChanged => {}
-            _ => {
-                if let Ok(mut slot) = errors.error.lock() {
-                    *slot = Some(error.to_string());
-                }
-            }
-        },
+        move |error| errors.record(error),
         None,
     )
 }
