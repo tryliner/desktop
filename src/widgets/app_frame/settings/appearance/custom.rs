@@ -1,4 +1,5 @@
 //! Hue and saturation preview for the last accent swatch. No persistent settings.
+use crate::shared::motion::ControlMotion;
 use gpui::{
   Anchor, AnchoredPositionMode, Bounds, BoxShadow, Context, CursorStyle, Div, KeyDownEvent,
   MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, RenderImage, Role, Window, anchored,
@@ -146,6 +147,7 @@ impl Settings {
     .clamp(0., 1.);
     let swatch = div()
       .id("custom-accent")
+      .pointer_motion(window, cx)
       .size_full()
       .role(Role::RadioButton)
       .aria_label("Custom accent")

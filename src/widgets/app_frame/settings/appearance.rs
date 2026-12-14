@@ -7,7 +7,7 @@ use gpui_base::motion::{Easing, Transition, transition};
 
 use super::Settings;
 use crate::shared::{
-  motion::{ACCENT_EASE, color_transition},
+  motion::{ACCENT_EASE, ControlMotion, color_transition},
   ui::ThemePreference,
 };
 
@@ -496,6 +496,7 @@ impl Settings {
         div()
           .id(id)
           .role(Role::RadioButton)
+          .press_motion(window, cx)
           .aria_label(label)
           .aria_toggled(if picked {
             gpui::Toggled::True
@@ -599,6 +600,7 @@ impl Settings {
         let selected = accent == self.accent;
         div()
           .id(("accent-swatch", i))
+          .pointer_motion(window, cx)
           .role(Role::RadioButton)
           .aria_label(accent.label())
           .aria_toggled(if selected {
@@ -748,7 +750,7 @@ impl Settings {
         .bg(c.fill)
         .rounded(px(12.))
         .when_some(self.disk, |card, d| {
-          d.paint(card, 12., |a| {
+          d.paint(card, |a| {
             let palette = super::Palette::new(a, self.accent);
             palette.surface.blend(palette.fill)
           })

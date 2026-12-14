@@ -2,7 +2,7 @@
 mod model;
 use super::{Settings, controls::measure_text};
 use crate::shared::motion::{
-  ACCENT_EASE, CONFIRM_SWAP, TextSwap, color_transition, physics_spring,
+  ACCENT_EASE, CONFIRM_SWAP, ControlMotion, TextSwap, color_transition, physics_spring,
 };
 use gpui::{
   Context, Div, Entity, FontWeight, KeyDownEvent, Modifiers, MouseButton, Role, Task, Window, div,
@@ -204,7 +204,7 @@ impl Settings {
           .h(px(28.))
           .w(width)
           .text_color(if active { c.primary } else { c.secondary })
-          .hover(move |s| s.text_color(c.primary))
+          .pointer_motion(window, cx)
           .child(div().font_weight(FontWeight::MEDIUM).child(scope.label()))
           .child(
             div()
@@ -319,6 +319,7 @@ impl Settings {
             bar.child(
               div()
                 .id("shortcut-clear")
+                .pointer_motion(window, cx)
                 .role(Role::Button)
                 .aria_label("Clear search")
                 .cursor_pointer()
@@ -337,6 +338,7 @@ impl Settings {
       .child(
         div()
           .id("shortcut-reset")
+          .press_motion(window, cx)
           .role(Role::Button)
           .aria_label(reset)
           .tab_index(0)
@@ -619,6 +621,7 @@ impl Settings {
       .when(enabled, |card| {
         card
           .tab_index(0)
+          .press_motion(window, cx)
           .cursor_pointer()
           .on_hover(cx.listener(move |v, on: &bool, _, cx| {
             if *on {
@@ -661,6 +664,7 @@ impl Settings {
           group.child(
             div()
               .id("reset-overlay-shortcut")
+              .pointer_motion(window, cx)
               .role(Role::Button)
               .aria_label("Reset to default (Alt+Shift+O)")
               .tab_index(0)

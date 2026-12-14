@@ -6,8 +6,8 @@ use std::{
 };
 
 use gpui::{
-  BoxShadow, Context, Div, Font, FontWeight, MouseButton, Pixels, Rgba, Role, SharedString,
-  Stateful, TextRun, Toggled, Window, div, point, prelude::*, px, rgb, rgba, svg,
+  Context, Div, Font, FontWeight, MouseButton, Pixels, Rgba, Role, SharedString, Stateful, TextRun,
+  Toggled, Window, div, prelude::*, px, rgb, svg,
 };
 use gpui_base::motion::{Easing, Spring, Transition, spring, transition};
 
@@ -15,8 +15,8 @@ use super::{Screen, Settings};
 use crate::{
   features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes},
   shared::motion::{
-    CONFIRM_SWAP, Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap, color_transition,
-    physics_spring, smooth, tween_number,
+    CONFIRM_SWAP, ControlMotion, Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap,
+    color_transition, physics_spring, smooth, tween_number,
   },
 };
 
@@ -337,16 +337,6 @@ impl Settings {
       cx,
     );
 
-    let knob_shadow = (!c.dark).then(|| {
-      vec![BoxShadow {
-        color: rgba(if checked { 0x00000033 } else { 0x0000001f }).into(),
-        offset: point(px(0.), px(1.)),
-        blur_radius: px(if checked { 3. } else { 2. }),
-        spread_radius: px(0.),
-        inset: false,
-      }]
-    });
-
     div()
       .id(label)
       .role(Role::Switch)
@@ -408,8 +398,7 @@ impl Settings {
           .w(knob_w)
           .h(px(18.))
           .rounded_full()
-          .bg(knob_bg)
-          .when_some(knob_shadow, |knob, shadow| knob.shadow(shadow)),
+          .bg(knob_bg),
       )
   }
 
@@ -655,14 +644,16 @@ impl Settings {
       .rounded(px(8.))
       .text_color(fg)
       .when(spec.enabled, |button| {
-        button.on_hover(cx.listener(move |view, on: &bool, _, cx| {
-          if *on {
-            view.hovered_option = Some((id, index));
-          } else if view.hovered_option == Some((id, index)) {
-            view.hovered_option = None;
-          }
-          cx.notify();
-        }))
+        button
+          .press_motion(window, cx)
+          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+            if *on {
+              view.hovered_option = Some((id, index));
+            } else if view.hovered_option == Some((id, index)) {
+              view.hovered_option = None;
+            }
+            cx.notify();
+          }))
       })
       .child(spec.label)
   }
@@ -704,6 +695,7 @@ impl Settings {
       .when(spec.enabled, |b| {
         b.cursor_pointer()
           .tab_index(0)
+          .press_motion(window, cx)
           .on_hover(cx.listener(move |view, on: &bool, _, cx| {
             if *on {
               view.pill_enter(id, cx);
@@ -989,6 +981,7 @@ impl Settings {
       .w(width)
       .h(px(FOLDER_ICON_BOX))
       .overflow_hidden()
+      .press_motion(window, cx)
       .bg(bg)
       .text_color(fg)
       .on_hover(cx.listener(move |view, on: &bool, _, cx| {

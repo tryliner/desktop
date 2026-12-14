@@ -1,6 +1,7 @@
 //! View-only fixture controls. Fields toggle sample content; no text input,
 //! user data, account operations or simulated server responses.
 use super::{PREVIEW, Settings};
+use crate::shared::motion::ControlMotion;
 use gpui::{Context, Div, FontWeight, Window, div, prelude::*, px, rgba};
 use std::time::{Duration, Instant};
 
@@ -205,9 +206,9 @@ impl Settings {
       .mt(px(if delete { 16. } else { 18. }))
       .child(
         button("account-cancel", "Cancel")
+          .pointer_motion(window, cx)
           .bg(c.fill)
           .cursor_pointer()
-          .hover(|v| v.bg(c.hover))
           .on_click(cx.listener(|v, _, _, cx| {
             v.account_dialog.dismiss();
             cx.notify();
@@ -224,7 +225,7 @@ impl Settings {
           .when(disabled, |v| v.opacity(0.45))
           .when(!disabled, |v| {
             v.cursor_pointer()
-              .hover(|v| v.opacity(0.9))
+              .pointer_motion(window, cx)
               .on_click(cx.listener(move |v, _, _, cx| {
                 let d = &mut v.account_dialog;
                 d.error = d.validation(has);

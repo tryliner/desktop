@@ -42,7 +42,7 @@ use crate::{
     storage::{Category, Overview, Preferences, Storage, format_bytes},
   },
   shared::{
-    motion::{self, Frame, Presence, Preset, SMOOTH_EASE, color_transition},
+    motion::{ControlMotion, Presence, Preset, SMOOTH_EASE, color_transition},
     ui::ThemePreference,
   },
 };
@@ -53,16 +53,7 @@ impl EventEmitter<Changed> for Settings {}
 const DISARM_AFTER: Duration = Duration::from_secs(3);
 const SETTLED_SPEED_PX_PER_MS: f32 = 0.25;
 const STOPPED_AFTER: Duration = Duration::from_millis(50);
-// Use the same reversible timeline as page navigation. The dialog owns its own
-// entrance; a newly selected settings page travels just six logical pixels.
-const TAB_MOTION: Preset = Preset {
-  initial: Frame {
-    y: 6.,
-    ..motion::PAGE.initial
-  },
-  enter_duration: Duration::from_millis(160),
-  ..motion::PAGE
-};
+const TAB_MOTION: Preset = Preset::Popup { travel: 6. };
 const SCREEN_TRANSITION: Duration = Duration::from_millis(320);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -640,10 +631,11 @@ impl Render for Settings {
     }
     let c = self.colors;
     let query = self.input.read(cx).value().trim().to_lowercase();
-    if self
-      .tabs
-      .update(Some(self.tab), Instant::now(), cx.reduce_motion())
-    {
+    if self.tabs.update(
+      Some(self.tab),
+      cx.background_executor().now(),
+      cx.reduce_motion(),
+    ) {
       window.request_animation_frame();
     }
     let tab_frame = self.tabs.layers().last().unwrap().frame();
@@ -685,32 +677,35 @@ impl Render for Settings {
           .relative()
           .flex_1()
           .min_w_0()
-          .children(self.tabs.layers().iter().map(|layer| {
-            let frame = layer.frame();
+          .children(self.tabs.layers().iter().filter_map(|layer| {
+            let frame = layer.popup_heading()?;
             let (title, desc) = layer.key.header();
             let (heading, c) = self.theme_label("settings-title");
-            heading
-              .absolute()
-              .left_0()
-              .right_0()
-              .top(px(frame.y))
-              .opacity(frame.opacity)
-              .flex()
-              .flex_col()
-              .gap(px(4.))
-              .child(
-                div()
-                  .text_size(px(18.))
-                  .line_height(px(22.))
-                  .font_weight(FontWeight::SEMIBOLD)
-                  .child(frame.label(title)),
-              )
-              .child(div().text_color(c.muted).line_height(px(19.)).child(desc))
+            Some(
+              heading
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(frame.y))
+                .opacity(frame.opacity)
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                  div()
+                    .text_size(px(18.))
+                    .line_height(px(22.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(frame.label(title)),
+                )
+                .child(div().text_color(c.muted).line_height(px(19.)).child(desc)),
+            )
           })),
       )
       .child(
         div()
           .id("close-settings")
+          .press_motion(window, cx)
           .role(Role::Button)
           .aria_label("Close settings")
           .tab_index(0)
@@ -764,10 +759,10 @@ impl Render for Settings {
       .size_full()
       .flex()
       .bg(c.canvas)
-      .when_some(self.disk, |frame, d| {
-        d.paint(frame, 20., |a| Palette::new(a, self.accent).canvas)
-      })
       .rounded(px(20.))
+      .when_some(self.disk, |frame, d| {
+        d.paint(frame, |a| Palette::new(a, self.accent).canvas)
+      })
       .font_family(SETTINGS_FONT)
       .text_color(c.primary)
       .text_size(px(13.))
@@ -797,7 +792,7 @@ impl Render for Settings {
           .overflow_hidden()
           .bg(c.surface)
           .when_some(self.disk, |panel, d| {
-            d.paint(panel, 14., |a| Palette::new(a, self.accent).surface)
+            d.paint(panel, |a| Palette::new(a, self.accent).surface)
           })
           .child(header)
           .child(main),
@@ -809,6 +804,7 @@ impl Render for Settings {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::shared::motion::Frame;
 
   #[test]
   fn settings_transition_reverses_without_reset_and_stops() {
@@ -824,7 +820,7 @@ mod tests {
     assert_eq!(tabs.layers().last().unwrap().frame(), sampled);
     assert!(!tabs.update(
       Some(Tab::Playback),
-      reverse + TAB_MOTION.enter_duration,
+      reverse + Duration::from_millis(600),
       false
     ));
     assert_eq!(tabs.layers().len(), 1);

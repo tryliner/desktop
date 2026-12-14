@@ -7,7 +7,7 @@ use gpui::{
 use gpui_base::motion::Easing;
 
 use super::Settings;
-use crate::shared::motion::color_transition;
+use crate::shared::motion::{ControlMotion, color_transition};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const UPDATE: &str = "Check for updates";
@@ -113,6 +113,7 @@ impl Settings {
       .when(update && !checking, |button| {
         button
           .tab_index(0)
+          .press_motion(window, cx)
           .on_click(cx.listener(|view, _, _, cx| view.preview_check(cx)))
       })
       .child(

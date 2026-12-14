@@ -8,6 +8,9 @@ use gpui_base::{
 
 use super::{Frame, physics_spring};
 
+pub(super) const POPUP_SPRING: gpui::SpringConfig = gpui::SpringConfig::new(520., 41., 0.8);
+pub(super) const POPUP_EPSILON: f32 = 0.0004;
+
 /// Geometry, opacity and focus follow the same reversible spring.
 #[derive(Clone, Copy)]
 pub struct Morph {
@@ -50,7 +53,11 @@ impl TextSwitch {
 
 impl Morph {
   fn spring() -> Spring {
-    physics_spring(520., 41., 0.8)
+    physics_spring(
+      POPUP_SPRING.stiffness,
+      POPUP_SPRING.damping,
+      POPUP_SPRING.mass,
+    )
   }
 
   pub fn popup(id: &'static str, open: bool, window: &mut Window, cx: &mut App) -> Self {
@@ -65,8 +72,18 @@ impl Morph {
         cx,
       )
     } else {
-      spring(id, target, Self::spring().with_epsilon(0.0004), window, cx)
+      spring(
+        id,
+        target,
+        Self::spring().with_epsilon(POPUP_EPSILON),
+        window,
+        cx,
+      )
     };
+    Self::at(progress, reduced)
+  }
+
+  pub(super) fn at(progress: f32, reduced: bool) -> Self {
     Self {
       progress: progress.clamp(0., 1.),
       reduced,

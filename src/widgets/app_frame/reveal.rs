@@ -1,10 +1,11 @@
 //! A theme wipe in logical window coordinates. GPUI 0.3 clips to rectangles,
-//! not paths: paint a single circular quad through each opaque surface's
-//! existing clip. Keep one live tree, no pixel readback or duplicated inputs.
+//! not paths. Partition a crossing surface into disjoint masks so each
+//! rounded edge applies coverage once. No texture copies or extra view tree.
 use crate::shared::motion::smooth;
 use gpui::{
-  App, Bounds, ClickEvent, ContentMask, Div, Pixels, Point, Rgba, Size, Window, WindowAppearance,
-  canvas, fill, point, prelude::*, px, size,
+  AbsoluteLength, App, Background, Bounds, ClickEvent, ContentMask, Corners, Div, Pixels, Point,
+  Refineable, Rgba, Size, Window, WindowAppearance, canvas, fill, linear_color_stop,
+  linear_gradient, point, prelude::*, px, size,
 };
 use gpui_base::motion::TransitionState;
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
@@ -131,64 +132,24 @@ impl Disk {
   fn at(self, p: Point<Pixels>) -> WindowAppearance {
     if self.contains(p) { self.to } else { self.from }
   }
-  pub fn paint(self, base: Div, corner: f32, colors: impl Fn(WindowAppearance) -> Rgba) -> Div {
-    let target = colors(self.to);
-    base.bg(colors(self.from)).child(
+
+  pub fn paint(self, mut base: Div, colors: impl Fn(WindowAppearance) -> Rgba) -> Div {
+    // Use the same radii as the resting surface, including asymmetric panels.
+    // Leaving the old rounded background behind the wipe would composite its
+    // AA fringe a second time and keep the previous theme visible at edges.
+    let style = base.style();
+    let radii = Corners::<AbsoluteLength>::default().refined(style.corner_radii.clone());
+    style.background = None;
+    let from = colors(self.from);
+    let to = colors(self.to);
+    base.child(
       canvas(
         |_, _, _| (),
         move |bounds, _, window, _| {
-          let r = self.radius;
-          if r <= px(0.) {
-            return;
-          }
-          let disk = Bounds::centered_at(self.origin, size(r * 2., r * 2.));
-          if !bounds.intersects(&disk) {
-            return;
-          }
-          let corner = px(corner)
-            .min(bounds.size.width * 0.5)
-            .min(bounds.size.height * 0.5);
-          let surface = || fill(bounds, target).corner_radii(corner);
-          // Once a panel is covered, paint its normal rounded quad. While
-          // crossing it, split only the two narrow end caps off the center.
-          if farthest(self.origin - bounds.origin, bounds.size) <= r {
-            window.paint_quad(surface());
-            return;
-          }
-          let mut draw = |clip: Bounds<Pixels>, rounded: bool| {
-            if !clip.intersects(&disk) {
-              return;
-            }
-            window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
-              window.paint_quad(if rounded {
-                surface()
-              } else {
-                fill(disk, target).corner_radii(r)
-              });
-            });
-          };
-          let inner = bounds.inset(corner);
-          draw(
-            Bounds::new(
-              point(inner.left(), bounds.top()),
-              size(inner.size.width, bounds.size.height),
-            ),
-            false,
-          );
-          if corner > px(0.) {
-            for x in [bounds.left(), inner.right()] {
-              draw(
-                Bounds::new(point(x, inner.top()), size(corner, inner.size.height)),
-                false,
-              );
-              for y in [bounds.top(), inner.bottom()] {
-                let cap = Bounds::new(point(x, y), size(corner, corner));
-                if self.contains(cap.center()) {
-                  draw(cap, true);
-                }
-              }
-            }
-          }
+          let radii = radii
+            .to_pixels(window.rem_size())
+            .clamp_radii_for_quad_size(bounds.size);
+          self.paint_surface(bounds, radii, from, to, window);
         },
       )
       .absolute()
@@ -196,11 +157,196 @@ impl Disk {
       .size_full(),
     )
   }
+
+  fn paint_surface(
+    self,
+    b: Bounds<Pixels>,
+    radii: Corners<Pixels>,
+    from: Rgba,
+    to: Rgba,
+    window: &mut Window,
+  ) {
+    let r = self.radius;
+    let disk = Bounds::centered_at(self.origin, size(r * 2., r * 2.));
+    if r <= px(0.) || !disk.intersects(&b) {
+      window.paint_quad(fill(b, from).corner_radii(radii));
+      return;
+    }
+    if farthest(self.origin - b.origin, b.size) <= r {
+      window.paint_quad(fill(b, to).corner_radii(radii));
+      return;
+    }
+
+    let corner = radii.max();
+    let inner = b.inset(corner);
+    // Straight regions are opaque up to the clip. GPUI snaps adjacent clips
+    // to the same device-pixel boundary even at fractional display scales.
+    let strip = |window: &mut Window, clip: Bounds<Pixels>| {
+      window.paint_quad(fill(clip, from));
+      if disk.intersects(&clip) {
+        window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+          window.paint_quad(fill(disk, to).corner_radii(r));
+        });
+      }
+    };
+    strip(
+      window,
+      Bounds::new(
+        point(inner.left(), b.top()),
+        size(inner.size.width, b.size.height),
+      ),
+    );
+    if corner <= px(0.) {
+      return;
+    }
+    for (x, cx, top, bottom) in [
+      (b.left(), inner.left(), radii.top_left, radii.bottom_left),
+      (
+        inner.right(),
+        inner.right(),
+        radii.top_right,
+        radii.bottom_right,
+      ),
+    ] {
+      strip(
+        window,
+        Bounds::new(point(x, inner.top()), size(corner, inner.size.height)),
+      );
+      for (y, cy, radius) in [
+        (b.top(), inner.top(), top),
+        (inner.bottom(), inner.bottom(), bottom),
+      ] {
+        let cap = Bounds::new(point(x, y), size(corner, corner));
+        // One native rounded quad per cap. A square keeps gradient stops
+        // in logical pixels; only the outer quarter is visible.
+        let center = point(cx, cy);
+        let square = Bounds::centered_at(center, size(corner * 2., corner * 2.));
+        let color = self.cap_fill(cap, center, from, to, window.scale_factor());
+        window.with_content_mask(Some(ContentMask { bounds: cap }), |window| {
+          window.paint_quad(fill(square, color).corner_radii(radius));
+        });
+      }
+    }
+  }
+
+  // At a corner crossed by the wave, use its local tangent and a one-device-
+  // pixel ramp, rather than switching the entire corner at its midpoint.
+  fn cap_fill(
+    self,
+    cap: Bounds<Pixels>,
+    center: Point<Pixels>,
+    from: Rgba,
+    to: Rgba,
+    scale: f32,
+  ) -> Background {
+    let edge = f32::from(cap.size.width);
+    let delta = cap.center() - self.origin;
+    let (dx, dy) = (f32::from(delta.x), f32::from(delta.y));
+    let distance = dx.hypot(dy);
+    let offset = f32::from(self.radius) - distance;
+    let span = edge * std::f32::consts::FRAC_1_SQRT_2 + 0.5 / scale;
+    if offset >= span {
+      return to.into();
+    }
+    if offset <= -span {
+      return from.into();
+    }
+    let half = 0.5 / scale;
+    // Gradient stops are relative to the square, not the visible cap.
+    let shift = cap.center() - center;
+    let angle = dy.atan2(dx);
+    let (sin, cos) = angle.sin_cos();
+    let projection = f32::from(shift.x) * cos + f32::from(shift.y) * sin;
+    let mid = 0.5 + (offset + projection) / (edge * 2.);
+    let width = half / (edge * 2.);
+    linear_gradient(
+      (angle.to_degrees() + 90.).rem_euclid(360.),
+      linear_color_stop(to, mid - width),
+      linear_color_stop(from, mid + width),
+    )
+  }
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn reveal_does_not_stack_a_second_background_on_asymmetric_corners() {
+    let source = gpui::div()
+      .rounded(px(14.))
+      .rounded_l(px(8.))
+      .bg(gpui::rgb(0x141414));
+    let disk = Disk {
+      from: WindowAppearance::Dark,
+      to: WindowAppearance::Light,
+      origin: point(px(705.), px(305.)),
+      radius: px(559.),
+    };
+    let mut surface = disk.paint(source, |theme| {
+      if dark(theme) {
+        gpui::rgb(0x141414)
+      } else {
+        gpui::rgb(0xffffff)
+      }
+    });
+    let style = surface.style();
+    assert!(style.background.is_none());
+    let radii = Corners::<AbsoluteLength>::default()
+      .refined(style.corner_radii.clone())
+      .to_pixels(px(16.));
+    assert_eq!(
+      (
+        radii.top_left,
+        radii.top_right,
+        radii.bottom_left,
+        radii.bottom_right
+      ),
+      (px(8.), px(14.), px(8.), px(14.))
+    );
+  }
+
+  #[test]
+  fn moving_wave_does_not_flip_a_whole_corner_at_its_center() {
+    let cap = Bounds::new(point(px(0.), px(0.)), size(px(16.), px(16.)));
+    let center = cap.bottom_right();
+    let from = gpui::rgb(0x141414);
+    let to = gpui::rgb(0xffffff);
+    let disk = Disk {
+      from: WindowAppearance::Dark,
+      to: WindowAppearance::Light,
+      origin: point(px(-92.), px(8.)),
+      radius: px(100.),
+    };
+    for scale in [1., 1.25, 2.] {
+      // The wipe crosses x=8 inside a 32px corner quad centered at (16,16).
+      let half = 0.5 / (scale * 32.);
+      assert_eq!(
+        disk.cap_fill(cap, center, from, to, scale),
+        linear_gradient(
+          90.,
+          linear_color_stop(to, 0.25 - half),
+          linear_color_stop(from, 0.25 + half)
+        )
+      );
+      assert_eq!(
+        Disk {
+          radius: px(80.),
+          ..disk
+        }
+        .cap_fill(cap, center, from, to, scale),
+        Background::from(from)
+      );
+      assert_eq!(
+        Disk {
+          radius: px(120.),
+          ..disk
+        }
+        .cap_fill(cap, center, from, to, scale),
+        Background::from(to)
+      );
+    }
+  }
 
   #[test]
   fn radius_reaches_every_corner_for_off_center_menu_or_keyboard() {
