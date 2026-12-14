@@ -328,6 +328,72 @@ fn a_lost_device_reopens_at_the_heard_position_and_does_not_retry_forever() {
 }
 
 #[test]
+fn progress_on_the_reopened_default_allows_another_device_change() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    let lost = |position| Report::DeviceLost {
+        position,
+        error: "default changed".into(),
+    };
+    rig.report(0, lost(secs(12)));
+    rig.ready(1);
+    rig.report(
+        1,
+        Report::Progress {
+            position: secs(13),
+            stalled: false,
+        },
+    );
+    rig.report(1, lost(secs(14)));
+
+    assert_eq!(rig.sessions(), 3);
+    assert!(rig.session(1, |s| s.controls.is_stopped()));
+    rig.session(2, |s| {
+        assert_eq!(s.output_id, None);
+        assert_eq!(s.from, secs(14));
+        assert_eq!(s.track, "a");
+    });
+    rig.ready(2);
+    assert_eq!(rig.state().status, Status::Playing);
+    assert_eq!(rig.state().load_id, 1);
+}
+
+#[test]
+fn returning_to_default_supersedes_a_pending_device_retry() {
+    let mut rig = Rig::playing(&["a"]);
+    rig.send(Action::SetOutput(Some("headphones".into())));
+    rig.ready(1);
+    rig.report(
+        1,
+        Report::DeviceLost {
+            position: secs(8),
+            error: "unplugged".into(),
+        },
+    );
+    rig.session(2, |s| {
+        assert_eq!(s.output_id.as_deref(), Some("headphones"));
+        assert_eq!(s.from, secs(8));
+    });
+
+    rig.send(Action::SetOutput(None));
+    assert!(rig.session(2, |s| s.controls.is_stopped()));
+    rig.session(3, |s| {
+        assert_eq!(s.output_id, None);
+        assert_eq!(s.from, secs(8));
+    });
+    let rev = rig.state().rev;
+    rig.ready(2);
+    rig.report(2, Report::Failed("headphones unavailable".into()));
+    assert_eq!(rig.state().rev, rev);
+    assert_eq!(rig.state().status, Status::Loading);
+
+    rig.ready(3);
+    assert_eq!(rig.sessions(), 4);
+    assert_eq!(rig.state().status, Status::Playing);
+    assert_eq!(rig.state().output_id, None);
+    assert_eq!(rig.state().anchor.position, secs(8));
+}
+
+#[test]
 fn output_choice_survives_track_changes_and_can_return_to_default() {
     let mut rig = Rig::playing(&["a", "b"]);
     rig.send(Action::Pause);
