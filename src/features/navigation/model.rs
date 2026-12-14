@@ -63,6 +63,7 @@ pub enum NavigationAction {
 pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
+  page_revision: usize,
   overlay: Option<Overlay>,
 }
 
@@ -71,6 +72,7 @@ impl Navigation {
     Self {
       history: vec![start],
       index: 0,
+      page_revision: 0,
       overlay: None,
     }
   }
@@ -81,6 +83,10 @@ impl Navigation {
 
   pub fn overlay(&self) -> Option<Overlay> {
     self.overlay
+  }
+
+  pub fn page_revision(&self) -> usize {
+    self.page_revision
   }
 
   pub fn can_go_back(&self) -> bool {
@@ -100,7 +106,8 @@ impl Navigation {
   }
 
   fn apply(&mut self, action: NavigationAction) -> bool {
-    match action {
+    let before = self.destination();
+    let changed = match action {
       NavigationAction::Open(destination) => {
         let changed = self.destination() != destination;
         if changed {
@@ -130,7 +137,11 @@ impl Navigation {
       }
       NavigationAction::Dismiss => self.overlay.take().is_some(),
       _ => false,
+    };
+    if self.destination() != before {
+      self.page_revision = self.page_revision.wrapping_add(1);
     }
+    changed
   }
 }
 
@@ -162,5 +173,18 @@ mod tests {
     assert!(nav.apply(Open(Destination::Library)));
     assert_eq!(nav.overlay(), None);
     assert!(!nav.can_go_back());
+    assert_eq!(nav.page_revision(), 0);
+  }
+
+  #[test]
+  fn every_page_change_gets_its_own_animation_key() {
+    let mut nav = Navigation::new(Destination::Home);
+    nav.apply(Open(Destination::Library));
+    let first_visit = nav.page_revision();
+    nav.apply(Back);
+    nav.apply(Forward);
+    assert_eq!(nav.page_revision(), first_visit + 2);
+    nav.apply(Open(Destination::Library));
+    assert_eq!(nav.page_revision(), first_visit + 2);
   }
 }

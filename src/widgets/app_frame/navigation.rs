@@ -1,8 +1,8 @@
-use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, img, prelude::*, px, svg};
+use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, prelude::*, px, svg};
 
 use crate::{
   features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
-  shared::ui::WindowColors,
+  shared::ui::{WindowColors, thumbnail},
 };
 
 pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx: &App) -> Div {
@@ -102,7 +102,11 @@ pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx
         .overflow_hidden()
         .active(|style| style.opacity(0.85))
         .focus_visible(|style| style.border_1().border_color(colors.foreground))
-        .child(img(collection.cover()).size_full().rounded(px(7.)))
+        .child(
+          thumbnail(collection.cover(), px(40.))
+            .size_full()
+            .rounded(px(7.)),
+        )
         .on_click(move |_, _, cx| Navigation::send(&nav, NavigationAction::Open(destination), cx))
     }))
 }

@@ -1,6 +1,7 @@
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
-use gpui::{AnyElement, App, Div, Entity, Window, div, prelude::*, px};
+use gpui::{Animation, AnimationExt, AnyElement, App, Div, Entity, Window, div, prelude::*, px};
+use gpui_base::animation::cubic_bezier;
 
 use super::{navigation, trace::FrameTrace};
 use crate::{
@@ -18,6 +19,7 @@ const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub page: AnyElement,
+  pub page_revision: usize,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
   pub colors: &'a WindowColors,
@@ -48,6 +50,12 @@ impl FrameLayout<'_> {
       header.child(self.controls.render(window, self.colors.foreground))
     });
 
+    let page = div()
+      .absolute()
+      .left_0()
+      .top_0()
+      .size_full()
+      .child(self.page);
     let content = region(
       div()
         .flex_1()
@@ -58,7 +66,19 @@ impl FrameLayout<'_> {
       self.trace,
       "content",
     )
-    .child(self.page);
+    .map(|content| {
+      if self.trace.is_some() {
+        content.child(page)
+      } else {
+        let enter =
+          Animation::new(Duration::from_millis(200)).with_easing(cubic_bezier(0.22, 1., 0.36, 1.));
+        content.child(page.with_animation(
+          ("page-enter", self.page_revision),
+          enter,
+          |page, progress| page.top(px(6. * (1. - progress))).opacity(progress),
+        ))
+      }
+    });
 
     div()
       .size_full()

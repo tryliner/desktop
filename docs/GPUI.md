@@ -78,6 +78,10 @@ Settings includes the system, light and dark appearance choices for the
 current session. Library renders the built-in collection cards and filter
 tabs. These collections are empty until storage and playback are connected.
 
+Routes fade in and rise 6 logical pixels over 200 ms on the Electron curve.
+The transition follows the system's reduced-motion preference. Sidebar covers
+are filtered and cached at the display's physical thumbnail size.
+
 The navigation glyphs are from MingCute, as used in the Electron reference.
 The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).
 
