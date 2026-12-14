@@ -6,7 +6,7 @@ use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::run_return::EventLoopExtRunReturn;
-use tao::platform::windows::WindowBuilderExtWindows;
+use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Fullscreen, Window, WindowBuilder};
 use wry::{NewWindowResponse, WebContext, WebViewBuilder, WebViewBuilderExtWindows, http};
 
@@ -167,6 +167,7 @@ impl Shell {
             .build(&*window)
             .map_err(|e| e.to_string())?;
         let native = page.window().unwrap();
+        host.window_created(window.hwnd());
         window.set_visible(true);
         window.set_focus();
         let mut last = None;

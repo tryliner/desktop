@@ -41,6 +41,8 @@ pub struct WindowState {
 
 /// What the app does with a message from the page.
 pub trait Host: Send + Sync + 'static {
+    #[cfg(target_os = "windows")]
+    fn window_created(&self, hwnd: isize);
     fn message(&self, page: Page, text: &str);
     fn window_changed(&self, page: Page, state: WindowState);
 }
