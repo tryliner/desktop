@@ -403,7 +403,7 @@ impl Settings {
       .when(empty, |list| {
         list.child(div().text_color(c.muted).child("No results found"))
       });
-    let offset = -self.scroll.offset().y;
+    let offset = -self.scroll.handle.offset().y;
     let fade = |angle| {
       div()
         .absolute()
@@ -424,14 +424,14 @@ impl Settings {
         div()
           .id("storage-scroll")
           .size_full()
-          .overflow_y_scroll()
-          .track_scroll(&self.scroll)
+          .map(|list| self.scroll.bind(list, cx.entity_id()))
           .child(content),
       )
       .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
-      .when(offset + px(1.) < self.scroll.max_offset().y, |panel| {
-        panel.child(fade(180.).bottom_0().rounded_bl(px(8.)).rounded_br(px(14.)))
-      })
+      .when(
+        offset + px(1.) < self.scroll.handle.max_offset().y,
+        |panel| panel.child(fade(180.).bottom_0().rounded_bl(px(8.)).rounded_br(px(14.))),
+      )
   }
 
   pub(super) fn status(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {

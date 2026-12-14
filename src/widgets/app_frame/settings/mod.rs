@@ -7,6 +7,7 @@ mod discord;
 mod menu_select;
 mod overlay;
 mod playback;
+mod scroll;
 mod shortcuts;
 mod sidebar;
 mod storage;
@@ -20,6 +21,8 @@ const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
   "SF Pro Text"
 };
 
+const SETTINGS_LINE_HEIGHT: f32 = 20.;
+
 pub(crate) use dialog::dialog;
 use std::{
   io,
@@ -29,7 +32,7 @@ use std::{
 
 use gpui::{
   Context, Entity, EventEmitter, FontWeight, PathPromptOptions, Pixels, Point, Render, Rgba, Role,
-  ScrollHandle, Task, Window, WindowAppearance, div, prelude::*, px, rgb, svg,
+  Task, Window, WindowAppearance, div, prelude::*, px, rgb, svg,
 };
 use gpui_base::{
   input::{InputEditorStyle, InputEvent, InputState},
@@ -211,9 +214,9 @@ pub(super) struct Settings {
   opened_at: Instant,
   user_interacted: bool,
   input: Entity<InputState>,
-  scroll: ScrollHandle,
+  scroll: scroll::Viewport,
   sidebar: Entity<sidebar::Sidebar>,
-  sidebar_scroll: ScrollHandle,
+  sidebar_scroll: scroll::Viewport,
   hovered_pill: Option<&'static str>,
   hover_intent: Option<HoverIntent>,
   hovered_folder: Option<&'static str>,
@@ -276,9 +279,9 @@ impl Settings {
       screen_entered_at: None,
       opened_at: Instant::now(),
       user_interacted: false,
-      scroll: ScrollHandle::new(),
+      scroll: Default::default(),
       sidebar: cx.new(|_| sidebar::Sidebar(owner)),
-      sidebar_scroll: ScrollHandle::new(),
+      sidebar_scroll: Default::default(),
       hovered_pill: None,
       hover_intent: None,
       hovered_folder: None,
@@ -309,8 +312,8 @@ impl Settings {
     self.user_interacted = false;
     self.tabs = Presence::new(TAB_MOTION);
     self.screen_entered_at = None;
-    self.scroll.set_offset(Default::default());
-    self.sidebar_scroll.set_offset(Default::default());
+    self.scroll.reset();
+    self.sidebar_scroll.reset();
     self.invalidate_sidebar(cx);
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
     self.sync_editor_style(window, cx, true);
@@ -360,6 +363,7 @@ impl Settings {
   }
 
   fn set_screen(&mut self, screen: Screen) {
+    self.scroll.cancel();
     self.screen = screen;
     self.screen_entered_at = Some(Instant::now());
   }
@@ -623,6 +627,7 @@ impl Settings {
 impl Render for Settings {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
+    self.scroll.sample(window, cx);
     self.disk = self
       .reveal
       .sample(self.theme.resolve(window.appearance()), window, cx);
@@ -766,7 +771,7 @@ impl Render for Settings {
       .font_family(SETTINGS_FONT)
       .text_color(c.primary)
       .text_size(px(13.))
-      .line_height(px(20.))
+      .line_height(px(SETTINGS_LINE_HEIGHT))
       // While the theme moves, every sidebar label needs the live disk.
       // Keep scroll-time paint reuse for the settled palette only.
       .child(if self.disk.is_some() {

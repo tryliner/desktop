@@ -73,7 +73,7 @@ impl Editor {
       if matches!(event, InputEvent::Change) {
         view.shortcut_editor.cancel();
         view.shortcut_editor.entered = Some(Instant::now());
-        view.scroll.set_offset(Default::default());
+        view.scroll.reset();
         cx.notify();
       }
     })
@@ -219,7 +219,7 @@ impl Settings {
             e.scope = scope;
             e.input
               .update(cx, |input, cx| input.set_value("", window, cx));
-            v.scroll.set_offset(Default::default());
+            v.scroll.reset();
             cx.notify();
           })),
       );
@@ -845,8 +845,7 @@ impl Settings {
       div()
         .id("shortcut-scroll")
         .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&self.scroll)
+        .map(|list| self.scroll.bind(list, cx.entity_id()))
         .child(content),
     )
   }
