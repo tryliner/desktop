@@ -1,10 +1,12 @@
 mod layout;
 mod navigation;
+mod reveal;
 mod search;
 mod settings;
+mod settings_motion;
 mod trace;
 
-use std::{rc::Rc, time::Instant};
+use std::rc::Rc;
 
 use gpui::{
   AnyElement, Context, Entity, FocusHandle, Modifiers, Render, Window, WindowAppearance, div,
@@ -27,7 +29,7 @@ type PageRenderer = dyn Fn(&Layer<Destination>, bool) -> AnyElement;
 pub struct AppFrame {
   page: Box<PageRenderer>,
   pages: Presence<Destination>,
-  dialog: Presence<()>,
+  dialog: settings_motion::SettingsMotion,
   controls: WindowControls,
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
@@ -87,7 +89,7 @@ impl AppFrame {
     Self {
       page: Box::new(page),
       pages: Presence::new(motion::PAGE),
-      dialog: Presence::new(motion::DIALOG),
+      dialog: settings_motion::SettingsMotion::new(),
       controls: WindowControls::new(session, window, cx),
       navigation,
       trace: trace::FrameTrace::from_env(),
@@ -142,17 +144,27 @@ impl AppFrame {
 
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-    let colors = window_colors(self.appearance(window, cx));
+    let appearance = self.appearance(window, cx);
+    let colors = window_colors(appearance);
+    let disk = self
+      .settings
+      .read(cx)
+      .reveal
+      .clone()
+      .sample(appearance, window, cx);
     let state = self.navigation.read(cx);
     let destination = state.destination();
     let overlay = state.overlay();
     let settings_open = overlay == Some(Overlay::Settings);
-    let now = Instant::now();
+    let now = cx.background_executor().now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
     let page_moving = self.pages.update(Some(destination), now, immediate);
-    let dialog_moving = self
-      .dialog
-      .update(settings_open.then_some(()), now, immediate);
+    let (dialog, dialog_moving) = self.dialog.sample(settings_open, now, immediate, || {
+      cx.on_next_frame(window, |view, _, cx| {
+        view.dialog.did_mount();
+        cx.notify();
+      });
+    });
     if page_moving || dialog_moving {
       window.request_animation_frame();
     }
@@ -180,6 +192,7 @@ impl Render for AppFrame {
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,
+      disk,
       trace: self.trace.as_ref(),
     }
     .render(window, cx);
@@ -190,14 +203,24 @@ impl Render for AppFrame {
       .relative()
       .size_full()
       .bg(colors.canvas)
+      .when_some(disk, |frame, d| {
+        d.paint(
+          frame,
+          if window.is_maximized() || window.is_fullscreen() {
+            0.
+          } else {
+            12.
+          },
+          |a| window_colors(a).canvas,
+        )
+      })
       .text_color(colors.foreground)
       .when(!window.is_maximized() && !window.is_fullscreen(), |frame| {
         frame.rounded(px(12.)).overflow_hidden()
       })
       .child(layout)
       .child(self.search.clone())
-      .when_some(self.dialog.layers().first(), |frame, dialog| {
-        let motion = dialog.frame();
+      .when_some(dialog, |frame, motion| {
         frame.child(settings::dialog(
           self.settings.clone(),
           &nav,

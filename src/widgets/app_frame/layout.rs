@@ -22,6 +22,7 @@ pub(super) struct FrameLayout<'a> {
   pub search_anchor: &'a super::search::Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
+  pub disk: Option<super::reveal::Disk>,
   pub colors: &'a WindowColors,
   pub trace: Option<&'a Rc<FrameTrace>>,
 }
@@ -62,6 +63,11 @@ impl FrameLayout<'_> {
         .min_h_0()
         .rounded(px(PANEL_RADIUS))
         .bg(self.colors.panel)
+        .when_some(self.disk, |panel, d| {
+          d.paint(panel, PANEL_RADIUS, |a| {
+            crate::shared::ui::window_colors(a).panel
+          })
+        })
         .overflow_hidden(),
       self.trace,
       "content",

@@ -105,6 +105,7 @@ pub fn repeat_progress(
 
 #[derive(Clone, Copy)]
 pub struct SwapPreset {
+  pub reverse_on_reentry: bool,
   pub enter_y: f32,
   pub exit_y: f32,
   pub enter_blur: f32,
@@ -122,6 +123,7 @@ impl SwapPreset {
 }
 
 pub const PILL_SWAP: SwapPreset = SwapPreset {
+  reverse_on_reentry: false,
   enter_y: 18.,
   exit_y: -18.,
   enter_blur: 0.,
@@ -131,7 +133,18 @@ pub const PILL_SWAP: SwapPreset = SwapPreset {
   bezier: (0.22, 1., 0.36, 1.),
 };
 
+/// Destructive confirmations roll down; plain pills and menus keep their own direction.
+pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
+  reverse_on_reentry: true,
+  enter_y: -18.,
+  exit_y: 18.,
+  enter_blur: 0.6,
+  exit_blur: 0.8,
+  ..PILL_SWAP
+};
+
 pub const ROW_DESC_SWAP: SwapPreset = SwapPreset {
+  reverse_on_reentry: false,
   enter_y: 30.,
   exit_y: -12.,
   enter_blur: 0.6,
@@ -150,6 +163,7 @@ pub struct SwapLayer {
 
 #[derive(Clone)]
 struct ExitingSwap {
+  key: u64,
   text: SharedString,
   from: Frame,
   started_at: Instant,
@@ -159,7 +173,7 @@ struct ExitingSwap {
 struct SwapState {
   key: u64,
   text: SharedString,
-  entered_at: Option<Instant>,
+  entered_at: Option<(Instant, Frame)>,
   exiting: Vec<ExitingSwap>,
 }
 
@@ -174,7 +188,7 @@ impl SwapState {
   }
 
   fn entering_frame(&self, now: Instant, preset: SwapPreset) -> (Frame, bool) {
-    let Some(start) = self.entered_at else {
+    let Some((start, from)) = self.entered_at else {
       return (Frame::VISIBLE, false);
     };
     let elapsed = now.saturating_duration_since(start);
@@ -185,9 +199,9 @@ impl SwapState {
     let eased = preset.ease(progress);
     (
       Frame {
-        y: preset.enter_y * (1. - eased),
-        opacity: eased.clamp(0., 1.),
-        blur: (preset.enter_blur * (1. - eased)).clamp(0., 1.),
+        y: from.y * (1. - eased),
+        opacity: (from.opacity + (1. - from.opacity) * eased).clamp(0., 1.),
+        blur: (from.blur * (1. - eased)).clamp(0., 1.),
         ..Frame::VISIBLE
       },
       true,
@@ -217,10 +231,12 @@ impl SwapState {
       );
     }
 
-    if self.key != key {
+    let changed = self.key != key;
+    if changed {
       let (live, _) = self.entering_frame(now, preset);
       if live.opacity > 0.01 {
         self.exiting.push(ExitingSwap {
+          key: self.key,
           text: std::mem::take(&mut self.text),
           from: live,
           started_at: now,
@@ -232,7 +248,15 @@ impl SwapState {
       }
       self.key = key;
       self.text = text;
-      self.entered_at = Some(now);
+      self.entered_at = Some((
+        now,
+        Frame {
+          y: preset.enter_y,
+          opacity: 0.,
+          blur: preset.enter_blur,
+          ..Frame::VISIBLE
+        },
+      ));
     } else {
       self.text = text;
     }
@@ -258,14 +282,20 @@ impl SwapState {
       let fade = preset.ease(op_p).clamp(0., 1.);
       let opacity = (item.from.opacity * (1. - fade)).clamp(0., 1.);
       if opacity > 0.005 {
+        let frame = Frame {
+          y: item.from.y + (preset.exit_y - item.from.y) * pos,
+          opacity,
+          blur: (item.from.blur + (preset.exit_blur - item.from.blur) * pos).clamp(0., 1.),
+          ..Frame::VISIBLE
+        };
+        // Reuse a still-visible outgoing label on a quick leave/re-entry.
+        if changed && preset.reverse_on_reentry && item.key == key && item.text == self.text {
+          self.entered_at = Some((now, frame));
+          return false;
+        }
         layers.push(SwapLayer {
           text: item.text.clone(),
-          frame: Frame {
-            y: item.from.y + (preset.exit_y - item.from.y) * pos,
-            opacity,
-            blur: (item.from.blur + (preset.exit_blur - item.from.blur) * pos).clamp(0., 1.),
-            ..Frame::VISIBLE
-          },
+          frame,
           exiting: true,
         });
       }
@@ -317,6 +347,39 @@ impl TextSwap {
 mod tests {
   use super::*;
   use gpui::rgba;
+
+  #[test]
+  fn confirmation_rolls_down_and_reverses_without_duplicate_labels() {
+    let now = Instant::now();
+    let mut swap = SwapState::settled(0, "1 GB".into());
+    swap.update(1, "Clear".into(), CONFIRM_SWAP, now, true);
+    let mid = now + Duration::from_millis(32);
+    let (layers, _) = swap.update(1, "Clear".into(), CONFIRM_SWAP, mid, true);
+    assert_eq!(layers.len(), 2);
+    assert!(layers[0].frame.y > 0. && layers[0].frame.blur > 0.);
+    assert!(layers[1].frame.y < 0. && layers[1].frame.blur > 0.);
+    let (back, _) = swap.update(0, "1 GB".into(), CONFIRM_SWAP, mid, true);
+    assert_eq!(back.len(), 2);
+    assert_eq!(back[1].frame, layers[0].frame);
+    let (settled, running) = swap.update(
+      0,
+      "1 GB".into(),
+      CONFIRM_SWAP,
+      mid + CONFIRM_SWAP.duration,
+      true,
+    );
+    assert!(!running);
+    assert_eq!(settled[0].frame, Frame::VISIBLE);
+    let (instant, running) = swap.update(
+      2,
+      "Clear 1 GB".into(),
+      CONFIRM_SWAP,
+      mid + CONFIRM_SWAP.duration,
+      false,
+    );
+    assert!(!running);
+    assert_eq!(instant[0].frame, Frame::VISIBLE);
+  }
 
   #[test]
   fn swap_starts_settled_and_animates_mode_changes_without_restarting_on_text_updates() {

@@ -15,8 +15,8 @@ use super::{Screen, Settings};
 use crate::{
   features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes},
   shared::motion::{
-    Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap, color_transition, physics_spring,
-    smooth, tween_number,
+    CONFIRM_SWAP, Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap, color_transition,
+    physics_spring, smooth, tween_number,
   },
 };
 
@@ -177,7 +177,7 @@ impl Settings {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Div {
-    let c = self.colors;
+    let (caption, c) = self.theme_label(title);
     let animate = self.animate_descriptions();
     let layers = TextSwap::sample(
       (title, "desc"),
@@ -230,7 +230,7 @@ impl Settings {
       .py(px(10.))
       .children(icon)
       .child(
-        div()
+        caption
           .flex_1()
           .min_w_0()
           .flex()
@@ -679,7 +679,11 @@ impl Settings {
       (id, "swap"),
       spec.swap_key,
       spec.shown,
-      PILL_SWAP,
+      if disarm.is_some() {
+        CONFIRM_SWAP
+      } else {
+        PILL_SWAP
+      },
       true,
       window,
       cx,
@@ -714,10 +718,14 @@ impl Settings {
           )
       })
       .children(layers.into_iter().map(|layer| {
-        let label = div()
-          .whitespace_nowrap()
-          .when(spec.truncate, |text| text.max_w_full().truncate())
-          .child(layer.text);
+        let label = if disarm.is_some() {
+          layer.frame.label(layer.text).whitespace_nowrap()
+        } else {
+          div()
+            .whitespace_nowrap()
+            .when(spec.truncate, |text| text.max_w_full().truncate())
+            .child(layer.text)
+        };
         div()
           .absolute()
           .left_0()

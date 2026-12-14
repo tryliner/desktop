@@ -4,7 +4,7 @@ use gpui::{Context, Div, FontWeight, Rgba, Window, div, prelude::*, px, rgb, svg
 use gpui_base::motion::{Easing, transition};
 
 use super::{Settings, controls::measure_text};
-use crate::shared::motion::{PILL_SWAP, TextSwap, color_transition, smooth};
+use crate::shared::motion::{CONFIRM_SWAP, PILL_SWAP, TextSwap, color_transition, smooth};
 
 const SIGN_IN: &str = "Sign in to Liner";
 const SIGNED_OUT: &str = "Not currently signed in to a recognized session.";
@@ -353,7 +353,9 @@ impl Settings {
     let duration = Duration::from_millis(300);
     let bg = color_transition(
       (id, "bg"),
-      if active {
+      if armed {
+        c.danger_fill
+      } else if active {
         if session {
           c.danger_tint
         } else {
@@ -372,7 +374,13 @@ impl Settings {
     );
     let fg = color_transition(
       (id, "fg"),
-      if active { tint } else { c.secondary },
+      if armed {
+        rgb(0xffffff)
+      } else if active {
+        tint
+      } else {
+        c.secondary
+      },
       duration,
       Easing::EaseOut,
       window,
@@ -382,7 +390,7 @@ impl Settings {
       (id, "roll"),
       u64::from(active) + u64::from(armed),
       shown,
-      PILL_SWAP,
+      if session { CONFIRM_SWAP } else { PILL_SWAP },
       true,
       window,
       cx,
@@ -403,7 +411,12 @@ impl Settings {
       div()
         .id(id)
         .cursor_pointer()
-        .on_click(cx.listener(move |v, _, _, cx| v.preview_action(action, cx)))
+        .on_click(cx.listener(move |v, _, _, cx| {
+          if session {
+            v.pill_settle(id, cx);
+          }
+          v.preview_action(action, cx)
+        }))
         .relative()
         .w(width)
         .h(px(30.))
@@ -415,7 +428,7 @@ impl Settings {
         .on_hover(cx.listener(move |view, on: &bool, _, cx| {
           if !*on {
             view.pill_leave(id, None, cx);
-            if armed {
+            if session && view.account_dialog.is(action) {
               view.account_dialog.dismiss();
               cx.notify();
             }
@@ -443,7 +456,7 @@ impl Settings {
             .items_center()
             .justify_center()
             .opacity(layer.frame.opacity)
-            .child(layer.text)
+            .child(layer.frame.label(layer.text).whitespace_nowrap())
         })),
     )
   }

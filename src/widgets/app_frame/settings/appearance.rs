@@ -1,6 +1,8 @@
 use std::time::Duration;
 
-use gpui::{Context, Div, FontWeight, Rgba, Role, Window, div, prelude::*, px, relative, rgb};
+use gpui::{
+  Context, Div, FontWeight, Pixels, Rgba, Role, Window, div, prelude::*, px, relative, rgb,
+};
 use gpui_base::motion::{Easing, Transition, transition};
 
 use super::Settings;
@@ -83,7 +85,28 @@ pub(super) fn matches_query(query: &str) -> bool {
 const SWATCH_SIZE: f32 = 22.;
 const SWATCH_GAP: f32 = 10.;
 const RING_PAD: f32 = 4.;
-const RING_SIZE: f32 = SWATCH_SIZE + RING_PAD * 2.;
+// Snap the inset once per side, not the combined diameter. Otherwise at 110%
+// a 33px ring encloses a 24px swatch with 4px above it and 5px below it.
+struct AccentStrip {
+  inset: Pixels,
+  diameter: Pixels,
+  offsets: [Pixels; Accent::ALL.len() + 1],
+}
+
+impl AccentStrip {
+  fn new(snap: impl Fn(Pixels) -> Pixels) -> Self {
+    let inset = snap(px(RING_PAD));
+    Self {
+      inset,
+      diameter: snap(px(SWATCH_SIZE)) + inset * 2.,
+      offsets: std::array::from_fn(|i| snap(px(i as f32 * (SWATCH_SIZE + SWATCH_GAP)))),
+    }
+  }
+
+  fn width(&self) -> Pixels {
+    self.offsets[Accent::ALL.len()] + self.diameter
+  }
+}
 
 const LEGACY_ACCENT: u32 = 0xdcf4ca;
 const DARK_INK: u32 = 0x10140d;
@@ -492,13 +515,23 @@ impl Settings {
             }
             cx.notify();
           }))
-          .on_click(cx.listener(move |view, _, window, cx| {
-            view.theme = mode;
-            view.colors = super::Palette::new(view.theme.resolve(window.appearance()), view.accent);
-            view.sync_editor_style(window, cx, false);
-            cx.emit(super::Changed);
-            cx.notify();
-          }))
+          .on_click(
+            cx.listener(move |view, event: &gpui::ClickEvent, window, cx| {
+              view.reveal.start(
+                view.theme.resolve(window.appearance()),
+                mode.resolve(window.appearance()),
+                event,
+                window,
+                cx,
+              );
+              view.theme = mode;
+              view.colors =
+                super::Palette::new(view.theme.resolve(window.appearance()), view.accent);
+              view.sync_editor_style(window, cx, false);
+              cx.emit(super::Changed);
+              cx.notify();
+            }),
+          )
           .child(
             div()
               .w_full()
@@ -528,9 +561,8 @@ impl Settings {
       .iter()
       .position(|a| *a == self.accent)
       .unwrap_or(Accent::ALL.len());
-    let step = SWATCH_SIZE + SWATCH_GAP;
-    let total_w = (Accent::ALL.len() + 1) as f32 * step - SWATCH_GAP + RING_PAD * 2.;
-    let target_x = px(index as f32 * step);
+    let strip = AccentStrip::new(|value| window.pixel_snap(value));
+    let target_x = strip.offsets[index];
     let ring_x = transition(
       "accent-ring-x",
       target_x,
@@ -550,15 +582,15 @@ impl Settings {
     div()
       .relative()
       .flex_shrink_0()
-      .w(px(total_w))
-      .mx(px(-RING_PAD))
-      .h(px(RING_SIZE))
+      .w(strip.width())
+      .mx(-strip.inset)
+      .h(strip.diameter)
       .child(
         div()
           .absolute()
           .left(ring_x)
           .top_0()
-          .size(px(RING_SIZE))
+          .size(strip.diameter)
           .rounded_full()
           .border_2()
           .border_color(ring_color),
@@ -577,8 +609,8 @@ impl Settings {
           .tab_index(0)
           .cursor_pointer()
           .absolute()
-          .left(px(RING_PAD + i as f32 * step))
-          .top(px(RING_PAD))
+          .left(strip.offsets[i] + strip.inset)
+          .top(strip.inset)
           .size(px(SWATCH_SIZE))
           .rounded_full()
           .bg(accent.swatch(dark))
@@ -626,6 +658,7 @@ impl Settings {
       general.push(self.setting_row(label, desc.into(), None, menu, window, cx));
     }
     if matches_theme(regular) {
+      let (caption, c) = self.theme_label("theme-caption");
       general.push(
         div()
           .flex()
@@ -635,7 +668,7 @@ impl Settings {
           .py(px(10.))
           .flex_shrink_0()
           .child(
-            div()
+            caption
               .flex()
               .flex_col()
               .gap(px(3.))
@@ -714,6 +747,12 @@ impl Settings {
         .py(px(4.))
         .bg(c.fill)
         .rounded(px(12.))
+        .when_some(self.disk, |card, d| {
+          d.paint(card, 12., |a| {
+            let palette = super::Palette::new(a, self.accent);
+            palette.surface.blend(palette.fill)
+          })
+        })
         .children(rows)
     };
     let content = div()
@@ -733,7 +772,9 @@ impl Settings {
             .flex_shrink_0()
             .gap(px(8.))
             .child(
-              div()
+              self
+                .theme_label("appearance-sidebar")
+                .0
                 .px(px(2.))
                 .line_height(px(20.))
                 .text_size(px(14.))
@@ -780,6 +821,26 @@ mod tests {
       assert!(matches_query(term), "{term}");
     }
     assert!(!matches_query("sign-in methods"));
+  }
+
+  #[test]
+  fn selected_ring_and_swatch_share_a_device_pixel_center() {
+    for scale in [1., 1.1, 1.125, 1.25, 1.5, 1.75, 2.] {
+      // Work directly in device pixels, with GPUI's half-toward-zero rounding.
+      let snap = |value: Pixels| px((f32::from(value) * scale - 0.5_f32).ceil());
+      let strip = AccentStrip::new(snap);
+      let swatch = snap(px(SWATCH_SIZE));
+      let pad = snap(px(RING_PAD));
+      assert_eq!(strip.diameter, swatch + pad * 2.);
+      for (i, offset) in strip.offsets.iter().copied().enumerate() {
+        let left = if i == Accent::ALL.len() {
+          strip.width() - pad - swatch
+        } else {
+          offset + strip.inset
+        };
+        assert_eq!(offset + strip.diameter / 2., left + swatch / 2.);
+      }
+    }
   }
 
   #[test]

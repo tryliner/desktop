@@ -201,6 +201,8 @@ impl Palette {
 pub(super) struct Settings {
   nav: Entity<Navigation>,
   pub(super) theme: ThemePreference,
+  pub(super) reveal: super::reveal::Reveal,
+  disk: Option<super::reveal::Disk>,
   accent: appearance::Accent,
   colors: Palette,
   tab: Tab,
@@ -219,6 +221,7 @@ pub(super) struct Settings {
   user_interacted: bool,
   input: Entity<InputState>,
   scroll: ScrollHandle,
+  sidebar: Entity<sidebar::Sidebar>,
   sidebar_scroll: ScrollHandle,
   hovered_pill: Option<&'static str>,
   hover_intent: Option<HoverIntent>,
@@ -239,6 +242,12 @@ pub(super) struct Settings {
 }
 
 impl Settings {
+  fn theme_label(&self, id: &'static str) -> (gpui::Div, Palette) {
+    let (node, theme) = self.reveal.label(id, self.disk);
+    let colors = theme.map_or(self.colors, |a| Palette::new(a, self.accent));
+    (node.text_color(colors.primary), colors)
+  }
+
   pub(super) fn new(
     app_id: &'static str,
     nav: Entity<Navigation>,
@@ -252,11 +261,14 @@ impl Settings {
       }
     })
     .detach();
+    let owner = cx.weak_entity();
     let accent = appearance::Accent::Mono;
     Self {
       nav,
       input,
       theme: ThemePreference::System,
+      reveal: Default::default(),
+      disk: None,
       accent,
       colors: Palette::new(window.appearance(), accent),
       tab: Tab::Playback,
@@ -274,6 +286,7 @@ impl Settings {
       opened_at: Instant::now(),
       user_interacted: false,
       scroll: ScrollHandle::new(),
+      sidebar: cx.new(|_| sidebar::Sidebar(owner)),
       sidebar_scroll: ScrollHandle::new(),
       hovered_pill: None,
       hover_intent: None,
@@ -299,6 +312,7 @@ impl Settings {
   }
 
   pub(super) fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.reveal = Default::default();
     self.clear_interactions();
     self.opened_at = Instant::now();
     self.user_interacted = false;
@@ -306,6 +320,7 @@ impl Settings {
     self.screen_entered_at = None;
     self.scroll.set_offset(Default::default());
     self.sidebar_scroll.set_offset(Default::default());
+    self.invalidate_sidebar(cx);
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
     self.sync_editor_style(window, cx, true);
     self.picker = None;
@@ -617,6 +632,12 @@ impl Settings {
 impl Render for Settings {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
+    self.disk = self
+      .reveal
+      .sample(self.theme.resolve(window.appearance()), window, cx);
+    if self.disk.is_none() {
+      self.reveal = Default::default();
+    }
     let c = self.colors;
     let query = self.input.read(cx).value().trim().to_lowercase();
     if self
@@ -667,7 +688,8 @@ impl Render for Settings {
           .children(self.tabs.layers().iter().map(|layer| {
             let frame = layer.frame();
             let (title, desc) = layer.key.header();
-            div()
+            let (heading, c) = self.theme_label("settings-title");
+            heading
               .absolute()
               .left_0()
               .right_0()
@@ -742,12 +764,26 @@ impl Render for Settings {
       .size_full()
       .flex()
       .bg(c.canvas)
+      .when_some(self.disk, |frame, d| {
+        d.paint(frame, 20., |a| Palette::new(a, self.accent).canvas)
+      })
       .rounded(px(20.))
       .font_family(SETTINGS_FONT)
       .text_color(c.primary)
       .text_size(px(13.))
       .line_height(px(20.))
-      .child(self.sidebar(&query, window, cx))
+      // While the theme moves, every sidebar label needs the live disk.
+      // Keep scroll-time paint reuse for the settled palette only.
+      .child(if self.disk.is_some() {
+        self.sidebar.clone().into_element()
+      } else {
+        self.sidebar.clone().cached(
+          gpui::StyleRefinement::default()
+            .w(px(240.))
+            .h_full()
+            .flex_shrink_0(),
+        )
+      })
       .child(
         div()
           .flex_1()
@@ -760,6 +796,9 @@ impl Render for Settings {
           .rounded_l(px(8.))
           .overflow_hidden()
           .bg(c.surface)
+          .when_some(self.disk, |panel, d| {
+            d.paint(panel, 14., |a| Palette::new(a, self.accent).surface)
+          })
           .child(header)
           .child(main),
       )
