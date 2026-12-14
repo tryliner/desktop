@@ -382,3 +382,18 @@ fn desktop_seeks_are_relative_to_the_actor_and_reject_old_tracks() {
     });
     assert_eq!(rig.state().anchor.position, secs(30));
 }
+
+#[test]
+fn live_eq_changes_are_normalized_and_survive_track_changes() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    let mut gains = [2.25; 10];
+    gains[..4].copy_from_slice(&[-20.0, 20.0, f32::NAN, -1.25]);
+    rig.send(Action::SetEqualizer(gains));
+    let expected = [-12.0, 12.0, 0.0, -1.0, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5];
+    assert_eq!(rig.state().eq_gains, expected);
+    assert_eq!(rig.sessions(), 1);
+    let preset = crate::equalizer::pack(expected);
+    assert_eq!(rig.session(0, |s| s.controls.eq()), preset);
+    rig.send(Action::Next);
+    assert_eq!(rig.session(1, |s| s.controls.eq()), preset);
+}

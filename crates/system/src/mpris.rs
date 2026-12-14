@@ -237,6 +237,7 @@ mod tests {
                 rate: 0.0,
             },
             volume: 1.0,
+            eq_gains: [0.0; 10],
             output_id: None,
             error: None,
         };

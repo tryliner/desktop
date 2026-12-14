@@ -42,6 +42,7 @@ pub enum Action {
         position: Duration,
     },
     SetVolume(f32),
+    SetEqualizer([f32; 10]),
     SetOutput(Option<String>),
     Stop,
 }
@@ -103,6 +104,7 @@ pub struct State {
     pub can_next: bool,
     pub anchor: Anchor,
     pub volume: f32,
+    pub eq_gains: [f32; 10],
     /// None follows the system default.
     pub output_id: Option<String>,
     pub error: Option<String>,
@@ -149,6 +151,7 @@ impl<E: Engine> Actor<E> {
             can_next: false,
             anchor: Anchor::still(Duration::ZERO),
             volume: 1.0,
+            eq_gains: [0.0; 10],
             output_id: None,
             error: None,
         };
@@ -238,6 +241,12 @@ impl<E: Engine> Actor<E> {
                     self.command(Action::Next);
                 } else {
                     self.command(Action::Seek(to));
+                }
+            }
+            Action::SetEqualizer(gains) => {
+                self.state.eq_gains = crate::equalizer::normalize(gains);
+                if let Some(session) = &self.session {
+                    session.controls.set_eq(self.state.eq_gains);
                 }
             }
             Action::SetVolume(volume) => {
@@ -372,6 +381,7 @@ impl<E: Engine> Actor<E> {
             }
             None => {
                 let controls = Arc::new(Controls::new(self.paused, self.state.volume));
+                controls.set_eq(self.state.eq_gains);
                 let seeks = self.engine.start(playback, controls.clone());
                 Session {
                     id,

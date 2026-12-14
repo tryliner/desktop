@@ -3,6 +3,7 @@
 
 mod decode;
 mod engine;
+mod equalizer;
 mod output;
 mod player;
 mod resample;

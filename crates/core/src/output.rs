@@ -9,6 +9,7 @@ use ringbuf::{HeapCons, HeapProd, HeapRb};
 
 use crate::decode::Spec;
 use crate::engine::Controls;
+use crate::equalizer::Equalizer;
 
 /// How much decoded audio sits between the decoder and the sound card.
 const BUFFER_SECONDS: usize = 2;
@@ -120,6 +121,7 @@ impl Output {
         let (producer, consumer) = buffer.split();
         let shared = Arc::new(Shared::default());
         let renderer = Renderer {
+            eq: Equalizer::new(spec.rate, spec.channels, controls.eq()),
             consumer,
             controls,
             shared: shared.clone(),
@@ -174,6 +176,7 @@ impl Output {
 
 pub(crate) struct Renderer {
     consumer: HeapCons<f32>,
+    eq: Equalizer,
     controls: Arc<Controls>,
     shared: Arc<Shared>,
     channels: usize,
@@ -195,8 +198,10 @@ impl Renderer {
         self.shared
             .latency_nanos
             .store(latency.as_nanos() as u64, Ordering::Relaxed);
+        let preset = self.controls.eq();
         if self.shared.flush.load(Ordering::Acquire) {
             self.consumer.clear();
+            self.eq.reset(preset);
             self.shared.frames.store(0, Ordering::Relaxed);
             self.shared.flush.store(false, Ordering::Release);
         }
@@ -204,10 +209,12 @@ impl Renderer {
             data.fill(T::EQUILIBRIUM);
             return;
         }
+        self.eq.update(preset);
         let volume = self.controls.volume();
         let mut taken = 0;
         for (slot, sample) in data.iter_mut().zip(self.consumer.pop_iter()) {
-            *slot = T::from_sample(sample * volume);
+            let sample = self.eq.sample(taken % self.channels, sample);
+            *slot = T::from_sample((sample * volume).clamp(-1.0, 1.0));
             taken += 1;
         }
         data[taken..].fill(T::EQUILIBRIUM);
@@ -235,4 +242,38 @@ where
         move |error| errors.record(error),
         None,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_eq_applies_to_buffered_samples_and_seek_clears_the_tail() {
+        let controls = Arc::new(Controls::new(false, 1.0));
+        let (mut output, mut renderer) = Output::buffer(
+            Spec {
+                rate: 48000,
+                channels: 2,
+            },
+            controls.clone(),
+        );
+        let mut input = vec![0.0; 4096];
+        input[2000] = 0.75;
+        output.push(&input);
+        let mut gains = [0.0; 10];
+        gains[0] = 12.0;
+        controls.set_eq(gains);
+        let mut samples = vec![0.0f32; 2048];
+        renderer.render(&mut samples, Duration::ZERO);
+        assert!(samples[2000] > 0.18 && samples[2000] < 0.2);
+        assert!(samples[2002] > 0.0);
+        assert!(samples.iter().skip(1).step_by(2).all(|s| *s == 0.0));
+        output.flush();
+        renderer.render(&mut samples, Duration::ZERO);
+        assert!(!output.flushing());
+        output.push(&[0.0; 2048]);
+        renderer.render(&mut samples, Duration::ZERO);
+        assert!(samples.iter().all(|s| *s == 0.0));
+    }
 }
