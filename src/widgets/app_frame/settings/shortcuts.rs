@@ -1,7 +1,9 @@
 //! Mirrors the Electron shortcut editor. All interactions stay inside this preview.
 mod model;
 use super::{Settings, controls::measure_text};
-use crate::shared::motion::{ACCENT_EASE, PILL_SWAP, TextSwap, color_transition, physics_spring};
+use crate::shared::motion::{
+  ACCENT_EASE, CONFIRM_SWAP, TextSwap, color_transition, physics_spring,
+};
 use gpui::{
   Context, Div, Entity, FontWeight, KeyDownEvent, Modifiers, MouseButton, Role, Task, Window, div,
   prelude::*, px, rgb, rgba, svg,
@@ -252,7 +254,7 @@ impl Settings {
       ("shortcut-reset", "label"),
       mode,
       reset,
-      PILL_SWAP,
+      CONFIRM_SWAP,
       true,
       window,
       cx,
@@ -361,7 +363,11 @@ impl Settings {
               cx.notify();
             }
           }))
+          .on_mouse_move(cx.listener(|v, event: &gpui::MouseMoveEvent, _, cx| {
+            v.pill_move("shortcut-reset", event.position, cx)
+          }))
           .on_click(cx.listener(|v, _, _, cx| {
+            v.pill_settle("shortcut-reset", cx);
             let e = &mut v.shortcut_editor;
             if let Some(previous) = e.undo.take() {
               e.values = previous;
@@ -391,7 +397,7 @@ impl Settings {
               .items_center()
               .justify_center()
               .opacity(layer.frame.opacity)
-              .child(layer.text)
+              .child(layer.frame.label(layer.text).whitespace_nowrap())
           })),
       )
   }

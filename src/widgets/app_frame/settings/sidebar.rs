@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Div, FontWeight, Role, Window, div, prelude::*, px, svg};
+use gpui::{Context, Div, FontWeight, Role, WeakEntity, Window, div, prelude::*, px, svg};
 use gpui_base::{
   input::Input,
   motion::{Easing, spring},
@@ -76,8 +76,32 @@ fn search_target(current: Tab, query: &str) -> Tab {
     .unwrap_or(current)
 }
 
+// A wheel event in the content pane invalidates Settings, not the navigation.
+// Let GPUI reuse its layout and paint while keeping input, scrolling and
+// motion frame requests attached to their own reactive boundary.
+pub(super) struct Sidebar(pub(super) WeakEntity<Settings>);
+
+impl Render for Sidebar {
+  fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    self
+      .0
+      .update(cx, |settings, cx| {
+        let query = settings.input.read(cx).value().trim().to_lowercase();
+        settings.sidebar(&query, window, cx)
+      })
+      .unwrap_or_else(|_| div())
+  }
+}
+
 impl Settings {
+  // Selection, query and hover are owned by Settings. GPUI tracks changes
+  // to the sidebar's inherited text color, bounds and child views itself.
+  pub(super) fn invalidate_sidebar(&self, cx: &mut Context<Self>) {
+    self.sidebar.update(cx, |_, cx| cx.notify());
+  }
+
   pub(super) fn select(&mut self, tab: Tab, cx: &mut Context<Self>) {
+    self.invalidate_sidebar(cx);
     if !matches!(self.screen, Screen::Main) {
       return;
     }
@@ -112,7 +136,7 @@ impl Settings {
   }
 
   pub(super) fn sidebar(&self, query: &str, window: &mut Window, cx: &mut Context<Self>) -> Div {
-    let c = self.colors;
+    let (column, c) = self.theme_label("settings-sidebar");
     let search = div()
       .flex()
       .items_center()
@@ -203,15 +227,16 @@ impl Settings {
       if !sections.is_empty() {
         cursor_y += group_gap;
       }
+      let (heading, group_colors) = self.theme_label(group);
       let mut section = div().flex().flex_col().flex_shrink_0().gap(item_gap).child(
-        div()
+        heading
           .h(header_h)
           .px(px(9.))
           .pb(px(6.))
           .text_size(px(12.))
           .line_height(px(16.))
           .font_weight(FontWeight::MEDIUM)
-          .text_color(c.muted)
+          .text_color(group_colors.muted)
           .child(group),
       );
       cursor_y += header_h;
@@ -257,8 +282,27 @@ impl Settings {
           cx,
         );
 
+        let (item, ink) = self.theme_label(id);
+        let (text_fg, icon_fg) = if self.disk.is_some() {
+          (
+            if selected || hovered {
+              ink.primary
+            } else {
+              ink.secondary
+            },
+            if selected {
+              ink.primary
+            } else if hovered {
+              ink.secondary
+            } else {
+              ink.muted
+            },
+          )
+        } else {
+          (text_fg, icon_fg)
+        };
         section = section.child(
-          div()
+          item
             .id(id)
             .role(if tab.is_some() {
               Role::Tab
@@ -288,7 +332,7 @@ impl Settings {
                   } else if view.hovered_nav == Some(id) {
                     view.hovered_nav = None;
                   }
-                  cx.notify();
+                  view.invalidate_sidebar(cx);
                 }))
                 .on_click(cx.listener(move |view, _, _, cx| {
                   if let Some(tab) = tab {
@@ -423,7 +467,7 @@ impl Settings {
           ),
       );
 
-    div()
+    column
       .w(px(240.))
       .h_full()
       .flex_shrink_0()

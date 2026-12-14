@@ -10,7 +10,7 @@ use gpui::{
 use gpui_base::motion::{Easing, Transition, transition};
 
 use super::Settings;
-use crate::shared::motion::{color_transition, smooth};
+use crate::shared::motion::{PILL_SWAP, TextSwap, color_transition, smooth};
 
 #[derive(Default)]
 pub(super) struct MenuState {
@@ -82,6 +82,33 @@ impl Settings {
       cx,
     )
     .clamp(0., 1.);
+    // Roll only the value. The button, chevron and popup anchor stay fixed;
+    // keyboard highlights are previews and never start a swap.
+    let values = TextSwap::sample(
+      (label, "select-value"),
+      selected as u64,
+      value,
+      PILL_SWAP,
+      true,
+      window,
+      cx,
+    );
+    let value_slot = div()
+      .relative()
+      .min_w_0()
+      .flex_1()
+      .h(px(20.))
+      .overflow_hidden()
+      .children(values.into_iter().map(|layer| {
+        div()
+          .absolute()
+          .left_0()
+          .right_0()
+          .top(px(layer.frame.y))
+          .opacity(layer.frame.opacity)
+          .truncate()
+          .child(layer.text)
+      }));
     let select = Rc::new(select);
     let choose = select.clone();
     let trigger = div()
@@ -99,7 +126,7 @@ impl Settings {
       .rounded(px(11.))
       .bg(bg)
       .font_weight(FontWeight::MEDIUM)
-      .child(div().min_w_0().flex_1().truncate().child(value))
+      .child(value_slot)
       .child(
         svg()
           .path("navigation/forward.svg")
