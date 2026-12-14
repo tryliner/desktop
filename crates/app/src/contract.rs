@@ -14,10 +14,48 @@ pub enum Request {
     /// The page (re)loaded and wants the whole state, then every change.
     Subscribe,
     ListOutputs,
+    Window {
+        action: WindowAction,
+    },
     Command {
         id: u32,
         action: Action,
     },
+}
+
+#[derive(Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum WindowAction {
+    GetState,
+    Minimize,
+    ToggleMaximize,
+    ToggleFullscreen,
+    SetAlwaysOnTop { enabled: bool },
+    Close,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowState {
+    maximized: bool,
+    minimized: bool,
+    fullscreen: bool,
+    focused: bool,
+    always_on_top: bool,
+}
+
+impl From<liner_shell::WindowState> for WindowState {
+    fn from(state: liner_shell::WindowState) -> Self {
+        Self {
+            maximized: state.maximized,
+            minimized: state.minimized,
+            fullscreen: state.fullscreen,
+            focused: state.focused,
+            always_on_top: state.always_on_top,
+        }
+    }
 }
 
 #[derive(Deserialize, TS)]
@@ -81,6 +119,9 @@ impl From<Action> for core::Action {
 #[ts(export)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Event {
+    Window {
+        state: WindowState,
+    },
     State {
         state: PlayerState,
     },

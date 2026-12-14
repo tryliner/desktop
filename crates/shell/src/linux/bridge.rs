@@ -87,12 +87,9 @@ pub fn receive(
     Some(CefString::from(&text).to_string())
 }
 
-fn is_ours(frame: &Frame, origin: &str) -> bool {
+pub(super) fn is_ours(frame: &Frame, origin: &str) -> bool {
     let url = CefString::from(&frame.url()).to_string();
-    let inside = url
-        .strip_prefix(origin)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
-    frame.is_main() != 0 && inside
+    frame.is_main() != 0 && super::navigation::inside(&url, origin)
 }
 
 wrap_task! {

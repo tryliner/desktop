@@ -24,7 +24,17 @@ pub struct Config {
     pub devtools_port: Option<u16>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct WindowState {
+    pub maximized: bool,
+    pub minimized: bool,
+    pub fullscreen: bool,
+    pub focused: bool,
+    pub always_on_top: bool,
+}
+
 /// What the app does with a message from the page.
 pub trait Host: Send + Sync + 'static {
     fn message(&self, page: Page, text: &str);
+    fn window_changed(&self, page: Page, state: WindowState);
 }

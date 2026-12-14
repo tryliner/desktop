@@ -580,6 +580,15 @@ button.apple-glass-action:hover,
   mix-blend-mode: normal;
 }
 
+[data-window-drag] {
+  -webkit-app-region: drag;
+}
+
+[data-no-window-drag],
+[data-window-drag] :is(button, input, select, textarea, a, [role="button"]) {
+  -webkit-app-region: no-drag;
+}
+
 body[data-edge-to-edge="true"] {
   padding: 0 !important;
 }

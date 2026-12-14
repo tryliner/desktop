@@ -942,6 +942,7 @@ name = "liner-shell"
 version = "0.1.0"
 dependencies = [
  "cef",
+ "url",
 ]
 
 [[package]]
