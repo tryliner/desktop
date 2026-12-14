@@ -82,10 +82,9 @@ impl Search {
         .opacity(frame.opacity)
         .whitespace_nowrap()
     };
-    // Apply SF Pro Text’s optical offset to the editor and both moving labels together.
+    // Center the same 20px text slot for the live editor and both moving labels.
     let field = div()
       .relative()
-      .top(px(-1.))
       .w_full()
       .h(line_height)
       .text_size(px(16.))

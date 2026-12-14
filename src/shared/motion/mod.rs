@@ -37,13 +37,17 @@ impl Frame {
 #[derive(Clone, Copy)]
 pub enum Preset {
   Page,
-  Popup { travel: f32 },
+  #[cfg(test)]
+  Popup {
+    travel: f32,
+  },
 }
 
 impl Preset {
   pub const fn initial(self) -> Frame {
     match self {
       Self::Page => PAGE_START,
+      #[cfg(test)]
       Self::Popup { travel } => Frame {
         opacity: 0.,
         blur: 1.,
@@ -55,7 +59,8 @@ impl Preset {
 }
 
 pub const PAGE: Preset = Preset::Page;
-pub const DIALOG: Preset = Preset::Popup { travel: 10. };
+#[cfg(test)]
+const DIALOG: Preset = Preset::Popup { travel: 10. };
 
 const PAGE_START: Frame = Frame {
   opacity: 0.,
@@ -93,6 +98,7 @@ struct Track {
   from: Sample,
   current: Sample,
   start: Instant,
+  #[cfg(test)]
   progress: SpringState,
 }
 
@@ -103,6 +109,7 @@ impl Track {
       from: sample,
       current: sample,
       start,
+      #[cfg(test)]
       progress: SpringState {
         position: frame.opacity,
         velocity: 0.,
@@ -110,11 +117,12 @@ impl Track {
     }
   }
 
-  fn sample(&mut self, now: Instant, preset: Preset, exiting: bool) -> bool {
+  fn sample(&mut self, now: Instant, _preset: Preset, exiting: bool) -> bool {
     let elapsed = now.saturating_duration_since(self.start);
     // Search and Settings share a single normalized spring for travel, fade
     // and focus. Presence retains the outgoing layers across rapid reversals.
-    if let Preset::Popup { travel } = preset {
+    #[cfg(test)]
+    if let Preset::Popup { travel } = _preset {
       let target = if exiting { 0. } else { 1. };
       if self.progress.position == target && self.progress.velocity == 0. {
         return false;
@@ -127,7 +135,7 @@ impl Track {
           velocity: 0.,
         };
         self.current = Sample::still(if exiting {
-          preset.initial()
+          _preset.initial()
         } else {
           Frame::VISIBLE
         });

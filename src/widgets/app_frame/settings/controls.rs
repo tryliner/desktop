@@ -240,7 +240,7 @@ impl Settings {
               .text_size(px(14.))
               .line_height(px(18.))
               .font_weight(FontWeight::MEDIUM)
-              .child(title),
+              .child(self.opening_label(title)),
           )
           .child(desc_view),
       )

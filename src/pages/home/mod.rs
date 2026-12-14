@@ -1,13 +1,19 @@
 mod backdrop;
+mod glyph;
+mod hint;
 mod modal;
 
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+  cell::{Cell, RefCell},
+  rc::Rc,
+  time::Duration,
+};
 
 use gpui::{
-  App, Bounds, Context, Entity, FocusHandle, IntoElement, Pixels, RenderOnce, Rgba, Role, Window,
-  canvas, div, prelude::*, px, rgb, svg,
+  App, Bounds, Context, Entity, FocusHandle, IntoElement, MouseButton, Pixels, RenderOnce, Rgba,
+  Role, Window, canvas, div, prelude::*, px, rgb, svg,
 };
-use gpui_base::motion::Easing;
+use gpui_base::motion::{Easing, Transition, transition};
 
 use crate::shared::{
   motion::{ControlMotion, Frame, Morph, PILL_SWAP_DOWN, color_transition, state_switch},
@@ -83,6 +89,10 @@ pub struct HomeState {
   pub(super) draft_discovery: WaveDiscovery,
   hovered_play: bool,
   hovered_settings: bool,
+  hovered_glyph: bool,
+  pressed_glyph: bool,
+  glyph: glyph::Glyph,
+  hint: Rc<RefCell<hint::Hint>>,
   pub(super) hovered_modal_close: bool,
   pub(super) hovered_modal_cancel: bool,
   pub(super) hovered_modal_play: bool,
@@ -105,6 +115,10 @@ impl HomeState {
       draft_discovery: WaveDiscovery::Balanced,
       hovered_play: false,
       hovered_settings: false,
+      hovered_glyph: false,
+      pressed_glyph: false,
+      glyph: Default::default(),
+      hint: Rc::new(RefCell::new(hint::Hint::load())),
       hovered_modal_close: false,
       hovered_modal_cancel: false,
       hovered_modal_play: false,
@@ -122,6 +136,7 @@ impl HomeState {
   }
 
   fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.hint.borrow_mut().note_configure();
     self.draft_style_id = self.style_id;
     self.draft_discovery = self.discovery;
     self.hovered_modal_close = false;
@@ -381,6 +396,104 @@ impl RenderOnce for HomePage {
           .text_color(primary),
       );
 
+    let home = self.state.read(cx);
+    let wave = home.glyph.clone();
+    let hovered_glyph = home.hovered_glyph;
+    let glyph_target = if home.pressed_glyph && !self.exiting {
+      0.97
+    } else {
+      1.
+    };
+    let hint_state = home.hint.clone();
+    let hint = hint_state.borrow_mut().frame(window, cx);
+    let glyph_scale = transition(
+      "my-wave-glyph-scale",
+      glyph_target,
+      Transition::new(Duration::from_millis(200)).easing(Easing::CubicBezier {
+        x1: 0.4,
+        y1: 0.,
+        x2: 0.2,
+        y2: 1.,
+      }),
+      window,
+      cx,
+    );
+    let glyph_hover = self.state.clone();
+    let glyph_press = self.state.clone();
+    let glyph_release = self.state.clone();
+    let glyph_cancel = self.state.clone();
+    let glyph_click = self.state.clone();
+    let wave = div()
+      .absolute()
+      .right(px(24.))
+      .top_0()
+      .h_full()
+      .aspect_ratio(1.85)
+      .max_w(gpui::relative(0.56))
+      .child(
+        div()
+          .id("my-wave-glyph")
+          .size_full()
+          .rounded_full()
+          .when(!self.exiting, |button| {
+            button
+              .role(Role::Button)
+              .aria_label("Configure your wave")
+              .aria_expanded(settings_open)
+              .tab_index(0)
+              .cursor_pointer()
+              .focus_visible(|style| style.border_2().border_color(Rgba { a: 0.5, ..primary }))
+              .on_hover(move |on: &bool, _, cx| {
+                glyph_hover.update(cx, |s, cx| {
+                  s.hovered_glyph = *on;
+                  cx.notify();
+                });
+              })
+              .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                glyph_press.update(cx, |s, cx| {
+                  s.pressed_glyph = true;
+                  cx.notify();
+                });
+              })
+              .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                glyph_release.update(cx, |s, cx| {
+                  s.pressed_glyph = false;
+                  cx.notify();
+                });
+              })
+              .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
+                glyph_cancel.update(cx, |s, cx| {
+                  if s.pressed_glyph {
+                    s.pressed_glyph = false;
+                    cx.notify();
+                  }
+                });
+              })
+              .on_click(move |_, window, cx| {
+                glyph_click.update(cx, |s, cx| s.open_settings(window, cx));
+              })
+          })
+          .child(
+            glyph::element(
+              wave,
+              dark,
+              accent.text,
+              playing,
+              hovered_glyph,
+              !self.exiting,
+              glyph_scale,
+            )
+            .size_full(),
+          ),
+      )
+      .child(hint::element(
+        hint,
+        &self.state,
+        dark,
+        accent.text,
+        self.exiting,
+      ));
+
     let hero = div()
       .relative()
       .w_full()
@@ -391,6 +504,7 @@ impl RenderOnce for HomePage {
       .px(px(24.))
       .pt(px(24.))
       .pb(px(14.))
+      .child(wave)
       .child(
         div()
           .flex()

@@ -47,7 +47,7 @@ use crate::{
     storage::{Category, Overview, Preferences, Storage, format_bytes},
   },
   shared::{
-    motion::{ControlMotion, SMOOTH_EASE, color_transition},
+    motion::{ControlMotion, Frame, SMOOTH_EASE, color_transition},
     ui::ThemePreference,
   },
 };
@@ -245,6 +245,7 @@ pub(super) struct Settings {
   hovered_nav: Option<&'static str>,
   hovered_theme: Option<ThemePreference>,
   hovered_close: bool,
+  pub(super) opening_blur: f32,
   armed: Option<Category>,
   disarm: Option<Task<()>>,
   store: io::Result<Storage>,
@@ -292,7 +293,7 @@ impl Settings {
           .bottom_0()
           .overflow_hidden()
           .children(layers.iter().flat_map(|layer| {
-            let frame = layer.frame;
+            let frame = self.defocus(layer.frame);
             let top = headroom + frame.y;
             [
               frame
@@ -329,6 +330,26 @@ impl Settings {
     super::reveal::wave_svg(self.disk, asset, color, move |appearance| {
       ink(Palette::new(appearance, accent))
     })
+  }
+
+  fn defocus(&self, frame: Frame) -> Frame {
+    Frame {
+      blur: frame.blur.max(self.opening_blur),
+      ..frame
+    }
+  }
+
+  fn opening_label(&self, text: impl Into<gpui::SharedString>) -> gpui::AnyElement {
+    let text = text.into();
+    if self.opening_blur > 0.01 {
+      self
+        .defocus(Frame::VISIBLE)
+        .label(text)
+        .whitespace_nowrap()
+        .into_any_element()
+    } else {
+      text.into_any_element()
+    }
   }
 
   fn theme_label(&self, id: &'static str) -> (gpui::Div, Palette) {
@@ -410,6 +431,7 @@ impl Settings {
       hovered_nav: None,
       hovered_theme: None,
       hovered_close: false,
+      opening_blur: 0.,
       armed: None,
       disarm: None,
       store: Storage::load(app_id),
@@ -988,7 +1010,7 @@ impl Render for Settings {
       .line_height(px(SETTINGS_LINE_HEIGHT))
       // While the theme moves, every sidebar label needs the live disk.
       // Keep scroll-time paint reuse for the settled palette only.
-      .child(if self.disk.is_some() {
+      .child(if self.disk.is_some() || self.opening_blur > 0.01 {
         self.sidebar.clone().into_element()
       } else {
         self.sidebar.clone().cached(

@@ -11,6 +11,7 @@ pub(super) fn sidebar(
   disk: Option<super::reveal::Disk>,
   accent: (super::settings::Accent, gpui::WindowAppearance),
   search_anchor: &super::search::Anchor,
+  settings_anchor: &super::search::Anchor,
   show_cached: bool,
   cx: &App,
 ) -> Div {
@@ -116,6 +117,9 @@ pub(super) fn sidebar(
           .aria_selected(selected)
           .when(id == "search", |button| {
             button.child(super::search::anchor(search_anchor.clone()))
+          })
+          .when(id == "settings", |button| {
+            button.child(super::search::anchor(settings_anchor.clone()))
           })
           .when(selected, |button| button.bg(colors.selected))
         }),
