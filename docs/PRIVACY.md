@@ -77,6 +77,15 @@ If you sign in with your YouTube account (TV device-code sign-in):
 | **Image hosts** (YouTube, Google, SoundCloud, `covers.tryliner.fun`)                         | Requests for cover images                                  | Showing covers                                                                                |
 | **Connectivity checks** (`api`, `covers` and `link.tryliner.fun`, `google.com/generate_204`) | Your IP                                                    | When several requests fail in a row, or when you run the check. Results are shown only to you |
 
+## Native Linux host
+
+- External web links open in your default browser. The desktop opener receives
+  the URL, including any query string needed for sign-in.
+- During native playback, other applications on your desktop session bus can
+  read the track title, duration, position, volume and playback status and
+  control the player through MPRIS. A local track title can be its filename.
+  The MPRIS track identifier uses a playback number and omits the file path.
+
 ## What stays on your device
 
 - Search history, settings, the queue and the audio, cover and lyrics caches. See

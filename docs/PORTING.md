@@ -14,8 +14,8 @@ git worktree add ../liner-electron 5e7fdd6 # keep the old tree open beside this 
 
 | Feature                 | Old code at `5e7fdd6`                                                       | Kept in this branch                                    |
 | ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Window, drag, controls  | `electron/main.ts`, `window-drag.ts`, `window-state.ts`, `src/shared/hooks` | `WindowControls` (handler props)                       |
-| Bridge contract         | `electron/preload.ts`                                                       | nothing                                                |
+| Window, drag, controls  | `electron/main.ts`, `window-drag.ts`, `window-state.ts`, `src/shared/hooks` | `crates/shell`, `WindowControls`                       |
+| Bridge contract         | `electron/preload.ts`                                                       | `crates/app/src/contract.rs`, `src/shared/host`        |
 | Request headers, CORS   | `electron/cors.ts`, `edge-headers.ts`, `youtube/request-origin.ts`          | nothing                                                |
 | YouTube PO token, n/sig | `electron/youtube/`                                                         | `shared/youtube` (host calls throw 501)                |
 | Auth storage            | `electron/auth-session-*.ts`                                                | `localStorage` only                                    |
