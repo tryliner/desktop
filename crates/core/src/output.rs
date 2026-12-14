@@ -117,7 +117,7 @@ impl Output {
         if host.id() == cpal::HostId::PulseAudio {
             // The server default can enqueue seconds of audio, including
             // silence before the first packet. CPAL requests two periods.
-            config.buffer_size = cpal::BufferSize::Fixed((config.sample_rate / 50).max(1));
+            config.buffer_size = cpal::BufferSize::Fixed((config.sample_rate / 25).max(1));
         }
         let spec = Spec {
             rate: config.sample_rate,
@@ -215,15 +215,30 @@ impl Renderer {
     }
 
     // Real-time thread: no locks, no allocations, no syscalls.
-    pub fn render<T: SizedSample + FromSample<f32>>(&mut self, data: &mut [T], latency: Duration) {
-        self.shared
-            .latency_nanos
-            .store(latency.as_nanos() as u64, Ordering::Relaxed);
+    fn render_block<T: SizedSample + FromSample<f32>>(
+        &mut self,
+        data: &mut [T],
+        latency: Duration,
+        rate: u32,
+    ) {
+        // CPAL timestamps the start of this block. Our frame counter points
+        // just past its end. Closing at the start can lose the last period.
+        let frames = data.len() / self.channels;
+        let period = Duration::from_secs_f64(frames as f64 / f64::from(rate));
+        self.render(data, latency.saturating_add(period));
+    }
+
+    pub fn render<T: SizedSample + FromSample<f32>>(
+        &mut self,
+        data: &mut [T],
+        end_delay: Duration,
+    ) {
         let preset = self.controls.eq();
         if self.shared.flush.load(Ordering::Acquire) {
             self.consumer.clear();
             self.eq.reset(preset);
             self.shared.frames.store(0, Ordering::Relaxed);
+            self.shared.latency_nanos.store(0, Ordering::Relaxed);
             self.shared.flush.store(false, Ordering::Release);
         }
         if self.controls.is_paused() || self.controls.is_stopped() {
@@ -233,15 +248,23 @@ impl Renderer {
         self.eq.update(preset);
         let volume = self.controls.volume();
         let mut taken = 0;
-        for (slot, sample) in data.iter_mut().zip(self.consumer.pop_iter()) {
+        let mut queued = self.consumer.pop_iter();
+        for (slot, sample) in data.iter_mut().zip(&mut queued) {
             let sample = self.eq.sample(taken % self.channels, sample);
             *slot = T::from_sample((sample * volume).clamp(-1.0, 1.0));
             taken += 1;
         }
         data[taken..].fill(T::EQUILIBRIUM);
-        self.shared
-            .frames
-            .fetch_add((taken / self.channels) as u64, Ordering::Relaxed);
+        if taken != 0 {
+            // Publish timing before dropping the iterator makes the buffer
+            // appear drained. Subsequent silent callbacks must not erase it.
+            self.shared
+                .latency_nanos
+                .store(end_delay.as_nanos() as u64, Ordering::Relaxed);
+            self.shared
+                .frames
+                .fetch_add((taken / self.channels) as u64, Ordering::Relaxed);
+        }
     }
 }
 
@@ -258,7 +281,11 @@ where
         config,
         move |data: &mut [T], info: &cpal::OutputCallbackInfo| {
             let time = info.timestamp();
-            renderer.render(data, time.playback.duration_since(time.callback));
+            renderer.render_block(
+                data,
+                time.playback.duration_since(time.callback),
+                config.sample_rate,
+            );
         },
         move |error| errors.record(error),
         None,
@@ -268,6 +295,26 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drain_includes_the_final_callback_period_and_ignores_later_silence() {
+        let controls = Arc::new(Controls::new(false, 1.0));
+        let spec = Spec {
+            rate: 48000,
+            channels: 2,
+        };
+        let (mut output, mut renderer) = Output::buffer(spec, controls);
+        output.push(&[0.25; 1920]);
+        let mut block = [0.0f32; 1920];
+        renderer.render_block(&mut block, Duration::from_millis(32), spec.rate);
+        assert!(output.is_drained());
+        assert_eq!(output.latency(), Duration::from_millis(52));
+        renderer.render_block(&mut block, Duration::ZERO, spec.rate);
+        assert_eq!(output.latency(), Duration::from_millis(52));
+        output.flush();
+        renderer.render_block(&mut block, Duration::ZERO, spec.rate);
+        assert_eq!(output.latency(), Duration::ZERO);
+    }
 
     #[test]
     fn live_eq_applies_to_buffered_samples_and_seek_clears_the_tail() {
