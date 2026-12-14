@@ -43,6 +43,7 @@ fn request(ids: &[&str], from: Duration) -> (Playback, Receiver<Report>) {
         Playback {
             queue,
             output_id: None,
+            effects: Effects::default(),
             index: 0,
             from,
             report: Box::new(move |report| {
@@ -183,6 +184,30 @@ fn device_loss_reports_the_audible_track_and_latency_adjusted_position() {
     assert_eq!(position, Duration::from_millis(250));
     drop(seeks);
     worker.join().unwrap();
+}
+
+#[test]
+fn rates_apply_after_latency_and_keep_boundaries_inside_reverb_blocks() {
+    for pitch in [None, Some(0.0)] {
+        let (mut playback, reports) = request(&["100", "10000"], Duration::from_millis(250));
+        playback.effects = Effects {
+            speed: 2.0,
+            pitch,
+            reverb: 0.35,
+        };
+        let (mut device, seeks, worker) = start(playback, Arc::new(Controls::new(false, 1.0)));
+        assert!(matches!(event(&reports), Report::Ready { .. }));
+        wait_for(|| device.buffered() == 7000);
+        device.render(&mut [0i16; 3400], Duration::from_millis(25));
+        let Report::Advanced { position, .. } = event(&reports) else {
+            panic!()
+        };
+        assert_eq!(position, Duration::from_millis(50));
+        device.render(&mut [0i16; 3600], Duration::ZERO);
+        assert!(matches!(event(&reports), Report::Ended));
+        drop(seeks);
+        worker.join().unwrap();
+    }
 }
 
 #[test]

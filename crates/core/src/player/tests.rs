@@ -397,3 +397,44 @@ fn live_eq_changes_are_normalized_and_survive_track_changes() {
     rig.send(Action::Next);
     assert_eq!(rig.session(1, |s| s.controls.eq()), preset);
 }
+
+#[test]
+fn changing_effects_preserves_media_position_and_pause_and_discards_stale_reports() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    rig.send(Action::Pause);
+    rig.send(Action::Seek(secs(11)));
+    rig.send(Action::SetSpeed(1.376));
+    rig.send(Action::SetPitch(Some(-24.0)));
+    rig.send(Action::SetReverb(3.0));
+    rig.send(Action::SetSpeed(1.38));
+    rig.send(Action::SetPitch(Some(f32::NAN)));
+    rig.send(Action::SetReverb(f32::INFINITY));
+    rig.send(Action::SetSpeed(f64::NAN));
+    let changes: Vec<_> = rig.session(0, |s| s.seeks.try_iter().collect());
+    assert_eq!(changes.len(), 4);
+    let latest = &changes[3];
+    assert_eq!(latest.from, secs(11));
+    assert_eq!(
+        latest.effects,
+        Effects {
+            speed: 1.38,
+            pitch: Some(-12.0),
+            reverb: 1.0
+        }
+    );
+    (latest.report)(Report::Ready {
+        duration: Some(secs(60)),
+    });
+    rig.report(0, Report::Ended);
+    assert_eq!(rig.sessions(), 1);
+    assert_eq!(rig.state().status, Status::Paused);
+    assert_eq!(rig.state().anchor.position, secs(11));
+    rig.send(Action::Play);
+    assert_eq!(rig.state().anchor.rate, 1.38);
+    rig.send(Action::Stop);
+    rig.send(Action::SetPitch(None));
+    rig.send(Action::SetSpeed(0.0));
+    assert_eq!(rig.state().status, Status::Idle);
+    assert_eq!(rig.state().effects.pitch, None);
+    assert_eq!(rig.state().effects.speed, Effects::MIN_SPEED);
+}

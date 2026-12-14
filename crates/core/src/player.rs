@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use crate::Effects;
 use crate::engine::{Controls, Engine, Playback, Report};
 
 /// "Back" restarts the track once it is this far in.
@@ -42,6 +43,9 @@ pub enum Action {
         position: Duration,
     },
     SetVolume(f32),
+    SetSpeed(f64),
+    SetPitch(Option<f32>),
+    SetReverb(f32),
     SetEqualizer([f32; 10]),
     SetOutput(Option<String>),
     Stop,
@@ -104,6 +108,7 @@ pub struct State {
     pub can_next: bool,
     pub anchor: Anchor,
     pub volume: f32,
+    pub effects: Effects,
     pub eq_gains: [f32; 10],
     /// None follows the system default.
     pub output_id: Option<String>,
@@ -151,6 +156,7 @@ impl<E: Engine> Actor<E> {
             can_next: false,
             anchor: Anchor::still(Duration::ZERO),
             volume: 1.0,
+            effects: Effects::default(),
             eq_gains: [0.0; 10],
             output_id: None,
             error: None,
@@ -259,6 +265,34 @@ impl<E: Engine> Actor<E> {
                     session.controls.set_volume(self.state.volume);
                 }
             }
+            Action::SetSpeed(speed) => {
+                if speed.is_finite() {
+                    let speed = (speed.clamp(Effects::MIN_SPEED, Effects::MAX_SPEED) * 100.0)
+                        .round()
+                        / 100.0;
+                    self.set_effects(Effects {
+                        speed,
+                        ..self.state.effects
+                    });
+                }
+            }
+            Action::SetPitch(pitch) => {
+                if pitch.is_none_or(f32::is_finite) {
+                    let pitch = pitch.map(|p| p.clamp(-12.0, 12.0));
+                    self.set_effects(Effects {
+                        pitch,
+                        ..self.state.effects
+                    });
+                }
+            }
+            Action::SetReverb(level) => {
+                if level.is_finite() {
+                    self.set_effects(Effects {
+                        reverb: level.clamp(0.0, 1.0),
+                        ..self.state.effects
+                    });
+                }
+            }
             Action::SetOutput(id) => {
                 if self.state.output_id == id {
                     return;
@@ -275,6 +309,18 @@ impl<E: Engine> Actor<E> {
                 }
             }
             Action::Stop => self.clear(),
+        }
+    }
+
+    fn set_effects(&mut self, effects: Effects) {
+        if effects == self.state.effects {
+            return;
+        }
+        self.state.effects = effects;
+        // The worker has already rendered up to two seconds of audio. Reuse
+        // the seek path to discard it and resume from the old media clock.
+        if self.session.is_some() {
+            self.command(Action::Seek(self.state.anchor.position_at(Instant::now())));
         }
     }
 
@@ -356,6 +402,7 @@ impl<E: Engine> Actor<E> {
         let playback = Playback {
             queue: self.queue.clone(),
             output_id: self.state.output_id.clone(),
+            effects: self.state.effects,
             index: self.index,
             from,
             report: Box::new(move |report| {
@@ -427,7 +474,7 @@ impl<E: Engine> Actor<E> {
             position,
             at: Instant::now(),
             rate: if self.state.status == Status::Playing {
-                1.0
+                self.state.effects.speed
             } else {
                 0.0
             },
