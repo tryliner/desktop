@@ -37,7 +37,7 @@ function fakeClient(
   request: (type: string, payload: unknown) => Promise<unknown>,
 ) {
   const events = new Map<string, (payload: never) => void>();
-  const opens: (() => void)[] = [];
+  const opens: ((hello?: { room: RoomView | null }) => void)[] = [];
   const client = {
     state: "open",
     request: vi.fn(request),
@@ -46,7 +46,7 @@ function fakeClient(
       events.set(event, listener);
       return () => events.delete(event);
     },
-    onOpen: (listener: () => void) => {
+    onOpen: (listener: (hello?: { room: RoomView | null }) => void) => {
       opens.push(listener);
       return () => undefined;
     },
@@ -56,13 +56,37 @@ function fakeClient(
     request: client.request,
     emit: (event: string, payload: unknown) =>
       events.get(event)?.(payload as never),
-    reopen: () => opens.forEach((listener) => listener()),
+    reopen: (hello?: { room: RoomView | null }) =>
+      opens.forEach((listener) => listener(hello)),
   };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("rooms store", () => {
+  it("uses the hello queue on startup and reconnect without a second snapshot", () => {
+    const fake = fakeClient(async () => ({}));
+    const store = createRoomsStore(fake.client);
+    const queue = Array.from({ length: 36 }, (_, i) => ({
+      itemId: String(i),
+      addedBy: "host",
+      addedAt: 1,
+      track: {
+        id: "id" + i,
+        title: "Song",
+        artists: [{ name: "Artist" }],
+        durationMs: null,
+      },
+    }));
+    fake.reopen({ room: roomAt(4, { queue }) });
+    expect(store.getState().room?.queue).toEqual(queue);
+    fake.reopen({ room: roomAt(7, { queue: queue.slice(3) }) });
+    expect(store.getState().room?.queue).toEqual(queue.slice(3));
+    fake.reopen({ room: null });
+    expect(store.getState().room).toBeNull();
+    expect(fake.request).not.toHaveBeenCalledWith("room.snapshot", {});
+  });
+
   it("restores the room of the user when the socket opens", async () => {
     const fake = fakeClient(async () => ({ room: roomAt(4) }));
     const store = createRoomsStore(fake.client);

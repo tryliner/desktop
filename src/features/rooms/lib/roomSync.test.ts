@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { RealtimeError } from "@/shared/realtime/realtimeClient";
 import type { RoomView } from "@/shared/realtime/protocol";
 import type { Track } from "@/shared/types/track";
 import {
@@ -240,7 +241,17 @@ describe("room queue", () => {
     tick();
 
     expect(deps.request.mock.calls).toEqual([
-      ["room.queue.add", { track: nextItem.track, afterItemId: null }],
+      [
+        "room.queue.replace",
+        {
+          roomId: "room",
+          version: 1,
+          playFirst: false,
+          total: 1,
+          offset: 0,
+          tracks: [nextItem.track],
+        },
+      ],
     ]);
   });
 
@@ -250,9 +261,83 @@ describe("room queue", () => {
 
     tick();
 
-    expect(deps.request).toHaveBeenCalledWith("room.queue.remove", {
-      itemId: "item-next",
+    expect(deps.request).toHaveBeenCalledWith("room.queue.replace", {
+      roomId: "room",
+      version: 1,
+      playFirst: false,
+      total: 0,
+      offset: 0,
+      tracks: [],
     });
+  });
+
+  it("starts with the whole playlist, skipping local files without losing duplicate tracks", async () => {
+    const upcoming = Array.from({ length: 35 }, (_, i) => ({
+      ...next,
+      id: "next-" + i,
+    }));
+    const { deps, tick } = setup("host", roomWith(), {
+      ...hosting,
+      upcoming: [next, { ...next, id: "local:1" }, ...upcoming, next],
+    });
+    tick();
+    await settle();
+    expect(deps.request.mock.calls).toEqual([
+      [
+        "room.queue.replace",
+        {
+          roomId: "room",
+          version: 1,
+          playFirst: true,
+          offset: 0,
+          total: 38,
+          tracks: [track, next, ...upcoming, next].map(trackRefOf),
+        },
+      ],
+    ]);
+  });
+
+  it("falls back to add on old servers only, never on a failed upload", async () => {
+    for (const code of ["unknown_type", "timeout"] as const) {
+      const { deps, tick } = setup("host", playingRoom(), hosting);
+      deps.request.mockRejectedValueOnce(new RealtimeError(code, "failed"));
+      tick();
+      await settle();
+      tick();
+      if (code === "unknown_type") {
+        expect(deps.request).toHaveBeenLastCalledWith("room.queue.add", {
+          track: nextItem.track,
+          afterItemId: null,
+        });
+      } else {
+        expect(deps.request).toHaveBeenLastCalledWith(
+          "room.queue.replace",
+          expect.anything(),
+        );
+        expect(deps.onError).toHaveBeenCalledTimes(1);
+      }
+    }
+  });
+
+  it("ignores an old upload acknowledgement after switching rooms", async () => {
+    const { state, deps, tick } = setup("host", playingRoom(), hosting);
+    let finish!: () => void;
+    deps.request.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ version: 99, itemId: "old" });
+      }),
+    );
+    tick();
+    state.room = { ...playingRoom(), id: "other", queue: [nextItem] };
+    tick();
+    finish();
+    await settle();
+    state.room = { ...state.room, version: 2, queue: [] };
+    tick();
+    expect(deps.request).toHaveBeenLastCalledWith(
+      "room.queue.replace",
+      expect.objectContaining({ roomId: "other" }),
+    );
   });
 
   it("jumps to a queued track instead of adding it again", async () => {
@@ -400,6 +485,22 @@ describe("room queue for a member", () => {
     ...playingRoom(),
     version,
     queue,
+  });
+
+  it("applies a complete host update immediately and restores it on a new listener", () => {
+    const { state, deps, tick } = setup("guest", roomQueue([], 1), listening);
+    tick();
+    const full = [a!, b!, c!];
+    state.room = { ...roomQueue(full, 2), queueComplete: true };
+    tick();
+    expect(deps.setUpcoming).toHaveBeenCalledWith(mirrored(full));
+    const restarted = setup("guest", state.room, silent);
+    restarted.tick();
+    expect(restarted.deps.load).toHaveBeenCalledWith(
+      trackOfRef(item.track),
+      mirrored(full),
+      true,
+    );
   });
 
   it("applies a queue the host sends piece by piece once, whole", () => {

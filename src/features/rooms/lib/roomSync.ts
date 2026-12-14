@@ -1,6 +1,10 @@
 import type { RoomView, TrackRef } from "@/shared/realtime/protocol";
-import type { RealtimeClient } from "@/shared/realtime/realtimeClient";
+import {
+  RealtimeError,
+  type RealtimeClient,
+} from "@/shared/realtime/realtimeClient";
 import type { Track } from "@/shared/types/track";
+import { publishQueue } from "./publishQueue";
 
 export interface LocalPlayback {
   track: Track | null;
@@ -39,26 +43,35 @@ const END_MARGIN_MS = 1500;
 export const SETTLE_MS = 1500;
 const FINISHING_MS = 4000;
 const MAX_ARTISTS = 10;
-export const SHARED_QUEUE = 20;
+export const SHARED_QUEUE = 500;
+const LEGACY_QUEUE = 20;
 export const QUEUE_QUIET_MS = 700;
 
 export function trackRefOf(track: Track): TrackRef | null {
-  if (track.id.startsWith("local:")) return null;
+  if (
+    track.id.startsWith("local:") ||
+    !/^[A-Za-z0-9_:.-]{1,128}$/.test(track.id)
+  )
+    return null;
   const listed = track.artistList?.length
     ? track.artistList
     : [{ id: track.artistId, name: track.artists }];
   const artists = listed
-    .filter((artist) => artist.name)
+    .filter((artist) => artist.name.trim())
     .slice(0, MAX_ARTISTS)
-    .map(({ id, name }) => (id ? { id, name } : { name }));
-  if (artists.length === 0 || !track.title) return null;
+    .map(({ id, name }) => ({
+      ...(id?.trim() ? { id: id.trim().slice(0, 128) } : {}),
+      name: name.trim().slice(0, 200),
+    }));
+  if (artists.length === 0 || !track.title.trim()) return null;
   const durationMs = Math.round(track.durationMs);
   return {
     id: track.id,
-    title: track.title.slice(0, 300),
+    title: track.title.trim().slice(0, 300),
     artists,
-    durationMs: durationMs >= 1000 ? durationMs : null,
-    ...(track.coverUrl.startsWith("https://")
+    durationMs:
+      durationMs >= 1000 && durationMs <= 21_600_000 ? durationMs : null,
+    ...(track.coverUrl.startsWith("https://") && track.coverUrl.length <= 2048
       ? { coverUrl: track.coverUrl }
       : {}),
     ...(track.explicit === undefined ? {} : { explicit: track.explicit }),
@@ -77,6 +90,16 @@ export function trackOfRef(ref: TrackRef): Track {
     playCount: 0,
     ...(ref.explicit === undefined ? {} : { explicit: ref.explicit }),
   };
+}
+
+function sharedTracks(upcoming: Track[], limit: number) {
+  const tracks: TrackRef[] = [];
+  for (const entry of upcoming) {
+    const ref = trackRefOf(entry);
+    if (ref) tracks.push(ref);
+    if (tracks.length === limit) break;
+  }
+  return tracks;
 }
 
 const sameIds = (a: { id: string }[], b: { id: string }[]) =>
@@ -116,6 +139,8 @@ export function createRoomSync(deps: RoomSyncDeps) {
   let roomId: string | null = null;
   let busy = false;
   let sharing = false;
+  let legacy = false;
+  let generation = 0;
   let own = 0;
   let applied: string | null = null;
   let seen: Seen | null = null;
@@ -128,6 +153,10 @@ export function createRoomSync(deps: RoomSyncDeps) {
 
   const reset = (next: string | null) => {
     roomId = next;
+    generation++;
+    sharing = false;
+    busy = false;
+    legacy = false;
     own = 0;
     applied = null;
     seen = null;
@@ -156,12 +185,15 @@ export function createRoomSync(deps: RoomSyncDeps) {
   };
 
   const send = (run: () => Promise<{ version: number }>) => {
+    const session = generation;
     busy = true;
     void run()
-      .then(note)
+      .then((result) => {
+        if (generation === session) note(result);
+      })
       .catch(deps.onError)
       .finally(() => {
-        busy = false;
+        if (generation === session) busy = false;
       });
   };
 
@@ -169,7 +201,33 @@ export function createRoomSync(deps: RoomSyncDeps) {
     quietUntil = deps.now() + SETTLE_MS;
   };
 
-  const start = (room: RoomView, ref: TrackRef) => {
+  // An old server reports unknown_type; never retry a rejection or timeout as
+  // individual writes. The next tick can reconcile from the latest room state.
+  const batch = async (
+    room: RoomView,
+    tracks: TrackRef[],
+    playFirst: boolean,
+  ) => {
+    const session = generation;
+    const currentId = playFirst ? tracks[0]?.id : room.current?.track.id;
+    const active = () =>
+      session === generation &&
+      deps.room()?.id === room.id &&
+      deps.userId() === room.hostId &&
+      deps.local().track?.id === currentId;
+    try {
+      return await publishQueue(deps.request, room, tracks, playFirst, active);
+    } catch (error) {
+      if (!active()) return { version: room.version };
+      if (!(error instanceof RealtimeError && error.code === "unknown_type")) {
+        throw error;
+      }
+      legacy = true;
+      return null;
+    }
+  };
+
+  const start = (room: RoomView, ref: TrackRef, upcoming?: Track[]) => {
     if (
       started?.trackId === ref.id &&
       deps.now() - started.at < START_COOLDOWN_MS
@@ -178,13 +236,28 @@ export function createRoomSync(deps: RoomSyncDeps) {
     }
     started = { trackId: ref.id, at: deps.now() };
     const queued = room.queue.find((item) => item.track.id === ref.id);
+    const session = generation;
     send(async () => {
+      if (
+        !queued &&
+        !legacy &&
+        upcoming &&
+        (upcoming.length || room.queue.length)
+      ) {
+        const result = await batch(
+          room,
+          [ref, ...sharedTracks(upcoming, SHARED_QUEUE)],
+          true,
+        );
+        if (result) return result;
+      }
       const { itemId } =
         queued ??
         (await deps.request("room.queue.add", {
           track: ref,
           afterItemId: null,
         }));
+      if (session !== generation) return { version: room.version };
       return deps.request("room.jump", { itemId });
     });
   };
@@ -206,7 +279,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
         if (room.playback.playing) send(() => deps.request("room.pause", {}));
         return;
       }
-      start(room, ref);
+      start(room, ref, local.upcoming);
       return;
     }
 
@@ -224,13 +297,27 @@ export function createRoomSync(deps: RoomSyncDeps) {
   const share = (room: RoomView, local: LocalPlayback) => {
     if (sharing || busy || room.version < own || !local.track) return;
     if (room.current?.track.id !== local.track.id) return;
-    const wanted = local.upcoming
-      .map(trackRefOf)
-      .filter((ref): ref is TrackRef => ref !== null)
-      .slice(0, SHARED_QUEUE);
+    const wanted = sharedTracks(
+      local.upcoming,
+      legacy ? LEGACY_QUEUE : SHARED_QUEUE,
+    );
     const queued = room.queue;
     const tracks = queued.map((item) => item.track);
     if (sameIds(wanted, tracks)) return;
+
+    const session = generation;
+    if (!legacy) {
+      sharing = true;
+      void batch(room, wanted, false)
+        .then((result) => {
+          if (result && session === generation) note(result);
+        })
+        .catch(deps.onError)
+        .finally(() => {
+          if (session === generation) sharing = false;
+        });
+      return;
+    }
 
     let cursor = 0;
     const kept = wanted.map((track) => {
@@ -246,7 +333,9 @@ export function createRoomSync(deps: RoomSyncDeps) {
     const publish = async () => {
       for (const { itemId } of queued) {
         if (kept.includes(itemId)) continue;
-        note(await deps.request("room.queue.remove", { itemId }));
+        const removed = await deps.request("room.queue.remove", { itemId });
+        if (session !== generation) return;
+        note(removed);
       }
       let afterItemId: string | null = null;
       for (const [index, track] of wanted.entries()) {
@@ -259,6 +348,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
           "room.queue.add",
           { track, afterItemId },
         );
+        if (session !== generation) return;
         note(added);
         afterItemId = added.itemId;
       }
@@ -266,7 +356,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
     void publish()
       .catch(deps.onError)
       .finally(() => {
-        sharing = false;
+        if (session === generation) sharing = false;
       });
   };
 
@@ -276,7 +366,11 @@ export function createRoomSync(deps: RoomSyncDeps) {
       queueSignature = signature;
       queueChangedAt = deps.now();
     }
-    if (!shown || deps.now() - queueChangedAt >= QUEUE_QUIET_MS) {
+    if (
+      room.queueComplete ||
+      !shown ||
+      deps.now() - queueChangedAt >= QUEUE_QUIET_MS
+    ) {
       shown = room.queue;
     }
     return shown.filter((item) => item.itemId !== room.current?.itemId);
