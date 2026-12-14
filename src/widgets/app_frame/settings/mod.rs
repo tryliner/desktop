@@ -215,6 +215,7 @@ impl Palette {
 pub(super) struct Settings {
   nav: Entity<Navigation>,
   pub(super) theme: ThemePreference,
+  pub(super) profile_entry_focus: gpui::FocusHandle,
   pub(super) reveal: super::reveal::Reveal,
   disk: Option<super::reveal::Disk>,
   accent: appearance::Accent,
@@ -398,6 +399,7 @@ impl Settings {
       nav,
       input,
       theme: ThemePreference::System,
+      profile_entry_focus: cx.focus_handle(),
       reveal: Default::default(),
       disk: None,
       accent,

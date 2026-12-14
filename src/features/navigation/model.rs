@@ -45,6 +45,7 @@ impl Collection {
 pub enum Overlay {
   Search,
   Settings,
+  Profile,
 }
 
 #[derive(Clone, Copy)]
@@ -53,6 +54,7 @@ pub enum NavigationAction {
   Back,
   Forward,
   Toggle(Overlay),
+  OpenProfile,
   Dismiss,
 }
 
@@ -60,6 +62,7 @@ pub struct Navigation {
   history: Vec<Destination>,
   index: usize,
   overlay: Option<Overlay>,
+  profile_from_settings: bool,
 }
 
 impl Navigation {
@@ -68,6 +71,7 @@ impl Navigation {
       history: vec![start],
       index: 0,
       overlay: None,
+      profile_from_settings: false,
     }
   }
 
@@ -98,6 +102,7 @@ impl Navigation {
   fn apply(&mut self, action: NavigationAction) -> bool {
     match action {
       NavigationAction::Open(destination) => {
+        self.profile_from_settings = false;
         let changed = self.destination() != destination;
         if changed {
           self.history.truncate(self.index + 1);
@@ -107,17 +112,32 @@ impl Navigation {
         self.overlay.take().is_some() || changed
       }
       NavigationAction::Back if self.can_go_back() => {
+        self.profile_from_settings = false;
         self.index -= 1;
         self.overlay = None;
         true
       }
       NavigationAction::Forward if self.can_go_forward() => {
+        self.profile_from_settings = false;
         self.index += 1;
         self.overlay = None;
         true
       }
       NavigationAction::Toggle(overlay) => {
+        self.profile_from_settings = false;
         self.overlay = (self.overlay != Some(overlay)).then_some(overlay);
+        true
+      }
+      NavigationAction::OpenProfile if self.overlay != Some(Overlay::Profile) => {
+        self.profile_from_settings = self.overlay == Some(Overlay::Settings);
+        self.overlay = Some(Overlay::Profile);
+        true
+      }
+      NavigationAction::Dismiss
+        if self.profile_from_settings && self.overlay == Some(Overlay::Profile) =>
+      {
+        self.profile_from_settings = false;
+        self.overlay = Some(Overlay::Settings);
         true
       }
       NavigationAction::Dismiss => self.overlay.take().is_some(),
@@ -130,6 +150,22 @@ impl Navigation {
 mod tests {
   use super::*;
   use NavigationAction::*;
+
+  #[test]
+  fn account_profile_dismisses_back_to_settings_without_affecting_history() {
+    let mut nav = Navigation::new(Destination::Library);
+    nav.apply(Toggle(Overlay::Settings));
+    assert!(nav.apply(OpenProfile));
+    assert!(!nav.apply(OpenProfile));
+    assert!(!nav.apply(Back));
+    assert_eq!(nav.overlay(), Some(Overlay::Profile));
+    assert!(nav.apply(Dismiss));
+    assert_eq!(nav.overlay(), Some(Overlay::Settings));
+    assert!(nav.apply(Dismiss));
+    assert_eq!(nav.overlay(), None);
+    assert_eq!(nav.destination(), Destination::Library);
+    assert!(!nav.can_go_back());
+  }
 
   #[test]
   fn history_does_not_duplicate_destinations_and_replaces_the_forward_path() {

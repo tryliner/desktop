@@ -35,6 +35,8 @@ pub struct AppFrame {
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
   settings: Entity<settings::Settings>,
+  profile: Entity<crate::pages::profile::Profile>,
+  profile_focus: FocusHandle,
   overlay: Option<Overlay>,
   search: Entity<search::Search>,
   search_anchor: search::Anchor,
@@ -91,6 +93,17 @@ impl AppFrame {
         cx,
       )
     });
+    let overlay_focus = cx.focus_handle();
+    let profile_focus = cx.focus_handle();
+    let profile = cx.new(|cx| {
+      crate::pages::profile::Profile::new(
+        app_id,
+        navigation.clone(),
+        profile_focus.clone(),
+        window,
+        cx,
+      )
+    });
     let owner = cx.weak_entity();
     Self {
       page: Box::new(page),
@@ -101,11 +114,13 @@ impl AppFrame {
       navigation,
       trace: trace::FrameTrace::from_env(),
       settings,
+      profile,
+      profile_focus,
       overlay: None,
       search,
       search_anchor,
       settings_anchor: search::Anchor::default(),
-      overlay_focus: cx.focus_handle(),
+      overlay_focus,
       previous_focus: None,
     }
   }
@@ -135,13 +150,29 @@ impl AppFrame {
         .settings
         .update(cx, |settings, cx| settings.cancel_switch(cx));
     }
-    if current == Some(Overlay::Settings) {
+    if current == Some(Overlay::Profile) {
+      self
+        .profile
+        .update(cx, |profile, cx| profile.open(appearance, cx));
+    } else if self.overlay == Some(Overlay::Profile) {
+      self.profile.update(cx, |profile, cx| {
+        profile.close();
+        cx.notify();
+      });
+    }
+    let returning = self.overlay == Some(Overlay::Profile) && current == Some(Overlay::Settings);
+    if current == Some(Overlay::Settings) && !returning {
       self
         .settings
         .update(cx, |settings, cx| settings.open(window, cx));
     }
     match current {
+      Some(Overlay::Settings) if returning => {
+        let focus = self.settings.read(cx).profile_entry_focus.clone();
+        focus.focus(window, cx);
+      }
       Some(Overlay::Settings) => self.overlay_focus.focus(window, cx),
+      Some(Overlay::Profile) => self.profile_focus.focus(window, cx),
       Some(Overlay::Search) => {}
       None => {
         if let Some(focus) = self.previous_focus.take() {
@@ -219,6 +250,11 @@ impl AppFrame {
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let appearance = self.appearance(window, cx);
+    if self.profile.read(cx).needs_appearance(appearance) {
+      self
+        .profile
+        .update(cx, |view, cx| view.sync_appearance(appearance, cx));
+    }
     let colors = window_colors(appearance);
     let disk = self
       .settings
@@ -278,6 +314,17 @@ impl Render for AppFrame {
           window,
         ))
       })
+      .when(overlay == Some(Overlay::Profile), |frame| {
+        let keys = self.profile.clone();
+        frame.capture_key_down(move |event, window, cx| {
+          if event.keystroke.key == "escape" {
+            keys.update(cx, |profile, cx| profile.back_or_dismiss(window, cx));
+            window.prevent_default();
+            cx.stop_propagation();
+          }
+        })
+      })
+      .child(self.profile.clone())
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))
       .on_key_down(move |event, _, cx| {

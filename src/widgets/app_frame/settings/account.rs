@@ -50,8 +50,12 @@ const SEARCH: &[&str] = &[
   "видалити акаунт",
 ];
 
+const PROFILE: &str = "Local listener profile";
+
 pub(super) fn matches_query(query: &str) -> bool {
-  SEARCH.iter().any(|text| text.contains(query)) || matches_signed_out(query)
+  SEARCH.iter().any(|text| text.contains(query))
+    || matches_signed_out(query)
+    || PROFILE.to_lowercase().contains(query)
 }
 
 fn matches_signed_out(query: &str) -> bool {
@@ -116,6 +120,42 @@ impl Settings {
       .pt(px(2.))
       .pb(px(20.))
       .gap(px(22.));
+
+    let nav = self.nav.clone();
+    let list = list.when(PROFILE.to_lowercase().contains(query), |list| {
+      let open = div()
+        .id("open-account-profile")
+        .role(gpui::Role::Button)
+        .aria_label("Open profile")
+        .rounded(px(8.))
+        .px(px(12.))
+        .py(px(6.))
+        .bg(c.hover)
+        .font_weight(FontWeight::MEDIUM)
+        .when(!self.passive_body, |button| {
+          button
+            .track_focus(&self.profile_entry_focus)
+            .tab_index(0)
+            .cursor_pointer()
+            .pointer_motion(window, cx)
+            .on_click(move |_, _, cx| {
+              crate::features::navigation::Navigation::send(
+                &nav,
+                crate::features::navigation::NavigationAction::OpenProfile,
+                cx,
+              );
+            })
+        })
+        .child("Open");
+      list.child(card().child(self.setting_row(
+        PROFILE,
+        "Edit a profile saved on this device. It isn’t published.".into(),
+        None,
+        open,
+        window,
+        cx,
+      )))
+    });
 
     let Some(profile) = PREVIEW.as_ref() else {
       // The reference signed-out row is informative, not a login button.
