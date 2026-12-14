@@ -233,8 +233,7 @@ impl Settings {
       div()
         .id("overlay-settings-scroll")
         .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&self.scroll)
+        .map(|list| self.scroll.bind(list, cx.entity_id()))
         .child(list),
     )
   }

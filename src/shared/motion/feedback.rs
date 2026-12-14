@@ -15,6 +15,15 @@ struct Pointer {
 }
 
 impl Pointer {
+  fn hover(state: &Entity<Self>, hovered: bool, cx: &mut App) {
+    if state.read(cx).hovered != hovered {
+      state.update(cx, |pointer, cx| {
+        pointer.hovered = hovered;
+        cx.notify();
+      });
+    }
+  }
+
   fn press(&mut self, now: Instant) {
     self.down = true;
     self.last_press = Some(now);
@@ -94,13 +103,22 @@ fn feedback(
     .when(alpha < 1., |button| button.opacity(alpha.max(0.)))
     .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
     .when(hover, |button| {
-      let state = state.clone();
-      button.on_hover(move |on, _, cx| {
-        state.update(cx, |pointer, cx| {
-          pointer.hovered = *on;
-          cx.notify();
-        });
-      })
+      // GPUI also reports enter when layout moves under a stationary mouse.
+      // Scrolling through swatches must not start a spring on every one.
+      // Keep native leave for scrolling away, keyboard input and window exit.
+      let enter = state.clone();
+      let leave = state.clone();
+      button
+        .on_mouse_move(move |event, _, cx| {
+          if event.pressed_button.is_none() && !cx.has_active_drag() {
+            Pointer::hover(&enter, true, cx);
+          }
+        })
+        .on_hover(move |on, _, cx| {
+          if !*on {
+            Pointer::hover(&leave, false, cx);
+          }
+        })
     })
     .on_mouse_down(MouseButton::Left, move |_, _, cx| {
       press.update(cx, |pointer, cx| {

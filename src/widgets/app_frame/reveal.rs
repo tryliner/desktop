@@ -77,42 +77,45 @@ impl Reveal {
       self.wave = None;
       return;
     }
-    if dark(before) == dark(after) {
-      return;
+    if let Some(wave) = self.retarget(before, after, event, window.viewport_size()) {
+      // Prime only the idle state here. The first render requests frames.
+      wave.clock.sample(0., smooth(DURATION), window, cx);
     }
-    // On a rapid reversal, rewind the in-flight disk from its current radius
-    // instead of flashing a fully applied theme that never reached the corners.
-    if self.wave.is_some() {
-      return;
+  }
+
+  fn retarget(
+    &mut self,
+    before: WindowAppearance,
+    after: WindowAppearance,
+    event: &ClickEvent,
+    viewport: Size<Pixels>,
+  ) -> Option<&Wave> {
+    if dark(before) == dark(after) {
+      return None;
     }
     let origin = match event {
       ClickEvent::Mouse(click) => click.down.position,
       ClickEvent::Touch(click) => click.position,
-      ClickEvent::Keyboard(_) => window.viewport_size().center(),
+      ClickEvent::Keyboard(_) => viewport.center(),
     };
-    // Prime only the idle state here. The first render requests frames.
-    let clock = TransitionState::<f32>::default();
-    clock.sample(0., smooth(DURATION), window, cx);
-    self.wave = Some(Wave {
+    // A new View Transition supersedes the old one. Start from the committed
+    // palette, never a reversed clock or a growing stack of captured frames.
+    Some(self.wave.insert(Wave {
       probes: Default::default(),
       origin,
       from: before,
       to: after,
-      clock,
-    });
+      clock: Default::default(),
+    }))
   }
 
   pub fn sample(&self, theme: WindowAppearance, window: &mut Window, cx: &mut App) -> Option<Disk> {
     let wave = self.wave.as_ref()?;
-    if cx.reduce_motion() {
+    if cx.reduce_motion() || dark(theme) != dark(wave.to) {
       return None;
     }
-    let target = if dark(theme) == dark(wave.to) { 1. } else { 0. };
-    let t = wave
-      .clock
-      .sample(target, smooth(DURATION), window, cx)
-      .value;
-    if t == target {
+    let t = wave.clock.sample(1., smooth(DURATION), window, cx).value;
+    if t >= 1. {
       return None;
     }
     Some(Disk {
@@ -270,6 +273,50 @@ impl Disk {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn retarget_starts_at_the_latest_press_but_same_palette_keeps_the_wave() {
+    use WindowAppearance::{Dark, Light, VibrantDark};
+    let viewport = size(px(1200.), px(780.));
+    let mut reveal = Reveal::default();
+    for (before, after, x) in [
+      (Light, Dark, 920.),
+      (Dark, Light, 705.),
+      (Light, Dark, 975.),
+    ] {
+      let origin = point(px(x), px(305.));
+      let click = ClickEvent::Mouse(gpui::MouseClickEvent {
+        down: gpui::MouseDownEvent {
+          position: origin,
+          ..Default::default()
+        },
+        up: gpui::MouseUpEvent {
+          position: origin + point(px(3.), px(0.)),
+          ..Default::default()
+        },
+      });
+      let wave = reveal.retarget(before, after, &click, viewport).unwrap();
+      assert_eq!(wave.origin, origin);
+      assert_eq!((wave.from, wave.to), (before, after));
+    }
+    let keyboard = ClickEvent::default();
+    assert!(
+      reveal
+        .retarget(Dark, VibrantDark, &keyboard, viewport)
+        .is_none()
+    );
+    assert_eq!(
+      reveal.wave.as_ref().unwrap().origin,
+      point(px(975.), px(305.))
+    );
+    assert_eq!(
+      reveal
+        .retarget(Dark, Light, &keyboard, viewport)
+        .unwrap()
+        .origin,
+      viewport.center()
+    );
+  }
 
   #[test]
   fn reveal_does_not_stack_a_second_background_on_asymmetric_corners() {

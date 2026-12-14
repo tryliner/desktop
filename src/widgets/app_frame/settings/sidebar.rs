@@ -87,6 +87,7 @@ impl Render for Sidebar {
       .0
       .update(cx, |settings, cx| {
         let query = settings.input.read(cx).value().trim().to_lowercase();
+        settings.sidebar_scroll.sample(window, cx);
         settings.sidebar(&query, window, cx)
       })
       .unwrap_or_else(|_| div())
@@ -115,7 +116,7 @@ impl Settings {
       }
       self.opened_at = Instant::now();
       self.user_interacted = false;
-      self.scroll.set_offset(Default::default());
+      self.scroll.reset();
     }
     self.armed = None;
     self.disarm = None;
@@ -130,8 +131,8 @@ impl Settings {
     self.menu = Default::default();
     self.appearance_preview.dismiss();
     self.account_dialog.dismiss();
-    self.sidebar_scroll.set_offset(Default::default());
-    self.scroll.set_offset(Default::default());
+    self.sidebar_scroll.reset();
+    self.scroll.reset();
     self.select(search_target(self.tab, &query), cx);
   }
 
@@ -379,8 +380,7 @@ impl Settings {
       .aria_label("Settings")
       .flex_1()
       .min_h_0()
-      .overflow_y_scroll()
-      .track_scroll(&self.sidebar_scroll)
+      .map(|list| self.sidebar_scroll.bind(list, self.sidebar.entity_id()))
       .px(px(10.))
       .pt(px(4.))
       .pb(px(12.))

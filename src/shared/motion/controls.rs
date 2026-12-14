@@ -187,6 +187,10 @@ impl SwapState {
     }
   }
 
+  fn settled_on(&self, key: u64, text: &SharedString) -> bool {
+    self.key == key && &self.text == text && self.entered_at.is_none() && self.exiting.is_empty()
+  }
+
   fn entering_frame(&self, now: Instant, preset: SwapPreset) -> (Frame, bool) {
     let Some((start, from)) = self.entered_at else {
       return (Frame::VISIBLE, false);
@@ -329,13 +333,22 @@ impl TextSwap {
     cx: &mut App,
   ) -> Vec<SwapLayer> {
     let text = text.into();
-    let now = cx.background_executor().now();
     let element_id: ElementId = id.into().into();
     let state =
       window.use_keyed_state(element_id, cx, |_, _| SwapState::settled(key, text.clone()));
-    let mut snapshot = state.read(cx).clone();
-    let (layers, running) = snapshot.update(key, text, preset, now, animate && !cx.reduce_motion());
-    state.update(cx, |slot, _| *slot = snapshot);
+    // Every visible description is sampled during scroll. Don't clone its
+    // tracks and write the same keyed state back for an unchanged label.
+    if state.read(cx).settled_on(key, &text) {
+      return vec![SwapLayer {
+        text,
+        frame: Frame::VISIBLE,
+        exiting: false,
+      }];
+    }
+    let now = cx.background_executor().now();
+    let (layers, running) = state.update(cx, |slot, cx| {
+      slot.update(key, text, preset, now, animate && !cx.reduce_motion())
+    });
     if running {
       window.request_animation_frame();
     }
@@ -352,7 +365,11 @@ mod tests {
   fn confirmation_rolls_down_and_reverses_without_duplicate_labels() {
     let now = Instant::now();
     let mut swap = SwapState::settled(0, "1 GB".into());
+    assert!(swap.settled_on(0, &"1 GB".into()));
+    assert!(!swap.settled_on(0, &"2 GB".into()));
+    assert!(!swap.settled_on(1, &"1 GB".into()));
     swap.update(1, "Clear".into(), CONFIRM_SWAP, now, true);
+    assert!(!swap.settled_on(1, &"Clear".into()));
     let mid = now + Duration::from_millis(32);
     let (layers, _) = swap.update(1, "Clear".into(), CONFIRM_SWAP, mid, true);
     assert_eq!(layers.len(), 2);
@@ -370,6 +387,7 @@ mod tests {
     );
     assert!(!running);
     assert_eq!(settled[0].frame, Frame::VISIBLE);
+    assert!(swap.settled_on(0, &"1 GB".into()));
     let (instant, running) = swap.update(
       2,
       "Clear 1 GB".into(),
