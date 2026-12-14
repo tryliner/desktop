@@ -1,56 +1,14 @@
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
+/target/
 
-# production / build
-/dist
-/build/*
-!/build/icons/
-!/build/icon.png
-!/build/icon.svg
-!/build/icon.ico
-!/build/icon-mac.png
-!/build/icon-mac.svg
-
-# testing
-/coverage
-
-# misc
-.DS_Store
-*.pem
-temp_cover.bin
-test_stills/
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.log
-renderer.log
-
-# env files
 .env
 .env.*
 !.env.example
 !.env.staging
 
-# typescript
-*.tsbuildinfo
-
-# cache
-.liner_local_cache
-signer/
-
-# agent rules
+.DS_Store
+*.pem
+*.log
 GEMINI.md
 .agents/
 .agent/
 .claude/
-
-brag-output/
-scratch/
-
-# Rust
-/target

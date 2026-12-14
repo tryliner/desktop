@@ -1,12 +1,17 @@
-[workspace]
-resolver = "3"
-members = ["crates/core", "crates/app", "crates/shell", "crates/system", "crates/gpui"]
-
-[workspace.package]
+[package]
+name = "liner"
+version = "2.2.0"
 edition = "2024"
-version = "0.1.0"
+description = "Liner Music Player"
+authors = ["hkamori <dev@tryliner.fun>"]
+repository = "https://github.com/tryliner/desktop"
+license-file = "LICENSE"
 publish = false
 
-# Keep time stretching fast enough for real-time playback in development.
-[profile.dev.package.ssstretch]
-opt-level = 2
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11", "font-kit"] }
+url = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
