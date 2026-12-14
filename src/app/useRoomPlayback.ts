@@ -13,14 +13,14 @@ export function useRoomPlayback(): void {
       room: () => useRoomsStore.getState().room,
       userId: () => getAuthSession()?.user.id ?? null,
       local: () => {
-        const { currentTrack, status, positionMs, queue, currentIndex } =
+        const { currentTrack, status, queue, currentIndex } =
           playerEngine.getSnapshot();
         return {
           upcoming: currentIndex >= 0 ? queue.slice(currentIndex + 1) : [],
           track: currentTrack,
           playing: status === "playing",
           loading: status === "loading" || status === "error",
-          positionMs,
+          ...playerEngine.getRoomClock(),
         };
       },
       localTime: (serverTime) => realtimeClient.localTime(serverTime),
@@ -51,6 +51,7 @@ export function useRoomPlayback(): void {
       resume: () => playerEngine.resume("room"),
       pause: () => playerEngine.pause("room"),
       seek: (positionMs) => playerEngine.seek(positionMs, false, "room"),
+      correctRate: (factor) => playerEngine.setRoomRateCorrection(factor),
       onError: (error) => logger.warn("rooms", "playback sync failed", error),
     });
     // Mirroring the queue and being allowed to control playback are independent.
@@ -70,6 +71,7 @@ export function useRoomPlayback(): void {
     return () => {
       clearInterval(timer);
       offRoom();
+      playerEngine.setRoomRateCorrection(1);
       playerEngine.setTransportLocked(false);
     };
   }, []);

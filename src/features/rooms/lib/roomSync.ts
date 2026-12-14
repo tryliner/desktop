@@ -8,6 +8,7 @@ export interface LocalPlayback {
   loading: boolean;
   positionMs: number;
   upcoming: Track[];
+  localSeek: number;
 }
 
 export interface RoomSyncDeps {
@@ -29,10 +30,17 @@ export interface RoomSyncDeps {
   resume: () => void;
   pause: () => void;
   seek: (positionMs: number) => void;
+  correctRate: (factor: number) => void;
   onError: (error: unknown) => void;
 }
 
-export const DRIFT_MS = 2000;
+export const DRIFT_MS = 3000;
+const START_CORRECTING_MS = 120;
+const IN_SYNC_MS = 50;
+const MAX_CORRECTION = 0.06;
+const TAPER_MS = 10_000;
+const RAMP_STEP_MS = 500;
+const MAX_STEP = 0.02;
 export const SEEK_COOLDOWN_MS = 3000;
 export const START_COOLDOWN_MS = 6000;
 const END_MARGIN_MS = 1500;
@@ -91,10 +99,23 @@ export function mayControl(room: RoomView, userId: string): boolean {
   );
 }
 
-const keyOf = ({ current, playback }: RoomView) =>
-  current
-    ? `${current.itemId}:${playback.serverTime}:${playback.positionMs}:${playback.playing}`
-    : "";
+type Playback = RoomView["playback"];
+
+const samePlayback = (a: Playback | null, b: Playback) =>
+  a?.itemId === b.itemId &&
+  a.serverTime === b.serverTime &&
+  a.positionMs === b.positionMs &&
+  a.playing === b.playing;
+
+// A new timestamp alone can be a speed change or a refreshed snapshot.
+// Only a discontinuity in the server timeline represents a seek.
+function jumped(a: Playback | null, b: Playback): boolean {
+  if (!a) return false;
+  if (a.itemId !== b.itemId) return true;
+  const elapsed = a.playing ? Math.max(0, b.serverTime - a.serverTime) : 0;
+  const expected = a.positionMs + elapsed * (a.speedPitch?.playbackRate ?? 1);
+  return Math.abs(b.positionMs - expected) > START_CORRECTING_MS;
+}
 
 const finishing = ({ track, playing, positionMs }: LocalPlayback) =>
   playing &&
@@ -105,9 +126,8 @@ const finishing = ({ track, playing, positionMs }: LocalPlayback) =>
 interface Seen {
   trackId: string | undefined;
   playing: boolean;
-  positionMs: number;
+  localSeek: number;
   finishing: boolean;
-  at: number;
 }
 
 type Action = "play" | "pause" | "seek" | "track";
@@ -117,7 +137,10 @@ export function createRoomSync(deps: RoomSyncDeps) {
   let busy = false;
   let sharing = false;
   let own = 0;
-  let applied: string | null = null;
+  let applied: Playback | null = null;
+  let correction = 1;
+  let nextCorrection = 1;
+  let correctedAt = 0;
   let seen: Seen | null = null;
   let quietUntil = -Infinity;
   let seekedAt = -Infinity;
@@ -130,6 +153,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
     roomId = next;
     own = 0;
     applied = null;
+    correction = 1;
     seen = null;
     started = null;
     shown = null;
@@ -145,11 +169,34 @@ export function createRoomSync(deps: RoomSyncDeps) {
     return positionMs + elapsed * (room.playback.speedPitch?.playbackRate ?? 1);
   };
 
-  const apart = (positionMs: number, target: number) =>
-    Math.abs(positionMs - target) > DRIFT_MS;
-
-  const drifted = (positionMs: number, target: number) =>
-    apart(positionMs, target) && deps.now() - seekedAt >= SEEK_COOLDOWN_MS;
+  const align = (room: RoomView, local: LocalPlayback, jump: boolean) => {
+    const target = positionOf(room);
+    const delta = target - local.positionMs;
+    const distance = Math.abs(delta);
+    if (!Number.isFinite(delta) || distance <= IN_SYNC_MS) return;
+    if (jump || distance > DRIFT_MS || !room.playback.playing) {
+      if (!jump && deps.now() - seekedAt < SEEK_COOLDOWN_MS) return;
+      seekedAt = deps.now();
+      deps.seek(target);
+      settle();
+      return;
+    }
+    if (!local.playing || (correction === 1 && distance <= START_CORRECTING_MS))
+      return;
+    // Relative to the shared rate, never the last corrected audio rate.
+    // Taper near the target; hysteresis keeps clock jitter from toggling DSP.
+    const rate = room.playback.speedPitch?.playbackRate ?? 1;
+    const offset = delta / (TAPER_MS * rate);
+    const wanted =
+      1 + Math.max(-MAX_CORRECTION, Math.min(MAX_CORRECTION, offset));
+    // Ramp in over three 500 ms ticks. A burst of room updates must not
+    // accelerate the ramp, and a stalled timer must not cause a large step.
+    const elapsed =
+      correction === 1 ? RAMP_STEP_MS : Math.max(0, deps.now() - correctedAt);
+    const step = MAX_STEP * Math.min(1, elapsed / RAMP_STEP_MS);
+    nextCorrection =
+      correction + Math.max(-step, Math.min(step, wanted - correction));
+  };
 
   const note = ({ version }: { version: number }) => {
     own = Math.max(own, version);
@@ -194,7 +241,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
     send(() => deps.request("room.seek", { positionMs }));
   };
 
-  const lead = (room: RoomView, local: LocalPlayback) => {
+  const lead = (room: RoomView, local: LocalPlayback, initial: boolean) => {
     if (!local.track) return;
     const { durationMs } = local.track;
     if (durationMs > 0 && local.positionMs >= durationMs - END_MARGIN_MS)
@@ -215,9 +262,15 @@ export function createRoomSync(deps: RoomSyncDeps) {
       return;
     }
 
-    if (drifted(local.positionMs, positionOf(room))) {
-      seekedAt = deps.now();
+    // Only an explicit local seek should move everybody after initial sync.
+    if (
+      (seen?.trackId === local.track.id &&
+        seen.localSeek !== local.localSeek) ||
+      (initial && Math.abs(positionOf(room) - local.positionMs) > DRIFT_MS)
+    ) {
       seekRoom(local);
+    } else if (local.playing) {
+      align(room, local, false);
     }
   };
 
@@ -290,9 +343,9 @@ export function createRoomSync(deps: RoomSyncDeps) {
   ) => {
     const current = room.current;
     if (!current) return;
-    const { playing, serverTime, positionMs } = room.playback;
-    const key = `${current.itemId}:${serverTime}:${positionMs}:${playing}`;
-    const changed = key !== applied;
+    const { playing } = room.playback;
+    const changed = !samePlayback(applied, room.playback);
+    const jump = changed && jumped(applied, room.playback);
     const target = positionOf(room);
     const same = local.track?.id === current.track.id;
     const upcoming = queue.map((item) => trackOfRef(item.track));
@@ -308,7 +361,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
 
     if (!playing) {
       if (!changed) return;
-      applied = key;
+      applied = room.playback;
       if (!same) {
         deps.cue(trackOfRef(current.track), upcoming, target, mirror);
         settle();
@@ -318,10 +371,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
         deps.pause();
         settle();
       }
-      if (apart(local.positionMs, target)) {
-        deps.seek(target);
-        settle();
-      }
+      align(room, local, true);
       return;
     }
 
@@ -330,7 +380,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
 
     if (!same) {
       if (!changed) return;
-      applied = key;
+      applied = room.playback;
       deps.load(trackOfRef(current.track), upcoming, mirror);
       settle();
       return;
@@ -338,7 +388,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
 
     if (local.loading) return;
     if (changed) {
-      applied = key;
+      applied = room.playback;
       if (!local.playing) {
         deps.resume();
         settle();
@@ -346,19 +396,18 @@ export function createRoomSync(deps: RoomSyncDeps) {
     } else if (!local.playing) {
       return;
     }
-    if (
-      changed
-        ? apart(local.positionMs, target)
-        : drifted(local.positionMs, target)
-    ) {
-      seekedAt = deps.now();
-      deps.seek(target);
-      settle();
-    }
+    align(room, local, jump);
   };
 
   const actionOf = (room: RoomView, local: LocalPlayback): Action | null => {
-    if (!seen || !local.track || deps.now() < quietUntil) return null;
+    if (!seen || !local.track) return null;
+    if (
+      local.track.id === seen.trackId &&
+      local.track.id === room.current?.track.id &&
+      local.localSeek !== seen.localSeek
+    )
+      return "seek";
+    if (deps.now() < quietUntil) return null;
     if (local.track.id !== seen.trackId) {
       if (seen.finishing || local.track.id === room.current?.track.id)
         return null;
@@ -372,13 +421,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
       if (seen.finishing) return null;
       return local.playing ? "play" : "pause";
     }
-    const rate = room.playback.speedPitch?.playbackRate ?? 1;
-    const expected =
-      seen.positionMs + (seen.playing ? (deps.now() - seen.at) * rate : 0);
-    return apart(local.positionMs, expected) &&
-      apart(local.positionMs, positionOf(room))
-      ? "seek"
-      : null;
+    return null;
   };
 
   const act = (action: Action, room: RoomView, local: LocalPlayback) => {
@@ -397,20 +440,25 @@ export function createRoomSync(deps: RoomSyncDeps) {
     seen = {
       trackId: local.track?.id,
       playing: local.playing,
-      positionMs: local.positionMs,
+      localSeek: local.localSeek,
       finishing: finishing(local),
-      at: deps.now(),
     };
   };
 
   const host = (room: RoomView, local: LocalPlayback) => {
     if (busy || local.loading || room.version < own) return;
-    const key = keyOf(room);
-    const remote = applied !== null && key !== applied && room.version > own;
-    if (remote && room.current) return follow(room, local, false);
-    applied = key;
-    lead(room, local);
-    share(room, local);
+    const initial = applied?.itemId !== room.playback.itemId;
+    const remote =
+      applied !== null &&
+      !samePlayback(applied, room.playback) &&
+      room.version > own;
+    if (remote && room.current) follow(room, local, false);
+    else {
+      applied = room.playback;
+      lead(room, local, initial);
+      share(room, local);
+    }
+    remember(local);
   };
 
   const guest = (room: RoomView, local: LocalPlayback) => {
@@ -422,7 +470,7 @@ export function createRoomSync(deps: RoomSyncDeps) {
     remember(local);
   };
 
-  return function tick() {
+  const sync = () => {
     const room = deps.room();
     const userId = deps.userId();
     if (!room || !userId) {
@@ -438,5 +486,15 @@ export function createRoomSync(deps: RoomSyncDeps) {
     if (mayControl(room, userId)) return guest(room, local);
     seen = null;
     follow(room, local, true, settledQueue(room));
+  };
+
+  return function tick() {
+    nextCorrection = 1;
+    sync();
+    // Every early exit (loading, room exit, track switch, pause, etc.) restores
+    // the nominal rate unless this tick explicitly requested a correction.
+    correctedAt = deps.now();
+    correction = nextCorrection;
+    deps.correctRate(correction);
   };
 }

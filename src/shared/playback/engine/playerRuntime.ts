@@ -42,6 +42,7 @@ export type { PlayerNerdStats };
 export class PlayerRuntime {
   private audio: HTMLAudioElement;
   private output: OutputDeviceRouter;
+  private roomRateCorrection = 1;
   private currentTrackId: string | null = null;
   private loadEpoch = 0;
   private loadAbortController: AbortController | null = null;
@@ -111,6 +112,12 @@ export class PlayerRuntime {
     log("cyan", "boot", `volume ${initialVolume}`);
 
     usePlayerStore.subscribe((state, prevState) => {
+      if (
+        state.status !== "playing" ||
+        state.currentTrack?.id !== prevState.currentTrack?.id ||
+        state.roomSpeedLocked === null
+      )
+        this.setRoomRateCorrection(1);
       if (state.status !== prevState.status) {
         syncMediaSessionState(state.status);
       }
@@ -330,6 +337,30 @@ export class PlayerRuntime {
     );
   }
 
+  public positionFor(trackId: string): number | null {
+    return this.attachedTrackId === trackId &&
+      this.currentTrackId === trackId &&
+      !this.audio.paused &&
+      Number.isFinite(this.audio.currentTime)
+      ? Math.round(this.audio.currentTime * 1000)
+      : null;
+  }
+
+  public setRoomRateCorrection(factor: number): void {
+    if (factor === this.roomRateCorrection) return;
+    const wasCorrecting = this.roomRateCorrection !== 1;
+    this.roomRateCorrection = factor;
+    if (wasCorrecting && factor !== 1) {
+      // No graph changes while the correction tapers.
+      bestEffort(() => {
+        this.audio.playbackRate =
+          usePlayerStore.getState().playbackRate * factor;
+      });
+    } else {
+      this.applyPlaybackRateAndPitch();
+    }
+  }
+
   public applyPlaybackRateAndPitch(
     rate?: number,
     preservesPitch?: boolean,
@@ -342,14 +373,21 @@ export class PlayerRuntime {
       (store.isPitchLinked !== undefined ? !store.isPitchLinked : true);
 
     bestEffort(() => {
-      this.audio.playbackRate = targetRate;
+      this.audio.preservesPitch =
+        targetPreserves || this.roomRateCorrection !== 1;
       this.audio.defaultPlaybackRate = targetRate;
-      this.audio.preservesPitch = targetPreserves;
+      this.audio.playbackRate = targetRate * this.roomRateCorrection;
     });
 
     try {
-      const isPitchLinked = store.isPitchLinked ?? true;
-      const pitchSemitones = store.pitchSemitones ?? 0;
+      // When speed and pitch are linked, reproduce the nominal pitch with
+      // the existing shifter so that only the clock, not the key, changes.
+      const linked = store.isPitchLinked ?? true;
+      const isPitchLinked = linked && this.roomRateCorrection === 1;
+      const pitchSemitones =
+        linked && !isPitchLinked
+          ? 12 * Math.log2(targetRate)
+          : (store.pitchSemitones ?? 0);
       const isReverbEnabled = store.isReverbEnabled ?? false;
       const reverbLevel = store.reverbLevel ?? 0.35;
       const isEqEnabled = store.isEqEnabled ?? false;
