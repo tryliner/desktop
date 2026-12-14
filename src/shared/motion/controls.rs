@@ -14,13 +14,6 @@ pub const SMOOTH_EASE: Easing = Easing::CubicBezier {
   y2: 1.,
 };
 
-pub const SWITCH_EASE: Easing = Easing::CubicBezier {
-  x1: 0.2,
-  y1: 0.9,
-  x2: 0.32,
-  y2: 1.,
-};
-
 pub const ACCENT_EASE: Easing = Easing::CubicBezier {
   x1: 0.32,
   y1: 0.72,
@@ -106,6 +99,7 @@ pub fn repeat_progress(
 #[derive(Clone, Copy)]
 pub struct SwapPreset {
   pub reverse_on_reentry: bool,
+  paired: bool,
   pub enter_y: f32,
   pub exit_y: f32,
   pub enter_blur: f32,
@@ -124,6 +118,7 @@ impl SwapPreset {
 
 pub const PILL_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: false,
+  paired: false,
   enter_y: 18.,
   exit_y: -18.,
   enter_blur: 0.,
@@ -143,18 +138,23 @@ pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
   ..PILL_SWAP
 };
 
-/// Keep the outgoing title clear of the incoming subtitle. Their resting
-/// origins are only 26px apart; a full pill roll would leave just 8px.
+/// Search clear's downward roll, scaled to the two shorter header masks.
+/// Keep both labels alive on the same curve until the exchange completes.
 pub const HEADING_SWAP: SwapPreset = SwapPreset {
-  enter_y: -8.,
-  exit_y: 8.,
-  duration: Duration::from_millis(160),
-  exit_opacity_duration: Duration::from_millis(100),
-  ..CONFIRM_SWAP
+  reverse_on_reentry: true,
+  paired: true,
+  enter_y: -20.,
+  exit_y: 20.,
+  enter_blur: 0.18,
+  exit_blur: 0.18,
+  duration: Duration::from_millis(190),
+  exit_opacity_duration: Duration::from_millis(190),
+  bezier: (0.32, 0., 0.32, 1.),
 };
 
 pub const ROW_DESC_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: false,
+  paired: false,
   enter_y: 30.,
   exit_y: -12.,
   enter_blur: 0.6,
@@ -177,6 +177,7 @@ struct ExitingSwap<K> {
   key: K,
   text: SharedString,
   from: Frame,
+  exit_y: f32,
   started_at: Instant,
 }
 
@@ -247,14 +248,37 @@ impl<K: Copy + Eq> SwapState<K> {
       );
     }
 
+    // Two lanes cannot hold a third label. Reuse the fainter slot on a
+    // rapid third selection, preserving the visible pair's sampled geometry.
+    let mut returning = false;
+    if preset.paired && self.key != key {
+      let (live, running) = self.entering_frame(now, preset);
+      if running && let Some(previous) = self.exiting.last_mut() {
+        if previous.key != key && live.opacity < 0.5 {
+          self.key = key;
+        } else {
+          previous.key = key;
+          previous.text = text.clone();
+          returning = true;
+        }
+      }
+    }
+
     let changed = self.key != key;
     if changed {
       let (live, _) = self.entering_frame(now, preset);
       if live.opacity > 0.01 {
+        // On reversal, the two words retrace opposite sides of the mask.
+        let exit_y = if returning && live.y < 0. {
+          preset.enter_y
+        } else {
+          preset.exit_y
+        };
         self.exiting.push(ExitingSwap {
           key: self.key,
           text: std::mem::take(&mut self.text),
           from: live,
+          exit_y,
           started_at: now,
         });
         if self.exiting.len() > 4 {
@@ -299,7 +323,7 @@ impl<K: Copy + Eq> SwapState<K> {
       let opacity = (item.from.opacity * (1. - fade)).clamp(0., 1.);
       if opacity > 0.005 {
         let frame = Frame {
-          y: item.from.y + (preset.exit_y - item.from.y) * pos,
+          y: item.from.y + (item.exit_y - item.from.y) * pos,
           opacity,
           blur: (item.from.blur + (preset.exit_blur - item.from.blur) * pos).clamp(0., 1.),
           ..Frame::VISIBLE
@@ -377,6 +401,33 @@ mod tests {
   use gpui::rgba;
 
   #[test]
+  fn heading_roll_keeps_both_labels_legible_and_stops() {
+    let now = Instant::now();
+    let mut swap = SwapState::settled(0, "Playback".into());
+    let mut at = |ms| {
+      swap.update(
+        1,
+        "Overlay".into(),
+        HEADING_SWAP,
+        now + Duration::from_millis(ms),
+        true,
+      )
+    };
+    at(0);
+    let (layers, running) = at(72);
+    assert!(running);
+    assert_eq!(layers.len(), 2);
+    for layer in layers {
+      assert!(layer.frame.opacity > 0.35);
+      assert!(layer.frame.blur < 0.15);
+    }
+    let (layers, running) = at(190);
+    assert!(!running);
+    assert_eq!(layers.len(), 1);
+    assert_eq!(layers[0].frame, Frame::VISIBLE);
+  }
+
+  #[test]
   fn heading_keeps_the_matching_key_on_retarget_and_ignores_rerenders() {
     let now = Instant::now();
     let mut swap = SwapState::settled("playback", "Playback".into());
@@ -395,12 +446,21 @@ mod tests {
     assert_eq!(mid[0].key, "playback");
     assert_eq!(mid[1].key, "overlay");
     assert!(mid[0].frame.y > 0. && mid[1].frame.y < 0.);
-    assert!(mid[0].frame.y - mid[1].frame.y <= 8.01);
+    assert!((mid[0].frame.y - mid[1].frame.y - 20.).abs() < 0.01);
     let (same, _) = sample(&mut swap, "overlay", "Overlay", 32, true);
     assert_eq!(mid, same);
     let (back, _) = sample(&mut swap, "playback", "Playback", 32, true);
     assert_eq!(back[1].frame, mid[0].frame);
-    let (final_layer, running) = sample(&mut swap, "about", "About", 40, false);
+    let (reversing, _) = sample(&mut swap, "playback", "Playback", 76, true);
+    assert!((reversing[1].frame.y - reversing[0].frame.y - 20.).abs() < 0.01);
+    let (third, _) = sample(&mut swap, "about", "About", 76, true);
+    assert_eq!(third.len(), 2);
+    assert_eq!(third[1].key, "about");
+    assert_eq!(third[1].frame, reversing[0].frame);
+    let (fourth, _) = sample(&mut swap, "account", "Account", 80, true);
+    assert_eq!(fourth.len(), 2);
+    assert_eq!(fourth[1].key, "account");
+    let (final_layer, running) = sample(&mut swap, "about", "About", 80, false);
     assert!(!running);
     assert_eq!(final_layer.len(), 1);
     assert_eq!(final_layer[0].key, "about");

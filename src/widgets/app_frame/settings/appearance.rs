@@ -498,9 +498,6 @@ impl Settings {
           .when(!self.passive_body, |element| {
             element.role(Role::RadioButton)
           })
-          .when(!self.passive_body, |element| {
-            element.press_motion(window, cx)
-          })
           .when(!self.passive_body, |element| element.aria_label(label))
           .when(!self.passive_body, |element| {
             element.aria_toggled(if picked {
