@@ -65,13 +65,25 @@ actual layout bounds independently. Geometry is checked at 0.5 logical px.
 | Content | 68 | 38 | 1126 | 666 | 0 px |
 | Mini-player | 68 | 708 | 1126 | 66 | 0 px |
 
-This comparison covers the AppFrame geometry, its base surfaces, the brand mark
-and placement of the window controls. The library grid, navigation and player
-contents remain to be ported. Pixel differences are saved for inspection.
+The fixture reserves the mini-player slot for the geometry comparison. A normal
+launch has no mini-player until playback is wired. Pixel differences are saved
+for inspection.
+
+## AppShell
+
+The normal GPUI app opens on Home. The sidebar links to Home, Library and the
+three built-in library collections. The header has back and forward history.
+Use `/` to find and open a section, or `Escape` to dismiss search and settings.
+Settings includes the system, light and dark appearance choices for the
+current session. Library renders the built-in collection cards and filter
+tabs. These collections are empty until storage and playback are connected.
+
+The navigation glyphs are from MingCute, as used in the Electron reference.
+The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).
 
 ## Next milestone work
 
-Port the sidebar and library grid against the library fixture, then fill the
-mini-player and compare its interaction and animation states. Add login and
-fullscreen player fixtures, followed by light theme, localization and DPI
-variants. Continue window acceptance on each platform.
+Connect the library collections to Rust data and port the mini-player against
+the library fixture. Add playback interaction and motion traces, login and
+fullscreen player fixtures, and light theme, localization and DPI variants.
+Continue window acceptance on each platform.

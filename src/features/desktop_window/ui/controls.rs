@@ -52,22 +52,9 @@ impl WindowControls {
             window.toggle_fullscreen();
           }
           "escape" if window.is_fullscreen() => window.toggle_fullscreen(),
-          "tab" => window.focus_next(cx),
           _ => return,
         }
         cx.stop_propagation();
-      })
-      .on_key_down(|event, window, cx| {
-        if event.keystroke.key == "tab"
-          && event.keystroke.modifiers
-            == (gpui::Modifiers {
-              shift: true,
-              ..Default::default()
-            })
-        {
-          window.focus_prev(cx);
-          cx.stop_propagation();
-        }
       })
   }
 
