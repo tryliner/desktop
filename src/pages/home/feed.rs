@@ -15,7 +15,7 @@ use gpui_base::motion::transition;
 
 use crate::shared::{
   motion::{ControlMotion, smooth},
-  ui::{PageContext, WAVE_FONT_FAMILY},
+  ui::PageContext,
 };
 
 const GUTTER: f32 = 24.;
@@ -73,7 +73,7 @@ pub(crate) struct Card {
 pub(crate) struct Mix {
   pub card: Card,
   /// Precomputed dithered cover and source-derived tint; no media IO during paint.
-  pub cover: Option<Arc<RenderImage>>,
+  pub cover: Option<super::mix_art::Cover>,
   pub tint: Rgba,
   pub mark: Rgba,
 }
@@ -219,8 +219,15 @@ fn label(title: &'static str, large: bool, colors: Colors) -> gpui::Stateful<Div
     })
 }
 
-fn explicit_badge(colors: Colors) -> Div {
+// Keep the original backing chip. The wide, solid E is its own mask so
+// the font baseline and side bearings can't move it inside the chip.
+const EXPLICIT_GLYPH: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 13 13"><path d="M3.75 3.225H9.25V4.475H5V5.875H9.25V7.125H5V8.525H9.25V9.775H3.75Z"/></svg>"#;
+
+fn explicit_badge(colors: Colors) -> gpui::Stateful<Div> {
   div()
+    .id("explicit-content")
+    .role(Role::Image)
+    .aria_label("Explicit")
     .flex_shrink_0()
     .size(px(13.))
     .rounded(px(2.))
@@ -228,10 +235,12 @@ fn explicit_badge(colors: Colors) -> Div {
     .flex()
     .items_center()
     .justify_center()
-    .text_color(colors.tertiary)
-    .text_size(px(9.))
-    .font_weight(FontWeight::SEMIBOLD)
-    .child("E")
+    .child(
+      svg()
+        .data(EXPLICIT_GLYPH)
+        .size(px(13.))
+        .text_color(colors.secondary),
+    )
 }
 
 fn flow_card(
@@ -342,21 +351,48 @@ fn mix_number(title: &str, index: usize) -> String {
   }
 }
 
-fn mix_art(mix: &Mix, index: usize) -> Div {
-  let cover = mix.cover.clone().or_else(|| mix.card.art.clone());
-  art(cover, POSTER, rgb(0x0b0b0b))
-    .relative()
-    .child(
-      div()
-        .absolute()
-        .inset_0()
+fn tracked_mix_text(text: &str, tracking: f32) -> Div {
+  // GPUI doesn't expose letter-spacing. The fixed MIX label and ASCII
+  // digits use separate glyph boxes, each with the CSS trailing spacing.
+  div().flex().children(
+    text
+      .chars()
+      .map(|glyph| div().mr(px(tracking)).child(glyph.to_string())),
+  )
+}
+
+fn mix_art(mix: &Mix, index: usize, scale_factor: f32) -> Div {
+  // GPUI measures the 45° ramp across one side of the square; CSS
+  // measures across its diagonal, so expand the stop span by √2.
+  const OVERHANG: f32 = (std::f32::consts::SQRT_2 - 1.) / 2.;
+  let cover = if let Some(prepared) = &mix.cover {
+    // The bitmap already includes the object-cover crop and CSS gradient.
+    // Fill the snapped content box as Canvas does. At fractional scale,
+    // a one-device-pixel width/height difference must not crop it twice.
+    art(None, POSTER, rgb(0x0b0b0b)).child(
+      img(prepared.at_scale(scale_factor))
+        .size_full()
         .rounded(px(8.))
-        .bg(linear_gradient(
-          45.,
-          linear_color_stop(mix.tint, 0.),
-          linear_color_stop(rgba(0x00000022), 0.75),
-        )),
+        .object_fit(ObjectFit::Fill),
     )
+  } else {
+    art(mix.card.art.clone(), POSTER, rgb(0x0b0b0b))
+  };
+  cover
+    .relative()
+    .when(mix.cover.is_none(), |art| {
+      art.child(
+        div()
+          .absolute()
+          .inset_0()
+          .rounded(px(8.))
+          .bg(linear_gradient(
+            45.,
+            linear_color_stop(mix.tint, -OVERHANG),
+            linear_color_stop(rgba(0x00000033), 1. + OVERHANG),
+          )),
+      )
+    })
     .child(
       svg()
         .path("brand/liner-mark.svg")
@@ -372,12 +408,12 @@ fn mix_art(mix: &Mix, index: usize) -> Div {
         .absolute()
         .bottom(px(8.))
         .left(px(10.))
-        .font_family(WAVE_FONT_FAMILY)
-        .font_weight(FontWeight::BOLD)
-        .text_size(px(40.))
-        .line_height(px(36.))
+        .font_family("Roboto Flex Mix Label")
+        .font_weight(FontWeight(649.))
+        .text_size(px(44.))
+        .line_height(px(35.2))
         .text_color(rgb(0xffffff))
-        .child("MIX"),
+        .child(tracked_mix_text("MIX", -1.76)),
     )
     .child(
       div()
@@ -385,10 +421,11 @@ fn mix_art(mix: &Mix, index: usize) -> Div {
         .bottom(px(8.))
         .right(px(10.))
         .font_family("Roboto Flex Mix Number")
-        .text_size(px(44.))
-        .line_height(px(36.))
+        .font_weight(FontWeight(523.))
+        .text_size(px(46.))
+        .line_height(px(36.8))
         .text_color(rgb(0xffffff))
-        .child(mix_number(&mix.card.title, index)),
+        .child(tracked_mix_text(&mix_number(&mix.card.title, index), -0.92)),
     )
 }
 
@@ -651,7 +688,7 @@ pub(super) fn lanes(
             .children(s.mixes.iter().enumerate().map(|(i, m)| {
               flow_card(
                 &m.card,
-                poster_body(&m.card, mix_art(m, i), colors),
+                poster_body(&m.card, mix_art(m, i, window.scale_factor()), colors),
                 active,
                 colors,
                 Some(drag.clone()),
@@ -897,7 +934,7 @@ pub(super) fn mock_feed() -> Feed {
     });
     Mix {
       card: card(id, title, subtitle, false, None),
-      cover: super::mix_art::dither(&image::DynamicImage::ImageRgba8(img)),
+      cover: super::mix_art::dither(&image::DynamicImage::ImageRgba8(img), tint),
       tint,
       mark,
     }
