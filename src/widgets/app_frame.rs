@@ -1,6 +1,7 @@
 mod layout;
 mod navigation;
 mod panels;
+mod search;
 mod trace;
 
 use std::{rc::Rc, time::Instant};
@@ -13,7 +14,7 @@ use gpui::{
 use crate::{
   features::{
     desktop_window::{WindowControls, WindowSession, resize_handles},
-    navigation::{Collection, Destination, Navigation, NavigationAction},
+    navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
   },
   shared::{
     motion::{self, Layer, Presence},
@@ -31,7 +32,9 @@ pub struct AppFrame {
   navigation: Entity<Navigation>,
   trace: Option<Rc<trace::FrameTrace>>,
   theme: ThemePreference,
-  settings_open: bool,
+  overlay: Option<Overlay>,
+  search: Entity<search::Search>,
+  search_anchor: search::Anchor,
   overlay_focus: FocusHandle,
   previous_focus: Option<FocusHandle>,
 }
@@ -41,6 +44,7 @@ impl AppFrame {
     navigation: Entity<Navigation>,
     page: impl Fn(&Layer<Destination>) -> AnyElement + 'static,
     session: WindowSession,
+    app_id: &'static str,
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
@@ -67,6 +71,16 @@ impl AppFrame {
     })
     .detach();
 
+    let search_anchor = search::Anchor::default();
+    let search = cx.new(|cx| {
+      search::Search::new(
+        app_id,
+        navigation.clone(),
+        search_anchor.clone(),
+        window,
+        cx,
+      )
+    });
     Self {
       page: Box::new(page),
       pages: Presence::new(motion::PAGE),
@@ -75,7 +89,9 @@ impl AppFrame {
       navigation,
       trace: trace::FrameTrace::from_env(),
       theme: ThemePreference::System,
-      settings_open: false,
+      overlay: None,
+      search,
+      search_anchor,
       overlay_focus: cx.focus_handle(),
       previous_focus: None,
     }
@@ -90,17 +106,29 @@ impl AppFrame {
   }
 
   fn update_overlay_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let open = self.navigation.read(cx).settings_open();
-    if open == self.settings_open {
+    let current = self.navigation.read(cx).overlay();
+    if current == self.overlay {
       return;
     }
-    if open {
+    if self.overlay.is_none() {
       self.previous_focus = window.focused(cx);
-      self.overlay_focus.focus(window, cx);
-    } else if let Some(focus) = self.previous_focus.take() {
-      focus.focus(window, cx);
     }
-    self.settings_open = open;
+    let appearance = self.appearance(window);
+    self.search.update(cx, |search, cx| {
+      search.set_open(current == Some(Overlay::Search), appearance, window, cx);
+    });
+    match current {
+      Some(Overlay::Settings) => self.overlay_focus.focus(window, cx),
+      Some(Overlay::Search) => {}
+      None => {
+        if let Some(focus) = self.previous_focus.take() {
+          focus.focus(window, cx);
+        } else {
+          window.blur(cx);
+        }
+      }
+    }
+    self.overlay = current;
   }
 }
 
@@ -109,7 +137,8 @@ impl Render for AppFrame {
     let colors = window_colors(self.appearance(window));
     let state = self.navigation.read(cx);
     let destination = state.destination();
-    let settings_open = state.settings_open();
+    let overlay = state.overlay();
+    let settings_open = overlay == Some(Overlay::Settings);
     let groups = match destination {
       Destination::Home => 1,
       Destination::Library => 1 + Collection::ALL.len(),
@@ -138,6 +167,7 @@ impl Render for AppFrame {
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let layout = layout::FrameLayout {
       pages,
+      search_anchor: &self.search_anchor,
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,
@@ -157,6 +187,7 @@ impl Render for AppFrame {
         frame.rounded(px(12.)).overflow_hidden()
       })
       .child(layout)
+      .child(self.search.clone())
       .when_some(self.dialog.layers().first(), |frame, dialog| {
         let motion = dialog.frame(0);
         let dismiss = nav.clone();
@@ -191,8 +222,11 @@ impl Render for AppFrame {
       .map(|frame| self.controls.with_shortcuts(frame))
       .on_key_down(move |event, _, cx| {
         let action = match (event.keystroke.key.as_str(), event.keystroke.modifiers) {
+          ("/" | "slash", modifiers) if modifiers == Modifiers::default() && overlay.is_none() => {
+            NavigationAction::Toggle(Overlay::Search)
+          }
           ("left", modifiers)
-            if !settings_open
+            if overlay.is_none()
               && modifiers
                 == (Modifiers {
                   alt: true,
@@ -202,7 +236,7 @@ impl Render for AppFrame {
             NavigationAction::Back
           }
           ("right", modifiers)
-            if !settings_open
+            if overlay.is_none()
               && modifiers
                 == (Modifiers {
                   alt: true,

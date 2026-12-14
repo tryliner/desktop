@@ -73,7 +73,13 @@ for inspection.
 
 The normal GPUI app opens on Home. The sidebar links to Home, Library and the
 three built-in library collections. The header has back and forward history.
-Press `Escape` to dismiss settings.
+The sidebar magnifier and `/` open search. Press `Escape` to dismiss search
+or settings. The input selects the previous query when reopened within one
+minute. Enter saves a trimmed query in the current channel's history, with
+up to 30 unique queries. Clear the input to recall or remove a recent search.
+All and Playlists currently match the built-in collections. Online media
+and user results depend on the catalog and account integrations.
+
 Settings includes the system, light and dark appearance choices for the
 current session. Library renders the built-in collection cards and filter
 tabs. These collections are empty until storage and playback are connected.
