@@ -89,11 +89,10 @@ impl Settings {
     for (control, title, description) in visible {
       let element = match control {
         Control::Autoplay => self
-          .setting_switch(title, state.autoplay, true, window, cx)
-          .on_click(cx.listener(|view, _, _, cx| {
+          .setting_switch(title, state.autoplay, true, window, cx, move |view, cx| {
             view.playback_state.autoplay = !view.playback_state.autoplay;
             cx.notify();
-          }))
+          })
           .into_any_element(),
         Control::DoubleClick => self
           .setting_segments(
@@ -139,11 +138,10 @@ impl Settings {
           )
           .into_any_element(),
         Control::Pause => self
-          .setting_switch(title, state.pause, true, window, cx)
-          .on_click(cx.listener(|view, _, _, cx| {
+          .setting_switch(title, state.pause, true, window, cx, move |view, cx| {
             view.playback_state.pause = !view.playback_state.pause;
             cx.notify();
-          }))
+          })
           .into_any_element(),
       };
       card = card.child(self.setting_row(title, description.into(), None, element, window, cx));
@@ -153,7 +151,7 @@ impl Settings {
       div()
         .id("playback-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .px(px(20.))
         .pt(px(2.))
         .pb(px(20.))

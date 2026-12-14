@@ -147,34 +147,37 @@ impl Settings {
     .clamp(0., 1.);
     let swatch = div()
       .id("custom-accent")
-      .pointer_motion(window, cx)
       .size_full()
-      .role(Role::RadioButton)
-      .aria_label("Custom accent")
-      .aria_toggled(if selected {
-        gpui::Toggled::True
-      } else {
-        gpui::Toggled::False
-      })
-      .aria_expanded(open)
-      .tab_index(0)
-      .cursor_pointer()
       .child(img(WHEEL.clone()).size_full().rounded_full())
-      .on_click(cx.listener(|view, _, _, cx| {
-        let picker = &mut view.appearance_preview.picker;
-        if !picker.dismiss() {
-          picker.open = true;
-          view.accent = Accent::Preset(picker.color.hex());
-        }
-        cx.notify();
-      }));
+      .when(!self.passive_body, |swatch| {
+        swatch
+          .pointer_motion(window, cx)
+          .role(Role::RadioButton)
+          .aria_label("Custom accent")
+          .aria_toggled(if selected {
+            gpui::Toggled::True
+          } else {
+            gpui::Toggled::False
+          })
+          .aria_expanded(open)
+          .tab_index(0)
+          .cursor_pointer()
+          .on_click(cx.listener(|view, _, _, cx| {
+            let picker = &mut view.appearance_preview.picker;
+            if !picker.dismiss() {
+              picker.open = true;
+              view.accent = Accent::Preset(picker.color.hex());
+            }
+            cx.notify();
+          }))
+      });
     let container = div()
       .absolute()
       .right(px(RING_PAD))
       .top(px(RING_PAD))
       .size(px(SWATCH_SIZE))
       .child(swatch);
-    if !open && progress <= 0. {
+    if self.passive_body || (!open && progress <= 0.) {
       return container;
     }
     let trigger = Rc::new(Cell::new(None::<Bounds<Pixels>>));

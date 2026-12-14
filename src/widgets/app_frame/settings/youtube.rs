@@ -143,9 +143,11 @@ impl Settings {
       .child(
         div()
           .id(SIGN_IN)
-          .role(Role::Button)
-          .aria_label("Sign in")
-          .aria_description("Preview only. YouTube sign-in is unavailable.")
+          .when(!self.passive_body, |element| element.role(Role::Button))
+          .when(!self.passive_body, |element| element.aria_label("Sign in"))
+          .when(!self.passive_body, |element| {
+            element.aria_description("Preview only. YouTube sign-in is unavailable.")
+          })
           .flex_shrink_0()
           .h(px(30.))
           .px(px(14.))
@@ -156,14 +158,16 @@ impl Settings {
           .font_weight(FontWeight::MEDIUM)
           .bg(bg)
           .text_color(rgb(if c.dark { 0x0a0a0a } else { 0xf5f5f7 }))
-          .on_hover(cx.listener(|view, over: &bool, _, cx| {
-            if *over {
-              view.hovered_pill = Some(SIGN_IN);
-            } else if view.hovered_pill == Some(SIGN_IN) {
-              view.hovered_pill = None;
-            }
-            cx.notify();
-          }))
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(|view, over: &bool, _, cx| {
+              if *over {
+                view.hovered_pill = Some(SIGN_IN);
+              } else if view.hovered_pill == Some(SIGN_IN) {
+                view.hovered_pill = None;
+              }
+              cx.notify();
+            }))
+          })
           .child("Sign in"),
       )
   }
@@ -188,14 +192,18 @@ impl Settings {
         if row.section != section || !row.matches(query) {
           continue;
         }
-        let switch = self
-          .setting_switch(row.title, self.youtube_ui.checked[index], true, window, cx)
-          .on_click(cx.listener(move |view, _, _, cx| {
-            view.pressed_toggle = None;
+        let switch = self.setting_switch(
+          row.title,
+          self.youtube_ui.checked[index],
+          true,
+          window,
+          cx,
+          move |view, cx| {
             view.user_interacted = true;
             view.youtube_ui.checked[index] ^= true;
             cx.notify();
-          }));
+          },
+        );
         rows.push(self.setting_row(
           row.title,
           row.description.into(),
@@ -236,7 +244,7 @@ impl Settings {
       div()
         .id("youtube-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(list),
     )
   }

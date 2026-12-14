@@ -108,15 +108,12 @@ impl Settings {
   fn discord_account(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let c = self.colors;
     let enabled = self.discord.enabled;
-    let switch = self
-      .setting_switch(ACCOUNT, enabled, true, window, cx)
-      .on_click(cx.listener(|view, _, _, cx| {
-        view.pressed_toggle = None;
-        view.user_interacted = true;
-        view.discord.enabled ^= true;
-        view.dismiss_menu(cx);
-        cx.notify();
-      }));
+    let switch = self.setting_switch(ACCOUNT, enabled, true, window, cx, move |view, cx| {
+      view.user_interacted = true;
+      view.discord.enabled ^= true;
+      view.dismiss_menu(cx);
+      cx.notify();
+    });
     div()
       .flex()
       .items_center()
@@ -232,22 +229,17 @@ impl Settings {
         } else {
           (state.display[index], state.enabled)
         };
-        let switch = self
-          .setting_switch(title, checked, enabled, window, cx)
-          .when(enabled, |switch| {
-            switch.on_click(cx.listener(move |view, _, _, cx| {
-              view.pressed_toggle = None;
-              view.user_interacted = true;
-              if buttons {
-                if view.discord.can_toggle_button(index) {
-                  view.discord.buttons[index] ^= true;
-                }
-              } else if view.discord.enabled {
-                view.discord.display[index] ^= true;
-              }
-              cx.notify();
-            }))
-          });
+        let switch = self.setting_switch(title, checked, enabled, window, cx, move |view, cx| {
+          view.user_interacted = true;
+          if buttons {
+            if view.discord.can_toggle_button(index) {
+              view.discord.buttons[index] ^= true;
+            }
+          } else if view.discord.enabled {
+            view.discord.display[index] ^= true;
+          }
+          cx.notify();
+        });
         rows.push(self.setting_row(title, description.into(), None, switch, window, cx));
       }
       if !rows.is_empty() {
@@ -281,7 +273,7 @@ impl Settings {
       div()
         .id("discord-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(list),
     )
   }

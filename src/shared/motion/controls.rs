@@ -15,9 +15,9 @@ pub const SMOOTH_EASE: Easing = Easing::CubicBezier {
 };
 
 pub const SWITCH_EASE: Easing = Easing::CubicBezier {
-  x1: 0.34,
-  y1: 1.3,
-  x2: 0.64,
+  x1: 0.2,
+  y1: 0.9,
+  x2: 0.32,
   y2: 1.,
 };
 
@@ -143,6 +143,16 @@ pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
   ..PILL_SWAP
 };
 
+/// Keep the outgoing title clear of the incoming subtitle. Their resting
+/// origins are only 26px apart; a full pill roll would leave just 8px.
+pub const HEADING_SWAP: SwapPreset = SwapPreset {
+  enter_y: -8.,
+  exit_y: 8.,
+  duration: Duration::from_millis(160),
+  exit_opacity_duration: Duration::from_millis(100),
+  ..CONFIRM_SWAP
+};
+
 pub const ROW_DESC_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: false,
   enter_y: 30.,
@@ -155,30 +165,31 @@ pub const ROW_DESC_SWAP: SwapPreset = SwapPreset {
 };
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SwapLayer {
+pub struct SwapLayer<K> {
+  pub key: K,
   pub text: SharedString,
   pub frame: Frame,
   pub exiting: bool,
 }
 
 #[derive(Clone)]
-struct ExitingSwap {
-  key: u64,
+struct ExitingSwap<K> {
+  key: K,
   text: SharedString,
   from: Frame,
   started_at: Instant,
 }
 
 #[derive(Clone)]
-struct SwapState {
-  key: u64,
+struct SwapState<K> {
+  key: K,
   text: SharedString,
   entered_at: Option<(Instant, Frame)>,
-  exiting: Vec<ExitingSwap>,
+  exiting: Vec<ExitingSwap<K>>,
 }
 
-impl SwapState {
-  fn settled(key: u64, text: SharedString) -> Self {
+impl<K: Copy + Eq> SwapState<K> {
+  fn settled(key: K, text: SharedString) -> Self {
     Self {
       key,
       text,
@@ -187,7 +198,7 @@ impl SwapState {
     }
   }
 
-  fn settled_on(&self, key: u64, text: &SharedString) -> bool {
+  fn settled_on(&self, key: K, text: &SharedString) -> bool {
     self.key == key && &self.text == text && self.entered_at.is_none() && self.exiting.is_empty()
   }
 
@@ -214,12 +225,12 @@ impl SwapState {
 
   fn update(
     &mut self,
-    key: u64,
+    key: K,
     text: SharedString,
     preset: SwapPreset,
     now: Instant,
     animate: bool,
-  ) -> (Vec<SwapLayer>, bool) {
+  ) -> (Vec<SwapLayer<K>>, bool) {
     if !animate {
       self.key = key;
       self.text = text.clone();
@@ -227,6 +238,7 @@ impl SwapState {
       self.exiting.clear();
       return (
         vec![SwapLayer {
+          key,
           text,
           frame: Frame::VISIBLE,
           exiting: false,
@@ -298,6 +310,7 @@ impl SwapState {
           return false;
         }
         layers.push(SwapLayer {
+          key: item.key,
           text: item.text.clone(),
           frame,
           exiting: true,
@@ -311,6 +324,7 @@ impl SwapState {
       self.entered_at = None;
     }
     layers.push(SwapLayer {
+      key: self.key,
       text: self.text.clone(),
       frame: current_frame,
       exiting: false,
@@ -323,15 +337,15 @@ impl SwapState {
 pub struct TextSwap;
 
 impl TextSwap {
-  pub fn sample(
+  pub fn sample<K: Copy + Eq + 'static>(
     id: impl Into<TransitionId>,
-    key: u64,
+    key: K,
     text: impl Into<SharedString>,
     preset: SwapPreset,
     animate: bool,
     window: &mut Window,
     cx: &mut App,
-  ) -> Vec<SwapLayer> {
+  ) -> Vec<SwapLayer<K>> {
     let text = text.into();
     let element_id: ElementId = id.into().into();
     let state =
@@ -340,6 +354,7 @@ impl TextSwap {
     // tracks and write the same keyed state back for an unchanged label.
     if state.read(cx).settled_on(key, &text) {
       return vec![SwapLayer {
+        key,
         text,
         frame: Frame::VISIBLE,
         exiting: false,
@@ -362,6 +377,37 @@ mod tests {
   use gpui::rgba;
 
   #[test]
+  fn heading_keeps_the_matching_key_on_retarget_and_ignores_rerenders() {
+    let now = Instant::now();
+    let mut swap = SwapState::settled("playback", "Playback".into());
+    let sample = |state: &mut SwapState<&'static str>, key, label: &'static str, ms, animate| {
+      state.update(
+        key,
+        label.into(),
+        HEADING_SWAP,
+        now + Duration::from_millis(ms),
+        animate,
+      )
+    };
+    sample(&mut swap, "overlay", "Overlay", 0, true);
+    let (mid, _) = sample(&mut swap, "overlay", "Overlay", 32, true);
+    assert_eq!(mid.len(), 2);
+    assert_eq!(mid[0].key, "playback");
+    assert_eq!(mid[1].key, "overlay");
+    assert!(mid[0].frame.y > 0. && mid[1].frame.y < 0.);
+    assert!(mid[0].frame.y - mid[1].frame.y <= 8.01);
+    let (same, _) = sample(&mut swap, "overlay", "Overlay", 32, true);
+    assert_eq!(mid, same);
+    let (back, _) = sample(&mut swap, "playback", "Playback", 32, true);
+    assert_eq!(back[1].frame, mid[0].frame);
+    let (final_layer, running) = sample(&mut swap, "about", "About", 40, false);
+    assert!(!running);
+    assert_eq!(final_layer.len(), 1);
+    assert_eq!(final_layer[0].key, "about");
+    assert_eq!(final_layer[0].frame, Frame::VISIBLE);
+  }
+
+  #[test]
   fn confirmation_rolls_down_and_reverses_without_duplicate_labels() {
     let now = Instant::now();
     let mut swap = SwapState::settled(0, "1 GB".into());
@@ -377,6 +423,7 @@ mod tests {
     assert!(layers[1].frame.y < 0. && layers[1].frame.blur > 0.);
     let (back, _) = swap.update(0, "1 GB".into(), CONFIRM_SWAP, mid, true);
     assert_eq!(back.len(), 2);
+    assert_eq!((back[0].key, back[1].key), (1, 0));
     assert_eq!(back[1].frame, layers[0].frame);
     let (settled, running) = swap.update(
       0,

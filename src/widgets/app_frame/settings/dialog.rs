@@ -35,6 +35,9 @@ pub(crate) fn dialog(
         keys.update(cx, |view, cx| view.record_shortcut(event, cx));
       } else if event.keystroke.key == "escape" {
         let consumed = keys.update(cx, |view, cx| {
+          if view.cancel_switch(cx) {
+            return true;
+          }
           if view.account_dialog.dismiss() || view.appearance_preview.dismiss() {
             cx.notify();
             return true;

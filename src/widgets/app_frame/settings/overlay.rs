@@ -140,12 +140,10 @@ impl Settings {
     };
     let mut group = card();
     if visible(ENABLE, query) {
-      let toggle = self
-        .setting_switch(ENABLE.0, enabled, true, window, cx)
-        .on_click(cx.listener(|view, _, _, cx| {
-          view.overlay_state.enabled = !view.overlay_state.enabled;
-          cx.notify();
-        }));
+      let toggle = self.setting_switch(ENABLE.0, enabled, true, window, cx, move |view, cx| {
+        view.overlay_state.enabled = !view.overlay_state.enabled;
+        cx.notify();
+      });
       group = group.child(self.setting_row(ENABLE.0, ENABLE.1.into(), None, toggle, window, cx));
     }
 
@@ -181,15 +179,18 @@ impl Settings {
       if !visible((title, description), query) {
         continue;
       }
-      let toggle = self
-        .setting_switch(title, state.behavior[index], enabled, window, cx)
-        .when(enabled, |button| {
-          button.on_click(cx.listener(move |view, _, _, cx| {
-            let checked = &mut view.overlay_state.behavior[index];
-            *checked = !*checked;
-            cx.notify();
-          }))
-        });
+      let toggle = self.setting_switch(
+        title,
+        state.behavior[index],
+        enabled,
+        window,
+        cx,
+        move |view, cx| {
+          let checked = &mut view.overlay_state.behavior[index];
+          *checked = !*checked;
+          cx.notify();
+        },
+      );
       rows = rows.child(self.setting_row(title, description.into(), None, toggle, window, cx));
     }
 
@@ -208,12 +209,10 @@ impl Settings {
     }
     if state.unlocked && query.is_empty() {
       let title = "Claude my beloved";
-      let toggle = self
-        .setting_switch(title, state.mascot, true, window, cx)
-        .on_click(cx.listener(|view, _, _, cx| {
-          view.overlay_state.mascot = !view.overlay_state.mascot;
-          cx.notify();
-        }));
+      let toggle = self.setting_switch(title, state.mascot, true, window, cx, move |view, cx| {
+        view.overlay_state.mascot = !view.overlay_state.mascot;
+        cx.notify();
+      });
       let row = self.setting_row(
         title,
         "A tiny Claude vibes to your lyrics under the overlay and spins on every new line. Wrote half this app, now dances to the other half.".into(),
@@ -224,7 +223,7 @@ impl Settings {
           .relative()
           .flex_shrink_0()
           .pt(px(24.))
-          .child(mascot(state.mascot, window, cx))
+          .child(mascot(state.mascot, self.passive_body, window, cx))
           .child(card().child(row)),
       );
     }
@@ -233,7 +232,7 @@ impl Settings {
       div()
         .id("overlay-settings-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(list),
     )
   }
@@ -262,9 +261,10 @@ struct Blink {
   _timer: Task<()>,
 }
 
-fn mascot(on: bool, window: &mut Window, cx: &mut Context<Settings>) -> Div {
+fn mascot(on: bool, passive: bool, window: &mut Window, cx: &mut Context<Settings>) -> Div {
   // The keyed timer drops when this card leaves the tree. No idle animation frames.
-  let blink = !cx.reduce_motion()
+  let blink = !passive
+    && !cx.reduce_motion()
     && window
       .use_keyed_state("overlay-blink", cx, |_, cx: &mut Context<Blink>| {
         let timer = cx.spawn(async move |entity, cx| {

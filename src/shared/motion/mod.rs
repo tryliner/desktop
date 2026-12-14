@@ -5,8 +5,8 @@ mod morph;
 mod paint;
 
 pub use controls::{
-  ACCENT_EASE, CONFIRM_SWAP, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, SWITCH_EASE, TextSwap,
-  color_transition, physics_spring, repeat_progress, smooth, tween_number,
+  ACCENT_EASE, CONFIRM_SWAP, HEADING_SWAP, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, SWITCH_EASE,
+  TextSwap, color_mix, color_transition, physics_spring, repeat_progress, smooth, tween_number,
 };
 pub use feedback::ControlMotion;
 pub use morph::{Morph, TextSwitch};
@@ -195,16 +195,6 @@ pub struct Layer<K> {
 impl<K> Layer<K> {
   pub fn frame(&self) -> Frame {
     self.track.current.frame
-  }
-
-  /// Two headings share one baseline. Unlike a single popup, each must
-  /// fade out early enough not to leave lettering under its replacement.
-  pub fn popup_heading(&self) -> Option<Frame> {
-    let opacity = self.track.progress.position.clamp(0., 1.).powi(2);
-    (opacity >= 1. / 255.).then(|| Frame {
-      opacity,
-      ..self.frame()
-    })
   }
 }
 

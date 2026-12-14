@@ -424,7 +424,7 @@ impl Settings {
         div()
           .id("storage-scroll")
           .size_full()
-          .map(|list| self.scroll.bind(list, cx.entity_id()))
+          .map(|list| self.bind_body_scroll(list, cx.entity_id()))
           .child(content),
       )
       .when(offset > px(1.), |panel| panel.child(fade(0.).top_0()))
@@ -468,10 +468,10 @@ impl Settings {
     let button = |label: &'static str| {
       div()
         .id(label)
-        .role(Role::Button)
-        .aria_label(label)
-        .tab_index(0)
-        .cursor_pointer()
+        .when(!self.passive_body, |element| element.role(Role::Button))
+        .when(!self.passive_body, |element| element.aria_label(label))
+        .when(!self.passive_body, |element| element.tab_index(0))
+        .when(!self.passive_body, |element| element.cursor_pointer())
         .rounded(px(10.))
         .bg(c.fill)
         .min_w(px(120.))
@@ -578,34 +578,42 @@ impl Settings {
               .mt(px(24.))
               .child(
                 button(if moving { "Cancel" } else { "Done" })
-                  .pointer_motion(window, cx)
-                  .on_click(cx.listener(|view, _, _, cx| {
-                    view.set_screen(Screen::Main);
-                    cx.notify();
-                  })),
+                  .when(!self.passive_body, |element| {
+                    element.pointer_motion(window, cx)
+                  })
+                  .when(!self.passive_body, |element| {
+                    element.on_click(cx.listener(|view, _, _, cx| {
+                      view.set_screen(Screen::Main);
+                      cx.notify();
+                    }))
+                  }),
               )
               .when(moving, |actions| {
                 actions.child(
                   button("Move")
-                    .pointer_motion(window, cx)
+                    .when(!self.passive_body, |element| {
+                      element.pointer_motion(window, cx)
+                    })
                     .bg(c.accent_fill)
                     .text_color(c.accent_ink)
-                    .on_click(cx.listener(|view, _, _, cx| {
-                      if let Screen::Move(target) = &view.screen {
-                        let target = target.clone();
-                        view.run(
-                          "Moving storage…",
-                          move |store| {
-                            store.relocate(target)?;
-                            Ok(Screen::Done(
-                              "Storage moved".into(),
-                              store.root().display().to_string(),
-                            ))
-                          },
-                          cx,
-                        );
-                      }
-                    })),
+                    .when(!self.passive_body, |element| {
+                      element.on_click(cx.listener(|view, _, _, cx| {
+                        if let Screen::Move(target) = &view.screen {
+                          let target = target.clone();
+                          view.run(
+                            "Moving storage…",
+                            move |store| {
+                              store.relocate(target)?;
+                              Ok(Screen::Done(
+                                "Storage moved".into(),
+                                store.root().display().to_string(),
+                              ))
+                            },
+                            cx,
+                          );
+                        }
+                      }))
+                    }),
                 )
               }),
           )

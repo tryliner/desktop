@@ -177,12 +177,10 @@ impl Settings {
             .font_weight(FontWeight::MEDIUM)
             .child(LABEL)
             .child(
-              self
-                .setting_switch(LABEL, signout, true, window, cx)
-                .on_click(cx.listener(|view, _, _, cx| {
-                  view.account_dialog.keep_sessions = !view.account_dialog.keep_sessions;
-                  cx.notify();
-                })),
+              self.setting_switch(LABEL, signout, true, window, cx, move |view, cx| {
+                view.account_dialog.keep_sessions = !view.account_dialog.keep_sessions;
+                cx.notify();
+              }),
             ),
         );
       }

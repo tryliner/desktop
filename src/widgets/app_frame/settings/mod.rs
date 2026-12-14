@@ -11,6 +11,7 @@ mod scroll;
 mod shortcuts;
 mod sidebar;
 mod storage;
+mod switch;
 mod youtube;
 
 // Use the same family for painted labels and measured controls. On Linux,
@@ -31,8 +32,8 @@ use std::{
 };
 
 use gpui::{
-  Context, Entity, EventEmitter, FontWeight, PathPromptOptions, Pixels, Point, Render, Rgba, Role,
-  Task, Window, WindowAppearance, div, prelude::*, px, rgb, svg,
+  Context, Div, Entity, EventEmitter, FontWeight, PathPromptOptions, Pixels, Point, Render, Rgba,
+  Role, Task, Window, WindowAppearance, div, prelude::*, px, rgb, svg,
 };
 use gpui_base::{
   input::{InputEditorStyle, InputEvent, InputState},
@@ -45,7 +46,7 @@ use crate::{
     storage::{Category, Overview, Preferences, Storage, format_bytes},
   },
   shared::{
-    motion::{ControlMotion, Presence, Preset, SMOOTH_EASE, color_transition},
+    motion::{ControlMotion, SMOOTH_EASE, color_transition},
     ui::ThemePreference,
   },
 };
@@ -56,7 +57,26 @@ impl EventEmitter<Changed> for Settings {}
 const DISARM_AFTER: Duration = Duration::from_secs(3);
 const SETTLED_SPEED_PX_PER_MS: f32 = 0.25;
 const STOPPED_AFTER: Duration = Duration::from_millis(50);
-const TAB_MOTION: Preset = Preset::Popup { travel: 6. };
+const BODY_FADE: Duration = Duration::from_millis(120);
+
+#[derive(Clone)]
+struct BodySnapshot {
+  tab: Tab,
+  query: String,
+  scroll: gpui::ScrollHandle,
+}
+
+#[derive(Default)]
+struct BodyFade {
+  current: Option<BodySnapshot>,
+  outgoing: Option<(BodySnapshot, Instant, f32)>,
+}
+
+fn body_old_alpha(now: Instant, started: Instant, seed: f32) -> f32 {
+  let fraction = now.saturating_duration_since(started).as_secs_f32() / BODY_FADE.as_secs_f32();
+  seed * (1. - fraction).max(0.).powi(2)
+}
+
 const SCREEN_TRANSITION: Duration = Duration::from_millis(320);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -200,7 +220,8 @@ pub(super) struct Settings {
   accent: appearance::Accent,
   colors: Palette,
   tab: Tab,
-  tabs: Presence<Tab>,
+  body_fade: BodyFade,
+  passive_body: bool,
   playback_state: playback::PlaybackState,
   youtube_ui: youtube::YoutubeUi,
   overlay_state: overlay::OverlayState,
@@ -221,7 +242,7 @@ pub(super) struct Settings {
   hover_intent: Option<HoverIntent>,
   hovered_folder: Option<&'static str>,
   hovered_toggle: Option<&'static str>,
-  pressed_toggle: Option<&'static str>,
+  pressed_toggle: Option<switch::Press>,
   hovered_option: Option<(&'static str, usize)>,
   hovered_nav: Option<&'static str>,
   hovered_theme: Option<ThemePreference>,
@@ -236,6 +257,58 @@ pub(super) struct Settings {
 }
 
 impl Settings {
+  fn heading(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    use crate::shared::motion::{HEADING_SWAP, TextSwap};
+
+    let (title, description) = self.tab.header();
+    // One keyed track for the pair, independent of body layers and scroll.
+    // Even on reversal the outgoing subtitle belongs to its original tab.
+    let layers = TextSwap::sample(
+      "settings-heading-roll",
+      self.tab,
+      title,
+      HEADING_SWAP,
+      true,
+      window,
+      cx,
+    );
+    let (heading, c) = self.theme_label("settings-title");
+    heading
+      .id("settings-heading")
+      .role(Role::Heading)
+      .aria_label(title)
+      .aria_description(description)
+      .relative()
+      .flex_1()
+      .min_w_0()
+      .children(layers.into_iter().map(|layer| {
+        let frame = layer.frame;
+        let subtitle = layer.key.header().1;
+        div()
+          .absolute()
+          .left_0()
+          .right_0()
+          .top(px(frame.y))
+          .opacity(frame.opacity)
+          .flex()
+          .flex_col()
+          .gap(px(4.))
+          .child(
+            div()
+              .text_size(px(18.))
+              .line_height(px(22.))
+              .font_weight(FontWeight::SEMIBOLD)
+              .child(frame.label(layer.text)),
+          )
+          .child(
+            div()
+              .text_color(c.muted)
+              .line_height(px(19.))
+              .child(frame.label(subtitle)),
+          )
+      }))
+  }
+
   fn theme_label(&self, id: &'static str) -> (gpui::Div, Palette) {
     let (node, theme) = self.reveal.label(id, self.disk);
     let colors = theme.map_or(self.colors, |a| Palette::new(a, self.accent));
@@ -255,6 +328,12 @@ impl Settings {
       }
     })
     .detach();
+    cx.observe_window_activation(window, |view, window, cx| {
+      if !window.is_window_active() {
+        view.cancel_switch(cx);
+      }
+    })
+    .detach();
     let owner = cx.weak_entity();
     let accent = appearance::Accent::Mono;
     Self {
@@ -266,7 +345,8 @@ impl Settings {
       accent,
       colors: Palette::new(window.appearance(), accent),
       tab: Tab::Playback,
-      tabs: Presence::new(TAB_MOTION),
+      body_fade: BodyFade::default(),
+      passive_body: false,
       playback_state: Default::default(),
       youtube_ui: Default::default(),
       overlay_state: Default::default(),
@@ -310,7 +390,7 @@ impl Settings {
     self.clear_interactions();
     self.opened_at = Instant::now();
     self.user_interacted = false;
-    self.tabs = Presence::new(TAB_MOTION);
+    self.body_fade = BodyFade::default();
     self.screen_entered_at = None;
     self.scroll.reset();
     self.sidebar_scroll.reset();
@@ -624,6 +704,141 @@ impl Settings {
   }
 }
 
+impl Settings {
+  fn bind_body_scroll(
+    &self,
+    list: gpui::Stateful<Div>,
+    owner: gpui::EntityId,
+  ) -> gpui::Stateful<Div> {
+    if self.passive_body {
+      let snapshot = &self.body_fade.outgoing.as_ref().unwrap().0;
+      list.overflow_hidden().track_scroll(&snapshot.scroll)
+    } else {
+      self.scroll.bind(list, owner)
+    }
+  }
+
+  fn render_tab(
+    &mut self,
+    tab: Tab,
+    query: &str,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Div {
+    match tab {
+      Tab::Account => self.account(query, window, cx),
+      Tab::Playback => self.playback(query, window, cx),
+      Tab::Shortcuts => self.shortcuts(query, window, cx),
+      Tab::Appearance => self.appearance(query, window, cx),
+      Tab::Overlay => self.overlay(query, window, cx),
+      Tab::Youtube => self.youtube(query, window, cx),
+      Tab::Discord => self.discord(query, window, cx),
+      Tab::Storage => self.storage(query, window, cx),
+      Tab::About => self.about(query, window, cx),
+    }
+  }
+
+  fn render_body(
+    &mut self,
+    query: &str,
+    screen_p: f32,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Div {
+    let now = cx.background_executor().now();
+    if cx.reduce_motion() || !matches!(self.screen, Screen::Main) {
+      self.body_fade.outgoing = None;
+    } else if let Some(current) = &self.body_fade.current
+      && current.tab != self.tab
+    {
+      let old = self
+        .body_fade
+        .outgoing
+        .as_ref()
+        .map(|(snapshot, started, seed)| (snapshot, body_old_alpha(now, *started, *seed)));
+      self.body_fade.outgoing = match old {
+        // Direct reversal preserves the original mixture on its first frame.
+        Some((snapshot, alpha)) if snapshot.tab == self.tab => {
+          (1. - alpha > 0.).then(|| (current.clone(), now, 1. - alpha))
+        }
+        // Do not turn a barely visible intermediary into a full-strength page.
+        Some((snapshot, alpha)) if alpha >= 0.5 => Some((snapshot.clone(), now, 0.96)),
+        _ => Some((current.clone(), now, 0.96)),
+      };
+    }
+
+    let outgoing = self
+      .body_fade
+      .outgoing
+      .as_ref()
+      .and_then(|(old, started, seed)| {
+        let alpha = body_old_alpha(now, *started, *seed);
+        (alpha > 0.).then(|| (old.tab, old.query.clone(), alpha))
+      });
+    if outgoing.is_none() {
+      self.body_fade.outgoing = None;
+    }
+    let old_alpha = outgoing.as_ref().map_or(0., |(_, _, alpha)| *alpha);
+    let incoming = if matches!(self.screen, Screen::Main) {
+      self.render_tab(self.tab, query, window, cx)
+    } else {
+      self.status(window, cx)
+    };
+
+    let old = outgoing.map(|(tab, query, alpha)| {
+      self.passive_body = true;
+      let body = self.render_tab(tab, &query, window, cx);
+      self.passive_body = false;
+      window.request_animation_frame();
+      div()
+        .id("passive-tab-body")
+        .absolute()
+        .inset_0()
+        .overflow_hidden()
+        .flex()
+        .flex_col()
+        .opacity(alpha)
+        .child(body)
+    });
+
+    let current = self.body_fade.current.get_or_insert_with(|| BodySnapshot {
+      tab: self.tab,
+      query: String::new(),
+      scroll: gpui::ScrollHandle::new(),
+    });
+    if current.tab != self.tab {
+      current.tab = self.tab;
+      current.scroll = gpui::ScrollHandle::new();
+    }
+    if current.query != query {
+      query.clone_into(&mut current.query);
+    }
+    let scroll = current.scroll.clone();
+    let active_scroll = self.scroll.handle.clone();
+    let mut body = div()
+      .relative()
+      .flex_1()
+      .min_h_0()
+      .flex()
+      .flex_col()
+      .opacity(screen_p)
+      .on_children_prepainted(move |_, _, _| scroll.set_offset(active_scroll.offset()));
+    if let Some(old) = old {
+      body = body.child(old);
+    }
+    body.child(
+      div()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .flex()
+        .flex_col()
+        .opacity(1. - old_alpha)
+        .child(incoming),
+    )
+  }
+}
+
 impl Render for Settings {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     self.colors = Palette::new(self.theme.resolve(window.appearance()), self.accent);
@@ -636,14 +851,6 @@ impl Render for Settings {
     }
     let c = self.colors;
     let query = self.input.read(cx).value().trim().to_lowercase();
-    if self.tabs.update(
-      Some(self.tab),
-      cx.background_executor().now(),
-      cx.reduce_motion(),
-    ) {
-      window.request_animation_frame();
-    }
-    let tab_frame = self.tabs.layers().last().unwrap().frame();
     let close_bg = color_transition(
       ("close-settings", "bg"),
       if self.hovered_close {
@@ -677,36 +884,7 @@ impl Render for Settings {
       .h(px(81.))
       .gap(px(12.))
       .flex_shrink_0()
-      .child(
-        div()
-          .relative()
-          .flex_1()
-          .min_w_0()
-          .children(self.tabs.layers().iter().filter_map(|layer| {
-            let frame = layer.popup_heading()?;
-            let (title, desc) = layer.key.header();
-            let (heading, c) = self.theme_label("settings-title");
-            Some(
-              heading
-                .absolute()
-                .left_0()
-                .right_0()
-                .top(px(frame.y))
-                .opacity(frame.opacity)
-                .flex()
-                .flex_col()
-                .gap(px(4.))
-                .child(
-                  div()
-                    .text_size(px(18.))
-                    .line_height(px(22.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(frame.label(title)),
-                )
-                .child(div().text_color(c.muted).line_height(px(19.)).child(desc)),
-            )
-          })),
-      )
+      .child(self.heading(window, cx))
       .child(
         div()
           .id("close-settings")
@@ -733,32 +911,7 @@ impl Render for Settings {
       );
 
     let screen_p = Self::sample_enter(&mut self.screen_entered_at, SCREEN_TRANSITION, window, cx);
-    // Only the active page owns focus, the scroll handle, and deferred popups.
-    // The title can crossfade, but outgoing controls must never catch clicks.
-    let main_content = if !matches!(self.screen, Screen::Main) {
-      self.status(window, cx)
-    } else {
-      match self.tab {
-        Tab::Account => self.account(&query, window, cx),
-        Tab::Playback => self.playback(&query, window, cx),
-        Tab::Shortcuts => self.shortcuts(&query, window, cx),
-        Tab::Appearance => self.appearance(&query, window, cx),
-        Tab::Overlay => self.overlay(&query, window, cx),
-        Tab::Youtube => self.youtube(&query, window, cx),
-        Tab::Discord => self.discord(&query, window, cx),
-        Tab::Storage => self.storage(&query, window, cx),
-        Tab::About => self.about(&query, window, cx),
-      }
-    };
-    let main = div()
-      .relative()
-      .flex_1()
-      .min_h_0()
-      .flex()
-      .flex_col()
-      .top(px(tab_frame.y))
-      .opacity((tab_frame.opacity * screen_p).clamp(0., 1.))
-      .child(main_content);
+    let main = self.render_body(&query, screen_p, window, cx);
 
     div()
       .size_full()
@@ -803,36 +956,5 @@ impl Render for Settings {
           .child(main),
       )
       .children(self.account_overlay(window, cx))
-  }
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
-  use crate::shared::motion::Frame;
-
-  #[test]
-  fn settings_transition_reverses_without_reset_and_stops() {
-    let mut tabs = Presence::new(TAB_MOTION);
-    let at = Instant::now();
-    assert!(!tabs.update(Some(Tab::Playback), at, false));
-    assert!(tabs.update(Some(Tab::Overlay), at, false));
-    let reverse = at + Duration::from_millis(32);
-    tabs.update(Some(Tab::Overlay), reverse, false);
-    let sampled = tabs.layers()[0].frame();
-    assert!(sampled.opacity > 0. && sampled.opacity < 1.);
-    assert!(tabs.update(Some(Tab::Playback), reverse, false));
-    assert_eq!(tabs.layers().last().unwrap().frame(), sampled);
-    assert!(!tabs.update(
-      Some(Tab::Playback),
-      reverse + Duration::from_millis(600),
-      false
-    ));
-    assert_eq!(tabs.layers().len(), 1);
-    assert_eq!(tabs.layers()[0].frame(), Frame::VISIBLE);
-    assert!(!tabs.update(Some(Tab::Shortcuts), reverse + Duration::from_secs(1), true));
-    assert_eq!(tabs.layers().len(), 1);
-    assert_eq!(tabs.layers()[0].key, Tab::Shortcuts);
-    assert_eq!(tabs.layers()[0].frame(), Frame::VISIBLE);
   }
 }
