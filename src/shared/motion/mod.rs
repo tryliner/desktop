@@ -47,10 +47,10 @@ pub const PAGE: Preset = Preset {
     blur: 1.,
     ..Frame::VISIBLE
   },
-  enter_duration: Duration::from_millis(180),
-  exit_duration: Duration::from_millis(100),
+  enter_duration: Duration::from_millis(130),
+  exit_duration: Duration::from_millis(75),
   // Critical damping keeps the incoming page from overshooting its baseline.
-  spring: SpringConfig::new(1444., 76., 1.),
+  spring: SpringConfig::new(2704., 104., 1.),
 };
 
 pub const DIALOG: Preset = Preset {
