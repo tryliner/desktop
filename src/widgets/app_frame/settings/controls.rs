@@ -1,12 +1,120 @@
-use super::{Screen, Settings};
-use crate::features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes};
-use gpui::{
-  Context, Div, FontWeight, Role, Stateful, Toggled, Window, div, prelude::*, px, rgb, svg,
+use std::{
+  collections::hash_map::DefaultHasher,
+  hash::{Hash, Hasher},
+  path::Path,
+  time::Duration,
 };
-use gpui_base::motion::{Spring, spring};
-use std::time::Duration;
 
-const SLIDE: Spring = Spring::new(Duration::from_millis(205));
+use gpui::{
+  BoxShadow, Context, Div, Font, FontWeight, MouseButton, Pixels, Rgba, Role, SharedString,
+  Stateful, TextRun, Toggled, Window, div, point, prelude::*, px, rgb, rgba, svg,
+};
+use gpui_base::motion::{Easing, Spring, Transition, spring, transition};
+
+use super::{Screen, Settings};
+use crate::{
+  features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes},
+  shared::motion::{
+    Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap, color_transition, physics_spring,
+    smooth, tween_number,
+  },
+};
+
+const FOLDER_ICON_BOX: f32 = 28.;
+const FOLDER_PAD_LEFT: f32 = 10.;
+const FOLDER_PAD_RIGHT: f32 = 4.;
+const PILL_HEIGHT: f32 = 30.;
+const PILL_PAD_X: f32 = 12.;
+
+fn hash_str(text: &str) -> u64 {
+  let mut hasher = DefaultHasher::new();
+  text.hash(&mut hasher);
+  hasher.finish()
+}
+
+pub(super) fn measure_text(
+  text: &str,
+  font_size: f32,
+  weight: FontWeight,
+  window: &Window,
+) -> Pixels {
+  let run = TextRun {
+    len: text.len(),
+    font: Font {
+      family: "SF Pro Text".into(),
+      weight,
+      ..Default::default()
+    },
+    ..Default::default()
+  };
+  let width = window
+    .text_system()
+    .shape_line(
+      SharedString::from(text.to_owned()),
+      px(font_size),
+      &[run],
+      None,
+    )
+    .width;
+  px(f32::from(width).ceil())
+}
+
+pub(super) fn short_path(path: &Path) -> String {
+  let raw = path.to_string_lossy();
+  let sep = if raw.contains('\\') { "\\" } else { "/" };
+  let parts: Vec<&str> = raw.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+  if parts.len() <= 2 {
+    raw.into_owned()
+  } else {
+    format!("…{sep}{}", parts[parts.len() - 2..].join(sep))
+  }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ConfirmMode {
+  Idle,
+  Hover,
+  Armed,
+}
+
+impl ConfirmMode {
+  fn key(self) -> u64 {
+    match self {
+      Self::Idle => 0,
+      Self::Hover => 1,
+      Self::Armed => 2,
+    }
+  }
+}
+
+struct PillSpec<'a> {
+  id: &'static str,
+  width: Pixels,
+  bg: Rgba,
+  fg: Rgba,
+  swap_key: u64,
+  shown: String,
+  aria_label: &'a str,
+  enabled: bool,
+  truncate: bool,
+  disarm: Option<Category>,
+}
+
+struct SegmentStyle {
+  id: &'static str,
+  selected: usize,
+  gap: f32,
+  policy: Spring,
+}
+
+struct OptionSpec {
+  id: &'static str,
+  index: usize,
+  width: Pixels,
+  label: String,
+  active: bool,
+  enabled: bool,
+}
 
 impl Settings {
   pub(super) fn row(
@@ -15,8 +123,52 @@ impl Settings {
     description: String,
     icon: Option<&'static str>,
     control: impl IntoElement,
+    window: &mut Window,
+    cx: &mut Context<Self>,
   ) -> Div {
     let c = self.colors;
+    let animate = self.animate_descriptions();
+    let layers = TextSwap::sample(
+      (title, "desc"),
+      hash_str(&description),
+      description.clone(),
+      ROW_DESC_SWAP,
+      animate,
+      window,
+      cx,
+    );
+    let settled = layers.len() == 1 && layers[0].frame == Frame::VISIBLE;
+    let desc_view = if settled {
+      div()
+        .max_w(px(420.))
+        .text_color(c.muted)
+        .text_size(px(12.))
+        .line_height(px(17.))
+        .child(description)
+    } else {
+      div()
+        .relative()
+        .max_w(px(420.))
+        .text_color(c.muted)
+        .text_size(px(12.))
+        .line_height(px(17.))
+        .child(div().opacity(0.).child(description))
+        .children(layers.into_iter().map(|layer| {
+          let single_line = measure_text(&layer.text, 12., FontWeight::NORMAL, window) <= px(360.);
+          div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(px(layer.frame.y))
+            .opacity(layer.frame.opacity)
+            .child(if single_line {
+              layer.frame.label(layer.text).whitespace_nowrap()
+            } else {
+              div().child(layer.text)
+            })
+        }))
+    };
+
     div()
       .w_full()
       .flex()
@@ -53,13 +205,7 @@ impl Settings {
               .font_weight(FontWeight::MEDIUM)
               .child(title),
           )
-          .child(
-            div()
-              .text_color(c.muted)
-              .text_size(px(12.))
-              .line_height(px(17.))
-              .child(description),
-          ),
+          .child(desc_view),
       )
       .child(control)
   }
@@ -77,7 +223,66 @@ impl Settings {
     } else {
       "Show cached songs in library"
     };
-    let x = spring(label, px(if checked { 18. } else { 2. }), SLIDE, window, cx);
+    let hovered = self.hovered_toggle == Some(label);
+    let pressed = self.pressed_toggle == Some(label);
+
+    let target_track = if checked {
+      if hovered {
+        Rgba {
+          a: c.accent_fill.a * 0.9,
+          ..c.accent_fill
+        }
+      } else {
+        c.accent_fill
+      }
+    } else if hovered {
+      c.track_off_hover
+    } else {
+      c.track_off
+    };
+    let track_bg = color_transition(
+      (label, "track"),
+      target_track,
+      Duration::from_millis(200),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+
+    let knob_policy = Transition::new(Duration::from_millis(300)).easing(SWITCH_EASE);
+    let target_width = px(if pressed { 22. } else { 18. });
+    let target_left = px(if checked {
+      if pressed { 14. } else { 18. }
+    } else {
+      2.
+    });
+    let knob_w = transition(
+      (label, "knob-w"),
+      target_width,
+      knob_policy.clone(),
+      window,
+      cx,
+    );
+    let knob_x = transition((label, "knob-x"), target_left, knob_policy, window, cx);
+    let knob_bg = color_transition(
+      (label, "knob-bg"),
+      if checked { c.accent_ink } else { c.knob_off },
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+
+    let knob_shadow = (!c.dark).then(|| {
+      vec![BoxShadow {
+        color: rgba(if checked { 0x00000033 } else { 0x0000001f }).into(),
+        offset: point(px(0.), px(1.)),
+        blur_radius: px(if checked { 3. } else { 2. }),
+        spread_radius: px(0.),
+        inset: false,
+      }]
+    });
+
     div()
       .id(label)
       .role(Role::Switch)
@@ -94,17 +299,52 @@ impl Settings {
       .w(px(38.))
       .h(px(22.))
       .rounded_full()
-      .bg(if checked { c.primary } else { c.hover })
+      .bg(track_bg)
+      .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+        view.hovered_toggle = on.then_some(label);
+        if !*on && view.pressed_toggle == Some(label) {
+          view.pressed_toggle = None;
+        }
+        cx.notify();
+      }))
+      .on_mouse_down(
+        MouseButton::Left,
+        cx.listener(move |view, _, _, cx| {
+          view.pressed_toggle = Some(label);
+          cx.notify();
+        }),
+      )
+      .on_mouse_up(
+        MouseButton::Left,
+        cx.listener(move |view, _, _, cx| {
+          if view.pressed_toggle == Some(label) {
+            view.pressed_toggle = None;
+            cx.notify();
+          }
+        }),
+      )
+      .on_mouse_up_out(
+        MouseButton::Left,
+        cx.listener(move |view, _, _, cx| {
+          if view.pressed_toggle == Some(label) {
+            view.pressed_toggle = None;
+            cx.notify();
+          }
+        }),
+      )
       .child(
         div()
           .absolute()
-          .left(x)
+          .left(knob_x)
           .top(px(2.))
-          .size(px(18.))
+          .w(knob_w)
+          .h(px(18.))
           .rounded_full()
-          .bg(if checked { c.canvas } else { c.secondary }),
+          .bg(knob_bg)
+          .when_some(knob_shadow, |knob, shadow| knob.shadow(shadow)),
       )
       .on_click(cx.listener(move |view, _, _, cx| {
+        view.pressed_toggle = None;
         view.change(
           |p| {
             if liked {
@@ -126,35 +366,61 @@ impl Settings {
     cx: &mut Context<Self>,
   ) -> Div {
     let (id, values, current) = if downloads {
-      (
-        "downloads-limit",
-        [(2, 52.), (5, 52.), (20, 60.), (0, 69.)],
-        prefs.download_limit,
-      )
+      ("downloads-limit", [2, 5, 20, 0], prefs.download_limit)
     } else {
-      (
-        "cache-limit",
-        [(1, 49.), (3, 52.), (10, 60.), (0, 69.)],
-        prefs.cache_limit,
-      )
+      ("cache-limit", [1, 3, 10, 0], prefs.cache_limit)
     };
     let enabled = !downloads || prefs.download_likes;
     let selected = values
       .iter()
-      .position(|(gb, _)| *gb * GB == current)
+      .position(|gb| *gb * GB == current)
       .unwrap_or(1);
-    let mut group = self
-      .segments(id, values.map(|(_, width)| width), selected, 2., window, cx)
-      .when(!enabled, |g| g.opacity(0.45));
-    for (index, (gb, width)) in values.into_iter().enumerate() {
-      let label = if gb == 0 {
+    let labels = values.map(|gb| {
+      if gb == 0 {
         "No limit".to_owned()
       } else {
         format!("{gb} GB")
-      };
+      }
+    });
+    let widths: [Pixels; 4] = std::array::from_fn(|i| {
+      window.pixel_snap(measure_text(&labels[i], 12., FontWeight::SEMIBOLD, window) + px(24.))
+    });
+    let opacity = transition(
+      (id, "opacity"),
+      if enabled { 1_f32 } else { 0.5 },
+      Transition::new(Duration::from_millis(150)).easing(Easing::EaseOut),
+      window,
+      cx,
+    );
+    let policy = physics_spring(450., 32., 1.).with_epsilon(0.25);
+    let mut group = self
+      .segments(
+        &widths,
+        SegmentStyle {
+          id,
+          selected,
+          gap: 2.,
+          policy,
+        },
+        window,
+        cx,
+      )
+      .opacity(opacity);
+    for (index, (gb, label)) in values.into_iter().zip(labels).enumerate() {
       group = group.child(
         self
-          .option(id, index, width, label, selected == index)
+          .option(
+            OptionSpec {
+              id,
+              index,
+              width: widths[index],
+              label,
+              active: selected == index,
+              enabled,
+            },
+            window,
+            cx,
+          )
           .font_weight(FontWeight::SEMIBOLD)
           .text_size(px(12.))
           .when(enabled, |button| {
@@ -186,28 +452,40 @@ impl Settings {
     cx: &mut Context<Self>,
   ) -> Div {
     let options = [
-      (SignOut::Ask, "Ask", 47.),
-      (SignOut::Remove, "Remove", 74.),
-      (SignOut::Keep, "Keep", 55.),
+      (SignOut::Ask, "Ask"),
+      (SignOut::Remove, "Remove"),
+      (SignOut::Keep, "Keep"),
     ];
-    let selected = options.iter().position(|(v, _, _)| *v == choice).unwrap();
+    let selected = options.iter().position(|(v, _)| *v == choice).unwrap();
+    let widths = options.map(|(_, label)| {
+      window.pixel_snap(measure_text(label, 13., FontWeight::MEDIUM, window) + px(24.))
+    });
+    let policy = physics_spring(500., 38., 1.).with_epsilon(0.25);
     let mut group = self.segments(
-      "on-sign-out",
-      options.map(|(_, _, w)| w),
-      selected,
-      0.,
+      &widths,
+      SegmentStyle {
+        id: "on-sign-out",
+        selected,
+        gap: 0.,
+        policy,
+      },
       window,
       cx,
     );
-    for (index, (value, label, width)) in options.into_iter().enumerate() {
+    for (index, (value, label)) in options.into_iter().enumerate() {
       group = group.child(
         self
           .option(
-            "on-sign-out",
-            index,
-            width,
-            label.to_owned(),
-            index == selected,
+            OptionSpec {
+              id: "on-sign-out",
+              index,
+              width: widths[index],
+              label: label.to_owned(),
+              active: index == selected,
+              enabled: true,
+            },
+            window,
+            cx,
           )
           .font_weight(FontWeight::MEDIUM)
           .cursor_pointer()
@@ -218,20 +496,25 @@ impl Settings {
     group
   }
 
-  fn segments<const N: usize>(
+  fn segments(
     &self,
-    id: &'static str,
-    widths: [f32; N],
-    selected: usize,
-    gap: f32,
+    widths: &[Pixels],
+    style: SegmentStyle,
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Div {
-    let widths = widths.map(|w| window.pixel_snap(px(w)));
-    let gap = window.pixel_snap(px(gap));
-    let offset = widths[..selected].iter().fold(px(0.), |x, w| x + *w + gap);
-    let left = spring((id, "left"), offset, SLIDE, window, cx);
-    let width = spring((id, "width"), widths[selected], SLIDE, window, cx);
+    let gap = window.pixel_snap(px(style.gap));
+    let offset = widths[..style.selected]
+      .iter()
+      .fold(px(0.), |x, w| x + *w + gap);
+    let left = spring((style.id, "left"), offset, style.policy, window, cx);
+    let width = spring(
+      (style.id, "width"),
+      widths[style.selected],
+      style.policy,
+      window,
+      cx,
+    );
     div()
       .flex()
       .relative()
@@ -252,105 +535,278 @@ impl Settings {
       )
   }
 
-  fn option(
-    &self,
-    id: &'static str,
-    index: usize,
-    width: f32,
-    label: String,
-    active: bool,
-  ) -> Stateful<Div> {
+  fn option(&self, spec: OptionSpec, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
     let c = self.colors;
+    let id = spec.id;
+    let index = spec.index;
+    let hovered = spec.enabled && self.hovered_option == Some((id, index));
+    let fg = color_transition(
+      (id, format!("fg-{index}")),
+      if spec.active || hovered {
+        c.primary
+      } else {
+        c.secondary
+      },
+      Duration::from_millis(150),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
     div()
       .id((id, index))
       .role(Role::Button)
-      .aria_selected(active)
-      .aria_label(label.clone())
+      .aria_selected(spec.active)
+      .aria_label(spec.label.clone())
       .flex()
       .items_center()
       .justify_center()
-      .w(px(width))
+      .w(spec.width)
       .h(px(28.))
       .rounded(px(8.))
-      .text_color(if active { c.primary } else { c.secondary })
-      .hover(move |s| s.text_color(c.primary))
-      .child(label)
+      .text_color(fg)
+      .when(spec.enabled, |button| {
+        button.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+          if *on {
+            view.hovered_option = Some((id, index));
+          } else if view.hovered_option == Some((id, index)) {
+            view.hovered_option = None;
+          }
+          cx.notify();
+        }))
+      })
+      .child(spec.label)
   }
 
-  pub(super) fn pill(
+  fn animated_pill(
     &self,
-    id: &'static str,
-    label: &str,
-    action: &'static str,
-    enabled: bool,
-    cx: &Context<Self>,
+    spec: PillSpec<'_>,
+    window: &mut Window,
+    cx: &mut Context<Self>,
   ) -> Stateful<Div> {
-    let c = self.colors;
-    let active = enabled && self.hovered == Some(id);
+    let id = spec.id;
+    let disarm = spec.disarm;
+    let layers = TextSwap::sample(
+      (id, "swap"),
+      spec.swap_key,
+      spec.shown,
+      PILL_SWAP,
+      true,
+      window,
+      cx,
+    );
     div()
       .id(id)
       .role(Role::Button)
-      .aria_label(action)
+      .aria_label(spec.aria_label.to_owned())
+      .relative()
       .flex_shrink_0()
-      .flex()
-      .items_center()
-      .justify_center()
-      .px(px(12.))
-      .h(px(30.))
+      .w(spec.width)
+      .h(px(PILL_HEIGHT))
       .rounded_full()
-      .bg(if active { c.hover } else { c.fill })
-      .text_color(if active { c.primary } else { c.secondary })
+      .overflow_hidden()
+      .bg(spec.bg)
+      .text_color(spec.fg)
       .font_weight(FontWeight::MEDIUM)
-      .when(enabled, |b| {
+      .when(spec.enabled, |b| {
         b.cursor_pointer()
           .tab_index(0)
-          .on_hover(cx.listener(move |v, on: &bool, _, cx| {
-            v.hovered = on.then_some(id);
-            cx.notify();
+          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
+            if *on {
+              view.pill_enter(id, cx);
+            } else {
+              view.pill_leave(id, disarm, cx);
+            }
           }))
+          .on_mouse_move(
+            cx.listener(move |view, event: &gpui::MouseMoveEvent, _, cx| {
+              view.pill_move(id, event.position, cx);
+            }),
+          )
       })
-      .child(if active {
-        action.to_owned()
-      } else {
-        label.to_owned()
-      })
+      .children(layers.into_iter().map(|layer| {
+        let label = div()
+          .whitespace_nowrap()
+          .when(spec.truncate, |text| text.max_w_full().truncate())
+          .child(layer.text);
+        div()
+          .absolute()
+          .left_0()
+          .right_0()
+          .top(px(layer.frame.y))
+          .h(px(PILL_HEIGHT))
+          .px(px(PILL_PAD_X))
+          .flex()
+          .items_center()
+          .justify_center()
+          .opacity(layer.frame.opacity)
+          .child(label)
+      }))
   }
 
   pub(super) fn size_action(
     &self,
     kind: Category,
     usage: Usage,
-    cx: &Context<Self>,
+    window: &mut Window,
+    cx: &mut Context<Self>,
   ) -> Stateful<Div> {
+    let c = self.colors;
+    let id = kind.folder();
     let cache = kind == Category::Cache;
     let action = if cache { "Clear" } else { "Remove" };
-    let label = format_bytes(usage.bytes);
-    let enabled = usage.count > 0;
-    let id = kind.folder();
-    if self.armed == Some(kind) {
-      let confirm = format!("{action} {label}");
-      return div()
-        .id(id)
-        .role(Role::Button)
-        .aria_label(confirm.clone())
-        .tab_index(0)
-        .cursor_pointer()
-        .bg(rgb(0xd33645))
-        .text_color(rgb(0xffffff))
-        .rounded_full()
-        .px(px(12.))
-        .h(px(30.))
-        .flex()
-        .items_center()
-        .child(confirm)
-        .on_click(cx.listener(move |v, _, _, cx| v.confirm_clear(kind, cx)));
-    }
+    let enabled = usage.count > 0 || usage.bytes > 0;
+    let tweened = tween_number((id, "bytes"), usage.bytes as f32, window, cx)
+      .max(0.)
+      .round() as u64;
+    let label = format_bytes(tweened);
+    let confirm = format!("{action} {}", format_bytes(usage.bytes));
+
+    let mode = if !enabled {
+      ConfirmMode::Idle
+    } else if self.armed == Some(kind) {
+      ConfirmMode::Armed
+    } else if self.hovered_pill == Some(id) {
+      ConfirmMode::Hover
+    } else {
+      ConfirmMode::Idle
+    };
+
+    let (target_bg, target_fg) = match mode {
+      ConfirmMode::Idle => (c.fill, c.secondary),
+      ConfirmMode::Hover => (c.danger_tint, c.danger_text),
+      ConfirmMode::Armed => (c.danger_fill, rgb(0xffffff)),
+    };
+    let bg = color_transition(
+      (id, "bg"),
+      target_bg,
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let fg = color_transition(
+      (id, "fg"),
+      target_fg,
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+
+    let pad = px(PILL_PAD_X * 2. + 2.);
+    let idle_w = measure_text(&label, 13., FontWeight::MEDIUM, window).max(measure_text(
+      action,
+      13.,
+      FontWeight::MEDIUM,
+      window,
+    )) + pad;
+    let target_w = if mode == ConfirmMode::Armed {
+      idle_w.max(measure_text(&confirm, 13., FontWeight::MEDIUM, window) + pad)
+    } else {
+      idle_w
+    };
+    let width = transition(
+      (id, "w"),
+      target_w,
+      smooth(Duration::from_millis(280)),
+      window,
+      cx,
+    );
+
+    let shown = match mode {
+      ConfirmMode::Idle => label.clone(),
+      ConfirmMode::Hover => action.to_owned(),
+      ConfirmMode::Armed => confirm.clone(),
+    };
+    let aria = if !enabled {
+      label
+    } else if mode == ConfirmMode::Armed {
+      confirm
+    } else {
+      action.to_owned()
+    };
+
     self
-      .pill(id, &label, action, enabled, cx)
-      .min_w(px(if cache { 61. } else { 74. }))
+      .animated_pill(
+        PillSpec {
+          id,
+          width,
+          bg,
+          fg,
+          swap_key: mode.key(),
+          shown,
+          aria_label: &aria,
+          enabled,
+          truncate: false,
+          disarm: Some(kind),
+        },
+        window,
+        cx,
+      )
       .when(enabled, |button| {
         button.on_click(cx.listener(move |view, _, _, cx| view.confirm_clear(kind, cx)))
       })
+  }
+
+  fn location_pill(
+    &self,
+    id: &'static str,
+    label: String,
+    action: &'static str,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) -> Stateful<Div> {
+    let c = self.colors;
+    let active = self.hovered_pill == Some(id);
+    let bg = color_transition(
+      (id, "bg"),
+      if active { c.border_alpha } else { c.fill },
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let fg = color_transition(
+      (id, "fg"),
+      if active { c.primary } else { c.secondary },
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let target_w = (measure_text(&label, 13., FontWeight::MEDIUM, window).max(measure_text(
+      action,
+      13.,
+      FontWeight::MEDIUM,
+      window,
+    )) + px(PILL_PAD_X * 2. + 2.))
+    .min(px(220.));
+    let width = transition(
+      (id, "w"),
+      target_w,
+      smooth(Duration::from_millis(280)),
+      window,
+      cx,
+    );
+    let shown = if active { action.to_owned() } else { label };
+    let key = hash_str(&shown);
+
+    self.animated_pill(
+      PillSpec {
+        id,
+        width,
+        bg,
+        fg,
+        swap_key: key,
+        shown,
+        aria_label: action,
+        enabled: true,
+        truncate: true,
+        disarm: None,
+      },
+      window,
+      cx,
+    )
   }
 
   pub(super) fn folder_button(
@@ -365,8 +821,60 @@ impl Settings {
       "open-downloads"
     };
     let c = self.colors;
-    let hover = self.hovered == Some(id);
-    let width = spring(id, px(if hover { 113. } else { 32. }), SLIDE, window, cx);
+    let hover = self.hovered_folder == Some(id);
+    let label = "Open folder";
+    let label_w = measure_text(label, 12., FontWeight::MEDIUM, window);
+    let collapsed = px(FOLDER_ICON_BOX + FOLDER_PAD_RIGHT);
+    let expanded = px(FOLDER_PAD_LEFT) + label_w + px(FOLDER_ICON_BOX + FOLDER_PAD_RIGHT);
+    let width = transition(
+      (id, "w"),
+      if hover { expanded } else { collapsed },
+      smooth(Duration::from_millis(400)),
+      window,
+      cx,
+    );
+    let bg = color_transition(
+      (id, "bg"),
+      if hover {
+        c.fill
+      } else {
+        Rgba { a: 0., ..c.fill }
+      },
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let fg = color_transition(
+      (id, "fg"),
+      if hover { c.primary } else { c.muted },
+      Duration::from_millis(300),
+      Easing::EaseOut,
+      window,
+      cx,
+    );
+    let reveal = transition(
+      (id, "reveal"),
+      if hover { 1_f32 } else { 0. },
+      smooth(Duration::from_millis(300)),
+      window,
+      cx,
+    );
+    let label_frame = Frame {
+      opacity: reveal.clamp(0., 1.),
+      blur: if cx.reduce_motion() {
+        0.
+      } else {
+        ((1. - reveal) * 0.6).clamp(0., 1.)
+      },
+      ..Frame::VISIBLE
+    };
+    let slide_x = if cx.reduce_motion() {
+      0.
+    } else {
+      (1. - reveal) * 8.
+    };
+
     div()
       .id(id)
       .role(Role::Button)
@@ -377,19 +885,20 @@ impl Settings {
       })
       .tab_index(0)
       .cursor_pointer()
-      .flex()
-      .items_center()
-      .justify_end()
+      .relative()
+      .flex_shrink_0()
       .rounded_full()
       .w(width)
-      .h(px(28.))
-      .pr(px(10.))
+      .h(px(FOLDER_ICON_BOX))
       .overflow_hidden()
-      .gap(px(7.))
-      .text_color(c.muted)
-      .hover(move |s| s.bg(c.fill).text_color(c.primary))
+      .bg(bg)
+      .text_color(fg)
       .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-        view.hovered = on.then_some(id);
+        if *on {
+          view.hovered_folder = Some(id);
+        } else if view.hovered_folder == Some(id) {
+          view.hovered_folder = None;
+        }
         cx.notify();
       }))
       .on_click(cx.listener(move |view, _, _, cx| {
@@ -403,25 +912,41 @@ impl Settings {
           }
         }
       }))
-      .when(width > px(34.), |b| {
-        b.child(
+      .when(reveal > 0.01, |button| {
+        button.child(
           div()
-            .flex_shrink_0()
+            .absolute()
+            .right(px(FOLDER_ICON_BOX + FOLDER_PAD_RIGHT - slide_x))
+            .top_0()
+            .h(px(FOLDER_ICON_BOX))
+            .flex()
+            .items_center()
             .text_size(px(12.))
-            .whitespace_nowrap()
-            .child("Open folder"),
+            .font_weight(FontWeight::MEDIUM)
+            .opacity(label_frame.opacity)
+            .child(label_frame.label(label).whitespace_nowrap()),
         )
       })
       .child(
-        svg()
-          .path("settings/folder.svg")
-          .size(px(16.))
-          .flex_shrink_0(),
+        div()
+          .absolute()
+          .right(px(FOLDER_PAD_RIGHT))
+          .top_0()
+          .size(px(FOLDER_ICON_BOX))
+          .flex()
+          .items_center()
+          .justify_center()
+          .child(svg().path("settings/folder.svg").size(px(16.))),
       )
   }
 
-  pub(super) fn location(&self, cx: &Context<Self>) -> Div {
+  pub(super) fn location(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
     let custom = self.store.as_ref().is_ok_and(|s| s.custom());
+    let location_label = if custom {
+      short_path(&self.store.as_ref().unwrap().root())
+    } else {
+      "Default".to_owned()
+    };
     div()
       .flex()
       .gap(px(8.))
@@ -429,24 +954,30 @@ impl Settings {
       .when(custom, |row| {
         row.child(
           self
-            .pill("reset-location", "Reset", "Reset", true, cx)
+            .location_pill("reset-location", "Reset".to_owned(), "Reset", window, cx)
             .on_click(cx.listener(|view, _, _, cx| {
-              view.screen = Screen::Move(None);
+              view.pill_settle("reset-location", cx);
+              view.set_screen(Screen::Move(None));
               cx.notify();
             })),
         )
       })
       .child(
         self
-          .pill(
-            "location",
-            if custom { "Custom" } else { "Default" },
-            "Change",
-            true,
-            cx,
-          )
-          .min_w(px(72.))
+          .location_pill("location", location_label, "Change", window, cx)
           .on_click(cx.listener(|view, _, _, cx| view.pick(cx))),
       )
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::path::PathBuf;
+
+  #[test]
+  fn short_path_keeps_the_last_two_segments() {
+    assert_eq!(short_path(&PathBuf::from("/a/b/c/d")), "…/c/d");
+    assert_eq!(short_path(&PathBuf::from("/media")), "/media");
   }
 }

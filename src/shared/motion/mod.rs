@@ -1,7 +1,12 @@
 //! Keyed enter/exit animation. Each layer has a single track for all its content.
+mod controls;
 mod morph;
 mod paint;
 
+pub use controls::{
+  ACCENT_EASE, PILL_SWAP, ROW_DESC_SWAP, SMOOTH_EASE, SWITCH_EASE, TextSwap, color_transition,
+  physics_spring, repeat_progress, smooth, tween_number,
+};
 pub use morph::{Morph, TextSwitch};
 
 use std::time::{Duration, Instant};
@@ -18,7 +23,7 @@ pub struct Frame {
 }
 
 impl Frame {
-  const VISIBLE: Self = Self {
+  pub const VISIBLE: Self = Self {
     opacity: 1.,
     y: 0.,
     scale: 1.,
