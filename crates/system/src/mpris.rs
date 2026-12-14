@@ -9,7 +9,7 @@ use dbus::blocking::stdintf::org_freedesktop_dbus::RequestNameReply;
 use dbus::channel::Sender;
 use dbus::{Message, MessageType, MethodErr, Path};
 use dbus_crossroads::{Crossroads, IfaceBuilder};
-use liner_core::{Action, Remote, State, Status};
+use liner_core::{Action, Effects, Remote, State, Status};
 
 const NAME: &str = "org.mpris.MediaPlayer2.liner";
 const ROOT: &str = "org.mpris.MediaPlayer2";
@@ -88,9 +88,20 @@ fn player(b: &mut IfaceBuilder<Session>) {
                 .send(Action::SetVolume(volume.clamp(0.0, 1.0) as f32));
             Ok(None)
         });
-    for name in ["Rate", "MinimumRate", "MaximumRate"] {
-        b.property(name).get(|_, _| Ok(1.0f64));
-    }
+    b.property("MinimumRate").get(|_, _| Ok(Effects::MIN_SPEED));
+    b.property("MaximumRate").get(|_, _| Ok(Effects::MAX_SPEED));
+    b.property("Rate")
+        .get(|_, s| Ok(s.state.effects.speed))
+        .set(|_, s, rate| {
+            if rate == 0.0 {
+                s.remote.send(Action::Pause);
+            } else if (Effects::MIN_SPEED..=Effects::MAX_SPEED).contains(&rate) {
+                s.remote.send(Action::SetSpeed(rate));
+            } else {
+                return Err(MethodErr::invalid_arg(&"rate"));
+            }
+            Ok(None)
+        });
     for name in ["CanPlay", "CanPause", "CanGoPrevious", "CanControl"] {
         b.property(name).get(|_, _| Ok(true));
     }
@@ -142,6 +153,9 @@ fn notify(bus: &Connection, old: &State, new: &State) {
     let mut changed = PropMap::new();
     if status(old) != status(new) {
         changed.insert("PlaybackStatus".into(), value(status(new).to_string()));
+    }
+    if old.effects.speed != new.effects.speed {
+        changed.insert("Rate".into(), value(new.effects.speed));
     }
     if old.volume != new.volume {
         changed.insert("Volume".into(), value(f64::from(new.volume)));
@@ -237,6 +251,7 @@ mod tests {
                 rate: 0.0,
             },
             volume: 1.0,
+            effects: Effects::default(),
             eq_gains: [0.0; 10],
             output_id: None,
             error: None,
