@@ -7,12 +7,22 @@ import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
 import { useRoomsStore } from "@/features/rooms";
+import { bindRoomSpeedPitch } from "./roomSpeedPitch";
 import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient } from "@/shared/realtime/realtime";
 
 export function useRealtimeSync(): void {
+  useEffect(
+    () =>
+      bindRoomSpeedPitch(
+        useRoomsStore,
+        realtimeClient,
+        () => getAuthSession()?.user.id ?? null,
+      ),
+    [],
+  );
   useRoomPlayback();
 
   useEffect(() => {

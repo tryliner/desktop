@@ -101,6 +101,8 @@ export type PlayerCommand =
   | { type: "TOGGLE_PLAY_PAUSE" };
 
 export interface PlayerStore extends PlayerState {
+  /** null outside a room. Room audio never replaces personal preferences. */
+  roomSpeedLocked: boolean | null;
   dispatch: (command: PlayerCommand) => void;
   setStatus: (status: PlayerStatus, error?: string | null) => void;
   setPosition: (positionMs: number) => void;

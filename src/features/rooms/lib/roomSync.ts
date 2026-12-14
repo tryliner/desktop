@@ -141,7 +141,8 @@ export function createRoomSync(deps: RoomSyncDeps) {
   const positionOf = (room: RoomView) => {
     const { playing, positionMs, serverTime } = room.playback;
     if (!playing) return positionMs;
-    return positionMs + Math.max(0, deps.now() - deps.localTime(serverTime));
+    const elapsed = Math.max(0, deps.now() - deps.localTime(serverTime));
+    return positionMs + elapsed * (room.playback.speedPitch?.playbackRate ?? 1);
   };
 
   const apart = (positionMs: number, target: number) =>
@@ -371,8 +372,9 @@ export function createRoomSync(deps: RoomSyncDeps) {
       if (seen.finishing) return null;
       return local.playing ? "play" : "pause";
     }
+    const rate = room.playback.speedPitch?.playbackRate ?? 1;
     const expected =
-      seen.positionMs + (seen.playing ? deps.now() - seen.at : 0);
+      seen.positionMs + (seen.playing ? (deps.now() - seen.at) * rate : 0);
     return apart(local.positionMs, expected) &&
       apart(local.positionMs, positionOf(room))
       ? "seek"

@@ -47,7 +47,15 @@ export interface TrackRef {
   explicit?: boolean;
 }
 
+export interface RoomSpeedPitch {
+  playbackRate: number;
+  pitchSemitones: number;
+  isPitchLinked: boolean;
+}
+
 export interface PlaybackState {
+  /** Missing on older servers, where the room plays at normal speed. */
+  speedPitch?: RoomSpeedPitch;
   itemId: string | null;
   positionMs: number;
   serverTime: number;
@@ -177,6 +185,7 @@ export interface ClientRequestMap {
   "room.kick": { payload: { userId: string }; result: Empty };
   "room.play": { payload: Empty; result: VersionResult };
   "room.pause": { payload: Empty; result: VersionResult };
+  "room.speedPitch": { payload: RoomSpeedPitch; result: VersionResult };
   "room.seek": { payload: { positionMs: number }; result: VersionResult };
   "room.jump": { payload: { itemId: string }; result: VersionResult };
   "room.queue.remove": { payload: { itemId: string }; result: VersionResult };
