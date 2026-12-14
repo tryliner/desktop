@@ -14,10 +14,6 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     include_bytes!("../../../assets/navigation/home.svg"),
   ),
   (
-    "navigation/search.svg",
-    include_bytes!("../../../assets/navigation/search.svg"),
-  ),
-  (
     "navigation/library.svg",
     include_bytes!("../../../assets/navigation/library.svg"),
   ),
