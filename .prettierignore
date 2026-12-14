@@ -1,8 +1,0 @@
-node_modules
-dist
-release
-pnpm-lock.yaml
-src/shared/host/generated
-src/assets/animations
-src/shared/contracts/api.generated.ts
-target

@@ -1,8 +1,0 @@
-[env]
-# where `cargo test` writes the TypeScript side of the contract
-TS_RS_EXPORT_DIR = { value = "src/shared/host/generated", relative = true }
-
-# ssstretch uses __cplusplus to decide whether to supply std::make_unique.
-# MSVC otherwise reports C++98 even when its standard library provides it.
-CXXFLAGS_x86_64_pc_windows_msvc = "/Zc:__cplusplus"
-CXXFLAGS_aarch64_pc_windows_msvc = "/Zc:__cplusplus"
