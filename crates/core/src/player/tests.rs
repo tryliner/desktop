@@ -350,3 +350,35 @@ fn output_choice_survives_track_changes_and_can_return_to_default() {
     assert_eq!(rig.state().track.as_ref().unwrap().id, "b");
     assert_eq!(rig.state().output_id, None);
 }
+
+#[test]
+fn desktop_seeks_are_relative_to_the_actor_and_reject_old_tracks() {
+    let mut rig = Rig::playing(&["a", "b"]);
+    assert!(rig.state().can_next);
+    rig.send(Action::Pause);
+    rig.send(Action::Seek(secs(20)));
+    rig.send(Action::SeekBy { micros: -5_000_000 });
+    assert_eq!(rig.state().anchor.position, secs(15));
+    rig.send(Action::SeekBy { micros: i64::MIN });
+    assert_eq!(rig.state().anchor.position, secs(0));
+    rig.send(Action::SeekBy {
+        micros: 201_000_000,
+    });
+    assert_eq!(rig.state().load_id, 2);
+    assert!(!rig.state().can_next);
+    rig.ready(1);
+    rig.send(Action::SeekTrack {
+        load_id: 1,
+        position: secs(10),
+    });
+    rig.send(Action::SeekTrack {
+        load_id: 2,
+        position: secs(201),
+    });
+    assert_eq!(rig.state().status, Status::Playing);
+    rig.send(Action::SeekTrack {
+        load_id: 2,
+        position: secs(30),
+    });
+    assert_eq!(rig.state().anchor.position, secs(30));
+}

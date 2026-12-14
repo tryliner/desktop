@@ -64,6 +64,7 @@ fn main() -> ExitCode {
     }
 
     let player = Player::spawn(AudioEngine::new(Files));
+    liner_system::media_controls(player.remote());
     player.send(Action::SetVolume(volume));
     player.send(Action::SetOutput(output));
 

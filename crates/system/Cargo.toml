@@ -1,0 +1,12 @@
+[package]
+name = "liner-system"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+liner-core = { path = "../core" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus = { version = "0.9", features = ["vendored"] }
+dbus-crossroads = "0.5"
