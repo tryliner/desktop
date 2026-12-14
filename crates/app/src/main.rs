@@ -5,11 +5,12 @@ mod window;
 
 use std::io::BufRead;
 use std::process::ExitCode;
+use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use liner_core::source::Files;
-use liner_core::{Action, AudioEngine, Player, State, Status, Track};
+use liner_core::{Action, AudioEngine, Command, Player, State, Status, Track};
 
 const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · eq [10 gains in dB] · speed <0.5-2> · pitch <−12 to 12 or linked> · reverb <0-1> · q quit";
 
@@ -93,7 +94,10 @@ fn main() -> ExitCode {
     println!("{HELP}");
 
     let remote = player.remote();
-    let input = thread::spawn(move || {
+    let last_command = Arc::new(OnceLock::new());
+    let eof = last_command.clone();
+    thread::spawn(move || {
+        let mut id = 0;
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
             let mut words = line.trim().splitn(2, char::is_whitespace);
             let command = words.next();
@@ -128,8 +132,10 @@ fn main() -> ExitCode {
                     continue;
                 }
             };
-            remote.send(action);
+            id += 1;
+            remote.command(Command { id, action });
         }
+        let _ = eof.set(id);
     });
 
     let mut printed = String::new();
@@ -149,9 +155,11 @@ fn main() -> ExitCode {
             println!("{line}");
             printed = line;
         }
-        // nobody is typing, so there is no one to fix a failed track
+        // EOF can arrive before the player processes a queued recovery command.
+        // Only treat a failure as final once the last input is acknowledged.
         failed = state.status == Status::Failed;
-        if (failed && input.is_finished()) || (started && state.track.is_none()) {
+        if (failed && last_command.get() == Some(&state.ack)) || (started && state.track.is_none())
+        {
             break;
         }
     }
