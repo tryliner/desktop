@@ -20,15 +20,27 @@ pub struct Track {
     pub title: String,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum Action {
-    SetQueue { tracks: Vec<Track>, start: usize },
+    SetQueue {
+        tracks: Vec<Track>,
+        start: usize,
+    },
     Play,
     Pause,
     TogglePlay,
     Next,
     Previous,
     Seek(Duration),
+    /// Relative media-key seeks are applied to the actor's current position.
+    SeekBy {
+        micros: i64,
+    },
+    /// A desktop slider may still be showing the previous track.
+    SeekTrack {
+        load_id: u64,
+        position: Duration,
+    },
     SetVolume(f32),
     SetOutput(Option<String>),
     Stop,
@@ -88,6 +100,7 @@ pub struct State {
     pub status: Status,
     pub track: Option<Track>,
     pub duration: Option<Duration>,
+    pub can_next: bool,
     pub anchor: Anchor,
     pub volume: f32,
     /// None follows the system default.
@@ -133,6 +146,7 @@ impl<E: Engine> Actor<E> {
             status: Status::Idle,
             track: None,
             duration: None,
+            can_next: false,
             anchor: Anchor::still(Duration::ZERO),
             volume: 1.0,
             output_id: None,
@@ -203,6 +217,27 @@ impl<E: Engine> Actor<E> {
             Action::Seek(to) => {
                 if self.state.track.is_some() {
                     self.start_at(self.state.duration.map_or(to, |end| to.min(end)));
+                }
+            }
+            Action::SeekTrack { load_id, position } => {
+                if self.state.load_id == load_id
+                    && self.state.duration.is_none_or(|d| position <= d)
+                {
+                    self.command(Action::Seek(position));
+                }
+            }
+            Action::SeekBy { micros } => {
+                let position = self.state.anchor.position_at(Instant::now());
+                let offset = Duration::from_micros(micros.unsigned_abs());
+                let to = if micros < 0 {
+                    position.saturating_sub(offset)
+                } else {
+                    position.saturating_add(offset)
+                };
+                if self.state.duration.is_some_and(|end| to > end) {
+                    self.command(Action::Next);
+                } else {
+                    self.command(Action::Seek(to));
                 }
             }
             Action::SetVolume(volume) => {
@@ -405,6 +440,7 @@ impl<E: Engine> Actor<E> {
     }
 
     fn publish(&mut self) {
+        self.state.can_next = self.state.track.is_some() && self.index + 1 < self.queue.len();
         self.state.rev = self.published.rev;
         if self.state == self.published {
             return;
