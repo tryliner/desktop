@@ -86,6 +86,9 @@ pub enum Action {
     SetVolume {
         volume: f32,
     },
+    SetEqualizer {
+        gains: [f32; 10],
+    },
     SetOutput {
         id: Option<String>,
     },
@@ -109,6 +112,7 @@ impl From<Action> for core::Action {
             Action::Previous => Self::Previous,
             Action::Seek { position_ms } => Self::Seek(Duration::from_millis(position_ms.into())),
             Action::SetVolume { volume } => Self::SetVolume(volume),
+            Action::SetEqualizer { gains } => Self::SetEqualizer(gains),
             Action::SetOutput { id } => Self::SetOutput(id),
             Action::Stop => Self::Stop,
         }
@@ -152,6 +156,7 @@ pub struct PlayerState {
     duration_ms: Option<u32>,
     anchor: Anchor,
     volume: f32,
+    eq_gains: [f32; 10],
     output_id: Option<String>,
     error: Option<String>,
 }
@@ -193,6 +198,7 @@ impl From<&State> for PlayerState {
                 rate: state.anchor.rate,
             },
             volume: state.volume,
+            eq_gains: state.eq_gains,
             output_id: state.output_id.clone(),
             error: state.error.clone(),
         }

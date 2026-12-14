@@ -18,6 +18,7 @@ const state = (rev: number, ack = 0): PlayerState => ({
   durationMs: 200_000,
   anchor: { positionMs: 1_000, ageMs: 20, rate: 1 },
   volume: 1,
+  eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   outputId: null,
   error: null,
 });

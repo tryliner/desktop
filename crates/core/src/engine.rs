@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -17,6 +17,7 @@ pub struct Controls {
     paused: AtomicBool,
     stopped: AtomicBool,
     volume: AtomicU32,
+    eq: AtomicU64,
 }
 
 impl Controls {
@@ -25,6 +26,7 @@ impl Controls {
             paused: AtomicBool::new(paused),
             stopped: AtomicBool::new(false),
             volume: AtomicU32::new(volume.to_bits()),
+            eq: AtomicU64::new(crate::equalizer::pack([0.0; 10])),
         }
     }
 
@@ -42,6 +44,15 @@ impl Controls {
 
     pub fn is_stopped(&self) -> bool {
         self.stopped.load(Ordering::Relaxed)
+    }
+
+    pub fn eq(&self) -> u64 {
+        self.eq.load(Ordering::Relaxed)
+    }
+
+    pub fn set_eq(&self, gains: [f32; 10]) {
+        self.eq
+            .store(crate::equalizer::pack(gains), Ordering::Relaxed);
     }
 
     pub fn set_volume(&self, volume: f32) {

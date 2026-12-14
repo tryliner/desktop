@@ -11,8 +11,7 @@ use std::time::{Duration, Instant};
 use liner_core::source::Files;
 use liner_core::{Action, AudioEngine, Player, State, Status, Track};
 
-const HELP: &str =
-    "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · q quit";
+const HELP: &str = "p play/pause · n next · b back · s <sec> seek · v <0-100> volume · o [id] output · eq [10 gains in dB] · q quit";
 
 fn main() -> ExitCode {
     // must come before anything else, see `liner_shell::init`
@@ -97,6 +96,13 @@ fn main() -> ExitCode {
             let argument = words.next().map(str::trim).filter(|s| !s.is_empty());
             let number = argument.and_then(|n| n.parse::<f64>().ok());
             let action = match (command, number) {
+                (Some("eq"), _) => {
+                    let Some(gains) = parse_eq(argument) else {
+                        eprintln!("eq expects ten gains in dB or no arguments to reset");
+                        continue;
+                    };
+                    Action::SetEqualizer(gains)
+                }
                 (Some("o"), _) => Action::SetOutput(argument.map(str::to_owned)),
                 (Some("p"), _) => Action::TogglePlay,
                 (Some("n"), _) => Action::Next,
@@ -146,6 +152,22 @@ fn main() -> ExitCode {
     }
 }
 
+fn parse_eq(argument: Option<&str>) -> Option<[f32; 10]> {
+    let Some(text) = argument else {
+        return Some([0.0; 10]);
+    };
+    let mut gains = [0.0; 10];
+    let mut words = text.split_whitespace();
+    for gain in &mut gains {
+        *gain = words
+            .next()?
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())?;
+    }
+    words.next().is_none().then_some(gains)
+}
+
 fn describe(state: &State) -> String {
     let clock = |d: Duration| format!("{}:{:02}", d.as_secs() / 60, d.as_secs() % 60);
     let title = state.track.as_ref().map_or("-", |track| &track.title);
@@ -157,4 +179,18 @@ fn describe(state: &State) -> String {
         state.status,
         state.volume * 100.0
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cli_eq_requires_a_complete_preset_or_a_reset() {
+        assert_eq!(parse_eq(None), Some([0.0; 10]));
+        assert_eq!(parse_eq(Some("1 2 3 4 5 6 7 8 9 -3.5")).unwrap()[9], -3.5);
+        assert!(parse_eq(Some("1 2 3")).is_none());
+        assert!(parse_eq(Some("1 2 3 4 5 6 7 8 9 NaN")).is_none());
+        assert!(parse_eq(Some("1 2 3 4 5 6 7 8 9 10 11")).is_none());
+    }
 }
