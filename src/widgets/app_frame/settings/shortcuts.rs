@@ -192,11 +192,13 @@ impl Settings {
       group = group.child(
         div()
           .id(("shortcut-scope", i))
-          .role(Role::Button)
-          .aria_selected(active)
-          .aria_label(scope.label())
-          .tab_index(0)
-          .cursor_pointer()
+          .when(!self.passive_body, |element| element.role(Role::Button))
+          .when(!self.passive_body, |element| element.aria_selected(active))
+          .when(!self.passive_body, |element| {
+            element.aria_label(scope.label())
+          })
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| element.cursor_pointer())
           .flex()
           .items_center()
           .justify_center()
@@ -204,7 +206,9 @@ impl Settings {
           .h(px(28.))
           .w(width)
           .text_color(if active { c.primary } else { c.secondary })
-          .pointer_motion(window, cx)
+          .when(!self.passive_body, |element| {
+            element.pointer_motion(window, cx)
+          })
           .child(div().font_weight(FontWeight::MEDIUM).child(scope.label()))
           .child(
             div()
@@ -212,16 +216,18 @@ impl Settings {
               .text_color(if active { c.secondary } else { c.muted })
               .child(count),
           )
-          .on_click(cx.listener(move |v, _, window, cx| {
-            let e = &mut v.shortcut_editor;
-            e.cancel();
-            e.entered = Some(Instant::now());
-            e.scope = scope;
-            e.input
-              .update(cx, |input, cx| input.set_value("", window, cx));
-            v.scroll.reset();
-            cx.notify();
-          })),
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(move |v, _, window, cx| {
+              let e = &mut v.shortcut_editor;
+              e.cancel();
+              e.entered = Some(Instant::now());
+              e.scope = scope;
+              e.input
+                .update(cx, |input, cx| input.set_value("", window, cx));
+              v.scroll.reset();
+              cx.notify();
+            }))
+          }),
       );
       left += width;
     }
@@ -297,10 +303,12 @@ impl Settings {
           .bg(c.fill)
           .rounded(px(10.))
           .px(px(12.))
-          .cursor_text()
+          .when(!self.passive_body, |element| element.cursor_text())
           .overflow_hidden()
-          .on_mouse_down(MouseButton::Left, move |_, w, cx| {
-            field_focused.update(cx, |input, cx| input.focus(w, cx))
+          .when(!self.passive_body, |element| {
+            element.on_mouse_down(MouseButton::Left, move |_, w, cx| {
+              field_focused.update(cx, |input, cx| input.focus(w, cx))
+            })
           })
           .child(
             svg()
@@ -308,23 +316,27 @@ impl Settings {
               .size(px(15.))
               .text_color(c.muted),
           )
-          .child(
-            div()
-              .flex_1()
-              .min_w_0()
-              .h(px(20.))
-              .child(Input::new(&field)),
-          )
+          .child(div().flex_1().min_w_0().h(px(20.)).when_else(
+            !self.passive_body,
+            |slot| slot.child(Input::new(&field)),
+            |slot| slot.child(field.read(cx).value().to_string()),
+          ))
           .when(!field.read(cx).value().is_empty(), |bar| {
             bar.child(
               div()
                 .id("shortcut-clear")
-                .pointer_motion(window, cx)
-                .role(Role::Button)
-                .aria_label("Clear search")
-                .cursor_pointer()
-                .on_click(move |_, w, cx| {
-                  field_clear.update(cx, |input, cx| input.set_value("", w, cx))
+                .when(!self.passive_body, |element| {
+                  element.pointer_motion(window, cx)
+                })
+                .when(!self.passive_body, |element| element.role(Role::Button))
+                .when(!self.passive_body, |element| {
+                  element.aria_label("Clear search")
+                })
+                .when(!self.passive_body, |element| element.cursor_pointer())
+                .when(!self.passive_body, |element| {
+                  element.on_click(move |_, w, cx| {
+                    field_clear.update(cx, |input, cx| input.set_value("", w, cx))
+                  })
                 })
                 .child(
                   svg()
@@ -338,56 +350,64 @@ impl Settings {
       .child(
         div()
           .id("shortcut-reset")
-          .press_motion(window, cx)
-          .role(Role::Button)
-          .aria_label(reset)
-          .tab_index(0)
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| element.role(Role::Button))
+          .when(!self.passive_body, |element| element.aria_label(reset))
+          .when(!self.passive_body, |element| element.tab_index(0))
           .h(px(34.))
           .w(measure_text("Reset all shortcuts", 13., FontWeight::MEDIUM, window) + px(24.))
           .flex()
           .items_center()
           .justify_center()
           .flex_shrink_0()
-          .cursor_pointer()
+          .when(!self.passive_body, |element| element.cursor_pointer())
           .rounded_full()
           .relative()
           .overflow_hidden()
           .bg(background)
           .text_color(foreground)
           .font_weight(FontWeight::MEDIUM)
-          .on_hover(cx.listener(|v, hover: &bool, _, cx| {
-            if *hover {
-              v.pill_enter("shortcut-reset", cx);
-            } else {
-              v.shortcut_editor.reset_armed = false;
-              v.shortcut_editor.reset_timer = None;
-              v.pill_leave("shortcut-reset", None, cx);
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(|v, hover: &bool, _, cx| {
+              if *hover {
+                v.pill_enter("shortcut-reset", cx);
+              } else {
+                v.shortcut_editor.reset_armed = false;
+                v.shortcut_editor.reset_timer = None;
+                v.pill_leave("shortcut-reset", None, cx);
+                cx.notify();
+              }
+            }))
+          })
+          .when(!self.passive_body, |element| {
+            element.on_mouse_move(cx.listener(|v, event: &gpui::MouseMoveEvent, _, cx| {
+              v.pill_move("shortcut-reset", event.position, cx)
+            }))
+          })
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(|v, _, _, cx| {
+              v.pill_settle("shortcut-reset", cx);
+              let e = &mut v.shortcut_editor;
+              if let Some(previous) = e.undo.take() {
+                e.values = previous;
+              } else if e.reset_armed {
+                e.undo = Some(std::mem::replace(&mut e.values, model::defaults()));
+                e.cancel();
+              } else {
+                e.reset_armed = true;
+                e.reset_timer = Some(cx.spawn(async move |view, cx| {
+                  cx.background_executor().timer(super::DISARM_AFTER).await;
+                  let _ = view.update(cx, |v, cx| {
+                    v.shortcut_editor.reset_armed = false;
+                    cx.notify();
+                  });
+                }));
+              }
               cx.notify();
-            }
-          }))
-          .on_mouse_move(cx.listener(|v, event: &gpui::MouseMoveEvent, _, cx| {
-            v.pill_move("shortcut-reset", event.position, cx)
-          }))
-          .on_click(cx.listener(|v, _, _, cx| {
-            v.pill_settle("shortcut-reset", cx);
-            let e = &mut v.shortcut_editor;
-            if let Some(previous) = e.undo.take() {
-              e.values = previous;
-            } else if e.reset_armed {
-              e.undo = Some(std::mem::replace(&mut e.values, model::defaults()));
-              e.cancel();
-            } else {
-              e.reset_armed = true;
-              e.reset_timer = Some(cx.spawn(async move |view, cx| {
-                cx.background_executor().timer(super::DISARM_AFTER).await;
-                let _ = view.update(cx, |v, cx| {
-                  v.shortcut_editor.reset_armed = false;
-                  cx.notify();
-                });
-              }));
-            }
-            cx.notify();
-          }))
+            }))
+          })
           .children(layers.into_iter().map(|layer| {
             div()
               .absolute()
@@ -536,19 +556,21 @@ impl Settings {
       }));
     let button = div()
       .id(("shortcut-card", i))
-      .role(Role::Button)
-      .aria_label(format!(
-        "{}: {}, {}",
-        row.scope.label(),
-        row.title,
-        if recording {
-          "Press keys..."
-        } else if chord.is_empty() {
-          "Not set"
-        } else {
-          chord.as_str()
-        }
-      ))
+      .when(!self.passive_body, |element| element.role(Role::Button))
+      .when(!self.passive_body, |element| {
+        element.aria_label(format!(
+          "{}: {}, {}",
+          row.scope.label(),
+          row.title,
+          if recording {
+            "Press keys..."
+          } else if chord.is_empty() {
+            "Not set"
+          } else {
+            chord.as_str()
+          }
+        ))
+      })
       .flex()
       .items_center()
       .gap(px(14.))
@@ -611,35 +633,43 @@ impl Settings {
         ))
       })
       .when(recording, |card| {
-        card.on_mouse_down_out(cx.listener(move |v, _, _, cx| {
-          if v.shortcut_editor.recording == Some(i) {
-            v.shortcut_editor.cancel();
-            cx.notify();
-          }
-        }))
+        card.when(!self.passive_body, |element| {
+          element.on_mouse_down_out(cx.listener(move |v, _, _, cx| {
+            if v.shortcut_editor.recording == Some(i) {
+              v.shortcut_editor.cancel();
+              cx.notify();
+            }
+          }))
+        })
       })
       .when(enabled, |card| {
         card
-          .tab_index(0)
-          .press_motion(window, cx)
-          .cursor_pointer()
-          .on_hover(cx.listener(move |v, on: &bool, _, cx| {
-            if *on {
-              v.shortcut_editor.hovered = Some(i)
-            } else if v.shortcut_editor.hovered == Some(i) {
-              v.shortcut_editor.hovered = None;
-            }
-            cx.notify();
-          }))
-          .on_click(cx.listener(move |v, _, _, cx| {
-            let e = &mut v.shortcut_editor;
-            let was = e.recording == Some(i);
-            e.cancel();
-            if !was {
-              e.recording = Some(i);
-            }
-            cx.notify();
-          }))
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| element.cursor_pointer())
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(move |v, on: &bool, _, cx| {
+              if *on {
+                v.shortcut_editor.hovered = Some(i)
+              } else if v.shortcut_editor.hovered == Some(i) {
+                v.shortcut_editor.hovered = None;
+              }
+              cx.notify();
+            }))
+          })
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(move |v, _, _, cx| {
+              let e = &mut v.shortcut_editor;
+              let was = e.recording == Some(i);
+              e.cancel();
+              if !was {
+                e.recording = Some(i);
+              }
+              cx.notify();
+            }))
+          })
       });
     div()
       .flex_shrink_0()
@@ -664,18 +694,24 @@ impl Settings {
           group.child(
             div()
               .id("reset-overlay-shortcut")
-              .pointer_motion(window, cx)
-              .role(Role::Button)
-              .aria_label("Reset to default (Alt+Shift+O)")
-              .tab_index(0)
-              .cursor_pointer()
-              .on_click(cx.listener(move |v, _, _, cx| {
-                let e = &mut v.shortcut_editor;
-                e.cancel();
-                e.undo = None;
-                e.values[i] = ROWS[i].default.into();
-                cx.notify();
-              }))
+              .when(!self.passive_body, |element| {
+                element.pointer_motion(window, cx)
+              })
+              .when(!self.passive_body, |element| element.role(Role::Button))
+              .when(!self.passive_body, |element| {
+                element.aria_label("Reset to default (Alt+Shift+O)")
+              })
+              .when(!self.passive_body, |element| element.tab_index(0))
+              .when(!self.passive_body, |element| element.cursor_pointer())
+              .when(!self.passive_body, |element| {
+                element.on_click(cx.listener(move |v, _, _, cx| {
+                  let e = &mut v.shortcut_editor;
+                  e.cancel();
+                  e.undo = None;
+                  e.values[i] = ROWS[i].default.into();
+                  cx.notify();
+                }))
+              })
               .size(px(28.))
               .flex()
               .items_center()
@@ -772,14 +808,16 @@ impl Settings {
     cx: &mut Context<Self>,
   ) -> Div {
     let c = self.colors;
-    self.shortcut_editor.input.update(cx, |field, _| {
-      field.set_editor_style(InputEditorStyle {
-        foreground: c.primary.into(),
-        caret: c.primary.into(),
-        muted_foreground: c.muted.into(),
-        ..Default::default()
-      })
-    });
+    if !self.passive_body {
+      self.shortcut_editor.input.update(cx, |field, _| {
+        field.set_editor_style(InputEditorStyle {
+          foreground: c.primary.into(),
+          caret: c.primary.into(),
+          muted_foreground: c.muted.into(),
+          ..Default::default()
+        })
+      });
+    }
     let local = self
       .shortcut_editor
       .input
@@ -845,7 +883,7 @@ impl Settings {
       div()
         .id("shortcut-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(content),
     )
   }

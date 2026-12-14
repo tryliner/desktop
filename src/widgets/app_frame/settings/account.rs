@@ -176,7 +176,7 @@ impl Settings {
             None => "Not connected".into(),
           };
           let switch = self
-            .setting_switch(provider, handle.is_some(), false, window, cx)
+            .setting_switch(provider, handle.is_some(), false, window, cx, |_, _| {})
             .when(!locked, |view| view.opacity(1.));
           self.row(provider, description, Some(icon), switch, window, cx)
         }),
@@ -237,9 +237,13 @@ impl Settings {
           .child(
             div()
               .id("account-delete")
-              .cursor_pointer()
-              .pointer_motion(window, cx)
-              .on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Delete, cx)))
+              .when(!self.passive_body, |element| element.cursor_pointer())
+              .when(!self.passive_body, |element| {
+                element.pointer_motion(window, cx)
+              })
+              .when(!self.passive_body, |element| {
+                element.on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Delete, cx)))
+              })
               .child("Delete account…"),
           ),
       );
@@ -248,7 +252,7 @@ impl Settings {
       div()
         .id("account-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(content),
     )
   }
@@ -411,14 +415,18 @@ impl Settings {
     div().flex_shrink_0().child(
       div()
         .id(id)
-        .cursor_pointer()
-        .press_motion(window, cx)
-        .on_click(cx.listener(move |v, _, _, cx| {
-          if session {
-            v.pill_settle(id, cx);
-          }
-          v.preview_action(action, cx)
-        }))
+        .when(!self.passive_body, |element| element.cursor_pointer())
+        .when(!self.passive_body, |element| {
+          element.press_motion(window, cx)
+        })
+        .when(!self.passive_body, |element| {
+          element.on_click(cx.listener(move |v, _, _, cx| {
+            if session {
+              v.pill_settle(id, cx);
+            }
+            v.preview_action(action, cx)
+          }))
+        })
         .relative()
         .w(width)
         .h(px(30.))
@@ -427,25 +435,29 @@ impl Settings {
         .bg(bg)
         .text_color(fg)
         .font_weight(FontWeight::MEDIUM)
-        .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-          if !*on {
-            view.pill_leave(id, None, cx);
-            if session && view.account_dialog.is(action) {
-              view.account_dialog.dismiss();
-              cx.notify();
+        .when(!self.passive_body, |element| {
+          element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+            if !*on {
+              view.pill_leave(id, None, cx);
+              if session && view.account_dialog.is(action) {
+                view.account_dialog.dismiss();
+                cx.notify();
+              }
+            } else if session {
+              view.pill_enter(id, cx);
+            } else {
+              view.pill_settle(id, cx);
             }
-          } else if session {
-            view.pill_enter(id, cx);
-          } else {
-            view.pill_settle(id, cx);
-          }
-        }))
+          }))
+        })
         .when(session, |pill| {
-          pill.on_mouse_move(
-            cx.listener(move |view, event: &gpui::MouseMoveEvent, _, cx| {
-              view.pill_move(id, event.position, cx);
-            }),
-          )
+          pill.when(!self.passive_body, |element| {
+            element.on_mouse_move(
+              cx.listener(move |view, event: &gpui::MouseMoveEvent, _, cx| {
+                view.pill_move(id, event.position, cx);
+              }),
+            )
+          })
         })
         .children(layers.into_iter().map(|layer| {
           div()
@@ -491,9 +503,13 @@ impl Settings {
     div().mr(px(4.)).child(
       div()
         .id(ID)
-        .cursor_pointer()
-        .press_motion(window, cx)
-        .on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Others, cx)))
+        .when(!self.passive_body, |element| element.cursor_pointer())
+        .when(!self.passive_body, |element| {
+          element.press_motion(window, cx)
+        })
+        .when(!self.passive_body, |element| {
+          element.on_click(cx.listener(|v, _, _, cx| v.preview_action(Action::Others, cx)))
+        })
         .w(width)
         .h(px(28.))
         .flex()
@@ -515,17 +531,19 @@ impl Settings {
           a: c.fill.a * alpha,
           ..if armed { c.danger_tint } else { c.fill }
         })
-        .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-          if *on {
-            view.pill_settle(ID, cx);
-          } else {
-            view.pill_leave(ID, None, cx);
-            if armed {
-              view.account_dialog.dismiss();
-              cx.notify();
+        .when(!self.passive_body, |element| {
+          element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+            if *on {
+              view.pill_settle(ID, cx);
+            } else {
+              view.pill_leave(ID, None, cx);
+              if armed {
+                view.account_dialog.dismiss();
+                cx.notify();
+              }
             }
-          }
-        }))
+          }))
+        })
         .child(
           div()
             .relative()

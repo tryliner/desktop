@@ -128,6 +128,11 @@ impl AppFrame {
     self.search.update(cx, |search, cx| {
       search.set_open(current == Some(Overlay::Search), appearance, window, cx);
     });
+    if self.overlay == Some(Overlay::Settings) {
+      self
+        .settings
+        .update(cx, |settings, cx| settings.cancel_switch(cx));
+    }
     if current == Some(Overlay::Settings) {
       self
         .settings

@@ -127,6 +127,7 @@ impl Settings {
 
   pub(super) fn search_changed(&mut self, cx: &mut Context<Self>) {
     let query = self.input.read(cx).value().trim().to_lowercase();
+    self.pressed_toggle = None;
     self.shortcut_editor.cancel();
     self.menu = Default::default();
     self.appearance_preview.dismiss();

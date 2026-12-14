@@ -495,44 +495,54 @@ impl Settings {
 
         div()
           .id(id)
-          .role(Role::RadioButton)
-          .press_motion(window, cx)
-          .aria_label(label)
-          .aria_toggled(if picked {
-            gpui::Toggled::True
-          } else {
-            gpui::Toggled::False
+          .when(!self.passive_body, |element| {
+            element.role(Role::RadioButton)
           })
-          .tab_index(0)
-          .cursor_pointer()
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| element.aria_label(label))
+          .when(!self.passive_body, |element| {
+            element.aria_toggled(if picked {
+              gpui::Toggled::True
+            } else {
+              gpui::Toggled::False
+            })
+          })
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| element.cursor_pointer())
           .flex()
           .flex_col()
           .gap(px(10.))
-          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-            if *on {
-              view.hovered_theme = Some(mode);
-            } else if view.hovered_theme == Some(mode) {
-              view.hovered_theme = None;
-            }
-            cx.notify();
-          }))
-          .on_click(
-            cx.listener(move |view, event: &gpui::ClickEvent, window, cx| {
-              view.reveal.start(
-                view.theme.resolve(window.appearance()),
-                mode.resolve(window.appearance()),
-                event,
-                window,
-                cx,
-              );
-              view.theme = mode;
-              view.colors =
-                super::Palette::new(view.theme.resolve(window.appearance()), view.accent);
-              view.sync_editor_style(window, cx, false);
-              cx.emit(super::Changed);
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+              if *on {
+                view.hovered_theme = Some(mode);
+              } else if view.hovered_theme == Some(mode) {
+                view.hovered_theme = None;
+              }
               cx.notify();
-            }),
-          )
+            }))
+          })
+          .when(!self.passive_body, |element| {
+            element.on_click(
+              cx.listener(move |view, event: &gpui::ClickEvent, window, cx| {
+                view.reveal.start(
+                  view.theme.resolve(window.appearance()),
+                  mode.resolve(window.appearance()),
+                  event,
+                  window,
+                  cx,
+                );
+                view.theme = mode;
+                view.colors =
+                  super::Palette::new(view.theme.resolve(window.appearance()), view.accent);
+                view.sync_editor_style(window, cx, false);
+                cx.emit(super::Changed);
+                cx.notify();
+              }),
+            )
+          })
           .child(
             div()
               .w_full()
@@ -600,27 +610,37 @@ impl Settings {
         let selected = accent == self.accent;
         div()
           .id(("accent-swatch", i))
-          .pointer_motion(window, cx)
-          .role(Role::RadioButton)
-          .aria_label(accent.label())
-          .aria_toggled(if selected {
-            gpui::Toggled::True
-          } else {
-            gpui::Toggled::False
+          .when(!self.passive_body, |element| {
+            element.pointer_motion(window, cx)
           })
-          .tab_index(0)
-          .cursor_pointer()
+          .when(!self.passive_body, |element| {
+            element.role(Role::RadioButton)
+          })
+          .when(!self.passive_body, |element| {
+            element.aria_label(accent.label())
+          })
+          .when(!self.passive_body, |element| {
+            element.aria_toggled(if selected {
+              gpui::Toggled::True
+            } else {
+              gpui::Toggled::False
+            })
+          })
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| element.cursor_pointer())
           .absolute()
           .left(strip.offsets[i] + strip.inset)
           .top(strip.inset)
           .size(px(SWATCH_SIZE))
           .rounded_full()
           .bg(accent.swatch(dark))
-          .on_click(cx.listener(move |view, _, _, cx| {
-            view.appearance_preview.dismiss();
-            view.accent = accent;
-            cx.notify();
-          }))
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(move |view, _, _, cx| {
+              view.appearance_preview.dismiss();
+              view.accent = accent;
+              cx.notify();
+            }))
+          })
       }))
       .child(self.custom_swatch(index == Accent::ALL.len(), window, cx))
   }
@@ -729,14 +749,12 @@ impl Settings {
           continue;
         }
         let (label, desc) = copy(labels);
-        let control = self
-          .setting_switch(label, checked, true, window, cx)
-          .on_click(cx.listener(move |view, _, _, cx| {
-            let switch = field(&mut view.appearance_preview);
-            *switch = !*switch;
-            view.pressed_toggle = None;
-            cx.notify();
-          }));
+        let control = self.setting_switch(label, checked, true, window, cx, move |view, cx| {
+          let switch = field(&mut view.appearance_preview);
+          *switch = !*switch;
+
+          cx.notify();
+        });
         rows.push(self.setting_row(label, desc.into(), None, control, window, cx));
       }
     }
@@ -790,7 +808,7 @@ impl Settings {
       div()
         .id("appearance-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .child(content),
     )
   }

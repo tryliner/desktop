@@ -6,8 +6,8 @@ use std::{
 };
 
 use gpui::{
-  Context, Div, Font, FontWeight, MouseButton, Pixels, Rgba, Role, SharedString, Stateful, TextRun,
-  Toggled, Window, div, prelude::*, px, rgb, svg,
+  Context, Div, Font, FontWeight, Pixels, Rgba, Role, SharedString, Stateful, TextRun, Window, div,
+  prelude::*, px, rgb, svg,
 };
 use gpui_base::motion::{Easing, Spring, Transition, spring, transition};
 
@@ -15,8 +15,8 @@ use super::{Screen, Settings};
 use crate::{
   features::storage::{Category, GB, Preferences, SignOut, Usage, format_bytes},
   shared::motion::{
-    CONFIRM_SWAP, ControlMotion, Frame, PILL_SWAP, ROW_DESC_SWAP, SWITCH_EASE, TextSwap,
-    color_transition, physics_spring, smooth, tween_number,
+    CONFIRM_SWAP, ControlMotion, Frame, PILL_SWAP, ROW_DESC_SWAP, TextSwap, color_transition,
+    physics_spring, smooth, tween_number,
   },
 };
 
@@ -260,146 +260,18 @@ impl Settings {
     } else {
       "Show cached songs in library"
     };
-    self
-      .setting_switch(label, checked, true, window, cx)
-      .on_click(cx.listener(move |view, _, _, cx| {
-        view.pressed_toggle = None;
-        view.change(
-          |p| {
-            if liked {
-              p.download_likes = !checked
-            } else {
-              p.show_cached = !checked
-            }
-          },
-          cx,
-        )
-      }))
-  }
-
-  /// The calling tab binds the click only when enabled.
-  pub(super) fn setting_switch(
-    &self,
-    label: &'static str,
-    checked: bool,
-    enabled: bool,
-    window: &mut Window,
-    cx: &mut Context<Self>,
-  ) -> Stateful<Div> {
-    let c = self.colors;
-    let hovered = enabled && self.hovered_toggle == Some(label);
-    let pressed = enabled && self.pressed_toggle == Some(label);
-
-    let target_track = if checked {
-      if hovered {
-        Rgba {
-          a: c.accent_fill.a * 0.9,
-          ..c.accent_fill
-        }
-      } else {
-        c.accent_fill
-      }
-    } else if hovered {
-      c.track_off_hover
-    } else {
-      c.track_off
-    };
-    let track_bg = color_transition(
-      (label, "track"),
-      target_track,
-      Duration::from_millis(200),
-      Easing::EaseOut,
-      window,
-      cx,
-    );
-
-    let knob_policy = Transition::new(Duration::from_millis(300)).easing(SWITCH_EASE);
-    let target_width = px(if pressed { 22. } else { 18. });
-    let target_left = px(if checked {
-      if pressed { 14. } else { 18. }
-    } else {
-      2.
-    });
-    let knob_w = transition(
-      (label, "knob-w"),
-      target_width,
-      knob_policy.clone(),
-      window,
-      cx,
-    );
-    let knob_x = transition((label, "knob-x"), target_left, knob_policy, window, cx);
-    let knob_bg = color_transition(
-      (label, "knob-bg"),
-      if checked { c.accent_ink } else { c.knob_off },
-      Duration::from_millis(300),
-      Easing::EaseOut,
-      window,
-      cx,
-    );
-
-    div()
-      .id(label)
-      .role(Role::Switch)
-      .aria_label(label)
-      .aria_toggled(if checked {
-        Toggled::True
-      } else {
-        Toggled::False
-      })
-      .when(!enabled, |toggle| toggle.opacity(0.4))
-      .relative()
-      .flex_shrink_0()
-      .w(px(38.))
-      .h(px(22.))
-      .rounded_full()
-      .bg(track_bg)
-      .when(enabled, |toggle| {
-        toggle
-          .tab_index(0)
-          .cursor_pointer()
-          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-            view.hovered_toggle = on.then_some(label);
-            if !*on && view.pressed_toggle == Some(label) {
-              view.pressed_toggle = None;
-            }
-            cx.notify();
-          }))
-          .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(move |view, _, _, cx| {
-              view.pressed_toggle = Some(label);
-              cx.notify();
-            }),
-          )
-          .on_mouse_up(
-            MouseButton::Left,
-            cx.listener(move |view, _, _, cx| {
-              if view.pressed_toggle == Some(label) {
-                view.pressed_toggle = None;
-                cx.notify();
-              }
-            }),
-          )
-          .on_mouse_up_out(
-            MouseButton::Left,
-            cx.listener(move |view, _, _, cx| {
-              if view.pressed_toggle == Some(label) {
-                view.pressed_toggle = None;
-                cx.notify();
-              }
-            }),
-          )
-      })
-      .child(
-        div()
-          .absolute()
-          .left(knob_x)
-          .top(px(2.))
-          .w(knob_w)
-          .h(px(18.))
-          .rounded_full()
-          .bg(knob_bg),
+    self.setting_switch(label, checked, true, window, cx, move |view, cx| {
+      view.change(
+        |p| {
+          if liked {
+            p.download_likes = !p.download_likes
+          } else {
+            p.show_cached = !p.show_cached
+          }
+        },
+        cx,
       )
+    })
   }
 
   pub(super) fn limits(
@@ -469,20 +341,22 @@ impl Settings {
           .text_size(px(12.))
           .when(enabled, |button| {
             button
-              .cursor_pointer()
-              .tab_index(0)
-              .on_click(cx.listener(move |view, _, _, cx| {
-                view.change(
-                  |p| {
-                    if downloads {
-                      p.download_limit = gb * GB
-                    } else {
-                      p.cache_limit = gb * GB
-                    }
-                  },
-                  cx,
-                );
-              }))
+              .when(!self.passive_body, |element| element.cursor_pointer())
+              .when(!self.passive_body, |element| element.tab_index(0))
+              .when(!self.passive_body, |element| {
+                element.on_click(cx.listener(move |view, _, _, cx| {
+                  view.change(
+                    |p| {
+                      if downloads {
+                        p.download_limit = gb * GB
+                      } else {
+                        p.cache_limit = gb * GB
+                      }
+                    },
+                    cx,
+                  );
+                }))
+              })
           }),
       );
     }
@@ -566,9 +440,11 @@ impl Settings {
           .font_weight(FontWeight::MEDIUM)
           .when(enabled, |button| {
             button
-              .cursor_pointer()
-              .tab_index(0)
-              .on_click(cx.listener(move |view, _, _, cx| select(view, index, cx)))
+              .when(!self.passive_body, |element| element.cursor_pointer())
+              .when(!self.passive_body, |element| element.tab_index(0))
+              .when(!self.passive_body, |element| {
+                element.on_click(cx.listener(move |view, _, _, cx| select(view, index, cx)))
+              })
           }),
       );
     }
@@ -633,9 +509,13 @@ impl Settings {
     );
     div()
       .id((id, index))
-      .role(Role::Button)
-      .aria_selected(spec.active)
-      .aria_label(spec.label.clone())
+      .when(!self.passive_body, |element| element.role(Role::Button))
+      .when(!self.passive_body, |element| {
+        element.aria_selected(spec.active)
+      })
+      .when(!self.passive_body, |element| {
+        element.aria_label(spec.label.clone())
+      })
       .flex()
       .items_center()
       .justify_center()
@@ -645,15 +525,19 @@ impl Settings {
       .text_color(fg)
       .when(spec.enabled, |button| {
         button
-          .press_motion(window, cx)
-          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-            if *on {
-              view.hovered_option = Some((id, index));
-            } else if view.hovered_option == Some((id, index)) {
-              view.hovered_option = None;
-            }
-            cx.notify();
-          }))
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+              if *on {
+                view.hovered_option = Some((id, index));
+              } else if view.hovered_option == Some((id, index)) {
+                view.hovered_option = None;
+              }
+              cx.notify();
+            }))
+          })
       })
       .child(spec.label)
   }
@@ -681,8 +565,10 @@ impl Settings {
     );
     div()
       .id(id)
-      .role(Role::Button)
-      .aria_label(spec.aria_label.to_owned())
+      .when(!self.passive_body, |element| element.role(Role::Button))
+      .when(!self.passive_body, |element| {
+        element.aria_label(spec.aria_label.to_owned())
+      })
       .relative()
       .flex_shrink_0()
       .w(spec.width)
@@ -693,21 +579,27 @@ impl Settings {
       .text_color(spec.fg)
       .font_weight(FontWeight::MEDIUM)
       .when(spec.enabled, |b| {
-        b.cursor_pointer()
-          .tab_index(0)
-          .press_motion(window, cx)
-          .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-            if *on {
-              view.pill_enter(id, cx);
-            } else {
-              view.pill_leave(id, disarm, cx);
-            }
-          }))
-          .on_mouse_move(
-            cx.listener(move |view, event: &gpui::MouseMoveEvent, _, cx| {
-              view.pill_move(id, event.position, cx);
-            }),
-          )
+        b.when(!self.passive_body, |element| element.cursor_pointer())
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| {
+            element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+              if *on {
+                view.pill_enter(id, cx);
+              } else {
+                view.pill_leave(id, disarm, cx);
+              }
+            }))
+          })
+          .when(!self.passive_body, |element| {
+            element.on_mouse_move(
+              cx.listener(move |view, event: &gpui::MouseMoveEvent, _, cx| {
+                view.pill_move(id, event.position, cx);
+              }),
+            )
+          })
       })
       .children(layers.into_iter().map(|layer| {
         let label = if disarm.is_some() {
@@ -834,7 +726,9 @@ impl Settings {
         cx,
       )
       .when(enabled, |button| {
-        button.on_click(cx.listener(move |view, _, _, cx| view.confirm_clear(kind, cx)))
+        button.when(!self.passive_body, |element| {
+          element.on_click(cx.listener(move |view, _, _, cx| view.confirm_clear(kind, cx)))
+        })
       })
   }
 
@@ -967,42 +861,52 @@ impl Settings {
 
     div()
       .id(id)
-      .role(Role::Button)
-      .aria_label(if cache {
-        "Open cache folder"
-      } else {
-        "Open downloads folder"
+      .when(!self.passive_body, |element| element.role(Role::Button))
+      .when(!self.passive_body, |element| {
+        element.aria_label(if cache {
+          "Open cache folder"
+        } else {
+          "Open downloads folder"
+        })
       })
-      .tab_index(0)
-      .cursor_pointer()
+      .when(!self.passive_body, |element| element.tab_index(0))
+      .when(!self.passive_body, |element| element.cursor_pointer())
       .relative()
       .flex_shrink_0()
       .rounded_full()
       .w(width)
       .h(px(FOLDER_ICON_BOX))
       .overflow_hidden()
-      .press_motion(window, cx)
+      .when(!self.passive_body, |element| {
+        element.press_motion(window, cx)
+      })
       .bg(bg)
       .text_color(fg)
-      .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-        if *on {
-          view.hovered_folder = Some(id);
-        } else if view.hovered_folder == Some(id) {
-          view.hovered_folder = None;
-        }
-        cx.notify();
-      }))
-      .on_click(cx.listener(move |view, _, _, cx| {
-        if let Ok(store) = &view.store {
-          match store.prepare() {
-            Ok(root) => cx.open_with_system(&root.join(if cache { "cache" } else { "downloads" })),
-            Err(e) => {
-              view.error(e);
-              cx.notify();
+      .when(!self.passive_body, |element| {
+        element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+          if *on {
+            view.hovered_folder = Some(id);
+          } else if view.hovered_folder == Some(id) {
+            view.hovered_folder = None;
+          }
+          cx.notify();
+        }))
+      })
+      .when(!self.passive_body, |element| {
+        element.on_click(cx.listener(move |view, _, _, cx| {
+          if let Ok(store) = &view.store {
+            match store.prepare() {
+              Ok(root) => {
+                cx.open_with_system(&root.join(if cache { "cache" } else { "downloads" }))
+              }
+              Err(e) => {
+                view.error(e);
+                cx.notify();
+              }
             }
           }
-        }
-      }))
+        }))
+      })
       .when(reveal > 0.01, |button| {
         button.child(
           div()
@@ -1046,17 +950,21 @@ impl Settings {
         row.child(
           self
             .location_pill("reset-location", "Reset".to_owned(), "Reset", window, cx)
-            .on_click(cx.listener(|view, _, _, cx| {
-              view.pill_settle("reset-location", cx);
-              view.set_screen(Screen::Move(None));
-              cx.notify();
-            })),
+            .when(!self.passive_body, |element| {
+              element.on_click(cx.listener(|view, _, _, cx| {
+                view.pill_settle("reset-location", cx);
+                view.set_screen(Screen::Move(None));
+                cx.notify();
+              }))
+            }),
         )
       })
       .child(
         self
           .location_pill("location", location_label, "Change", window, cx)
-          .on_click(cx.listener(|view, _, _, cx| view.pick(cx))),
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(|view, _, _, cx| view.pick(cx)))
+          }),
       )
   }
 }

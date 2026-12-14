@@ -87,8 +87,8 @@ impl Settings {
     let text = if checking { "Checking…" } else { label };
     div()
       .id(icon)
-      .role(Role::Button)
-      .aria_label(text)
+      .when(!self.passive_body, |element| element.role(Role::Button))
+      .when(!self.passive_body, |element| element.aria_label(text))
       .flex()
       .items_center()
       .flex_shrink_0()
@@ -101,20 +101,28 @@ impl Settings {
       .text_size(px(if update { 15. } else { 14. }))
       .font_weight(FontWeight::MEDIUM)
       .when(checking, |button| button.opacity(0.7))
-      .when(!checking, |button| button.cursor_pointer())
-      .on_hover(cx.listener(move |view, on: &bool, _, cx| {
-        if *on {
-          view.about_state.hovered = Some(label);
-        } else if view.about_state.hovered == Some(label) {
-          view.about_state.hovered = None;
-        }
-        cx.notify();
-      }))
+      .when(!checking, |button| {
+        button.when(!self.passive_body, |element| element.cursor_pointer())
+      })
+      .when(!self.passive_body, |element| {
+        element.on_hover(cx.listener(move |view, on: &bool, _, cx| {
+          if *on {
+            view.about_state.hovered = Some(label);
+          } else if view.about_state.hovered == Some(label) {
+            view.about_state.hovered = None;
+          }
+          cx.notify();
+        }))
+      })
       .when(update && !checking, |button| {
         button
-          .tab_index(0)
-          .press_motion(window, cx)
-          .on_click(cx.listener(|view, _, _, cx| view.preview_check(cx)))
+          .when(!self.passive_body, |element| element.tab_index(0))
+          .when(!self.passive_body, |element| {
+            element.press_motion(window, cx)
+          })
+          .when(!self.passive_body, |element| {
+            element.on_click(cx.listener(|view, _, _, cx| view.preview_check(cx)))
+          })
       })
       .child(
         svg()
@@ -242,7 +250,7 @@ impl Settings {
       div()
         .id("about-scroll")
         .size_full()
-        .map(|list| self.scroll.bind(list, cx.entity_id()))
+        .map(|list| self.bind_body_scroll(list, cx.entity_id()))
         .px(px(20.))
         .pt(px(2.))
         .pb(px(20.))
