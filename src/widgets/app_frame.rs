@@ -1,13 +1,14 @@
 mod layout;
 mod navigation;
 mod panels;
+mod search;
 mod trace;
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Instant};
 
 use gpui::{
-  AnyElement, Context, Entity, FocusHandle, Modifiers, Render, Window, WindowAppearance, div,
-  prelude::*, px,
+  AnyElement, Context, Entity, FocusHandle, Modifiers, Render, SpringConfig, Window,
+  WindowAppearance, div, prelude::*, px,
 };
 use gpui_base::input::{InputEvent, InputState};
 
@@ -16,7 +17,7 @@ use crate::{
     desktop_window::{WindowControls, WindowSession, resize_handles},
     navigation::{Destination, Navigation, NavigationAction, Overlay},
   },
-  shared::ui::{ThemePreference, window_colors},
+  shared::ui::{ThemePreference, motion::SpringPresence, window_colors},
 };
 
 pub struct AppFrame {
@@ -24,6 +25,8 @@ pub struct AppFrame {
   controls: WindowControls,
   navigation: Entity<Navigation>,
   search: Entity<InputState>,
+  search_anchor: search::Anchor,
+  search_motion: SpringPresence,
   trace: Option<Rc<trace::FrameTrace>>,
   theme: ThemePreference,
   overlay: Option<Overlay>,
@@ -63,7 +66,7 @@ impl AppFrame {
     cx.subscribe_in(&search, window, |view, input, event, _, cx| match event {
       InputEvent::Change => cx.notify(),
       InputEvent::PressEnter { .. } => {
-        if let Some(destination) = panels::destinations(&input.read(cx).value()).next() {
+        if let Some(destination) = search::destinations(&input.read(cx).value()).next() {
           Navigation::send(&view.navigation, NavigationAction::Open(destination), cx);
         }
       }
@@ -81,6 +84,8 @@ impl AppFrame {
       controls: WindowControls::new(session, window, cx),
       navigation,
       search,
+      search_anchor: Default::default(),
+      search_motion: SpringPresence::new(SpringConfig::new(520., 41., 0.8)),
       trace: trace::FrameTrace::from_env(),
       theme: ThemePreference::System,
       overlay: None,
@@ -117,6 +122,9 @@ impl AppFrame {
     if current == self.overlay {
       return;
     }
+    self
+      .search_motion
+      .retarget(current == Some(Overlay::Search), Instant::now());
     if self.overlay.is_none() {
       self.previous_focus = window.focused(cx);
     }
@@ -144,6 +152,7 @@ impl Render for AppFrame {
     let layout = layout::FrameLayout {
       page: (self.page)(state.destination()),
       page_revision: state.page_revision(),
+      search_anchor: &self.search_anchor,
       controls: &self.controls,
       navigation: &self.navigation,
       colors: &colors,
@@ -151,6 +160,14 @@ impl Render for AppFrame {
     }
     .render(window, cx);
     let overlay = state.overlay();
+    let search_open = overlay == Some(Overlay::Search);
+    let (progress, moving) = self
+      .search_motion
+      .sample(Instant::now(), cx.reduce_motion());
+    let show_search = overlay != Some(Overlay::Settings) && (search_open || progress > 0.);
+    if show_search && moving {
+      window.request_animation_frame();
+    }
     let nav = self.navigation.clone();
     let shortcuts = nav.clone();
     let theme_view = cx.weak_entity();
@@ -164,7 +181,22 @@ impl Render for AppFrame {
         frame.rounded(px(12.)).overflow_hidden()
       })
       .child(layout)
-      .when_some(overlay, |frame, overlay| {
+      .when(show_search, |frame| {
+        frame.child(
+          search::SearchPopup {
+            input: &self.search,
+            query: &self.search.read(cx).value(),
+            navigation: &nav,
+            focus: &self.overlay_focus,
+            colors: &colors,
+            anchor: &self.search_anchor,
+            open: search_open,
+            progress,
+          }
+          .render(window),
+        )
+      })
+      .when(overlay == Some(Overlay::Settings), |frame| {
         let dismiss = nav.clone();
         let layer = div()
           .absolute()
@@ -175,31 +207,22 @@ impl Render for AppFrame {
               cx.stop_propagation();
             }
           })
-          .child(panels::backdrop(&nav, overlay == Overlay::Settings));
-        frame.child(match overlay {
-          Overlay::Search => layer.child(panels::search(
-            &self.search,
-            &self.search.read(cx).value(),
-            &nav,
-            &self.overlay_focus,
-            &colors,
-          )),
-          Overlay::Settings => layer.child(panels::settings(
-            self.theme,
-            &self.overlay_focus,
-            &colors,
-            &nav,
-            move |theme, window, cx| {
-              theme_view
-                .update(cx, |view, cx| {
-                  view.theme = theme;
-                  view.update_input_theme(window, cx);
-                  cx.notify();
-                })
-                .ok();
-            },
-          )),
-        })
+          .child(panels::backdrop(&nav));
+        frame.child(layer.child(panels::settings(
+          self.theme,
+          &self.overlay_focus,
+          &colors,
+          &nav,
+          move |theme, window, cx| {
+            theme_view
+              .update(cx, |view, cx| {
+                view.theme = theme;
+                view.update_input_theme(window, cx);
+                cx.notify();
+              })
+              .ok();
+          },
+        )))
       })
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))

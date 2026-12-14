@@ -1,11 +1,18 @@
 use gpui::{App, Div, Entity, Rgba, Role, Stateful, Window, div, prelude::*, px, svg};
 
+use super::search::{Anchor, track_anchor};
+
 use crate::{
   features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
   shared::ui::{WindowColors, thumbnail},
 };
 
-pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx: &App) -> Div {
+pub(super) fn sidebar(
+  navigation: &Entity<Navigation>,
+  colors: &WindowColors,
+  search_anchor: &Anchor,
+  cx: &App,
+) -> Div {
   let state = navigation.read(cx);
   let current = state.destination();
   let overlay = state.overlay();
@@ -75,6 +82,9 @@ pub(super) fn sidebar(navigation: &Entity<Navigation>, colors: &WindowColors, cx
           .w(px(44.))
           .h(px(36.))
           .rounded(px(9.))
+          .when(id == "search", |button| {
+            button.relative().child(track_anchor(search_anchor.clone()))
+          })
           .aria_selected(selected)
           .when(selected, |button| button.bg(colors.selected))
         }),

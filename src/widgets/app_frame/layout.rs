@@ -3,7 +3,7 @@ use std::{rc::Rc, time::Duration};
 use gpui::{Animation, AnimationExt, AnyElement, App, Div, Entity, Window, div, prelude::*, px};
 use gpui_base::animation::cubic_bezier;
 
-use super::{navigation, trace::FrameTrace};
+use super::{navigation, search::Anchor, trace::FrameTrace};
 use crate::{
   features::{
     desktop_window::{WindowControls, drag_region},
@@ -20,6 +20,7 @@ const PANEL_RADIUS: f32 = 14.;
 pub(super) struct FrameLayout<'a> {
   pub page: AnyElement,
   pub page_revision: usize,
+  pub search_anchor: &'a Anchor,
   pub controls: &'a WindowControls,
   pub navigation: &'a Entity<Navigation>,
   pub colors: &'a WindowColors,
@@ -33,7 +34,12 @@ impl FrameLayout<'_> {
       self.trace,
       "sidebar",
     )
-    .child(navigation::sidebar(self.navigation, self.colors, cx));
+    .child(navigation::sidebar(
+      self.navigation,
+      self.colors,
+      self.search_anchor,
+      cx,
+    ));
 
     let custom_titlebar = self.controls.uses_custom_titlebar(window);
     let header = region(

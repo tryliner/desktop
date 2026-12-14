@@ -82,6 +82,23 @@ Routes fade in and rise 6 logical pixels over 200 ms on the Electron curve.
 The transition follows the system's reduced-motion preference. Sidebar covers
 are filtered and cached at the display's physical thumbnail size.
 
+### Search motion
+
+The reference is the search popup in `src/features/navigation/ui/AppFrame.tsx`
+at `188cbe88`. GPUI measures the sidebar trigger at layout time, then grows the
+bar and results toward their open bounds using the reference spring
+(stiffness 520, damping 41, mass 0.8). The results trail the bar. On close the
+surfaces return toward the trigger while focus is restored immediately.
+Reopening mid-close preserves the spring's velocity. Reduced motion snaps to
+the target.
+
+This is the first spring and presence implementation from the motion plan.
+The offset between bar and results and the content fade use GPUI's spring
+progress. They still need a paired timing trace against Electron. GPUI draws
+soft shadows and a dim layer here. Text-filter and backdrop blur require
+renderer work. Keep the route transition separate from popup motion so the
+sidebar and window controls remain stationary during page navigation.
+
 The navigation glyphs are from MingCute, as used in the Electron reference.
 The Apache 2.0 notice is in [assets/navigation/LICENSE](../assets/navigation/LICENSE).
 
