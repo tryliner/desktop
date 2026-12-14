@@ -21,6 +21,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --workspace --locked
+        env:
+          TS_RS_EXPORT_DIR: ${{ runner.temp }}/liner-host-types
+      - name: Check generated host types against the Rust contract
+        run: git diff --no-index --exit-code -- src/shared/host/generated "${{ runner.temp }}/liner-host-types"
       - run: cargo test -p liner-app --locked --test webview -- --ignored webview_round_trip
       - uses: pnpm/action-setup@v6
         with:
