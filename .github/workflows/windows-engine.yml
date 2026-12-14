@@ -5,6 +5,7 @@ on:
     paths:
       - "crates/**"
       - "Cargo.*"
+      - ".cargo/config.toml"
       - ".github/workflows/windows-engine.yml"
   workflow_dispatch:
 
