@@ -42,6 +42,8 @@ pnpm build && cargo run -p liner-app              # window with the built UI
 pnpm dev   # then, in a second terminal:
 cargo run -p liner-app -- --ui http://localhost:5173
 cargo run -p liner-app -- --cli song.opus         # no window
+cargo run -p liner-app -- --list-outputs          # device ids and names
+cargo run -p liner-app -- --cli --output ID first.wav second.flac
 cargo test                                        # also regenerates the TS types
 ```
 
@@ -103,6 +105,24 @@ send the anchor's age, or sync the two clocks.
 - Visuals do not read the audio signal (no `AnalyserNode`), so moving playback out of
   the webview breaks none of them.
 
+## Native playback
+
+- The player gives the worker a queue snapshot. The worker opens the next track
+  and decodes its first packet in advance. It converts both tracks to the same
+  output format and appends their samples to one ring buffer. The actor advances
+  the queue when the device clock reaches the boundary, accounting for latency.
+  A slow source can still underrun. A failed preparation leaves the current
+  track playing and the actor tries the next track normally at the end.
+- A seek replaces the decoder and reporter. The callback clears queued samples
+  even while paused, then the worker writes the new position to the same stream.
+- In the CLI, `o ID` selects an output and `o` follows the system default again.
+  The page can request `listOutputs` and send `setOutput` with an id or `null`.
+  Selection lasts for the player session. A missing explicit device reports an
+  error instead of playing through another output.
+- CPAL can reroute a default stream itself. When it reports a lost device or
+  invalid stream, the actor tries to reopen at the last audible position. This
+  depends on the backend reporting the change.
+
 ## Network and YouTube
 
 - Electron rewrote CORS and request headers on the fly. WKWebView cannot intercept
@@ -113,10 +133,8 @@ send the anchor's age, or sync the two clocks.
 ## Order of work
 
 1. Base. `core` plays local files and `shell` opens the UI on Linux. Still missing:
-   - a prepared next track, and gapless;
-   - seek inside the open output stream (a seek reopens the device now);
-   - following a change of the default output device;
-   - equalizer, pitch, speed, reverb, output device choice;
+   - verify default output changes on physical devices across backends;
+   - equalizer, pitch, speed and reverb;
    - a frameless window, drag regions and the UI's window buttons;
    - blocking navigation away from the app, opening links in the system browser;
    - the wry backend for Windows and macOS.
