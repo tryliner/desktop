@@ -61,6 +61,8 @@ from source. The first build downloads CEF. `LINER_DEVTOOLS_PORT=9333` opens Chr
   `data-window-drag` and interactive areas with `data-no-window-drag`.
   F11 toggles fullscreen and Escape exits. The page receives native maximize,
   minimize, fullscreen, focus and always-on-top state through `watchWindow`.
+  Dragging, edge and corner resizing, maximize and restore were tested against
+  Weston with CEF using the Wayland protocol.
 - Top-level navigation stays on the app origin. External HTTP(S) links and
   popups from the app go to the desktop browser through `xdg-open`.
 - The React player still uses `<audio>` and Web Audio. Native player commands
@@ -109,7 +111,7 @@ send the anchor's age, or sync the two clocks.
 - Check the AAC patent question before a release.
 - The native equalizer uses the same band layout and preamp as Web Audio.
   Compare the impulse response with the Web Audio reference in the core tests.
-  Pitch and reverb still run only in the web player.
+  Native playback also supports tempo and pitch adjustment and stereo reverb.
 - Visuals do not read the audio signal (no `AnalyserNode`), so moving playback out of
   the webview breaks none of them.
 
@@ -130,6 +132,10 @@ send the anchor's age, or sync the two clocks.
 - CPAL can reroute a default stream itself. When it reports a lost device or
   invalid stream, the actor tries to reopen at the last audible position. This
   depends on the backend reporting the change.
+- On Linux, CPAL prefers a local PulseAudio server when available and falls
+  back to ALSA. Default changes were tested with 48 kHz and 44.1 kHz virtual
+  sinks. An explicit device ID selects that backend and device at stream open.
+  A sound server can still reroute a stream based on its own policy.
 
 ### Equalizer
 
@@ -139,12 +145,28 @@ in dB, from 32 Hz through 16 kHz. The actor normalizes gains to half-dB
 steps between −12 and +12. The output callback crossfades presets over
 20 ms and clears filter history on seek.
 
+### Speed, pitch and reverb
+
+In the CLI, use `speed 1.5`, `pitch 0` to preserve the original pitch,
+`pitch -5` to shift down five semitones, `pitch linked` to let speed control
+pitch, and `reverb 0.35` to mix in the room response. The host actions are
+`setSpeed` with `speed`, `setPitch` with `semitones` (or `null` to link),
+and `setReverb` with `level` (zero disables the effect). The settings apply
+to the native player session. Changing them re-primes the decoder at the
+current position on the same stream and can briefly interrupt the audio.
+
+Linked speed uses resampling. Independent pitch uses Signalsmith Stretch.
+Both keep position and duration in source time. Reverb keeps its history across
+gapless transitions and clears it on a seek. Playback ends at the final track's
+boundary. Core tests cover the generated frequencies, sample counts, track
+boundaries and the reverb response against Chromium's Web Audio output.
+
 ### Linux media controls
 
 When a native track is loaded, `liner-system` registers
 `org.mpris.MediaPlayer2.liner` on the session bus. It publishes the title,
-duration, playback state, position and volume. The desktop can play, pause,
-stop, skip, seek and adjust volume. The service releases its name when the
+duration, playback state, position, speed and volume. The desktop can play,
+pause, stop, skip, seek and adjust speed or volume. The service releases its name when the
 queue goes idle. Playback works without a session bus.
 
 With a local track playing, use `playerctl -p liner pause`,
@@ -162,8 +184,6 @@ With a local track playing, use `playerctl -p liner pause`,
 
 1. Base. `core` plays local files and `shell` opens the UI on Linux. Still missing:
    - verify default output changes on physical devices across backends;
-   - pitch, speed and reverb;
-   - verify frameless resizing and dragging on native Wayland;
    - the wry backend for Windows and macOS.
 2. The YouTube module as a `Source`, ported as it is.
 3. The UI's player moves onto the contract; its `<audio>` and Web Audio code goes.
