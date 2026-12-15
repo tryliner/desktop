@@ -1,4 +1,4 @@
-import { loadCoverElement, prepareCoverFallback } from "@/features/covers";
+import { loadCoverElement } from "@/features/covers";
 import {
   isWindowVisible,
   onWindowVisibilityChange,
@@ -398,19 +398,6 @@ export class KawarpEngine {
           cleanBitmap = await createImageBitmap(blob);
         }
       } catch {}
-
-      if (!cleanBitmap) {
-        try {
-          const fallback = await prepareCoverFallback(src);
-          if (fallback) {
-            const res = await fetch(fallback, { mode: "cors" });
-            if (res.ok) {
-              const blob = await res.blob();
-              cleanBitmap = await createImageBitmap(blob);
-            }
-          }
-        } catch {}
-      }
 
       if (cleanBitmap) {
         if (loadId === this.loadSequenceId) {

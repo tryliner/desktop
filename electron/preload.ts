@@ -89,23 +89,8 @@ export interface LinerElectronApi {
   dragStart: () => void;
   dragMove: (deltaX: number, deltaY: number) => void;
   dragEnd: () => void;
-  signRequest: (input: {
-    method: string;
-    path: string;
-    body?: string | null;
-    timestamp?: number;
-  }) => Promise<{
-    signature?: string;
-    timestamp?: number;
-    nonce?: string;
-    error?: string;
-  }>;
-  syncServerTime: (dateHeaderOrMs: string | number) => Promise<number>;
   setEdgeKey?: (key: string | null) => void;
-  getServerTimeOffset: () => Promise<number>;
-  signCoverUrl: (payload: string) => Promise<string>;
   fetchCover?: (url: string) => Promise<string | null>;
-  signRawPayload: (payload: number[] | Uint8Array) => Promise<string>;
   authSession?: {
     get: () => StoredAuthSession | null;
     set: (
@@ -286,18 +271,10 @@ const api: LinerElectronApi = {
   dragEnd: () => {
     ipcRenderer.send("window:drag-end");
   },
-  signRequest: (input) => ipcRenderer.invoke("signer:sign-request", input),
-  syncServerTime: (dateHeaderOrMs) =>
-    ipcRenderer.invoke("signer:sync-time", dateHeaderOrMs),
   setEdgeKey: (key) => {
     ipcRenderer.send("edge:set-key", key);
   },
-  getServerTimeOffset: () => ipcRenderer.invoke("signer:get-time-offset"),
-  signCoverUrl: (payload) =>
-    ipcRenderer.invoke("signer:sign-cover-url", payload),
   fetchCover: (url) => ipcRenderer.invoke("covers:fetch-local", url),
-  signRawPayload: (payload) =>
-    ipcRenderer.invoke("signer:sign-raw-payload", payload),
   authSession: {
     get: () => ipcRenderer.sendSync("auth:get-session") ?? null,
     set: (next) => ipcRenderer.invoke("auth:set-session", next),

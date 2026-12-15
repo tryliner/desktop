@@ -15,8 +15,3 @@ export {
   useCoverElement,
   clearCoverRegistry,
 } from "./lib/coverArt";
-export {
-  prepareCoverFallback,
-  getCoverProxyUrl,
-  signCoverUrl,
-} from "./lib/coverSigner";

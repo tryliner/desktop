@@ -54,9 +54,7 @@ liner/desktop/
 │   ├── local-tracks/        # Imported audio files and the liner-local:// protocol
 │   ├── youtube/             # Helpers for the YouTube playback fallback
 │   ├── overlay.ts           # Floating overlay player window
-│   ├── discord.ts           # Discord Rich Presence
-│   ├── crypto.ts            # In-memory WebAssembly request signer
-│   └── signer.ts            # Embedded WebAssembly binary
+│   └── discord.ts           # Discord Rich Presence
 ├── native/                  # Windows snap preview add-on
 ├── src/
 │   ├── app/                 # App shell, routes, providers, global styles

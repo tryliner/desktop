@@ -547,6 +547,7 @@
     "reset_defaults": "Auf Standard zurücksetzen",
     "save_preferences": "Einstellungen speichern",
     "groups": {
+      "account": "Konto",
       "preferences": "Präferenzen",
       "player": "Player",
       "interface": "Oberfläche",
@@ -565,25 +566,105 @@
       "account": "Konto",
       "about": "Info",
       "playback": "Wiedergabe",
+      "shortcuts": "Tastenkombinationen",
       "overlay": "Overlay",
+      "discord": "Discord RPC",
+      "youtube": "YouTube",
       "privacy": "Datenschutz"
     },
     "playback": {
       "description": "Verhalten der Warteschlange, Klickaktionen und Audioausgabe."
     },
+    "shortcuts": {
+      "description": "Passe globale Tastenkombinationen und die des Players an.",
+      "global_section": "Globale Tastenkombinationen (systemweit)",
+      "global_desc": "Funktionieren in jeder App auf deinem Computer, auch wenn Liner minimiert oder nicht im Fokus ist.",
+      "main_app_section": "Hauptfenster",
+      "main_app_desc": "Aktiv, wenn das Hauptfenster von Liner geöffnet und im Fokus ist.",
+      "miniplayer_section": "Miniplayer",
+      "miniplayer_desc": "Aktiv, wenn der Miniplayer im Fokus ist.",
+      "toggle_overlay": "Miniplayer zeigen oder ausblenden",
+      "toggle_overlay_desc": "Zeigt oder versteckt das schwebende Overlay von überall im System.",
+      "quick_like_song": "Aktuellen Titel schnell liken",
+      "quick_like_song_desc": "Likt oder entlikt den laufenden Titel systemweit, ohne den Player zu öffnen.",
+      "show_main_window": "Liner anzeigen",
+      "show_main_window_desc": "Holt das Hauptfenster von Liner von überall nach vorne.",
+      "not_set": "Nicht festgelegt",
+      "play_pause": "Wiedergabe / Pause",
+      "play_pause_desc": "Startet oder pausiert die Wiedergabe.",
+      "next_track": "Nächster Titel",
+      "next_track_desc": "Springt zum nächsten Titel in der Warteschlange.",
+      "prev_track": "Vorheriger Titel",
+      "prev_track_desc": "Zurück zum vorherigen Titel oder an den Anfang.",
+      "seek_forward": "Vorspulen (+5 s)",
+      "seek_forward_desc": "Spult die Wiedergabe 5 Sekunden vor.",
+      "seek_backward": "Zurückspulen (−5 s)",
+      "seek_backward_desc": "Spult die Wiedergabe 5 Sekunden zurück.",
+      "volume_up": "Lauter",
+      "volume_up_desc": "Erhöht die Lautstärke um 5 %.",
+      "volume_down": "Leiser",
+      "volume_down_desc": "Senkt die Lautstärke um 5 %.",
+      "toggle_mute": "Stumm / Ton an",
+      "toggle_mute_desc": "Schaltet den Ton stumm oder wieder an.",
+      "search": "Musik suchen",
+      "search_desc": "Öffnet schnell die Suche.",
+      "toggle_queue": "Warteschlange",
+      "toggle_queue_desc": "Öffnet oder schließt die Warteschlange.",
+      "toggle_fullscreen": "Vollbild",
+      "toggle_fullscreen_desc": "Schaltet die Vollbildansicht des Players um.",
+      "like_track": "Liken / Entliken",
+      "like_track_desc": "Fügt den Titel deinen Lieblingstitel hinzu oder entfernt ihn.",
+      "focus_main_window": "Zum Hauptfenster wechseln",
+      "focus_main_window_desc": "Holt das Hauptfenster in den Vordergrund.",
+      "reset_all": "Alle Tastenkombinationen zurücksetzen",
+      "reset_all_desc": "Stellt für alle Bereiche die Standardbelegung wieder her.",
+      "reset_all_button": "Standard wiederherstellen",
+      "reset_tooltip": "Auf Standard zurücksetzen ({shortcut})",
+      "conflict_error": "Bereits belegt durch „{action}“",
+      "modifier_required": "Globale Tastenkombinationen brauchen Strg, Alt oder Shift",
+      "recording_hint": "Tasten drücken zum Festlegen (Esc zum Abbrechen)",
+      "press_keys": "Tasten drücken …",
+      "search_placeholder": "Tastenkombinationen suchen …",
+      "tab_all": "Alle",
+      "tab_main_app": "Hauptfenster",
+      "tab_overlay": "Overlay",
+      "tab_global": "Global",
+      "scope_global": "Global",
+      "scope_main_app": "Hauptfenster",
+      "scope_overlay": "Overlay",
+      "reset_section": "Bereich zurücksetzen",
+      "taken_by_other_app": "Vom System oder einer anderen App belegt",
+      "invalid_global": "Kann nicht als globale Tastenkombination genutzt werden",
+      "taken_not_saved": "{shortcut} ist vom System oder einer anderen App belegt. Wähle einen anderen.",
+      "invalid_not_saved": "{shortcut} kann nicht als globale Tastenkombination genutzt werden. Wähle einen anderen.",
+      "volume_section": "Lautstärketasten",
+      "volume_hold": {
+        "title": "Wenn die Taste gehalten wird",
+        "description": "Ändert die Lautstärke weiter, solange eine Lautstärketaste gehalten wird, oder nur einmal pro Druck.",
+        "hold": "Weiter ändern",
+        "press": "Einmal pro Druck"
+      },
+      "volume_step": {
+        "title": "Lautstärkeschritt",
+        "description": "Wie stark ein Druck auf eine Lautstärketaste die Lautstärke ändert."
+      }
+    },
     "overlay": {
-      "description": "Verhalten des Desktop-Overlays, globale Tastenkombination und Positionseinstellungen.",
+      "description": "Verhalten des Overlays, globale Tastenkombination und Position.",
       "enabled": {
         "title": "Overlay aktivieren",
-        "description": "Zeigt einen schwebenden Mini-Player über anderen Fenstern an."
+        "description": "Zeigt einen schwebenden Miniplayer über anderen Fenstern an."
       },
       "position": {
         "title": "Position",
-        "description": "Wähle, wo das Overlay auf deinem Desktop erscheint."
+        "description": "Wähle, wo das Overlay auf deinem Desktop erscheint.",
+        "top_left": "Oben links",
+        "top_center": "Oben Mitte",
+        "top_right": "Oben rechts"
       },
       "shortcut": {
         "title": "Globale Tastenkombination",
-        "description": "Schalte das Desktop-Overlay aus jeder Anwendung im System ein oder aus.",
+        "description": "Schalte das Overlay aus jeder Anwendung im System ein oder aus.",
         "recording": "Tastenkombination drücken…",
         "need_modifier": "Die Tastenkombination muss Strg, Alt oder Umschalt enthalten",
         "reset": "Auf Alt+Umschalt+O zurücksetzen",
@@ -593,13 +674,130 @@
         "title": "Beim Minimieren automatisch anzeigen",
         "description": "Zeigt das Overlay automatisch an, wenn Liner minimiert wird."
       },
+      "auto_show_on_blur": {
+        "title": "Öffnen, wenn die App nicht im Fokus ist",
+        "description": "Zeigt das Overlay, sobald das Hauptfenster den Fokus verliert."
+      },
+      "remember_position": {
+        "title": "Position merken",
+        "description": "Öffnet das Overlay dort, wo du es zuletzt gelassen hast, statt in der gewählten Ecke."
+      },
+      "show_lyrics": {
+        "title": "Songtext anzeigen",
+        "description": "Zeigt die gerade gesungene Zeile unter dem Overlay."
+      },
+      "open_main_on_double_click": {
+        "title": "App per Doppelklick öffnen",
+        "description": "Doppelklick auf das Overlay holt das Hauptfenster nach vorne."
+      },
       "always_on_top": {
         "title": "Immer im Vordergrund",
         "description": "Hält das Overlay über anderen Fenstern."
+      },
+      "mascot": {
+        "title": "Claude my beloved",
+        "description": "Ein kleiner Claude vibet unter dem Overlay zu deinem Songtext und dreht sich bei jeder neuen Zeile. Hat die halbe App geschrieben und tanzt jetzt zur anderen Hälfte."
+      }
+    },
+    "youtube": {
+      "description": "Melde dich bei YouTube an, um Wiedergabefehler zu vermeiden.",
+      "section_account": "Konto",
+      "section_playback": "Wiedergabe",
+      "account_playback": {
+        "title": "Über dein Konto abspielen",
+        "description": "Lädt den Ton von YouTube über dein angemeldetes Konto, damit Streams nicht blockiert werden."
+      },
+      "prompt_sign_in": {
+        "title": "Zur Anmeldung auffordern",
+        "description": "Zeigt die Anmeldekarte, wenn YouTube die Wiedergabe blockiert, statt den Titel zu überspringen."
+      },
+      "sync_library": {
+        "title": "Bibliothek synchronisieren",
+        "description": "Zeigt die Playlists deines YouTube Kontos in der Bibliothek neben denen von Liner."
+      },
+      "sign_out_with_liner": {
+        "title": "Mit Liner abmelden",
+        "description": "Meldet dich auch bei YouTube ab, wenn du dich bei Liner abmeldest."
+      },
+      "sign_out": "Abmelden",
+      "sign_in": "Anmelden",
+      "signed_out_title": "Nicht angemeldet",
+      "signed_out_description": "Melde dich an, damit die Wiedergabe von YouTube funktioniert"
+    },
+    "discord": {
+      "description": "Zeige auf Discord, was du hörst, mit Cover, Künstlerbadge und Fortschrittsbalken.",
+      "section_display": "Anzeige",
+      "section_buttons": "Buttons im Profil",
+      "enable": {
+        "title": "Rich Presence",
+        "description": "Zeigt deine aktuelle Musik in deinem Profil auf Discord."
+      },
+      "status_display": {
+        "title": "Statuszeile",
+        "description": "Wähle, was oben im Status „Hört …“ auf Discord steht.",
+        "artist": "Künstler",
+        "song": "Titelname",
+        "artist_song": "Künstler - Titel",
+        "song_artist": "Titel - Künstler",
+        "app": "Liner"
+      },
+      "show_timeline": {
+        "title": "Zeitleiste",
+        "description": "Zeigt einen Fortschrittsbalken mit vergangener und verbleibender Zeit."
+      },
+      "show_artwork": {
+        "title": "Cover",
+        "description": "Zeigt das Cover des Titels oder Albums in deiner Aktivität auf Discord."
+      },
+      "show_artist_image": {
+        "title": "Künstlerfoto",
+        "description": "Zeigt das Künstlerfoto, wenn das Cover aus ist, oder als kleines Badge auf dem Cover."
+      },
+      "show_paused": {
+        "title": "Bei Pause anzeigen",
+        "description": "Der Status bleibt mit Pausenanzeige auf Discord sichtbar, wenn die Musik pausiert ist."
+      },
+      "show_button": {
+        "title": "Button „Listen on Liner“",
+        "description": "Fügt einen Button hinzu, der zum Titel auf Liner führt."
+      },
+      "show_download_button": {
+        "title": "Button „Download Liner“",
+        "description": "Fügt einen Button hinzu, der zu tryliner.fun zum Herunterladen der App führt."
+      },
+      "status": {
+        "connected": "Mit Discord verbunden ({user})",
+        "disconnected": "Discord nicht verbunden",
+        "ready": "Bereit",
+        "waiting": "Warte auf Discord",
+        "disabled": "Deaktiviert",
+        "via_arrpc": "Über arRPC verbunden"
+      },
+      "app": {
+        "title": "Discord App",
+        "on": "Rich Presence ist an",
+        "on_as": "Rich Presence ist an als {user}",
+        "waiting": "Rich Presence ist an, wartet auf die Discord App",
+        "off": "Rich Presence ist aus"
+      },
+      "link": {
+        "title": "Kontoverknüpfung",
+        "description": "Optional. Fügt deine Rollen vom Liner Server als Badges hinzu",
+        "connected": "@{username} · Badges in deinem Profil",
+        "note": "Rich Presence braucht nur die laufende Discord App. Das Verknüpfen deines Kontos ist davon getrennt und fügt nur Badges zu deinem Profil hinzu.",
+        "note_account": "Rich Presence braucht nur die laufende Discord App. Verbinde dein Discord Konto unter Einstellungen → Konto, um deine Serverrollen als Badges zu zeigen."
+      },
+      "show_profile_link": {
+        "title": "Button mit Profillink",
+        "description": "Fügt einen Button hinzu, der zu deinem Profil auf Liner führt."
+      },
+      "show_idle": {
+        "title": "Bei Inaktivität anzeigen",
+        "description": "Rich Presence bleibt mit Profillink sichtbar, wenn nichts läuft."
       }
     },
     "audio_data": {
-      "description": "Streaming-Qualität, Offline-Cache und Verbindungsdiagnose."
+      "description": "Streamingqualität, Offlinecache und Verbindungsdiagnose."
     },
     "privacy": {
       "description": "Anonyme Nutzungsstatistiken und Absturzberichte."
@@ -619,8 +817,12 @@
       "label": "Sprache",
       "description": "Wähle die Sprache der Oberfläche"
     },
+    "popup_morph": {
+      "title": "Popups wachsen aus ihrem Button",
+      "description": "Suche, Equalizer und Geschwindigkeit öffnen sich aus dem Button, den du gedrückt hast. Aus für ein einfaches Einblenden."
+    },
     "remember_window_bounds": {
-      "title": "Fenstergröße und -position merken",
+      "title": "Größe und Position des Fensters merken",
       "description": "Das Fenster in derselben Größe und an derselben Stelle wieder öffnen."
     },
     "autoplay_similar": {
@@ -629,9 +831,9 @@
     },
     "track_double_click": {
       "title": "Doppelklick auf Titel",
-      "description": "Wähle, was beim Doppelklick auf eine Titelkarte passiert.",
-      "play": "Sofort abspielen",
-      "queue": "Zur Warteschlange hinzufügen"
+      "description": "Was ein Doppelklick auf einen Titel macht.",
+      "play": "Abspielen",
+      "queue": "Zur Warteschlange"
     },
     "default_playback_context": {
       "title": "Wiedergabe beim Start",
@@ -650,17 +852,17 @@
         "error": "Lokaler Cache konnte nicht geleert werden"
       },
       "search_cache": {
-        "title": "Such-Cache",
+        "title": "Suchcache",
         "description": "Löscht den gespeicherten Verlauf deiner letzten Suchen.",
-        "button": "Such-Cache leeren",
-        "success": "Such-Cache geleert",
-        "error": "Such-Cache konnte nicht geleert werden"
+        "button": "Suchcache leeren",
+        "success": "Suchcache geleert",
+        "error": "Suchcache konnte nicht geleert werden"
       },
       "library_cache": {
-        "title": "Mediathek-Cache",
+        "title": "Mediathekcache",
         "description": "Löscht UI-Status, Mediathek und aktive Datenströme.",
-        "button": "Mediathek-Cache leeren",
-        "success": "Mediathek-Cache geleert"
+        "button": "Mediathekcache leeren",
+        "success": "Mediathekcache geleert"
       }
     },
     "storage": {
@@ -675,7 +877,7 @@
       "cache_limit_desc": "Ältere Dateien und Medien werden bei vollem Cache automatisch entfernt",
       "no_limit": "Kein Limit",
       "recommended": "Empf.",
-      "open_folder": "Cache-Ordner öffnen",
+      "open_folder": "Cacheordner öffnen",
       "open_folder_description": "Zeigt den Ordner, in dem temporärer Cache und Medien gesammelt werden",
       "clear_button": "Cache leeren ({size})",
       "clear_selected": "Ausgewählten Cache leeren",
@@ -687,17 +889,106 @@
       "clearing_subtitle": "Bitte lass dieses Fenster geöffnet, während Liner deinen Cache leert.",
       "cleared_title": "Speicher geleert",
       "cleared_subtitle": "Dein Cache wurde bereinigt. Neue Medien werden automatisch gestreamt und zwischengespeichert.",
+      "removing_liked_title": "Heruntergeladene Lieblingstitel werden entfernt …",
+      "removing_local_title": "Importierte Dateien werden entfernt …",
+      "removing_subtitle": "Lass dieses Fenster offen, bis Liner fertig ist.",
+      "removed_title": "Entfernt",
+      "removed_liked_subtitle": "Deine Lieblingstitel sind weiter in deiner Bibliothek. Sie werden wieder heruntergeladen, wenn du online bist und Herunterladen an ist.",
+      "removed_local_subtitle": "Die Kopien von Liner sind weg. Die Originaldateien auf deinem Computer wurden nicht angefasst.",
       "done_button": "Fertig",
       "categories": {
-        "covers": "Cover-Artwork",
+        "covers": "Cover",
         "audio": "Audiodateien",
         "lyrics": "Songtexte",
         "metadata": "Katalog & Suche",
-        "local": "Lokale Musik"
+        "local": "Lokale Musik",
+        "liked": "Lieblingstitel",
+        "shared": "Von früheren Anmeldungen behalten"
       },
       "local_confirm_title": "Auch deine lokale Musik löschen?",
       "local_confirm_desc": "Lokale Musik ist deine importierte Bibliothek, kein Cache. {tracks} ({size}) werden samt Covern aus Liner gelöscht. Deine Originaldateien bleiben, wo sie sind.",
-      "local_confirm_button": "Lokale Musik löschen"
+      "local_confirm_button": "Lokale Musik löschen",
+      "total_on_device": "{size} auf diesem Gerät",
+      "music_title": "Deine Musik",
+      "music_desc": "Bleibt auf diesem Gerät, bis du sie entfernst. Cache leeren rührt sie nie an.",
+      "cache_title": "Cache",
+      "cache_desc": "Temporäre Kopien für schnellere Wiedergabe. Kann gefahrlos geleert werden, Liner lädt sie bei Bedarf neu.",
+      "liked_count": "{saved} von {total} heruntergeladen",
+      "liked_toggle": "Automatisch herunterladen",
+      "liked_limit": "Downloadlimit",
+      "liked_status": {
+        "starting": "Startet gleich",
+        "saving": "Lädt herunter … noch {count}",
+        "waiting": "Pausiert, geht um {time} weiter",
+        "offline": "Wartet auf eine Verbindung",
+        "limit": "Limit erreicht · {count} nicht heruntergeladen",
+        "disk": "Nicht genug freier Speicherplatz",
+        "disabled": "Herunterladen ist aus",
+        "idle": "Alles heruntergeladen"
+      },
+      "remove": "Entfernen",
+      "manage": "Öffnen",
+      "liked_confirm_title": "Heruntergeladene Titel entfernen?",
+      "liked_confirm_desc": "{tracks} ({size}) werden von diesem Gerät gelöscht, und das Herunterladen von Lieblingstitel wird ausgeschaltet. Sie bleiben in deinen Likes.",
+      "liked_confirm_button": "Downloads entfernen",
+      "free_on_disk": "{size} frei",
+      "local_empty": "Audiodateien, die du importierst, erscheinen hier",
+      "freed_title": "{size} freigegeben",
+      "downloads_title": "Downloads",
+      "liked_desc": "{songs} · neue Likes werden auch heruntergeladen",
+      "local_desc": "{songs} · Originale bleiben, wo sie sind",
+      "downloads_limit": "Platz für Downloads",
+      "cache_row_title": "Titel, Songtexte und Cover",
+      "cache_row_desc": "Beim Hören gespeichert. Liner holt sie bei Bedarf neu.",
+      "clear": "Leeren",
+      "cache_limit_hint": "Etwa {count} Titel. Die ältesten werden zuerst entfernt.",
+      "cache_limit_unlimited": "Wächst, bis du ihn leerst",
+      "remove_size": "{size} entfernen",
+      "clear_size": "{size} leeren",
+      "downloads_limit_hint": "Etwa {count} Titel. Herunterladen pausiert, wenn es voll ist.",
+      "downloads_limit_unlimited": "Downloads laufen weiter, bis deine Festplatte voll ist",
+      "open_folder_short": "Ordner öffnen",
+      "cached_in_library": "Gecachte Titel in der Bibliothek zeigen",
+      "cached_in_library_desc": "Wenn aus, erscheinen sie nur im Offlinemodus.",
+      "remove_failed": "Diese Dateien konnten nicht entfernt werden. Versuch es noch einmal.",
+      "shared_desc": "{songs} · wiederverwendet, wenn ein Konto sie likt",
+      "removing_shared_title": "Behaltene Titel werden entfernt …",
+      "removed_shared_subtitle": "Titel, die du mit diesem Konto gelikt hast, wurden nicht angefasst.",
+      "sign_out_choice": "Downloads beim Abmelden",
+      "sign_out_choice_ask": "Liner fragt bei jeder Abmeldung.",
+      "sign_out_choice_remove": "Heruntergeladene Titel werden beim Abmelden entfernt.",
+      "sign_out_choice_keep": "Titel bleiben für die nächste Anmeldung. Jedes Konto nutzt die, die es likt.",
+      "sign_out_option_ask": "Fragen",
+      "sign_out_option_remove": "Entfernen",
+      "sign_out_option_keep": "Behalten",
+      "sign_out_title": "Von Liner abmelden?",
+      "sign_out_desc_remove": "Die {songs}, die du heruntergeladen hast ({size}), werden von diesem Gerät entfernt.",
+      "sign_out_desc_keep": "Die {songs}, die du heruntergeladen hast ({size}), bleiben für die nächste Anmeldung auf diesem Gerät.",
+      "sign_out_keep_toggle": "Downloads behalten",
+      "sign_out_confirm": "Abmelden",
+      "sign_out_dont_ask": "Nicht mehr fragen",
+      "location": "Speicherort",
+      "location_desc": "Wo gecachte und heruntergeladene Titel liegen.",
+      "location_change": "Ändern",
+      "location_reset": "Zurücksetzen",
+      "location_unwritable": "In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.",
+      "location_default": "Standard",
+      "location_same": "Das ist schon der aktuelle Speicherort.",
+      "location_nested": "Wähle einen Ordner außerhalb des aktuellen Speicherordners.",
+      "location_no_space": "Dort ist nicht genug Platz: {need} nötig, {free} frei.",
+      "location_unavailable": "Dein Speicherordner ist nicht erreichbar. Bis er wieder da ist, wird der Standardordner genutzt.",
+      "location_moved": "Speicher verschoben nach {path}",
+      "location_moved_default": "Speicher zurück in den Standardordner verschoben",
+      "location_move_failed": "Speicher konnte nicht verschoben werden. Alles bleibt, wo es war.",
+      "move_title": "Speicher hierher verschieben?",
+      "move_reset_title": "Speicher zurück zum Standard verschieben?",
+      "move_desc": "{size} Cache und Downloads werden nach {path} verschoben. Liner startet danach neu.",
+      "move_desc_empty": "Liner startet neu, um zu {path} zu wechseln.",
+      "move_existing": "Dateien mit gleichem Namen in diesem Ordner werden ersetzt.",
+      "move_confirm": "Verschieben und neu starten",
+      "move_cancel": "Abbrechen",
+      "moving_title": "Deine Dateien werden verschoben",
+      "moving_desc": "Liner startet neu, wenn es fertig ist. Das kann eine Minute dauern."
     },
     "theme": {
       "title": "Design",
@@ -728,6 +1019,11 @@
       "vhs": "Chrome"
     },
     "audio": {
+      "output_device": {
+        "title": "Audioausgabegerät",
+        "description": "Wähle, wo Liner den Ton abspielt.",
+        "system_default": "Systemstandard"
+      },
       "pause_on_device_change": {
         "title": "Bei Gerätewechsel pausieren",
         "description": "Pausiert die Wiedergabe automatisch, wenn sich das Audioausgabegerät ändert."
@@ -788,7 +1084,7 @@
       },
       "participate_leaderboards": {
         "title": "Teilnahme an Bestenlisten",
-        "description": "Erscheine in den Bestenlisten der Top-Hörer für Künstler und in globalen Rankings."
+        "description": "Erscheine in den Bestenlisten der Top Hörer für Künstler und in globalen Rankings."
       },
       "badge_public": "Öffentlich",
       "badge_private": "Privat"
@@ -799,7 +1095,7 @@
       "discord": "Discord",
       "github": "GitHub",
       "website": "Website",
-      "tagline": "Moderner Desktop-Musikplayer mit silbensynchronen Songtexten",
+      "tagline": "Moderner Musikplayer für den Desktop mit silbensynchronen Songtexten",
       "updates_title": "Updates & Build",
       "check_updates": "Nach Updates suchen",
       "checking_updates": "Wird geprüft…",
@@ -818,11 +1114,11 @@
       "shortcuts_title": "Tastenkürzel",
       "shortcut_play": "Wiedergabe / Pause",
       "shortcut_search": "Musik suchen",
-      "shortcut_lyrics": "Songtext ein-/ausblenden",
-      "shortcut_mini": "Mini-Player",
+      "shortcut_lyrics": "Songtext zeigen oder ausblenden",
+      "shortcut_mini": "Miniplayer",
       "community_title": "Community & Ressourcen",
       "open_readme": "Dokumentation & Architektur",
-      "open_readme_desc": "Entdecke Systemkomponenten, Build-Anleitungen und die Entwicklungsumgebung.",
+      "open_readme_desc": "Entdecke Systemkomponenten, Anleitungen zum Bauen und die Entwicklungsumgebung.",
       "report_issue": "Problem melden",
       "report_issue_desc": "Sende Fehlerberichte, Funktionsvorschläge oder Feedback auf GitHub.",
       "special_thanks": "Besonderer Dank",
@@ -831,6 +1127,143 @@
     },
     "connection": {
       "open_folder": "Speicherort öffnen"
+    },
+    "connectors": {
+      "connect": "Verbinden",
+      "reopen": "Erneut öffnen",
+      "disconnect": "Trennen",
+      "discord": {
+        "waiting": "Schließe es im Browser ab und komm dann hierher zurück",
+        "sign_in_required": "Melde dich bei Liner an, um Discord zu verbinden",
+        "not_configured": "Discord verbinden ist auf diesem Server nicht verfügbar",
+        "timeout": "Das hat zu lange gedauert. Versuch es noch einmal",
+        "failed": "Discord nicht erreichbar. Versuch es noch einmal"
+      }
+    },
+    "account": {
+      "description": "Deine E-Mail, dein Passwort und die Geräte, die bei Liner angemeldet sind.",
+      "change": "Ändern",
+      "email": {
+        "title": "E-Mail",
+        "dialog_title": "E-Mail ändern",
+        "dialog_description": "Aktuelle E-Mail: {email}. Du meldest dich danach mit der neuen an.",
+        "new": "Neue E-Mail",
+        "submit": "E-Mail ändern",
+        "needs_password": "{email} · lege ein Passwort fest, um sie zu ändern"
+      },
+      "password": {
+        "title": "Passwort",
+        "changed": "Geändert am {date}",
+        "never_changed": "Seit der Registrierung nicht geändert",
+        "dialog_title": "Passwort ändern",
+        "dialog_description": "Gib dein aktuelles Passwort ein, dann zweimal das neue.",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "new_hint": "Mindestens 8 Zeichen",
+        "repeat": "Neues Passwort wiederholen",
+        "sign_out_others": "Von anderen Geräten abmelden",
+        "submit": "Passwort ändern",
+        "set": "Festlegen",
+        "set_title": "Passwort festlegen",
+        "set_description": "Füge ein Passwort hinzu, um dich auch mit deiner E-Mail anzumelden.",
+        "set_submit": "Passwort festlegen",
+        "not_set": "Nicht festgelegt · du meldest dich mit Google oder Discord an",
+        "forgot": "Passwort vergessen?",
+        "reset_sending": "Link wird gesendet …",
+        "reset_sent": "Wir haben einen Link zum Zurücksetzen an {email} geschickt. Er ist {minutes} Minuten gültig.",
+        "reset_limited": "Zu viele Links angefordert. Versuch es später noch einmal.",
+        "reset_failed": "Der Link konnte nicht gesendet werden. Versuch es noch einmal."
+      },
+      "devices": {
+        "title": "Geräte",
+        "end": "Abmelden",
+        "end_others": "Andere abmelden",
+        "unknown": "Unbekanntes Gerät",
+        "loading": "Geräte werden geladen …",
+        "failed": "Geräte konnten nicht geladen werden",
+        "retry": "Erneut versuchen",
+        "now": "Jetzt",
+        "this_device_since": "Dieses Gerät · angemeldet seit {date}",
+        "signed_in": "Angemeldet seit {date}",
+        "end_named": "{device} abmelden",
+        "end_others_count": "{count} weitere abmelden"
+      },
+      "errors": {
+        "wrong_password": "Das aktuelle Passwort ist falsch",
+        "email_taken": "Diese E-Mail wird schon von einem anderen Konto genutzt",
+        "invalid_input": "Prüfe die Felder und versuch es noch einmal",
+        "invalid_email": "Gib eine gültige E-Mail ein",
+        "same_email": "Das ist schon deine E-Mail",
+        "current_required": "Gib dein aktuelles Passwort ein",
+        "too_short": "Das neue Passwort muss mindestens 8 Zeichen haben",
+        "mismatch": "Die neuen Passwörter stimmen nicht überein",
+        "too_many_attempts": "Zu viele Versuche. Versuch es in 15 Minuten noch einmal",
+        "offline": "Server nicht erreichbar. Prüfe deine Verbindung",
+        "unknown": "Etwas ist schiefgelaufen. Versuch es noch einmal",
+        "password_required": "Lege zuerst ein Passwort fest",
+        "confirmation_mismatch": "Das stimmt nicht mit deinem Benutzernamen überein"
+      },
+      "methods": {
+        "title": "Anmeldemethoden",
+        "errors": {
+          "not_configured": "Auf diesem Server noch nicht verfügbar",
+          "last_method": "Lege zuerst ein Passwort fest oder verbinde ein anderes Konto",
+          "timeout": "Hat zu lange gedauert. Versuch es noch einmal",
+          "failed": "Anbieter nicht erreichbar. Versuch es noch einmal"
+        },
+        "not_connected": "Nicht verbunden",
+        "unavailable": "Noch nicht verfügbar",
+        "waiting_short": "Warte auf den Browser …",
+        "only_method": "{name} · deine einzige Anmeldemöglichkeit",
+        "disconnect_title": "{provider} trennen?",
+        "disconnect_description": "Du kannst dich nicht mehr mit {provider} anmelden, bis du es wieder verbindest.",
+        "disconnect_discord_description": "Du kannst dich nicht mehr mit Discord anmelden, und deine Serverbadges verschwinden aus deinem Profil, bis du es wieder verbindest."
+      },
+      "delete": {
+        "title": "Konto löschen",
+        "description": "Profil, Playlists, Likes und Verlauf sind für immer weg",
+        "dialog_title": "Dein Konto löschen?",
+        "dialog_description": "Dein Profil, deine Playlists, Likes, dein Hörverlauf und verbundene Konten werden gelöscht und können nicht wiederhergestellt werden. Alle Geräte werden abgemeldet.",
+        "type_handle": "Gib {handle} zur Bestätigung ein",
+        "submit": "Konto löschen",
+        "link": "Konto löschen …"
+      },
+      "sign_in_title": "Anmeldung",
+      "member_since": "bei Liner seit {date}",
+      "profile_title": "Profil",
+      "name": {
+        "title": "Name und Benutzername",
+        "dialog_title": "Name und Benutzername",
+        "dialog_description": "Dein Name kann alles sein. Der Benutzername ist dein @Handle und der Link zu deinem Profil, deshalb muss er frei sein.",
+        "display_name": "Name",
+        "handle": "Benutzername",
+        "handle_current": "Das ist dein Benutzername",
+        "handle_rules": "3–30 Zeichen: a–z, 0–9 und _",
+        "handle_checking": "Wird geprüft …",
+        "handle_available": "Frei, er kann deiner sein",
+        "handle_taken": "Schon vergeben",
+        "submit": "Speichern",
+        "errors": {
+          "taken": "Dieser Benutzername ist schon vergeben",
+          "invalid_username": "Nutze 3–30 Zeichen: a–z, 0–9 und _",
+          "empty_name": "Gib einen Namen ein"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Seitenleiste",
+      "show_cached": {
+        "title": "Gecachte Titel",
+        "description": "Zeigt die Verknüpfung zu gecachten Titel in der Seitenleiste."
+      },
+      "show_local": {
+        "title": "Dateien auf diesem Gerät",
+        "description": "Zeigt die Verknüpfung zu lokalen Dateien in der Seitenleiste."
+      },
+      "pinned_only": {
+        "title": "Nur angeheftete Playlists",
+        "description": "Zeigt nur die Playlists, die du angeheftet hast. Lieblingstitel bleiben immer."
+      }
     },
     "hidden": {
       "title": "Aus Empfehlungen ausgeblendet",

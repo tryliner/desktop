@@ -23,7 +23,7 @@ describe("withOpenCors", () => {
     const headers = {
       "access-control-allow-origin": ["http://localhost:5173"],
       "access-control-allow-credentials": ["true"],
-      "access-control-allow-headers": ["content-type,x-liner-signature"],
+      "access-control-allow-headers": ["content-type,x-liner-platform"],
     };
     const preflight = withOpenCors(headers, "OPTIONS", true);
     expect(preflight.responseHeaders).toEqual(headers);
@@ -94,7 +94,7 @@ describe("withOpenCors on an edge refusal", () => {
     const { responseHeaders, statusLine } = withOpenCors(
       {
         "access-control-allow-origin": ["http://localhost:5173"],
-        "access-control-allow-headers": ["authorization,x-liner-signature"],
+        "access-control-allow-headers": ["authorization,x-liner-platform"],
       },
       "OPTIONS",
       true,
@@ -107,7 +107,7 @@ describe("withOpenCors on an edge refusal", () => {
       "true",
     ]);
     expect(responseHeaders["access-control-allow-headers"]).toEqual([
-      "authorization,x-liner-signature",
+      "authorization,x-liner-platform",
     ]);
     expect(statusLine).toBe("HTTP/1.1 200 OK");
   });

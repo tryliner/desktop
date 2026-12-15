@@ -8,7 +8,6 @@ import type {
   ServiceStatus,
 } from "./types";
 import { classifyNetError, failureOf, type ProbeOutcome } from "./outcome.js";
-import { activeNetSimulation } from "../netsim/install.js";
 
 const PROBE_TIMEOUT_MS = 5000;
 const STATUS_TIMEOUT_MS = 4500;
@@ -146,9 +145,7 @@ export async function probeNetwork(
     api,
     youtube: okStatus(youtube, 204),
     youtubeFailure: failureOf(youtube, 204),
-    country:
-      activeNetSimulation()?.country ??
-      (cloudflareOk ? (COUNTRY_RE.exec(traceBody)?.[1] ?? null) : null),
+    country: cloudflareOk ? (COUNTRY_RE.exec(traceBody)?.[1] ?? null) : null,
     remoteStatus,
   };
 }

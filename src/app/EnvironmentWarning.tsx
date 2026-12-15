@@ -5,7 +5,7 @@ import { useTranslation } from "@/languages";
 const SKIP_KEY = "liner:env-warning-skipped";
 
 // dev-friendly heads-up when the frontend runs in a plain browser instead of
-// electron: deeplinks, offline diagnostics and signing need the desktop bridge.
+// electron: deeplinks and offline diagnostics need the desktop bridge.
 export default function EnvironmentWarning() {
   const { t } = useTranslation();
   const [skipped, setSkipped] = useState(() => {

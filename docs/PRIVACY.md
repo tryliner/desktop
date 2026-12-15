@@ -11,11 +11,11 @@ If you change what the app sends, update this file in the same pull request.
 - **No telemetry, analytics or crash reporting.** The app has no code that sends any.
   The error screen's report is only copied to your clipboard when you
   click "Copy error details".
-- **Searches and the music catalog go to YouTube Music directly from your device.** The
-  Liner server is asked only when that fails.
-- **The Liner server gets what it needs for your account:** sign-in, your library and
-  playlists, what you played (for history and recommendations), lyrics lookups and an
-  online heartbeat.
+- **The music catalog is read directly from your device**, from YouTube Music and
+  SoundCloud. The Liner server has no catalog of its own.
+- **The Liner server gets what it needs for your account and its features:** sign-in,
+  profile and friends, your library and playlists, what you played (for history and
+  recommendations), lyrics lookups, radio, and searches for people and public playlists.
 - **Your own audio files never leave the device.** Not the files, not their names or
   paths, not their tags (except to Discord, see below).
 - **There is no hardware or device identifier.** Every id the app generates is a random
@@ -23,29 +23,29 @@ If you change what the app sends, update this file in the same pull request.
 
 ## Liner server (`api.tryliner.fun`)
 
-Every request carries:
+API requests carry:
 
 - the access token, when you are signed in;
-- your user id and username (`x-user-id`, `x-user-name`);
 - the app version and your OS family (`windows`, `macos`, `linux`);
-- a random request id;
-- a request signature (HMAC over the method, path, time and body; it contains no device
-  data);
-- the id of the track playing now (`x-session-id`). Local files are left out.
+- a short-lived edge key that the server hands out to signed-in clients, and the server's
+  cookies, including Cloudflare's `cf_clearance`.
+
+The app does not sign requests and sends no user id, username or device id in headers.
 
 What is sent, and when:
 
-| Data                                                                                                                                                                                                               | When                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Email and password; username and display name when signing up                                                                                                                                                      | Signing in or up                                                            |
-| Profile fields you edit (username, display name, avatar, bio, visibility settings)                                                                                                                                 | Saving your profile                                                         |
-| Liked tracks, saved albums, artists and playlists, with a snapshot (title, artists, album, cover URL, duration)                                                                                                    | Liking or saving                                                            |
-| Your playlists: title, description, visibility, tracks and their order                                                                                                                                             | Editing playlists                                                           |
-| **Play events**: track id and snapshot, how long you listened, whether you finished or skipped, loops, backward seeks, where you played it from (playlist id, album, radio), random play and listening session ids | After 3 seconds of listening, on every track change and when the app closes |
-| **Lyrics lookups**: track id, title, first artist, duration                                                                                                                                                        | When a track starts, and for the next track in the queue                    |
-| **Heartbeat**: username, display name, app version, OS family. **No email.**                                                                                                                                       | Every 60 seconds (the server may set 15 to 300) while signed in             |
-| Search query, catalog id or radio seed with your last 20 queue ids                                                                                                                                                 | Only when the same request to YouTube failed                                |
-| YouTube video id                                                                                                                                                                                                   | Asking the server for a cached copy of a track, when signed in              |
+| Data                                                                                                                                                                                           | When                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Email and password; username and display name when signing up                                                                                                                                  | Signing in or up                                                                                |
+| Profile fields you edit (username, display name, avatar, bio, visibility settings, profile layout)                                                                                             | Saving your profile                                                                             |
+| Friend requests, hidden tracks or artists, notification state, connected accounts, share links you create                                                                                      | Using those features                                                                            |
+| Liked tracks, saved albums, artists and playlists, with a snapshot (title, artists, album, cover URL, duration)                                                                                | Liking or saving                                                                                |
+| Your playlists: title, description, visibility, cover image, tracks and their order                                                                                                            | Editing playlists                                                                               |
+| **Play events**: track id, how long you listened, whether you finished or skipped, loops, backward seeks, where you played it from (playlist id, album, radio), play and listening session ids | When you switch tracks or stop, and when the app closes, if you listened for at least 3 seconds |
+| **Lyrics**: the track id. Searching for other lyrics or reporting them also sends title, artist and duration                                                                                   | When a track starts and for the next one in the queue; when you search or report                |
+| **Radio**: the seed track id and the ids to leave out. When the server has no radio and YouTube or SoundCloud is used instead, the app reports the reason and the track ids it got             | Playing radio                                                                                   |
+| Your search query                                                                                                                                                                              | Searching, to find people and public playlists                                                  |
+| Track id                                                                                                                                                                                       | Asking the server for a cached copy of a track, when signed in                                  |
 
 Playlist imports from Spotify, Apple Music, Deezer, SoundCloud and YouTube run on your
 device. The server receives only the finished playlist.
@@ -56,7 +56,8 @@ The app talks to YouTube Music the way its web and TV clients do, from your own 
 
 - **Visitor data** from `youtube.com` at launch, which Google uses as an anonymous
   session id.
-- **Search queries**, album, artist and playlist pages, radio, and video ids for playback.
+- **Search queries**, album, artist and playlist pages, radio fallback, and video ids for
+  playback.
 - **Audio** from `googlevideo.com`, with a proof-of-origin token that a hidden YouTube
   page generates on your device.
 - **Titles and artists** of tracks that need a YouTube match, during playlist imports and
@@ -76,15 +77,16 @@ If you sign in with your YouTube account (TV device-code sign-in):
 
 ## Other services
 
-| Service                                                                                                                                 | What it gets                                                                                               | When                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Discord** (local Discord app)                                                                                                         | Track title, artist, album, cover URL, position, artist picture, and a "Listen on Liner" link to the track | While Rich Presence is on (it is on by default; turn it off in Settings → Discord). Local files show title and artist only, without the link or cover |
-| **SoundCloud**                                                                                                                          | The SoundCloud link you paste, and stream requests                                                         | Only for SoundCloud links and tracks. Free-text searches never go to SoundCloud                                                                       |
-| **Spotify, Apple Music, Deezer**                                                                                                        | The playlist link you paste, with an anonymous guest token                                                 | Importing a playlist                                                                                                                                  |
-| **Google Fonts**                                                                                                                        | Your IP and browser user agent                                                                             | At launch, to load the fonts                                                                                                                          |
-| **Image hosts** (YouTube, Google, SoundCloud, `covers.tryliner.fun`)                                                                    | Requests for cover images                                                                                  | Showing covers                                                                                                                                        |
-| **GitHub releases**                                                                                                                     | Your IP and user agent                                                                                     | Update check 4 seconds after launch, and when you press "Check for updates"                                                                           |
-| **Connectivity checks** (`api`, `covers` and `link.tryliner.fun`, `google.com/generate_204`, Cloudflare trace, a traceroute to the API) | Your IP                                                                                                    | When several requests fail in a row, or when you run the check. Results are shown only to you                                                         |
+| Service                                                                                                                                                  | What it gets                                                                                               | When                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Discord** (local Discord app)                                                                                                                          | Track title, artist, album, cover URL, position, artist picture, and a "Listen on Liner" link to the track | While Rich Presence is on (it is on by default; turn it off in Settings → Discord). Local files show title and artist only, without the link or cover |
+| **SoundCloud**                                                                                                                                           | Your search query, the SoundCloud link you paste, and stream requests                                      | Searching for tracks, and for SoundCloud links and tracks                                                                                             |
+| **Spotify, Apple Music, Deezer**                                                                                                                         | The playlist link you paste, with an anonymous guest token                                                 | Importing a playlist                                                                                                                                  |
+| **Google Fonts**                                                                                                                                         | Your IP and browser user agent                                                                             | At launch, to load the fonts                                                                                                                          |
+| **Image hosts** (YouTube, Google, SoundCloud and the Liner server)                                                                                       | Requests for cover images                                                                                  | Showing covers                                                                                                                                        |
+| **GitHub releases**                                                                                                                                      | Your IP and user agent                                                                                     | Update check 4 seconds after launch, and when you press "Check for updates"                                                                           |
+| **Service status** (`raw.githubusercontent.com` and `cdn.jsdelivr.net`, the `tryliner/status` repository)                                                | Your IP and user agent                                                                                     | With the connectivity checks                                                                                                                          |
+| **Connectivity checks** (`api`, `covers` and `link.tryliner.fun`; `ya.ru`, Google and YouTube `generate_204`; Cloudflare trace; a traceroute to the API) | Your IP                                                                                                    | When several requests fail in a row, or when you run the check. Results are shown only to you                                                         |
 
 ## Your own audio files
 

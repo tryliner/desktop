@@ -102,8 +102,7 @@ const EDGE_EXPOSED_HEADERS = [
 
 // what the renderer sends to the liner api beyond the cors-safelisted headers, used when the
 // server's answer does not echo the requested ones (an edge refusal of the preflight)
-const APP_REQUEST_HEADERS =
-  "authorization, content-type, x-liner-signature, x-liner-timestamp, x-liner-nonce, x-liner-user-agent";
+const APP_REQUEST_HEADERS = "authorization, content-type, x-liner-user-agent";
 
 function credentialedPreflight(
   headers: ResponseHeaders | undefined,

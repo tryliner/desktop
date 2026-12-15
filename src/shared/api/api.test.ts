@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./requestSigner", () => ({
-  signApiRequest: async () => ({}),
-  syncServerTime: () => undefined,
-}));
 const session = { accessToken: "token", refreshToken: "refresh" };
 const refreshAuthSession = vi.fn(async () => null as unknown);
 const setAuthSession = vi.fn();

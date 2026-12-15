@@ -5,7 +5,6 @@ import {
   useCoverCrossOrigin,
   useRenderedCoverSrc,
 } from "../lib/coverArt";
-import { prepareCoverFallback } from "../lib/coverSigner";
 import { loadCoverLocally } from "../lib/coverLocal";
 
 type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
@@ -14,7 +13,7 @@ type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
 
 const RETRY_DELAYS_MS = [1000, 5000, 20000];
 
-// cover art renderer with automatic proxy fallback on direct cdn failure and self-healing retries
+// cover art renderer with a main-process fallback on direct cdn failure and self-healing retries
 export default function CoverImage({
   src,
   onLoad,
@@ -82,17 +81,13 @@ export default function CoverImage({
     };
 
     const failedLocally = effectiveSrc.startsWith("data:");
-    void prepareCoverFallback(src).then(async (proxy) => {
-      if (proxy && proxy !== effectiveSrc && !failedLocally) {
-        setLocalFallback(proxy);
-        return;
-      }
-      const data = failedLocally ? undefined : await loadCoverLocally(src);
-      if (data) {
-        setLocalFallback(data);
-        return;
-      }
-      retryLater(Boolean(proxy) || failedLocally);
+    if (failedLocally) {
+      retryLater(true);
+      return;
+    }
+    void loadCoverLocally(src).then((data) => {
+      if (data) setLocalFallback(data);
+      else retryLater(false);
     });
   };
 
