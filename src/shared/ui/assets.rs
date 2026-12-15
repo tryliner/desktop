@@ -15,6 +15,21 @@ macro_rules! embedded_assets {
 
 const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "library/shuffle.svg",
+  // Solar player glyphs: assets/settings/LICENSE-Solar and LICENSE-THIRD-PARTY.
+  "player/equalizer-active.svg",
+  "player/equalizer.svg",
+  "player/open.svg",
+  "player/pause.svg",
+  "player/play.svg",
+  "player/queue.svg",
+  "player/repeat-one.svg",
+  "player/repeat.svg",
+  "player/shuffle.svg",
+  "player/speed-active.svg",
+  "player/speed.svg",
+  "mini_player/volume-muted.svg",
+  "mini_player/volume-low.svg",
+  "mini_player/volume-high.svg",
   "home/my-wave-backdrop-dark.png",
   "home/my-wave-backdrop-light.png",
   // Profile glyph attribution: assets/profile/LICENSE-MODULE-ICONS.

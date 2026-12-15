@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use gpui::{App, Div, Entity, Window, div, prelude::*, px};
 
-use super::{navigation, overlay_anchor::OverlayAnchors, profile::Profile, trace::FrameTrace};
+use super::{
+  mini_player, navigation, overlay_anchor::OverlayAnchors, profile::Profile, trace::FrameTrace,
+};
 use crate::{
   features::{
     desktop_window::{WindowControls, drag_region},
@@ -13,11 +15,11 @@ use crate::{
 
 const HEADER_HEIGHT: f32 = 28.;
 const COLUMN_GAP: f32 = 4.;
-const MINI_PLAYER_HEIGHT: f32 = 66.;
 const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,
+  pub mini_player: Option<mini_player::MiniPlayer>,
   pub show_cached: bool,
   pub anchors: &'a OverlayAnchors,
   pub controls: &'a WindowControls,
@@ -117,17 +119,24 @@ impl FrameLayout<'_> {
           .gap(px(COLUMN_GAP))
           .child(header)
           .child(content)
-          .when_some(self.trace, |column, trace| {
-            column.child(region(
-              div()
-                .h(px(MINI_PLAYER_HEIGHT))
-                .flex_shrink_0()
-                .rounded(px(PANEL_RADIUS))
-                .bg(self.colors.panel),
-              Some(trace),
-              "miniPlayer",
-            ))
-          }),
+          .when(self.mini_player.is_none(), |column| {
+            column.when_some(self.trace, |column, trace| {
+              column.child(region(
+                div()
+                  .h(px(mini_player::HEIGHT))
+                  .flex_shrink_0()
+                  .rounded(px(PANEL_RADIUS))
+                  .bg(self.colors.panel),
+                Some(trace),
+                "miniPlayer",
+              ))
+            })
+          })
+          .children(
+            self
+              .mini_player
+              .map(|mini| region(div().flex_shrink_0().child(mini), self.trace, "miniPlayer")),
+          ),
       )
   }
 }

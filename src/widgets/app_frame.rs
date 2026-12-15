@@ -1,4 +1,5 @@
 mod layout;
+pub(crate) mod mini_player;
 mod navigation;
 mod overlay_anchor;
 mod profile;
@@ -30,6 +31,7 @@ type PageRenderer = dyn Fn(&Layer<Destination>, PageContext) -> AnyElement;
 
 pub struct AppFrame {
   page: Box<PageRenderer>,
+  mini_player: Option<mini_player::Snapshot>,
   backdrop: Entity<Backdrop>,
   pages: Presence<Destination>,
   dialog: settings_motion::SettingsMotion,
@@ -109,6 +111,7 @@ impl AppFrame {
     let owner = cx.weak_entity();
     Self {
       page: Box::new(page),
+      mini_player: None,
       backdrop: cx.new(|_| Backdrop(owner)),
       pages: Presence::new(motion::PAGE),
       dialog: settings_motion::SettingsMotion::new(),
@@ -124,6 +127,17 @@ impl AppFrame {
       overlay_focus,
       previous_focus: None,
     }
+  }
+
+  #[allow(dead_code, reason = "No native playback controller on this branch")]
+  pub(crate) fn set_mini_player(
+    &mut self,
+    snapshot: Option<mini_player::Snapshot>,
+    cx: &mut Context<Self>,
+  ) {
+    self.mini_player = snapshot;
+    self.backdrop.update(cx, |_, cx| cx.notify());
+    cx.notify();
   }
 
   fn appearance(&self, window: &Window, cx: &gpui::App) -> WindowAppearance {
@@ -235,6 +249,13 @@ impl AppFrame {
       accent: settings.accent(),
       appearance,
       pages,
+      mini_player: self
+        .mini_player
+        .clone()
+        .map(|snapshot| mini_player::MiniPlayer {
+          snapshot,
+          page: page_ctx,
+        }),
       show_cached,
       anchors: &self.anchors,
       controls: &self.controls,
