@@ -2897,12 +2897,14 @@ dependencies = [
  "gpui-base",
  "gpui_platform",
  "image",
+ "pollster",
  "raw-window-handle",
  "serde",
  "serde_json",
  "sysinfo",
  "tempfile",
  "url",
+ "wgpu",
  "x11rb",
 ]
 

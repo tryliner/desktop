@@ -9,6 +9,8 @@ license-file = "LICENSE"
 publish = false
 
 [dependencies]
+pollster = "0.4"
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "vulkan", "metal"] }
 gpui = "=0.3.0"
 gpui-base = "=1.0.0"
 gpui_platform = { version = "=0.3.0", features = ["wayland", "x11", "font-kit"] }
@@ -23,3 +25,6 @@ sysinfo = { version = "0.31.4", default-features = false, features = ["disk"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
 x11rb = "0.13"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+wgpu = { version = "31.0.1", default-features = false, features = ["dx12"] }
