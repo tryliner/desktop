@@ -13,7 +13,7 @@ use crate::shared::{
   ui::{PageContext, spinner},
 };
 
-type Dispatch = Rc<dyn Fn(Command, &mut Window, &mut App)>;
+pub(super) type Dispatch = Rc<dyn Fn(Command, &mut Window, &mut App)>;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[allow(dead_code, reason = "No native playback controller on this branch")]
@@ -426,6 +426,7 @@ pub(super) fn trailing(
   page: PageContext,
   volume: AnyElement,
   queue_open: bool,
+  popup: super::speed::Popup,
   action: impl Fn(Command, &mut Window, &mut App) + 'static,
 ) -> Div {
   let dispatch: Dispatch = Rc::new(action);
@@ -486,7 +487,7 @@ pub(super) fn trailing(
     .gap(px(4.))
     .flex_shrink_0()
     .child(eq.render(colors, dispatch.clone()))
-    .child(speed.render(colors, dispatch.clone()))
+    .child(popup.attach(speed.render(colors, popup.trigger())))
     .child(queue.render(colors, dispatch.clone()))
     .child(volume)
     .child(open.render(colors, dispatch))

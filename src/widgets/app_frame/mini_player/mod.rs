@@ -1,3 +1,4 @@
+mod speed;
 mod surface;
 mod timeline;
 mod track;
@@ -10,6 +11,7 @@ use gpui::{App, IntoElement, RenderOnce, Window};
 
 use crate::shared::ui::PageContext;
 
+pub(crate) use speed::SpeedSettings;
 pub(crate) use track::TrackDisplay;
 pub(crate) use transport::{Command, Extras, Transport};
 
@@ -21,6 +23,7 @@ pub(crate) enum Action {
   Transport(Command),
   Seek(u64),
   Gain(f32),
+  Speed(SpeedSettings),
   Like,
   Queue(super::queue::Command),
 }
@@ -36,6 +39,7 @@ pub(crate) struct Snapshot {
   pub(crate) position_ms: u64,
   pub(crate) duration_ms: u64,
   pub(crate) gain: f32,
+  pub(crate) speed: SpeedSettings,
   pub(crate) liked: bool,
   pub(crate) can_seek: bool,
   pub(crate) can_adjust_gain: bool,
@@ -114,11 +118,25 @@ impl RenderOnce for MiniPlayer {
       window,
       cx,
     );
+    let popup = speed::Popup::new(
+      model.speed,
+      self.page,
+      callback(
+        &model.dispatch,
+        model.extras.can_change_speed,
+        Action::Speed,
+      ),
+      window,
+      cx,
+    );
+    model.extras.speed_active |= popup.open();
+    model.extras.speed_override |= model.speed.saved;
     let trailing = transport::trailing(
       model.extras,
       self.page,
       volume.into_any_element(),
       self.queue_open,
+      popup,
       move |command, _, cx| {
         if command == Command::Queue {
           super::queue::toggle(&self.queue, cx);
@@ -194,6 +212,7 @@ pub(super) fn fixture(
     position_ms: 40_000,
     duration_ms: 180_000,
     gain: 0.6,
+    speed: SpeedSettings::default(),
     liked: false,
     can_seek: true,
     can_adjust_gain: true,
