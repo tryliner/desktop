@@ -11,8 +11,9 @@ use gpui_base::{
 
 use super::Search;
 use crate::{
+  entities::Collection,
   features::{
-    navigation::{Collection, Destination, Navigation, NavigationAction},
+    navigation::{Destination, Navigation, NavigationAction},
     search::Filter,
   },
   shared::{
@@ -430,7 +431,7 @@ impl Search {
           }))
       })
       .child(
-        thumbnail(kind.cover(), px(48.))
+        thumbnail(kind.cover().asset, px(48.))
           .size(px(48.))
           .rounded(px(8.)),
       )

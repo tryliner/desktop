@@ -10,8 +10,9 @@ use gpui_base::input::{InputEditorStyle, InputEvent, InputState};
 
 use super::overlay_anchor::OverlayAnchor;
 use crate::{
+  entities::Collection,
   features::{
-    navigation::{Collection, Navigation, NavigationAction},
+    navigation::{Navigation, NavigationAction},
     search::{Filter, History},
   },
   shared::{

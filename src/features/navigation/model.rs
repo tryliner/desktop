@@ -1,44 +1,13 @@
 use gpui::{App, Entity};
 
+use crate::entities::Collection;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Destination {
   #[default]
   Home,
   Library,
   Collection(Collection),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Collection {
-  Liked,
-  Cached,
-  Local,
-}
-
-impl Collection {
-  pub const ALL: [Self; 3] = [Self::Liked, Self::Cached, Self::Local];
-
-  pub fn visible(show_cached: bool) -> impl Iterator<Item = Self> {
-    Self::ALL
-      .into_iter()
-      .filter(move |kind| show_cached || *kind != Self::Cached)
-  }
-
-  pub fn title(self) -> &'static str {
-    match self {
-      Self::Liked => "Liked Songs",
-      Self::Cached => "Cached songs",
-      Self::Local => "On this device",
-    }
-  }
-
-  pub fn cover(self) -> &'static str {
-    match self {
-      Self::Liked => "library/likes-cover.png",
-      Self::Cached => "library/cached-songs-cover.png",
-      Self::Local => "library/local-files-cover.png",
-    }
-  }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

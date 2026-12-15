@@ -4,18 +4,43 @@ use gpui::{
   px,
 };
 
+const TICK_GAP: f32 = 8.;
+
+impl Axis {
+  fn drag_value(self, origin: f32, delta: f32) -> f32 {
+    let (_, lo, hi, step) = self.spec();
+    let ticks = (delta / TICK_GAP).round();
+    if ticks == 0. {
+      // Linked pitch may be between ticks. A vertical drag must leave it alone.
+      return origin;
+    }
+    let start = ((origin - lo) / step).round();
+    (lo + (start + ticks) * step).clamp(lo, hi)
+  }
+}
+
 impl Popup {
   pub(super) fn axis(&self, axis: Axis) -> Div {
     let s = self.settings;
-    let (title, _, _, step) = axis.spec();
+    let (title, lo, hi, step) = axis.spec();
     let value = axis.value(s);
     let nudge = |delta: f32, label: &'static str, sign: &'static str| {
-      self
-        .button(
-          (title, u32::from(delta > 0.)),
-          label,
-          axis.set(s, value + delta),
-        )
+      let id = (title, u32::from(delta > 0.));
+      let button = if (delta < 0. && value <= lo) || (delta > 0. && value >= hi) {
+        div()
+          .id(id)
+          .role(Role::Button)
+          .aria_label(label)
+          .aria_description("Unavailable")
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(px(6.))
+          .opacity(0.4)
+      } else {
+        self.button(id, label, axis.set(s, value + delta))
+      };
+      button
         .bg(self.colors().selected)
         .h(px(28.))
         .w(px(36.))
@@ -115,7 +140,7 @@ impl Popup {
     let current = self.ticks[axis as usize];
     let center = current.round() as i32;
     for i in center - 17..=center + 17 {
-      let x = (i as f32 - current) * 8.;
+      let x = (i as f32 - current) * TICK_GAP;
       if x.abs() > 134. {
         continue;
       }
@@ -176,10 +201,9 @@ impl Popup {
                 moving.state.drag.set(None);
                 return;
               }
-              let target =
-                lo + ((base - lo) / step + f32::from(start - e.position.x) / 8.).round() * step;
+              let target = axis.drag_value(base, f32::from(start - e.position.x));
               let next = axis.set(s, target);
-              if next != s {
+              if axis.value(next) != value {
                 moving.send(next, cx);
               }
             }
@@ -195,5 +219,23 @@ impl Popup {
       .absolute()
       .inset_0(),
     )
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn linked_pitch_does_not_jump_when_drag_starts() {
+    let linked = Axis::Rate.set(SpeedSettings::default(), 1.25);
+    assert_eq!(linked.pitch, 3.9);
+    for delta in [-3., 0., 3.] {
+      assert_eq!(Axis::Pitch.drag_value(linked.pitch, delta), linked.pitch);
+    }
+    assert_eq!(Axis::Pitch.drag_value(linked.pitch, TICK_GAP), 4.5);
+    assert_eq!(Axis::Pitch.drag_value(linked.pitch, -TICK_GAP), 3.5);
+    assert_eq!(Axis::Rate.drag_value(0.5, -TICK_GAP), 0.5);
+    assert_eq!(Axis::Depth.drag_value(100., TICK_GAP), 100.);
   }
 }

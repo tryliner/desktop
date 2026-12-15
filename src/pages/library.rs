@@ -4,7 +4,8 @@ use gpui::{
 };
 
 use crate::{
-  features::navigation::{Collection, Destination, Navigation, NavigationAction},
+  entities::Collection,
+  features::navigation::{Destination, Navigation, NavigationAction},
   shared::{
     motion::Frame,
     ui::{FRAME_INSET, SIDEBAR_WIDTH},
@@ -45,7 +46,8 @@ pub struct LibraryState {
 impl LibraryState {
   pub fn new(cx: &mut App) -> Self {
     for kind in Collection::ALL {
-      for path in [kind.cover(), soft_cover(kind)] {
+      let cover = kind.cover();
+      for path in [cover.asset, cover.soft] {
         cx.fetch_asset::<ImgResourceLoader>(&Resource::Embedded(path.into()));
       }
     }
@@ -113,8 +115,9 @@ impl RenderOnce for LibraryPage {
     let cards = div().grid().grid_cols(columns).gap(px(GRID_GAP)).children(
       Collection::visible(self.show_cached).map(|kind| {
         let navigation = self.navigation.clone();
+        let cover = kind.cover();
         div()
-          .id(kind.cover())
+          .id(cover.asset)
           .when(!self.exiting, |card| {
             card
               .role(Role::Button)
@@ -135,7 +138,7 @@ impl RenderOnce for LibraryPage {
           .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
           .child(
             motion
-              .artwork(kind.cover(), soft_cover(kind), 9.)
+              .artwork(cover.asset, cover.soft, 9.)
               .w_full()
               .aspect_ratio(1.),
           )
@@ -175,14 +178,6 @@ impl RenderOnce for LibraryPage {
         Filter::Albums => page.child(empty("No saved albums", motion)),
         Filter::Artists => page.child(empty("No saved artists", motion)),
       })
-  }
-}
-
-pub(super) fn soft_cover(kind: Collection) -> &'static str {
-  match kind {
-    Collection::Liked => "library/likes-cover-soft.png",
-    Collection::Cached => "library/cached-songs-cover-soft.png",
-    Collection::Local => "library/local-files-cover-soft.png",
   }
 }
 

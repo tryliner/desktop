@@ -5,7 +5,8 @@ use super::{
   profile::Profile,
 };
 use crate::{
-  features::navigation::{Collection, Destination, Navigation, NavigationAction, Overlay},
+  entities::Collection,
+  features::navigation::{Destination, Navigation, NavigationAction, Overlay},
   shared::ui::{WindowColors, thumbnail},
 };
 
@@ -161,7 +162,7 @@ pub(super) fn sidebar(
       let nav = navigation.clone();
       let destination = Destination::Collection(collection);
       div()
-        .id(collection.cover())
+        .id(collection.cover().asset)
         .role(Role::Button)
         .aria_label(collection.title())
         .aria_selected(current == destination)
@@ -173,7 +174,7 @@ pub(super) fn sidebar(
         .active(|style| style.opacity(0.85))
         .focus_visible(|style| style.border_1().border_color(colors.foreground))
         .child(
-          thumbnail(collection.cover(), px(40.))
+          thumbnail(collection.cover().asset, px(40.))
             .size_full()
             .rounded(px(7.)),
         )

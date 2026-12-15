@@ -3,20 +3,13 @@ use gpui::{
   linear_color_stop, linear_gradient, prelude::*, px, rgb, svg,
 };
 
-use super::library::soft_cover;
 use crate::{
-  features::navigation::Collection,
+  entities::{Artwork, Collection},
   shared::{
     motion::Frame,
     ui::{FRAME_INSET, PageContext, SIDEBAR_WIDTH, window_colors},
   },
 };
-
-#[derive(Clone)]
-struct Artwork {
-  asset: &'static str,
-  soft: &'static str,
-}
 
 struct Track {
   title: SharedString,
@@ -44,34 +37,7 @@ struct CollectionPage {
 }
 
 pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl IntoElement {
-  // Cover colors are independent of the app accent. The light art uses the
-  // stock palette from main's likesCoverPalette at 188cbe88.
-  let (artwork, tint) = match (kind, context.dark()) {
-    (Collection::Liked, false) => (
-      light_art(
-        "library/likes-cover-light.png",
-        "library/likes-cover-light-soft.png",
-      ),
-      0x8274d2,
-    ),
-    (Collection::Cached, false) => (
-      light_art(
-        "library/cached-songs-cover-light.png",
-        "library/cached-songs-cover-light-soft.png",
-      ),
-      0xc47650,
-    ),
-    (Collection::Local, false) => (
-      light_art(
-        "library/local-files-cover-light.png",
-        "library/local-files-cover-light-soft.png",
-      ),
-      0x58a8ad,
-    ),
-    (Collection::Liked, true) => (stock_art(kind), 0x423e80),
-    (Collection::Cached, true) => (stock_art(kind), 0x874732),
-    (Collection::Local, true) => (stock_art(kind), 0x355d64),
-  };
+  let (artwork, tint) = kind.themed_cover(context.dark());
   CollectionPage {
     detail: Detail {
       title: kind.title().into(),
@@ -84,17 +50,6 @@ pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl
     motion,
     context,
   }
-}
-
-fn stock_art(kind: Collection) -> Artwork {
-  Artwork {
-    asset: kind.cover(),
-    soft: soft_cover(kind),
-  }
-}
-
-fn light_art(asset: &'static str, soft: &'static str) -> Artwork {
-  Artwork { asset, soft }
 }
 
 struct Palette {
