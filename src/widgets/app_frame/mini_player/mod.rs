@@ -22,6 +22,7 @@ pub(crate) enum Action {
   Seek(u64),
   Gain(f32),
   Like,
+  Queue(super::queue::Command),
 }
 
 pub(crate) type Dispatch = Rc<dyn Fn(Action, &mut App)>;
@@ -45,6 +46,8 @@ pub(crate) struct Snapshot {
 #[derive(IntoElement)]
 pub(super) struct MiniPlayer {
   pub snapshot: Snapshot,
+  pub queue: gpui::WeakEntity<super::AppFrame>,
+  pub queue_open: bool,
   pub page: PageContext,
 }
 
@@ -115,7 +118,14 @@ impl RenderOnce for MiniPlayer {
       model.extras,
       self.page,
       volume.into_any_element(),
-      transport_callback(model.dispatch),
+      self.queue_open,
+      move |command, _, cx| {
+        if command == Command::Queue {
+          super::queue::toggle(&self.queue, cx);
+        } else if let Some(dispatch) = &model.dispatch {
+          dispatch(Action::Transport(command), cx);
+        }
+      },
     );
     surface::surface(
       self.page,

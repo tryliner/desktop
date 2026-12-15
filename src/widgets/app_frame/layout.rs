@@ -19,6 +19,7 @@ const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,
+  pub queue: Option<(f32, Div)>,
   pub mini_player: Option<mini_player::MiniPlayer>,
   pub show_cached: bool,
   pub anchors: &'a OverlayAnchors,
@@ -88,6 +89,14 @@ impl FrameLayout<'_> {
       )
     });
 
+    let width =
+      (f32::from(window.viewport_size().width) - SIDEBAR_WIDTH - 3. * FRAME_INSET).max(0.);
+    // Keep the page at its original width. Only the clip edge follows the spring.
+    let travel = (super::queue::WIDTH + FRAME_INSET).min(width);
+    let shift = self
+      .queue
+      .as_ref()
+      .map_or(0., |(progress, _)| progress * travel);
     let content = region(
       div()
         .flex_1()
@@ -101,7 +110,27 @@ impl FrameLayout<'_> {
       self.trace,
       "content",
     )
-    .child(self.pages);
+    .child(self.pages.when(self.queue.is_some(), |pages| {
+      pages.right(gpui::auto()).w(px(width))
+    }));
+    let content = if let Some((_, drawer)) = self.queue {
+      div()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .overflow_hidden()
+        .child(content.absolute().inset_0().right(px(shift)))
+        .child(
+          drawer
+            .absolute()
+            .top_0()
+            .left(px(width - shift + FRAME_INSET))
+            .w(px((travel - FRAME_INSET).max(0.)))
+            .h_full(),
+        )
+    } else {
+      content
+    };
 
     div()
       .size_full()
@@ -145,4 +174,40 @@ fn region(element: Div, trace: Option<&Rc<FrameTrace>>, name: &'static str) -> D
   element.relative().when_some(trace, |element, trace| {
     element.child(FrameTrace::probe(trace, name))
   })
+}
+
+pub(super) fn on_page(
+  position: gpui::Point<gpui::Pixels>,
+  viewport: gpui::Size<gpui::Pixels>,
+  player: bool,
+) -> bool {
+  let bottom = FRAME_INSET
+    + if player {
+      mini_player::HEIGHT + COLUMN_GAP
+    } else {
+      0.
+    };
+  position.x >= px(SIDEBAR_WIDTH + 2. * FRAME_INSET)
+    && position.y >= px(FRAME_INSET + HEADER_HEIGHT + COLUMN_GAP)
+    && position.y < viewport.height - px(bottom)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  #[test]
+  fn outside_click_ignores_chrome_and_player() {
+    let hits = |x, y, player| {
+      on_page(
+        gpui::point(px(x), px(y)),
+        gpui::size(px(1200.), px(780.)),
+        player,
+      )
+    };
+    assert!(hits(250., 125., true));
+    assert!(!hits(40., 95., true));
+    assert!(!hits(680., 25., true));
+    assert!(!hits(1017., 741., true));
+    assert!(hits(1017., 741., false));
+  }
 }

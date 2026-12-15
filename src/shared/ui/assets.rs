@@ -22,6 +22,11 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "player/pause.svg",
   "player/play.svg",
   "player/queue.svg",
+  "queue/shuffle.svg",
+  "queue/repeat.svg",
+  "queue/trash.svg",
+  // Mingcute, see assets/navigation/LICENSE.
+  "queue/more.svg",
   "player/repeat-one.svg",
   "player/repeat.svg",
   "player/shuffle.svg",

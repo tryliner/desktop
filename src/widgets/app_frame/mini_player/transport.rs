@@ -425,6 +425,7 @@ pub(super) fn trailing(
   snapshot: Extras,
   page: PageContext,
   volume: AnyElement,
+  queue_open: bool,
   action: impl Fn(Command, &mut Window, &mut App) + 'static,
 ) -> Div {
   let dispatch: Dispatch = Rc::new(action);
@@ -464,13 +465,14 @@ pub(super) fn trailing(
       snapshot.can_change_speed,
     )
   };
-  let queue = IconButton::new(
+  let mut queue = IconButton::new(
     "mini-queue",
     "Queue",
     "player/queue.svg",
     Command::Queue,
     snapshot.can_open_queue,
   );
+  queue.selected = queue_open;
   let open = IconButton::new(
     "mini-open-player",
     "Open player",

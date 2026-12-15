@@ -3,6 +3,7 @@ pub(crate) mod mini_player;
 mod navigation;
 mod overlay_anchor;
 mod profile;
+pub(crate) mod queue;
 mod reveal;
 mod search;
 mod settings;
@@ -32,6 +33,7 @@ type PageRenderer = dyn Fn(&Layer<Destination>, PageContext) -> AnyElement;
 pub struct AppFrame {
   page: Box<PageRenderer>,
   mini_player: Option<mini_player::Snapshot>,
+  queue: queue::Drawer,
   backdrop: Entity<Backdrop>,
   pages: Presence<Destination>,
   dialog: settings_motion::SettingsMotion,
@@ -112,6 +114,7 @@ impl AppFrame {
     Self {
       page: Box::new(page),
       mini_player: None,
+      queue: queue::Drawer::new(owner.clone()),
       backdrop: cx.new(|_| Backdrop(owner)),
       pages: Presence::new(motion::PAGE),
       dialog: settings_motion::SettingsMotion::new(),
@@ -245,15 +248,44 @@ impl AppFrame {
           .when(!layer.exiting, |page| page.occlude())
           .child((self.page)(layer, page_ctx))
       }));
+    let queue = self
+      .queue
+      .panel(page_ctx, self.mini_player.as_ref())
+      .map(|(progress, drawer)| {
+        let owner = self.queue.owner.clone();
+        let drawer = drawer.when(self.queue.open && self.overlay.is_none(), |drawer| {
+          drawer.on_mouse_down_out(move |event, window, cx| {
+            let _ = owner.update(cx, |view, cx| {
+              if view.queue.open
+                && view.overlay.is_none()
+                && layout::on_page(
+                  event.position,
+                  window.viewport_size(),
+                  view.mini_player.is_some(),
+                )
+              {
+                view.queue.open = false;
+                view.queue.menu = None;
+                view.backdrop.update(cx, |_, cx| cx.notify());
+                cx.notify();
+              }
+            });
+          })
+        });
+        (progress, drawer)
+      });
     layout::FrameLayout {
       accent: settings.accent(),
       appearance,
       pages,
+      queue,
       mini_player: self
         .mini_player
         .clone()
         .map(|snapshot| mini_player::MiniPlayer {
           snapshot,
+          queue: self.queue.owner.clone(),
+          queue_open: self.queue.open,
           page: page_ctx,
         }),
       show_cached,
@@ -294,6 +326,9 @@ impl Render for AppFrame {
     let settings_open = overlay == Some(Overlay::Settings);
     let now = cx.background_executor().now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
+    self
+      .queue
+      .sample(overlay != Some(Overlay::Search), window, cx);
     let page_moving = self.pages.update(Some(destination), now, immediate);
     let dialog = self.dialog.sample(settings_open, window, cx);
     if page_moving {
@@ -323,6 +358,8 @@ impl Render for AppFrame {
     };
     let nav = self.navigation.clone();
     let shortcuts = nav.clone();
+    let queue = cx.weak_entity();
+    let queue_open = self.queue.open;
 
     div()
       .relative()
@@ -359,6 +396,14 @@ impl Render for AppFrame {
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))
       .on_key_down(move |event, _, cx| {
+        if overlay.is_none()
+          && event.keystroke.modifiers == Modifiers::default()
+          && (event.keystroke.key == "q" || (event.keystroke.key == "escape" && queue_open))
+        {
+          queue::toggle(&queue, cx);
+          cx.stop_propagation();
+          return;
+        }
         let action = match (event.keystroke.key.as_str(), event.keystroke.modifiers) {
           ("/" | "slash", modifiers) if modifiers == Modifiers::default() && overlay.is_none() => {
             NavigationAction::Toggle(Overlay::Search)
