@@ -53,6 +53,7 @@ const playingRoom = (positionMs = 10_000) =>
   });
 
 const silent: LocalPlayback = {
+  localSeek: 0,
   track: null,
   playing: false,
   loading: false,
@@ -63,7 +64,7 @@ const silent: LocalPlayback = {
 function setup(userId: string, room: RoomView, local: LocalPlayback) {
   const state = { room, local, now: 100_000 };
   const deps = {
-    room: () => state.room,
+    room: (): RoomView | null => state.room,
     userId: () => userId,
     local: () => state.local,
     localTime: (serverTime: number) => serverTime,
@@ -76,6 +77,7 @@ function setup(userId: string, room: RoomView, local: LocalPlayback) {
     resume: vi.fn(),
     pause: vi.fn(),
     seek: vi.fn(),
+    correctRate: vi.fn(),
     onError: vi.fn(),
   };
   const tick = createRoomSync(
@@ -100,6 +102,18 @@ describe("room sync as the host", () => {
       ["room.queue.add", { track: item.track, afterItemId: null }],
       ["room.jump", { itemId: "item-2" }],
     ]);
+  });
+
+  it("keeps the host’s position when starting a room mid-track", async () => {
+    const { state, deps, tick } = setup("host", roomWith(), playing);
+    tick();
+    await settle();
+    state.room = { ...playingRoom(0), version: 2 };
+    tick();
+    expect(deps.request).toHaveBeenLastCalledWith("room.seek", {
+      positionMs: 10_000,
+    });
+    expect(deps.seek).not.toHaveBeenCalled();
   });
 
   it("projects at the room rate without mistaking faster playback for a seek", () => {
@@ -220,6 +234,157 @@ describe("room track conversion", () => {
   it("keeps local files out of rooms", () => {
     expect(trackRefOf({ ...track, id: "local:abc" })).toBeNull();
   });
+});
+
+describe("room clock correction", () => {
+  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
+
+  it.each([-3000, -800, 800, 3000])(
+    "converges from %i ms without a seek or a room write",
+    (delta) => {
+      const { state, tick, deps } = setup("listener", playingRoom(), {
+        ...listening,
+        positionMs: 10_000 - delta,
+      });
+      for (let i = 0; i < 160; i++) {
+        tick();
+        const factor = deps.correctRate.mock.lastCall![0];
+        if (i === 0) expect(factor).toBeCloseTo(1 + Math.sign(delta) * 0.02);
+        expect(Math.abs(factor - 1)).toBeLessThanOrEqual(0.06001);
+        state.local.positionMs += factor * 500;
+        state.now += 500;
+      }
+      expect(Math.abs(state.local.positionMs - 90_000)).toBeLessThanOrEqual(50);
+      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+      expect(deps.seek).not.toHaveBeenCalled();
+      expect(deps.request).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores clock noise and tapers relative to the room rate without compounding", () => {
+    const room = playingRoom();
+    room.playback.speedPitch = {
+      playbackRate: 1.5,
+      pitchSemitones: -2,
+      isPitchLinked: false,
+    };
+    const { state, deps, tick } = setup("listener", room, {
+      ...listening,
+      positionMs: 9900,
+    });
+    tick();
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+    state.now += 1000;
+    state.local.positionMs = 11_200;
+    tick();
+    tick();
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
+    state.now += 500;
+    state.local.positionMs = 12_100;
+    tick();
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1.01);
+    state.now += 500;
+    state.local.positionMs = 12_970;
+    tick();
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+    expect(deps.seek).not.toHaveBeenCalled();
+  });
+
+  it("uses the projected server position and the existing cooldown beyond 3 s", () => {
+    const { state, tick, deps } = setup("listener", playingRoom(), {
+      ...listening,
+      positionMs: 6999,
+    });
+    tick();
+    state.now += 500;
+    tick();
+    expect(deps.seek.mock.calls).toEqual([[10_000]]);
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+  });
+
+  it("distinguishes a continuous speed change from a short remote seek", () => {
+    const { state, tick, deps } = setup("listener", playingRoom(), {
+      ...listening,
+    });
+    tick();
+    state.now += 1000;
+    state.room = {
+      ...state.room,
+      playback: {
+        ...state.room.playback,
+        serverTime: state.now,
+        positionMs: 11_000,
+        speedPitch: {
+          playbackRate: 1.5,
+          pitchSemitones: 0,
+          isPitchLinked: false,
+        },
+      },
+    };
+    tick();
+    expect(deps.seek).not.toHaveBeenCalled();
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
+    state.room = {
+      ...state.room,
+      playback: { ...state.room.playback, positionMs: 12_000 },
+    };
+    tick();
+    expect(deps.seek).toHaveBeenCalledWith(12_000);
+    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+  });
+
+  it.each(["guest", "host"])(
+    "does not publish a %s's stall as a seek, but does publish a manual seek",
+    (id) => {
+      const room = playingRoom();
+      room.members = [
+        {
+          userId: "guest",
+          displayName: "Guest",
+          avatarUrl: null,
+          joinedAt: 1,
+          online: true,
+          control: "granted",
+        },
+      ];
+      const { state, tick, deps } = setup(id, room, { ...listening });
+      tick();
+      state.now += 2700;
+      tick();
+      expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
+      expect(deps.request).not.toHaveBeenCalled();
+      expect(deps.seek).not.toHaveBeenCalled();
+      state.local = { ...listening, positionMs: 12_000, localSeek: 1 };
+      tick();
+      expect(deps.request).toHaveBeenCalledWith("room.seek", {
+        positionMs: 12_000,
+      });
+      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+    },
+  );
+
+  it.each(["paused", "loading", "leaving", "switching", "ending"])(
+    "resets correction when %s",
+    (reason) => {
+      const { state, tick, deps } = setup("listener", playingRoom(), {
+        ...listening,
+        positionMs: 9000,
+      });
+      tick();
+      expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
+      if (reason === "paused")
+        state.room = {
+          ...state.room,
+          playback: { ...state.room.playback, playing: false },
+        };
+      if (reason === "loading") state.local.loading = true;
+      if (reason === "leaving") deps.room = () => null;
+      if (reason === "switching") state.local.track = { ...track, id: "other" };
+      if (reason === "ending") state.now += 189_000;
+      tick();
+      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+    },
+  );
 });
 
 describe("room queue", () => {
@@ -429,7 +594,7 @@ describe("room control for guests", () => {
     const { state, deps, tick } = setup("guest", room, listening);
     tick();
 
-    state.local = { ...listening, positionMs: 90_000 };
+    state.local = { ...listening, positionMs: 90_000, localSeek: 1 };
     tick();
 
     expect(deps.request).toHaveBeenCalledWith("room.seek", {

@@ -61,6 +61,7 @@ export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
 class PlayerEngine {
   private sessionId = 0;
+  private localSeek = 0;
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
@@ -166,6 +167,20 @@ class PlayerEngine {
 
   public getSnapshot(): PlayerState {
     return usePlayerStore.getState();
+  }
+
+  public getRoomClock() {
+    const { currentTrack, positionMs, status } = this.getSnapshot();
+    // The UI store only updates on timeupdate, which lags well behind audio.
+    const live =
+      status === "playing" && currentTrack
+        ? playerRuntime?.positionFor(currentTrack.id)
+        : null;
+    return { positionMs: live ?? positionMs, localSeek: this.localSeek };
+  }
+
+  public setRoomRateCorrection(factor: number): void {
+    playerRuntime?.setRoomRateCorrection(factor);
   }
 
   public primeUserGesture(): void {}
@@ -805,6 +820,7 @@ class PlayerEngine {
   ): void {
     const store = usePlayerStore.getState();
     if (store.transportLocked && source !== "room") return;
+    if (source === "local") this.localSeek++;
     const currentMs = store.positionMs;
     const durationMs = store.durationMs || store.currentTrack?.durationMs || 0;
     const nextMs = Math.round(
