@@ -85,7 +85,9 @@ export function createRoomsStore(client: RealtimeClient) {
 
     const adopt = (room: RoomView | null) => {
       set({
-        room: room ? { ...room, invites: localize(room.invites) } : null,
+        room: room
+          ? { ...room, queueComplete: true, invites: localize(room.invites) }
+          : null,
       });
       sweep();
     };
@@ -187,7 +189,10 @@ export function createRoomsStore(client: RealtimeClient) {
       }),
     );
     client.on("room.queue", (event) =>
-      follow(event.roomId, event.version, { queue: event.queue }),
+      follow(event.roomId, event.version, {
+        queue: event.queue,
+        queueComplete: !!event.complete,
+      }),
     );
     client.on("room.members", (event) =>
       follow(event.roomId, event.version, {
@@ -217,8 +222,10 @@ export function createRoomsStore(client: RealtimeClient) {
       if (held && event.reason === "ended")
         set({ ended: { roomId: event.roomId, reason: "host_left" } });
     });
-    client.onOpen(() => {
-      void refresh();
+    client.onOpen((hello) => {
+      // The handshake already carries the full room after a restart or reconnect.
+      if (hello?.room !== undefined) adopt(hello.room);
+      else void refresh();
       void catchUpInvites();
     });
 

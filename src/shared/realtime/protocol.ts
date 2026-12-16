@@ -108,6 +108,8 @@ export interface RoomView {
   invites: RoomInvitee[];
   current: QueueItem | null;
   queue: QueueItem[];
+  /** Complete snapshots and atomic updates need no legacy per-item debounce. */
+  queueComplete?: boolean;
   playback: PlaybackState;
 }
 
@@ -127,6 +129,7 @@ export interface HelloPayload {
 }
 
 export interface HelloResult {
+  room?: RoomView | null;
   userId: string;
   connectionId: string;
   serverTime: number;
@@ -188,6 +191,17 @@ export interface ClientRequestMap {
   "room.speedPitch": { payload: RoomSpeedPitch; result: VersionResult };
   "room.seek": { payload: { positionMs: number }; result: VersionResult };
   "room.jump": { payload: { itemId: string }; result: VersionResult };
+  "room.queue.replace": {
+    payload: {
+      roomId: string;
+      version: number;
+      playFirst: boolean;
+      offset: number;
+      total: number;
+      tracks: TrackRef[];
+    };
+    result: VersionResult;
+  };
   "room.queue.remove": { payload: { itemId: string }; result: VersionResult };
   "room.queue.add": {
     payload: { track: TrackRef; afterItemId?: string | null };
@@ -228,7 +242,12 @@ export interface ServerEventMap {
     current: QueueItem | null;
     playback: PlaybackState;
   };
-  "room.queue": { roomId: string; version: number; queue: QueueItem[] };
+  "room.queue": {
+    roomId: string;
+    version: number;
+    queue: QueueItem[];
+    complete?: boolean;
+  };
   "room.members": {
     roomId: string;
     version: number;

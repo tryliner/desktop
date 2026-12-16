@@ -4,6 +4,7 @@ import {
   type ClientPayload,
   type ClientRequestType,
   type ClientResult,
+  type HelloResult,
   type ServerError,
   type ServerEventMap,
   type ServerEventType,
@@ -62,7 +63,7 @@ export class RealtimeClient {
   private readonly pending = new Map<string, Pending>();
   private readonly events = new Map<ServerEventType, Set<Listener<never>>>();
   private readonly stateListeners = new Set<Listener<RealtimeState>>();
-  private readonly openListeners = new Set<() => void>();
+  private readonly openListeners = new Set<Listener<HelloResult>>();
   // server clock minus this one, measured at sign-in (half the round trip taken off)
   private serverOffsetMs = 0;
 
@@ -120,7 +121,7 @@ export class RealtimeClient {
   }
 
   /** Called after every successful sign-in of the socket, the first one and each reconnect. */
-  onOpen(listener: () => void): () => void {
+  onOpen(listener: Listener<HelloResult>): () => void {
     this.openListeners.add(listener);
     return () => this.openListeners.delete(listener);
   }
@@ -194,7 +195,7 @@ export class RealtimeClient {
           this.attempt = 0;
           this.setState("open");
           this.startPing();
-          for (const listener of this.openListeners) listener();
+          for (const listener of this.openListeners) listener(hello);
         },
         () => {
           if (this.socket === socket) socket.close();
