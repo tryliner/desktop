@@ -10,11 +10,14 @@ publish = false
 
 [dependencies]
 pollster = "0.4"
+futures = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
 wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "vulkan", "metal"] }
 gpui = "=0.3.0"
 gpui-base = "=1.0.0"
 gpui_platform = { version = "=0.3.0", features = ["wayland", "x11", "font-kit"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 url = "2"
 unicode-script = "0.5"
 directories = "6"

@@ -118,7 +118,7 @@ profiles can be loaded explicitly:
 ```
 
 Use `cargo run --locked -- --print-config` to inspect the effective configuration
-without opening a window. These endpoints are configuration only; setting them does not connect a live catalog or playback. Native installers, automatic updates and OS registration for the `liner:` scheme are not provided by this branch.
+without opening a window. Home loads public charts from the Liner API and artwork from the cover proxy. Personal mixes, listening history and playback are not connected yet. Set `LINER_HOME_DEMO=1` to preview Home with local sample data. Native installers, automatic updates and OS registration for the `liner:` scheme are not provided by this branch.
 
 ## Testing
 

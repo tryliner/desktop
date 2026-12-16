@@ -9,16 +9,8 @@ pub(crate) enum Feed {
   /// my wave still opens locally without a source
   #[default]
   Unavailable,
-  #[allow(
-    dead_code,
-    reason = "a connected Home provider is not part of this port"
-  )]
   Loading,
   Ready(Rc<Sections>),
-  #[allow(
-    dead_code,
-    reason = "a connected Home provider is not part of this port"
-  )]
   Failed(Option<Activate>),
 }
 
@@ -39,6 +31,7 @@ pub(crate) struct Card {
   pub id: SharedString,
   pub title: SharedString,
   pub subtitle: SharedString,
+  pub(super) cover_url: Option<String>,
   pub art: Option<Arc<RenderImage>>,
   pub explicit: bool,
   pub duration_ms: Option<u64>,
@@ -143,6 +136,7 @@ mod tests {
       id: "x".into(),
       title: "One".into(),
       subtitle: "Artist".into(),
+      cover_url: None,
       art: None,
       explicit: false,
       duration_ms: None,

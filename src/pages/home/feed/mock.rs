@@ -13,6 +13,7 @@ pub(in crate::pages::home) fn mock_feed() -> Feed {
     id: id.into(),
     title: title.into(),
     subtitle: subtitle.into(),
+    cover_url: None,
     art: None,
     explicit,
     duration_ms,

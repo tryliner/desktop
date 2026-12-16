@@ -2,6 +2,7 @@ mod backdrop;
 pub(crate) mod feed;
 mod glyph;
 mod hint;
+mod load;
 mod mix_art;
 mod modal;
 
@@ -92,6 +93,7 @@ enum ModalMount {
 
 pub struct HomeState {
   feed: feed::Feed,
+  request: Option<gpui::Task<()>>,
   playing: bool,
   starting: bool,
   settings_open: bool,
@@ -121,8 +123,14 @@ pub struct HomeState {
 
 impl HomeState {
   pub fn new(cx: &mut Context<Self>) -> Self {
+    let demo = std::env::var_os("LINER_HOME_DEMO").as_deref() == Some("1".as_ref());
     Self {
-      feed: feed::mock_feed(),
+      feed: if demo {
+        feed::mock_feed()
+      } else {
+        feed::Feed::Loading
+      },
+      request: (!demo).then(|| load::start(cx)),
       playing: false,
       starting: false,
       settings_open: false,
@@ -149,15 +157,6 @@ impl HomeState {
       modal_focus: cx.focus_handle(),
       scroll: ScrollViewport::default(),
     }
-  }
-
-  #[allow(
-    dead_code,
-    reason = "a connected Home provider is not part of this port"
-  )]
-  pub(crate) fn update_feed(&mut self, feed: feed::Feed, cx: &mut Context<Self>) {
-    self.feed = feed;
-    cx.notify();
   }
 
   fn toggle_play(&mut self, cx: &mut Context<Self>) {

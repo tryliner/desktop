@@ -1,3 +1,4 @@
+mod api;
 mod card;
 mod carousel;
 mod mock;
@@ -17,6 +18,7 @@ use card::{art, flow_card, mix_art, poster_body, track_row};
 use carousel::horizontal;
 use model::Lane;
 
+pub(super) use api::{apply, apply_cover, cover};
 pub(super) use mock::mock_feed;
 pub(super) use model::Layout;
 pub(crate) use model::{Activate, Card, Feed, Mix, Sections};
@@ -263,7 +265,7 @@ pub(super) fn offline(context: PageContext) -> Div {
     .text_size(px(13.))
     .line_height(px(18.))
     .text_color(c.secondary)
-    .child("The Home feed isn’t available in this build.")
+    .child("Home is offline.")
 }
 
 pub(super) fn empty(
@@ -274,6 +276,7 @@ pub(super) fn empty(
   cx: &mut App,
 ) -> Div {
   let c = Colors::from(context);
+  let failed = retry.is_some();
   let retry = retry.cloned().filter(|_| active);
   let h = window.viewport_size().height * 0.60;
   div()
@@ -291,13 +294,17 @@ pub(super) fn empty(
         .text_color(c.primary)
         .text_size(px(15.))
         .font_weight(FontWeight::SEMIBOLD)
-        .child("Couldn’t load your home feed"),
+        .child(if failed {
+          "Couldn’t load your home feed"
+        } else {
+          "Nothing here yet"
+        }),
     )
     .child(
       div()
         .text_color(c.secondary)
         .text_size(px(13.))
-        .child(if retry.is_some() {
+        .child(if failed {
           "Check your connection and try again."
         } else {
           "No listings are available right now."
