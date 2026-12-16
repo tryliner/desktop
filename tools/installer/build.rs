@@ -1,7 +1,10 @@
 use std::{env, path::PathBuf};
 
 fn main() {
-  if env::var_os("CARGO_CFG_WINDOWS").is_none() {
+  if !matches!(
+    env::var("CARGO_CFG_TARGET_OS").as_deref(),
+    Ok("windows" | "linux")
+  ) {
     return;
   }
   println!("cargo:rerun-if-env-changed=LINER_SETUP_PAYLOAD");
@@ -10,14 +13,16 @@ fn main() {
     Some(path) => {
       assert!(
         path.is_file(),
-        "missing Inno Setup payload: {}",
+        "missing installer payload: {}",
         path.display()
       );
       println!("cargo:rerun-if-changed={}", path.display());
-      path.canonicalize().expect("resolve Inno Setup payload")
+      path.canonicalize().expect("resolve installer payload")
     }
     None if env::var("PROFILE").as_deref() == Ok("release") => {
-      panic!("set LINER_SETUP_PAYLOAD to the compiled Inno Setup executable");
+      panic!(
+        "set LINER_SETUP_PAYLOAD to the app binary on Linux or the compiled Inno Setup executable on Windows"
+      );
     }
     None => {
       // allow cargo check and unit tests before packaging

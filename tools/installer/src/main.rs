@@ -1,20 +1,24 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux_backend.rs")]
 mod backend;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 mod render;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux_window.rs")]
 mod window;
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 #[derive(Default)]
 struct Options {
   silent: bool,
   no_launch: bool,
+  #[cfg(target_os = "linux")]
+  uninstall: bool,
 }
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 impl Options {
   fn parse(args: impl IntoIterator<Item = std::ffi::OsString>) -> Result<Self, String> {
     let mut options = Self::default();
@@ -24,6 +28,8 @@ impl Options {
           options.silent = true;
           options.no_launch = true;
         }
+        #[cfg(target_os = "linux")]
+        Some("--uninstall") => options.uninstall = true,
         Some("--no-launch") => options.no_launch = true,
         _ => return Err(format!("Unknown option: {}", arg.to_string_lossy())),
       }
@@ -32,7 +38,7 @@ impl Options {
   }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn install(progress: impl FnMut(u8)) -> Result<std::path::PathBuf, String> {
   let payload = include_bytes!(env!("LINER_SETUP_PAYLOAD"));
   if payload.is_empty() {
@@ -41,8 +47,19 @@ fn install(progress: impl FnMut(u8)) -> Result<std::path::PathBuf, String> {
   backend::install(payload, progress).map_err(|error| error.to_string())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn run(options: Options) -> Result<(), String> {
+  #[cfg(target_os = "linux")]
+  {
+    // per-user setup must not leave root-owned files in the user's home
+    if unsafe { libc::geteuid() } == 0 {
+      return Err("Run Liner Setup as your regular user, without sudo.".into());
+    }
+    if options.uninstall {
+      return backend::uninstall().map_err(|error| error.to_string());
+    }
+  }
+
   let executable = if options.silent {
     install(|_| {})?
   } else {
@@ -59,8 +76,9 @@ fn run(options: Options) -> Result<(), String> {
   Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() -> std::process::ExitCode {
+  #[cfg(windows)]
   use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
   let silent = std::env::args_os().skip(1).any(|arg| arg == "--silent");
   match Options::parse(std::env::args_os().skip(1)).and_then(run) {
@@ -69,15 +87,23 @@ fn main() -> std::process::ExitCode {
       if silent {
         eprintln!("{error}");
       } else {
-        let message: Vec<_> = error.encode_utf16().chain([0]).collect();
-        // both strings are terminated and outlive the modal dialog
-        unsafe {
-          MessageBoxW(
-            std::ptr::null_mut(),
-            message.as_ptr(),
-            windows_sys::w!("Liner Setup"),
-            MB_OK | MB_ICONERROR,
-          );
+        #[cfg(target_os = "linux")]
+        {
+          eprintln!("{error}");
+          window::show_error(&error);
+        }
+        #[cfg(windows)]
+        {
+          let message: Vec<_> = error.encode_utf16().chain([0]).collect();
+          // both strings are terminated and outlive the modal dialog
+          unsafe {
+            MessageBoxW(
+              std::ptr::null_mut(),
+              message.as_ptr(),
+              windows_sys::w!("Liner Setup"),
+              MB_OK | MB_ICONERROR,
+            );
+          }
         }
       }
       std::process::ExitCode::FAILURE
@@ -85,9 +111,9 @@ fn main() -> std::process::ExitCode {
   }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() -> std::process::ExitCode {
-  eprintln!("Liner Setup requires Windows.");
+  eprintln!("Liner Setup requires Windows or Linux.");
   std::process::ExitCode::FAILURE
 }
 
@@ -103,6 +129,15 @@ mod tests {
     assert!(!interactive.silent && interactive.no_launch);
     let defaults = Options::parse([]).unwrap();
     assert!(!defaults.silent && !defaults.no_launch);
+  }
+
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn removal_is_explicit() {
+    assert!(!Options::parse([]).unwrap().uninstall);
+    let args = ["--silent".into(), "--uninstall".into()];
+    assert!(Options::parse(args).unwrap().uninstall);
+    assert!(Options::parse(["--uninstall".into(), "--all".into()]).is_err());
   }
 
   #[test]

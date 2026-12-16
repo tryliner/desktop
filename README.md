@@ -91,6 +91,21 @@ cargo build --locked --release
 
 The release executable is `target/release/liner` (`liner.exe` on Windows).
 
+The GPUI build workflow also produces test installers for Windows and Linux.
+On Linux, extract `LinerSetup.tar.gz` and run `./LinerSetup` as your regular user.
+It installs Liner under `$XDG_DATA_HOME/liner-gpui` (normally
+`~/.local/share/liner-gpui`), adds a menu entry and starts the app. Run
+`./LinerSetup --uninstall` to remove it. Setup uses GTK 3 on X11 or Wayland
+(`libgtk-3-0t64` on Ubuntu 24.04). CI packages target Ubuntu 24.04.
+
+To package and smoke-test your local Linux build in an isolated home, install
+`desktop-file-utils` and run:
+
+```sh
+bash tools/installer/build.sh target/release/liner target/LinerSetup
+bash tools/installer/smoke.sh target/LinerSetup target/release/liner
+```
+
 ## Configuration
 
 The native app uses the Liner product name, application IDs and window settings. The default window is 1200 × 780 with a
@@ -118,7 +133,7 @@ profiles can be loaded explicitly:
 ```
 
 Use `cargo run --locked -- --print-config` to inspect the effective configuration
-without opening a window. These endpoints are configuration only; setting them does not connect a live catalog or playback. Native installers, automatic updates and OS registration for the `liner:` scheme are not provided by this branch.
+without opening a window. These endpoints are configuration only; setting them does not connect a live catalog or playback. Automatic updates and OS registration for the `liner:` scheme are not provided by this branch.
 
 ## Testing
 

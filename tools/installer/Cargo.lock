@@ -139,6 +139,7 @@ name = "liner-setup"
 version = "0.1.0"
 dependencies = [
  "embed-resource",
+ "libc",
  "png",
  "tempfile",
  "windows-sys",
