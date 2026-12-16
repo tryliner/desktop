@@ -1,10 +1,16 @@
 name: GPUI desktop test builds
 
 on:
+  pull_request:
+    branches: [rust-gpui]
+    paths:
+      - '.github/workflows/gpui-build.yml'
+      - 'tools/installer/**'
   push:
     branches: [rust-gpui]
     paths:
       - '.github/workflows/gpui-build.yml'
+      - 'tools/installer/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/**'
@@ -69,6 +75,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload the test build
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: liner-rust-gpui-${{ matrix.artifact }}
@@ -77,5 +84,44 @@ jobs:
             target/${{ matrix.target }}/release/examples/lyrics${{ matrix.suffix }}
             LICENSE
             assets/fonts/montserrat/OFL.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install Inno Setup 6.7.4
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'inno.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw 'Unexpected Inno Setup checksum'
+          }
+          $argsList = @('/CURRENTUSER', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$env:RUNNER_TEMP\inno`"")
+          $process = Start-Process $setup -ArgumentList $argsList -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Inno Setup exited with $($process.ExitCode)" }
+
+      - name: Build Windows installer
+        id: installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          rustup component add --toolchain stable rustfmt clippy
+          ./tools/installer/build.ps1 -Iscc "$env:RUNNER_TEMP/inno/ISCC.exe" -App './target/${{ matrix.target }}/release/liner.exe' -Output './target/LinerSetup.exe'
+
+      - name: Test installation, upgrade and removal
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          LINER_VERSION: ${{ steps.installer.outputs.version }}
+        run: ./tools/installer/smoke.ps1 -Installer "$env:GITHUB_WORKSPACE/target/LinerSetup.exe" -Version $env:LINER_VERSION
+
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: liner-rust-gpui-windows-setup-x64
+          path: target/LinerSetup.exe
           if-no-files-found: error
           retention-days: 7
