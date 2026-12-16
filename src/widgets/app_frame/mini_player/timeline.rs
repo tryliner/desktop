@@ -285,17 +285,6 @@ impl Rail {
 static TABULAR: LazyLock<FontFeatures> =
   LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
-fn playback_fill(position_ms: u64, duration_ms: u64) -> f32 {
-  if duration_ms == 0 {
-    0.
-  } else if position_ms >= duration_ms {
-    1.
-  } else {
-    // Ease whole seconds during playback, but don't lose the last partial second.
-    (position_ms / 1_000) as f32 * 1_000. / duration_ms as f32
-  }
-}
-
 fn time(ms: u64) -> String {
   let seconds = ms / 1_000;
   format!("{}:{:02}", seconds / 60, seconds % 60)
@@ -335,7 +324,11 @@ pub(super) fn render(
     |ratio| (f64::from(ratio) * duration_ms as f64).round() as u64,
   );
   let denominator = duration_ms.max(1) as f32;
-  let fill = preview.unwrap_or_else(|| playback_fill(position, duration_ms));
+  let fill = if duration_ms == 0 {
+    0.
+  } else {
+    preview.unwrap_or((position / 1_000) as f32 * 1_000. / denominator)
+  };
   let rail = Rail {
     id,
     label: "Seek",
@@ -388,16 +381,6 @@ mod tests {
     assert_eq!(key_fraction(0.5, 0.05, "home", Drag::OnRelease), Some(0.));
     assert_eq!(key_fraction(0.5, 0.05, "end", Drag::OnRelease), Some(1.));
     assert_eq!(key_fraction(0.5, 0.05, "up", Drag::OnRelease), None);
-  }
-
-  #[test]
-  fn playback_finishes_the_last_partial_second() {
-    assert_eq!(playback_fill(500, 0), 0.);
-    assert_eq!(playback_fill(899, 900), 0.);
-    assert_eq!(playback_fill(900, 900), 1.);
-    assert_eq!(playback_fill(1_499, 1_500), 2. / 3.);
-    assert_eq!(playback_fill(1_500, 1_500), 1.);
-    assert_eq!(playback_fill(1_501, 1_500), 1.);
   }
 
   #[test]

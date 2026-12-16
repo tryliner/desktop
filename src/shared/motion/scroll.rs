@@ -115,13 +115,9 @@ impl ScrollViewport {
     };
     let elapsed = now.saturating_duration_since(run.start);
     let mut offset = self.handle.offset();
-    // A resize can shorten the list while a wheel animation is in flight.
-    // Clamp both ends so the old start cannot pull it past the new bottom.
-    let bottom = -self.handle.max_offset().y;
-    run.from = run.from.clamp(bottom, px(0.));
-    let target = run.target.clamp(bottom, px(0.));
+    let target = run.target.clamp(-self.handle.max_offset().y, px(0.));
     let progress = elapsed.as_secs_f32() / TRAVEL.as_secs_f32();
-    if reduced || progress >= 1. || offset.y == target {
+    if reduced || progress >= 1. {
       offset.y = target;
     } else {
       offset.y = run.from + (target - run.from) * SMOOTH_EASE.sample(progress);
@@ -159,18 +155,6 @@ mod tests {
     scroll.reset();
     assert_eq!(scroll.handle.offset().y, px(0.));
     assert!(!scroll.advance(now + TRAVEL, false));
-  }
-
-  #[test]
-  fn a_shorter_list_stops_the_old_wheel_animation() {
-    let scroll = ScrollViewport::default();
-    let now = Instant::now();
-    scroll.input(px(-60.), px(130.), false, now);
-    assert!(scroll.handle.offset().y < px(0.));
-    // The next layout fits completely, so the handle reports no travel.
-    assert_eq!(scroll.handle.max_offset().y, px(0.));
-    assert!(!scroll.advance(now + Duration::from_millis(8), false));
-    assert_eq!(scroll.handle.offset().y, px(0.));
   }
 
   #[test]

@@ -1,31 +1,81 @@
-# Liner Desktop · Rust + GPUI
+<div align="center">
 
-The `rust-gpui` branch builds Liner as a native Rust application. It runs
-without Electron or a webview. **Audio playback isn't connected yet.**
-For the released player, see [Downloads](https://github.com/tryliner/desktop/releases/latest)
-or the [Electron source on `main`](https://github.com/tryliner/desktop/tree/main).
+# Liner
 
-You can browse Home and Library, search the built-in collections, edit a
-local profile and try the settings UI. Home and profile modules use sample
-data. Search history, profile edits and storage preferences persist locally.
-Storage actions operate on real files.
+**Modern desktop music streaming player with syllable-synced lyrics and reactive dynamic visuals.**
 
-## Getting started
+[![CI](https://img.shields.io/github/actions/workflow/status/tryliner/desktop/ci.yml?branch=rust-gpui&style=flat-square&label=CI&labelColor=0d0d10&logo=githubactions&logoColor=white)](https://github.com/tryliner/desktop/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/tryliner/desktop?style=flat-square&label=release&labelColor=0d0d10&color=7a4dff)](https://github.com/tryliner/desktop/releases/latest) [![Downloads](https://img.shields.io/github/downloads/tryliner/desktop/total?style=flat-square&label=downloads&labelColor=0d0d10&color=4d71ff)](https://github.com/tryliner/desktop/releases) [![Platforms](https://img.shields.io/badge/platforms-Windows%20·%20macOS%20·%20Linux-2ec4b6?style=flat-square&labelColor=0d0d10)](https://github.com/tryliner/desktop/releases/latest) [![Discussions](https://img.shields.io/github/discussions/tryliner/desktop?style=flat-square&label=discussions&labelColor=0d0d10&color=3ddc97)](https://github.com/tryliner/desktop/discussions) [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2Fliner%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=discord&style=flat-square&labelColor=0d0d10&color=5865f2&logo=discord&logoColor=white)](https://discord.gg/liner) [![License](https://img.shields.io/badge/license-source--available-534dff?style=flat-square&labelColor=0d0d10)](./LICENSE)
 
-Install stable Rust with Cargo. The [manifest](Cargo.toml) uses Rust 2024
-and pins GPUI to 0.3.0. Run Cargo with `--locked` to use the versions in [Cargo.lock](Cargo.lock).
+[Preview](#preview) • [Architecture](#architecture) • [Getting Started](#getting-started) • [Building](#building) • [Docs](#docs) • [Contributing](#contributing) • [License](#license)
 
-- **macOS:** Install the Xcode Command Line Tools.
-- **Windows:** Use the MSVC Rust toolchain, Visual Studio C++ Build Tools
-  and the Windows SDK.
-- **Linux:** Use X11 or Wayland with a working Vulkan driver. On Debian
-  or Ubuntu, install the build dependencies used by CI:
+This branch is the native Rust + GPUI desktop app. The screenshots and release badges above show the released Electron app on `main`, not a GPUI release.
+
+<br/>
+
+<img src="./.github/assets/home.png" alt="Liner Home with My Wave" width="100%" />
+
+</div>
+
+---
+
+## Preview
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="./.github/assets/album-v2.png" alt="Liner Album Page" />
+        <br/>
+        <sub><b>Album</b></sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="./.github/assets/lyrics-v2.png" alt="Liner Fullscreen Lyrics" />
+        <br/>
+        <sub><b>Fullscreen lyrics</b></sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
+> [!NOTE]
+> Home, Library, Search, Profile and Settings are available in GPUI. Home and Profile include sample content; search matches the built-in collections. The mini-player, queue and speed popup are UI only until a playback controller is connected.
+
+---
+
+## Architecture
+
+[`src/main.rs`](src/main.rs) starts [`app::run`](src/app/mod.rs), which loads configuration and assets and opens a GPUI window. Each window owns its navigation history and page state. The app supplies a page renderer to [`AppFrame`](src/widgets/app_frame.rs), so the frame can animate transitions without importing individual screens.
+
+```text
+src/
+├── app/        # Startup, window setup and route-to-page composition
+├── pages/      # Home, Library and collection detail screens
+├── widgets/    # Frame, sidebar, overlays, mini-player and queue
+├── features/   # Navigation, window behavior, search history and media storage
+└── shared/     # Configuration, theme, assets and reusable UI/motion
+```
+
+The layout is inspired by Feature-Sliced Design: app code composes the lower layers, and modules expose their public entry points through `mod.rs`. Search sends a destination to [navigation](src/features/navigation/model.rs); the app renders that page while [shared motion](src/shared/motion/) keeps the outgoing screen alive during the transition.
+
+The [settings UI](src/widgets/app_frame/settings/) includes local preferences and real storage actions. Playback controls send actions through a callback, but no controller supplies a track at startup. The [native Kawarp renderer](src/shared/ui/kawarp/) runs as a standalone example (`cargo run --locked --example kawarp`), not inside the regular player yet.
+
+---
+
+## Getting Started
+
+Install stable Rust with Cargo. This branch uses Rust 2024 and GPUI 0.3.0; see [Cargo.toml](Cargo.toml) and use `--locked` for the checked-in dependency versions. Linux supports X11 and Wayland and needs a
+working Vulkan driver or a software Vulkan implementation. On Debian or Ubuntu,
+install the build dependencies with:
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y build-essential pkg-config cmake ninja-build \
+sudo apt-get install build-essential pkg-config cmake ninja-build \
   libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libwayland-dev
 ```
+
+On Windows use the Rust MSVC toolchain and Visual Studio C++ Build Tools with
+the Windows SDK. On macOS install the Xcode Command Line Tools.
 
 ```sh
 git clone --branch rust-gpui https://github.com/tryliner/desktop.git
@@ -33,94 +83,44 @@ cd desktop
 cargo run --locked
 ```
 
-Try pressing `/` on Home, typing `liked`, and clicking **Liked Songs**.
-The collection opens even when it has no tracks. Use `Alt+Left` to go back
-and `Alt+Right` to go forward.
-
-For an optimized binary, run `cargo build --locked --release`. The default
-output is `target/release/liner` (`liner.exe` on Windows).
-
-### Preview the cover shader
+## Building
 
 ```sh
-cargo run --locked --example kawarp
+cargo build --locked --release
 ```
 
-Left-click to switch between two bundled covers. Right-click to hide the
-background and pause rendering, then right-click again to resume. This
-[example](examples/kawarp.rs) runs the [wgpu renderer and WGSL shader](src/shared/ui/kawarp/)
-in its own window. The regular app does not load it.
-
-## Architecture
-
-Start at [`main.rs`](src/main.rs). It calls [`app::run`](src/app/mod.rs),
-which reads configuration, registers assets and fonts, and opens a GPUI
-window. Each window gets its own navigation history and page state.
-The app passes a page renderer to [`AppFrame`](src/widgets/app_frame.rs),
-so the frame can animate pages without importing their implementations.
-
-The crate follows a feature-sliced layout. Higher layers can import lower
-ones. Use the exports in each module’s `mod.rs` to cross those boundaries.
-
-| Layer | What belongs here |
-| --- | --- |
-| [`app`](src/app/) | Startup, window composition and the mapping from destinations to pages. |
-| [`pages`](src/pages/) | Home and its feed, Library, and the shared collection detail view. |
-| [`widgets`](src/widgets/) | The frame, sidebar, overlays, mini-player and queue drawer. |
-| [`features`](src/features/) | Navigation actions and history, desktop window behavior, search history and media storage. |
-| [`entities`](src/entities/) | Collection identity, titles and artwork shared by multiple screens. |
-| [`shared`](src/shared/) | Configuration, atomic file writes, assets, colors, UI primitives and motion. |
-
-For example, if you change the artwork for Liked Songs, edit
-[`Collection::themed_cover`](src/entities/collection.rs). Library and the
-detail page use the same cover definitions, so neither needs to import the
-other page.
-
-### How a search result opens
-
-1. [Search](src/widgets/app_frame/search/) matches the query against local
-   collection titles. Clicking a result records the query in
-   [history](src/features/search/) and sends
-   `NavigationAction::Open(Destination::Collection(kind))`.
-2. [Navigation](src/features/navigation/model.rs) updates the history,
-   dismisses the overlay and notifies observers. Search, Settings and
-   Profile are overlays, not entries in the page history.
-3. `AppFrame` restores focus and uses [`Presence`](src/shared/motion/) to
-   keep the outgoing page alive during the transition. The page renderer
-   builds [the collection view](src/pages/collection_detail.rs) with the
-   current theme and accent from `PageContext`.
-
-### Playback UI
-
-The [mini-player](src/widgets/app_frame/mini_player/) renders a `Snapshot`
-and sends actions such as seek, gain and speed changes through a dispatch
-callback. The [queue](src/widgets/app_frame/queue.rs) takes its tracks and
-current index separately. No playback controller supplies that data on
-startup, so the mini-player stays hidden and the queue starts empty.
+The release executable is `target/release/liner` (`liner.exe` on Windows).
 
 ## Configuration
 
-Run `cargo run --locked -- --print-config` to inspect the effective channel,
-URLs and app ID without opening a window. [Configuration](src/shared/config.rs)
-reads the process environment. Cargo does not load the checked-in
-`.env` files automatically.
+The native app uses the Liner product name, application IDs and window settings. The default window is 1200 × 780 with a
+minimum of 1100 × 705 logical pixels. The app uses the original
+[Liner icon](assets/icon.png).
 
-| Variable | Effect |
+| Variable | Default |
 | --- | --- |
-| `LINER_CHANNEL` | Defaults to `production`. Set `staging` for a separate app ID, window title and API default. |
-| `LINER_REMEMBER_WINDOW` | Set to `1` to save and restore window bounds and maximized state. |
-| `VITE_API_URL`, `VITE_COVERS_PROXY_URL`, `VITE_SHARE_BASE_URL` | Endpoint settings inherited from the Electron app. Setting them does not connect a live catalog or player. |
+| `LINER_CHANNEL` | `production` |
+| `LINER_REMEMBER_WINDOW` | Unset. Set to `1` to remember the window size and state. |
+| `VITE_API_URL` | `https://api.tryliner.fun` in production and `https://staging.tryliner.fun` in staging |
+| `VITE_COVERS_PROXY_URL` | `https://covers.tryliner.fun` |
+| `VITE_SHARE_BASE_URL` | `https://liner.wtf` |
 
-Search history and storage preferences live in the platform configuration
-directory under the app ID. [Media storage](src/features/storage/)
-uses `<local data directory>/<app ID>/media` by default. Choosing a custom
-location changes the base directory, not the app ID or the `media` suffix.
+The environment variable names are shared with `main`. Export them before
+starting the binary. In Bash or another compatible shell, the checked-in
+profiles can be loaded explicitly:
+
+```sh
+# Local API as described by main's .env.example
+(set -a; . ./.env.example; cargo run --locked -- --print-config)
+
+# Staging title, application ID and endpoints
+(set -a; . ./.env.staging; cargo run --locked)
+```
+
+Use `cargo run --locked -- --print-config` to inspect the effective configuration
+without opening a window. These endpoints are configuration only; setting them does not connect a live catalog or playback. Native installers, automatic updates and OS registration for the `liner:` scheme are not provided by this branch.
 
 ## Testing
-
-These are the [CI checks](.github/workflows/ci.yml) for Linux, macOS and
-Windows. If you use rustup, install the tools once with
-`rustup component add rustfmt clippy`.
 
 ```sh
 cargo fmt --all --check
@@ -129,22 +129,38 @@ cargo build --locked
 cargo test --locked
 ```
 
-Tests live alongside the code. To run just the navigation tests, use
-`cargo test --locked features::navigation`. Run `cargo test --locked --all-targets`
-to include the Kawarp example tests. For UI changes, also run the app and
-check the interaction you changed.
+---
 
-## Contributing and license
+## Docs
 
-Target `rust-gpui` for native changes. Read the [contribution guide](CONTRIBUTING.md)
-and [repository guidelines](AGENTS.md) before opening a pull request.
-Report security issues through [SECURITY.md](SECURITY.md).
+Documentation for the released app lives on `main`.
 
-Liner is source-available under the [Liner Source-Available & Non-Commercial
-Contribution License](LICENSE). See the license for the terms of personal
-use, contributions and access to official Liner services.
+- [Storage](https://github.com/tryliner/desktop/blob/main/docs/STORAGE.md): where data lives on your device and what "Clear cache" removes
+- [Privacy](https://github.com/tryliner/desktop/blob/main/docs/PRIVACY.md): everything the app sends off your device
+- [Translations](https://github.com/tryliner/desktop/blob/main/docs/I18N.md): adding strings, plurals and languages
+- [FAQ](https://github.com/tryliner/desktop/blob/main/docs/FAQ.md): answers to the most common problems
 
-The cover effect is based on [Kawarp](https://github.com/better-lyrics/kawarp).
-Bundled asset notices: [Roboto Flex](assets/fonts/LICENSE),
-[navigation icons](assets/navigation/LICENSE), [profile icons](assets/profile/LICENSE-MODULE-ICONS),
-[Solar](assets/settings/LICENSE-Solar) and [third-party settings icons](assets/settings/LICENSE-THIRD-PARTY).
+---
+
+## Contributing
+
+Target `rust-gpui` for native changes. Bug fixes, small features, translations and docs fixes are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) and [AGENTS.md](./AGENTS.md) before you open a pull request, and report bugs with the [issue forms](https://github.com/tryliner/desktop/issues/new/choose). Questions and ideas go to [Discussions](https://github.com/tryliner/desktop/discussions), security issues to [SECURITY.md](./SECURITY.md). The [license](./LICENSE) limits what a fork is allowed to do.
+
+---
+
+## Special Thanks
+
+- [`@braccato/core`](https://github.com/better-lyrics/braccato) & `@braccato/parsers` — Synced lyrics components and format parsers.
+- [Kawarp](https://github.com/better-lyrics/kawarp) — Original WebGL cover effect, ported to Rust/wgpu as a standalone example.
+- [Solar Icons](https://solar-icons.com) & [MingCute Icons](https://www.mingcute.com) — Icon collections.
+
+---
+
+## License
+
+Liner is distributed under the **Liner Source-Available & Non-Commercial Contribution License**.
+
+- **Allowed**: Personal non-commercial usage, local builds, and upstream contributions.
+- **Prohibited**: Commercial distribution, public competing forks, extracting core algorithms for third-party products, or running any build (a private one included) against servers other than the official Liner services.
+
+See [LICENSE](./LICENSE) for details.

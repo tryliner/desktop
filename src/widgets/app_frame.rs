@@ -23,7 +23,7 @@ use crate::{
     navigation::{Destination, Navigation, NavigationAction, Overlay},
   },
   shared::{
-    motion::{Layer, Presence},
+    motion::{self, Layer, Presence},
     ui::{PageContext, window_colors},
   },
 };
@@ -116,7 +116,7 @@ impl AppFrame {
       mini_player: None,
       queue: queue::Drawer::new(owner.clone()),
       backdrop: cx.new(|_| Backdrop(owner)),
-      pages: Presence::new(),
+      pages: Presence::new(motion::PAGE),
       dialog: settings_motion::SettingsMotion::new(),
       controls: WindowControls::new(session, window, cx),
       navigation,
@@ -329,7 +329,7 @@ impl Render for AppFrame {
     self
       .queue
       .sample(overlay != Some(Overlay::Search), window, cx);
-    let page_moving = self.pages.update(destination, now, immediate);
+    let page_moving = self.pages.update(Some(destination), now, immediate);
     let dialog = self.dialog.sample(settings_open, window, cx);
     if page_moving {
       window.request_animation_frame();

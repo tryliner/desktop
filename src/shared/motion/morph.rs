@@ -8,8 +8,8 @@ use gpui_base::{
 
 use super::{Frame, physics_spring};
 
-const POPUP_SPRING: gpui::SpringConfig = gpui::SpringConfig::new(520., 41., 0.8);
-const POPUP_EPSILON: f32 = 0.0004;
+pub(super) const POPUP_SPRING: gpui::SpringConfig = gpui::SpringConfig::new(520., 41., 0.8);
+pub(super) const POPUP_EPSILON: f32 = 0.0004;
 
 /// Geometry, opacity and focus follow the same reversible spring.
 #[derive(Clone, Copy)]
@@ -83,7 +83,7 @@ impl Morph {
     Self::at(progress, reduced)
   }
 
-  fn at(progress: f32, reduced: bool) -> Self {
+  pub(super) fn at(progress: f32, reduced: bool) -> Self {
     Self {
       progress: progress.clamp(0., 1.),
       reduced,
@@ -158,19 +158,6 @@ mod tests {
     };
     assert_eq!(reduced.bounds(from, to), to);
     assert_eq!(reduced.frame().blur, 0.);
-  }
-
-  #[test]
-  fn popup_geometry_and_focus_share_the_same_progress_when_reversing() {
-    let from = Bounds::new(point(px(0.), px(100.)), size(px(40.), px(36.)));
-    let to = Bounds::new(point(px(0.), px(0.)), size(px(660.), px(54.)));
-    for progress in [0., 0.25, 0.75, 0.5, 0., -0.01, 1.01] {
-      let popup = Morph::at(progress, false);
-      let distance = f32::from(popup.bounds(from, to).top()) / 100.;
-      assert!((0.0..=1.0).contains(&distance));
-      assert!((popup.frame().blur - distance * distance).abs() < 1e-5);
-      assert!((popup.frame().opacity + popup.frame().blur - 1.).abs() < 1e-5);
-    }
   }
 
   #[test]
