@@ -3,10 +3,9 @@
 #[cfg(any(windows, target_os = "linux"))]
 #[cfg_attr(target_os = "linux", path = "linux_backend.rs")]
 mod backend;
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, test))]
 mod render;
-#[cfg(any(windows, target_os = "linux"))]
-#[cfg_attr(target_os = "linux", path = "linux_window.rs")]
+#[cfg(windows)]
 mod window;
 
 #[cfg(any(windows, target_os = "linux", test))]
@@ -56,14 +55,31 @@ fn run(options: Options) -> Result<(), String> {
       return Err("Run Liner Setup as your regular user, without sudo.".into());
     }
     if options.uninstall {
-      return backend::uninstall().map_err(|error| error.to_string());
+      backend::uninstall().map_err(|error| error.to_string())?;
+      if !options.silent {
+        eprintln!("Liner GPUI removal complete.");
+      }
+      return Ok(());
     }
   }
 
+  #[cfg(windows)]
   let executable = if options.silent {
     install(|_| {})?
   } else {
     window::run()?
+  };
+
+  #[cfg(target_os = "linux")]
+  let executable = {
+    if !options.silent {
+      eprintln!("Installing Liner GPUI...");
+    }
+    let path = install(|_| {})?;
+    if !options.silent {
+      eprintln!("Installed to {}.", path.display());
+    }
+    path
   };
 
   if !options.no_launch {
@@ -80,19 +96,15 @@ fn run(options: Options) -> Result<(), String> {
 fn main() -> std::process::ExitCode {
   #[cfg(windows)]
   use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+  #[cfg(windows)]
   let silent = std::env::args_os().skip(1).any(|arg| arg == "--silent");
   match Options::parse(std::env::args_os().skip(1)).and_then(run) {
     Ok(()) => std::process::ExitCode::SUCCESS,
     Err(error) => {
+      #[cfg(windows)]
       if silent {
         eprintln!("{error}");
       } else {
-        #[cfg(target_os = "linux")]
-        {
-          eprintln!("{error}");
-          window::show_error(&error);
-        }
-        #[cfg(windows)]
         {
           let message: Vec<_> = error.encode_utf16().chain([0]).collect();
           // both strings are terminated and outlive the modal dialog
@@ -106,6 +118,8 @@ fn main() -> std::process::ExitCode {
           }
         }
       }
+      #[cfg(target_os = "linux")]
+      eprintln!("{error}");
       std::process::ExitCode::FAILURE
     }
   }

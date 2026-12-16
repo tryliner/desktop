@@ -62,7 +62,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config cmake ninja-build \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libwayland-dev \
-            libgtk-3-0t64 desktop-file-utils xvfb xauth
+            desktop-file-utils
 
       - name: Install Rust
         run: rustup toolchain install stable-${{ matrix.target }} --profile minimal
@@ -102,7 +102,7 @@ jobs:
         timeout-minutes: 5
         run: |
           tar -xzf target/LinerSetup.tar.gz -C "$RUNNER_TEMP"
-          GDK_BACKEND=x11 xvfb-run -a bash tools/installer/smoke.sh "$RUNNER_TEMP/LinerSetup" target/${{ matrix.target }}/release/liner
+          bash tools/installer/smoke.sh "$RUNNER_TEMP/LinerSetup" target/${{ matrix.target }}/release/liner
 
       - name: Upload Linux installer
         if: runner.os == 'Linux'

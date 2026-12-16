@@ -15,8 +15,7 @@ trap 'rm -rf -- "$sandbox"' EXIT
 export HOME="$sandbox/home" XDG_DATA_HOME="$sandbox/user data"
 export XDG_CONFIG_HOME="$sandbox/config" XDG_CACHE_HOME="$sandbox/cache"
 export XDG_STATE_HOME="$sandbox/state"
-# retain the session runtime directory so Wayland can find its socket
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$sandbox/runtime}"
+export XDG_RUNTIME_DIR="$sandbox/runtime"
 profile=$XDG_CONFIG_HOME/com.hkamori.liner
 dir=$XDG_DATA_HOME/liner-gpui
 entry=$XDG_DATA_HOME/applications/liner-gpui.desktop
@@ -40,11 +39,7 @@ check_install() {
 
 "$setup" --silent
 check_install
-if [[ -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]]; then
-  "$setup" --no-launch
-else
-  "$setup" --silent
-fi
+"$setup" --no-launch
 check_install
 
 "$setup" --uninstall
