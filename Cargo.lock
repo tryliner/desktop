@@ -2903,6 +2903,7 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "tempfile",
+ "unicode-script",
  "url",
  "wgpu",
  "x11rb",
