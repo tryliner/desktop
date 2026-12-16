@@ -40,8 +40,7 @@ fn visit(
   Ok(())
 }
 
-// Never recursively delete the source. A new download may have arrived
-// during the copy, in which case remove_dir will leave it in place.
+// remove_dir leaves new downloads alone if they arrived during the copy
 fn remove_empty_tree(path: &Path) -> io::Result<()> {
   for entry in fs::read_dir(path)? {
     let entry = entry?;
@@ -139,21 +138,15 @@ impl Storage {
     let source = self.prepare()?;
     let target = self.destination(base.as_ref());
     let parent = target.parent().unwrap();
-    if base
-      .as_ref()
-      .is_some_and(|path| !path.is_absolute() || !path.is_dir())
-    {
-      return Err(io::Error::other("The selected folder is unavailable."));
-    }
-    if base
-      .as_ref()
-      .map(fs::canonicalize)
-      .transpose()?
-      .is_some_and(|p| p.starts_with(&source))
-    {
-      return Err(io::Error::other(
-        "Choose a folder outside the current storage location.",
-      ));
+    if let Some(path) = &base {
+      if !path.is_absolute() || !path.is_dir() {
+        return Err(io::Error::other("The selected folder is unavailable."));
+      }
+      if path.canonicalize()?.starts_with(&source) {
+        return Err(io::Error::other(
+          "Choose a folder outside the current storage location.",
+        ));
+      }
     }
     directory(parent)?;
     let target = parent.canonicalize()?.join("media");
@@ -173,8 +166,8 @@ impl Storage {
         "There is not enough free space in this folder.",
       ));
     }
-    // Stage on the destination volume. Keep the original until the copy and
-    // the settings file have both been committed successfully.
+    // stage beside the target so rename stays on one filesystem
+    // keep the source until the new location is saved
     let staging = tempfile::tempdir_in(parent)?;
     let mut copied = Vec::new();
     visit(&source, &mut |path, meta| {

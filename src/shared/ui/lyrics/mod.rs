@@ -1,4 +1,4 @@
-//! Native version of Liner's Canvas lyrics renderer, derived from Braccato (boidu/BetterLyrics).
+//! native liner canvas lyrics, derived from Braccato (boidu/BetterLyrics)
 mod model;
 mod motion;
 mod render;
@@ -16,7 +16,7 @@ enum Demand {
   Animate,
 }
 
-// Use static instances: some backends resolve a variable 600 to bold.
+// some backends round variable weight 600 up to bold
 pub fn register_fonts(cx: &mut gpui::App) {
   use std::borrow::Cow;
   cx.text_system()
@@ -30,13 +30,13 @@ pub fn register_fonts(cx: &mut gpui::App) {
     ])
     .expect("bundled Montserrat");
 }
-/// A user request to seek, in unshifted media milliseconds.
+/// seek target in media milliseconds, before the lyrics offset
 #[derive(Clone, Copy)]
 pub struct Seek(pub f64);
 impl gpui::EventEmitter<Seek> for Lyrics {}
 
-/// Only emitted on an edge change or while a visible footer is moving.
-/// Coordinates are local to the lyrics viewport.
+/// sent when an edge changes or the visible footer moves
+/// coordinates are relative to the lyrics viewport
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Viewport {
   pub at_top: bool,
@@ -111,7 +111,7 @@ impl Lyrics {
     }
   }
 
-  /// Synchronize with a media clock. Ordinary decoder reports must not interrupt a glide.
+  /// sync to the media clock without interrupting a glide on each decoder update
   pub fn set_playback(&mut self, time_ms: f64, playing: bool, cx: &mut Context<Self>) {
     if !time_ms.is_finite() || (!playing && !self.playing && !self.snap && self.position == time_ms)
     {
@@ -125,7 +125,7 @@ impl Lyrics {
     }
   }
 
-  /// Gate drawing when a different surface covers the lyrics.
+  /// skip drawing while another surface covers the lyrics
   pub fn set_active(&mut self, active: bool, cx: &mut Context<Self>) {
     if self.active != active {
       self.active = active;
@@ -158,7 +158,7 @@ impl Lyrics {
 
   pub fn set_footer(&mut self, enabled: bool, cx: &mut Context<Self>) {
     self.footer = enabled;
-    // Gap, credits row and trailing space from the fullscreen player.
+    // match the gap, credits and trailing space in the fullscreen player
     self
       .motion
       .set_footer(if enabled { 40. + 34. + 24. } else { 0. });

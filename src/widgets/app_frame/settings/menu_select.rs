@@ -1,5 +1,5 @@
-//! Settings' small, controlled select. The popup is a deferred sibling of the
-//! trigger so it escapes the scroll mask and option clicks can't reopen it.
+//! defer the menu beside its trigger to escape the scroll clip and
+//! keep option clicks from reopening it
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use gpui::{
@@ -81,8 +81,7 @@ impl Settings {
       cx,
     )
     .clamp(0., 1.);
-    // Roll only the value. The button, chevron and popup anchor stay fixed;
-    // keyboard highlights are previews and never start a swap.
+    // only committed values roll. keyboard highlights are previews
     let values = TextSwap::sample(
       (label, "select-value"),
       selected as u64,
@@ -160,8 +159,8 @@ impl Settings {
           })
           .when(!self.passive_body, |element| {
             element.on_click(cx.listener(move |view, event: &gpui::ClickEvent, _, cx| {
-              // GPUI dispatches Enter/Space as a click on key-up. Commit here
-              // rather than on key-down so the same key cannot reopen the menu.
+              // gpui sends enter and space clicks on key-up. committing on key-down
+              // would reopen the menu
               if view.menu.open == Some(label) && matches!(event, gpui::ClickEvent::Keyboard(_)) {
                 let current = view.menu.highlighted.unwrap_or(selected);
                 view.dismiss_menu(cx);
@@ -314,7 +313,7 @@ impl Settings {
         deferred(
           anchored()
             .position_mode(AnchoredPositionMode::Local)
-            // The deferred child starts below the trigger; its local origin already includes TRIGGER.
+            // the deferred origin already includes the trigger height
             .attach(
               Bounds::new(point(px(0.), px(0.)), size(px(width), px(0.))),
               Anchor::BottomRight,

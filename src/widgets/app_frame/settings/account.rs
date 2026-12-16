@@ -11,8 +11,7 @@ use crate::shared::motion::{
 const SIGN_IN: &str = "Sign in to Liner";
 const SIGNED_OUT: &str = "Not currently signed in to a recognized session.";
 
-// SettingsModal searches all locales, even if the current UI is in English.
-// The tab label and most individual row titles occur in the longer strings.
+// search every locale, including labels embedded in longer strings
 const SEARCH: &[&str] = &[
   "deine e-mail, dein passwort und die geräte, die bei liner angemeldet sind.",
   "anmeldemethoden",
@@ -62,8 +61,7 @@ fn matches_signed_out(query: &str) -> bool {
   SIGN_IN.to_lowercase().contains(query) || SIGNED_OUT.to_lowercase().contains(query)
 }
 
-// Visual input only. Authentication is not part of the GPUI app yet. Use the
-// synthetic identity from tools/ui-parity; never load a user's actual profile.
+// use the synthetic identity from tools/ui-parity, not a real profile
 struct AccountView {
   name: &'static str,
   subtitle: &'static str,
@@ -158,7 +156,7 @@ impl Settings {
     });
 
     let Some(profile) = PREVIEW.as_ref() else {
-      // The reference signed-out row is informative, not a login button.
+      // the signed-out row is a label, not a login button
       return list.when(matches_signed_out(query), |list| {
         list.child(
           card().child(
@@ -365,7 +363,7 @@ impl Settings {
       )
   }
 
-  // Preview only: hover and roll, but no device, credential or account commands.
+  // hover and roll only. no device or account commands
   fn account_pill(
     &self,
     id: &'static str,

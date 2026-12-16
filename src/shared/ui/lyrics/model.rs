@@ -1,4 +1,4 @@
-//! Corresponds to Liner's Canvas buildLines and tokens passes.
+//! line and token splitting from the liner canvas renderer
 use unicode_script::{Script, UnicodeScript};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {
@@ -40,7 +40,7 @@ impl Part {
     self
   }
   fn split(&self, out: &mut Vec<Token>, line_synced: bool) {
-    // Canvas apportions milliseconds in JS string units, not UTF-8 bytes.
+    // match js string lengths for timing: count utf-16 units, not bytes
     let count = self
       .text
       .chars()

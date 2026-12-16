@@ -1,6 +1,5 @@
-//! A theme wipe in logical window coordinates. GPUI 0.3 clips to rectangles,
-//! not paths. Partition a crossing surface into disjoint masks so each
-//! rounded edge applies coverage once. No texture copies or extra view tree.
+//! gpui 0.3 only clips rectangles. split each surface into disjoint masks
+//! so the wipe blends each rounded edge once, without texture copies
 use crate::shared::motion::smooth;
 use gpui::{
   AbsoluteLength, App, Background, Bounds, ClickEvent, ContentMask, Corners, Div, Pixels, Point,
@@ -44,10 +43,8 @@ fn dark(a: WindowAppearance) -> bool {
   matches!(a, WindowAppearance::Dark | WindowAppearance::VibrantDark)
 }
 
-// A flex line often fills the entire settings pane, independently of
-// the actual text on its left. Probe the leading ink, not empty space at
-// the far-away center of that layout box. Compact icons still use their
-// center. This anchor never changes the element's measured position.
+// a flex row can span the whole pane. sample near the start of the label,
+// but keep small icons centered
 fn leading_ink(bounds: Bounds<Pixels>) -> Point<Pixels> {
   point(
     bounds.left() + (bounds.size.width / 2.).min(px(8.)),
@@ -56,8 +53,7 @@ fn leading_ink(bounds: Bounds<Pixels>) -> Point<Pixels> {
 }
 
 impl Reveal {
-  // Text runs stay live and change ink as the edge crosses each label.
-  // Only sample layout while moving: no extra elements in settled frames.
+  // sample live label positions only while the wave moves
   pub fn label(&self, id: &'static str, disk: Option<Disk>) -> (Div, Option<WindowAppearance>) {
     let (Some(wave), Some(disk)) = (&self.wave, disk) else {
       return (gpui::div(), None);
@@ -89,7 +85,7 @@ impl Reveal {
       return;
     }
     if let Some(wave) = self.retarget(before, after, event, window.viewport_size()) {
-      // Prime only the idle state here. The first render requests frames.
+      // the first render schedules the frames
       wave.clock.sample(0., smooth(DURATION), window, cx);
     }
   }
@@ -109,8 +105,7 @@ impl Reveal {
       ClickEvent::Touch(click) => click.position,
       ClickEvent::Keyboard(_) => viewport.center(),
     };
-    // A new View Transition supersedes the old one. Start from the committed
-    // palette, never a reversed clock or a growing stack of captured frames.
+    // restart from the committed palette instead of rewinding the old wave
     Some(self.wave.insert(Wave {
       probes: Default::default(),
       origin,
@@ -138,8 +133,8 @@ impl Reveal {
   }
 }
 
-/// Paint the same monochrome SVG atlas mask with the palette on each side
-/// of the wave. Keep the hitbox and focus on the surrounding control.
+/// reuse the svg mask on both sides of the wave. the parent handles
+/// focus and hit testing
 pub(super) fn wave_svg(
   disk: Option<Disk>,
   asset: impl Into<SharedString>,
@@ -187,8 +182,7 @@ pub(super) fn wave_svg_rotated(
           .translate(center)
           .rotate(angle)
           .translate(bounds.center().scale(-scale));
-        // Include one device pixel for GPUI's centered SVG texture rounding.
-        // For a rotated icon cover its transformed rectangle, not its layout.
+        // allow a device pixel for svg rounding and include rotated bounds
         let half_x = f32::from(bounds.size.width) * scale * 0.5 + 1.;
         let half_y = f32::from(bounds.size.height) * scale * 0.5 + 1.;
         let (sin, cos) = angle.0.sin_cos();
@@ -198,9 +192,8 @@ pub(super) fn wave_svg_rotated(
         let right = (center.x.0 + extent_x).ceil() as i32;
         let top = (center.y.0 - extent_y).floor() as i32;
         let bottom = (center.y.0 + extent_y).ceil() as i32;
-        // Every span uses the same SVG bounds and existing texture atlas entry.
-        // Never paint an old SVG under a new SVG: that would apply the SVG
-        // silhouette's alpha twice and leave a dark/light halo.
+        // all spans share one atlas entry. drawing the old icon underneath
+        // would blend edge alpha twice and leave a halo
         let paint = |window: &mut Window, color: Rgba| {
           let _ = window.paint_svg(bounds, asset.clone(), None, transform, color.into(), cx);
         };
@@ -208,9 +201,8 @@ pub(super) fn wave_svg_rotated(
           paint(window, if inside { to } else { from });
           return;
         }
-        // GPUI expands masks outward with floor/ceil. Move each edge a
-        // quarter pixel inward before expansion, so even fractional-scale
-        // floating point roundoff cannot create an overlapping scanline.
+        // gpui rounds masks outward. inset each edge by a quarter pixel so
+        // fractional scales cannot make adjacent scanlines overlap
         let logical = |v: f32| px(v / scale);
         for y in top..bottom {
           coverage.row(left, right, y, |start, end, amount| {
@@ -236,7 +228,7 @@ fn mix_ink(from: Rgba, to: Rgba, t: f32) -> Rgba {
   if t == 1. {
     return to;
   }
-  // Premultiplied interpolation also keeps disabled/pressed glyph opacity.
+  // premultiplied colors preserve disabled and pressed opacity
   let aa = from.a * (1. - t);
   let ab = to.a * t;
   let a = aa + ab;
@@ -266,7 +258,7 @@ impl PixelDisk {
     }
   }
 
-  /// Conservative one-sprite test, including the edge's antialias ramp.
+  /// include the antialias ramp before taking the single sprite path
   fn uniform(&self, left: i32, right: i32, top: i32, bottom: i32) -> Option<bool> {
     let (left, right, top, bottom) = (left as f32, right as f32, top as f32, bottom as f32);
     let far_x = (self.x - left).abs().max((self.x - right).abs());
@@ -282,8 +274,7 @@ impl PixelDisk {
     None
   }
 
-  /// Disjoint runs in one physical scanline. At most one alpha sample is
-  /// applied to any pixel, and flat-color neighbors share a draw primitive.
+  /// merge adjacent runs of the same color. each pixel gets one alpha sample
   fn row(&self, left: i32, right: i32, y: i32, mut emit: impl FnMut(i32, i32, f32)) {
     let dy = y as f32 + 0.5 - self.y;
     let coverage = |x: i32| {
@@ -314,9 +305,8 @@ impl Disk {
   }
 
   pub fn paint(self, mut base: Div, colors: impl Fn(WindowAppearance) -> Rgba) -> Div {
-    // Use the same radii as the resting surface, including asymmetric panels.
-    // Leaving the old rounded background behind the wipe would composite its
-    // AA fringe a second time and keep the previous theme visible at edges.
+    // match the resting radii, including asymmetric corners. painting over
+    // the old surface would blend its edge twice
     let style = base.style();
     let radii = Corners::<AbsoluteLength>::default().refined(style.corner_radii.clone());
     style.background = None;
@@ -359,8 +349,7 @@ impl Disk {
 
     let corner = radii.max();
     let inner = b.inset(corner);
-    // Straight regions are opaque up to the clip. GPUI snaps adjacent clips
-    // to the same device-pixel boundary even at fractional display scales.
+    // adjacent clips snap to the same device pixel even at fractional scales
     let strip = |window: &mut Window, clip: Bounds<Pixels>| {
       window.paint_quad(fill(clip, from));
       if disk.intersects(&clip) {
@@ -397,8 +386,7 @@ impl Disk {
         (inner.bottom(), inner.bottom(), bottom),
       ] {
         let cap = Bounds::new(point(x, y), size(corner, corner));
-        // One native rounded quad per cap. A square keeps gradient stops
-        // in logical pixels; only the outer quarter is visible.
+        // a square keeps the gradient in logical pixels. only one quarter shows
         let center = point(cx, cy);
         let square = Bounds::centered_at(center, size(corner * 2., corner * 2.));
         let color = self.cap_fill(cap, center, from, to, window.scale_factor());
@@ -409,8 +397,8 @@ impl Disk {
     }
   }
 
-  // At a corner crossed by the wave, use its local tangent and a one-device-
-  // pixel ramp, rather than switching the entire corner at its midpoint.
+  // follow the local tangent with a one-pixel ramp to avoid flipping
+  // the whole corner at once
   fn cap_fill(
     self,
     cap: Bounds<Pixels>,
@@ -432,7 +420,7 @@ impl Disk {
       return from.into();
     }
     let half = 0.5 / scale;
-    // Gradient stops are relative to the square, not the visible cap.
+    // stops are relative to the square, not the visible cap
     let shift = cap.center() - center;
     let angle = dy.atan2(dx);
     let (sin, cos) = angle.sin_cos();
@@ -566,7 +554,7 @@ mod tests {
       radius: px(100.),
     };
     for scale in [1., 1.25, 2.] {
-      // The wipe crosses x=8 inside a 32px corner quad centered at (16,16).
+      // the wave crosses x=8 in a 32px corner centered at (16, 16)
       let half = 0.5 / (scale * 32.);
       assert_eq!(
         disk.cap_fill(cap, center, from, to, scale),

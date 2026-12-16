@@ -15,7 +15,7 @@ const SETTLE: Duration = Duration::from_millis(300);
 
 type Extent = (u32, u32);
 
-// Electron sizes the canvas in CSS pixels, even on Retina displays.
+// match the electron canvas in css pixels, even on high-dpi displays
 fn extent(width: f32, height: f32) -> Option<Extent> {
   let half = |n: f32| (n * 0.5).round().max(1.) as u32;
   (width > 0. && height > 0.).then(|| (half(width), half(height)))
@@ -89,7 +89,7 @@ impl Activity {
   }
 
   fn change_cover(&mut self) {
-    // Don't crossfade from a cover that was skipped while we were away.
+    // skip the crossfade if the previous cover was never shown
     if !self.running() || self.pending == Some(CoverUpdate::Cut) {
       self.pending = Some(CoverUpdate::Cut);
     } else {
@@ -112,7 +112,7 @@ fn needs_preview(changed: bool, fading: bool, failed: bool) -> bool {
   (changed && fading) || failed
 }
 
-/// Full-viewport artwork layer. Own this entity only while the player is mounted.
+/// mount this background only for the lifetime of the player
 pub struct KawarpBackground {
   cover: Arc<RgbaImage>,
   renderer: Option<Kawarp>,
@@ -162,7 +162,7 @@ impl KawarpBackground {
     }
   }
 
-  /// Keep the entity mounted behind another page without ticking its renderer.
+  /// pause rendering while another page covers the player
   pub fn set_active(&mut self, active: bool, cx: &mut Context<Self>) {
     if self.activity.active != active {
       self.activity.active = active;
@@ -250,8 +250,8 @@ impl KawarpBackground {
     let fading = !still && self.fade_start.is_none_or(|start| start.elapsed() < FADE);
     let requested = cover.clone();
 
-    // GPUI's portable image path consumes BGRA, not a foreign wgpu texture.
-    // Move the renderer into one job at a time; don't queue work behind a slow GPU.
+    // gpui needs bgra bytes rather than a wgpu texture
+    // keep one job in flight so frames never queue behind a slow gpu
     let job = cx.background_spawn(async move {
       let render = || {
         let mut gpu = match renderer {
@@ -266,7 +266,7 @@ impl KawarpBackground {
         Ok::<_, String>((gpu, frame(pixels)))
       };
       let result = render();
-      // The thumbnail is only visible during the first fade or as a fallback.
+      // only the first fade and the fallback need a thumbnail
       let preview =
         needs_preview(update.is_some(), fading, result.is_err()).then(|| placeholder(&cover));
       (preview, result)
@@ -288,7 +288,7 @@ impl KawarpBackground {
             || still != cx.reduce_motion()
           {
             this.renderer = result.ok().map(|(gpu, _)| gpu);
-            // The renderer may already contain an album that was never published.
+            // the renderer may hold a cover that never made it to the screen
             if this.renderer.is_none() || update.is_some() {
               this.activity.pending = Some(CoverUpdate::Cut);
             }

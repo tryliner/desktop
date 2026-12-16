@@ -137,7 +137,7 @@ pub const PILL_SWAP_DOWN: SwapPreset = SwapPreset {
   ..PILL_SWAP
 };
 
-/// Destructive confirmations roll down; plain pills and menus keep their own direction.
+/// roll destructive confirmations down and reverse on reentry
 pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: true,
   enter_y: -18.,
@@ -147,8 +147,7 @@ pub const CONFIRM_SWAP: SwapPreset = SwapPreset {
   ..PILL_SWAP
 };
 
-/// A short downward roll for both settings header lines.
-/// Keep both labels alive on the same curve until the exchange completes.
+/// roll both settings header lines down in sync
 pub const HEADING_SWAP: SwapPreset = SwapPreset {
   reverse_on_reentry: true,
   paired: true,
@@ -257,8 +256,7 @@ impl<K: Copy + Eq> SwapState<K> {
       );
     }
 
-    // Two lanes cannot hold a third label. Reuse the fainter slot on a
-    // rapid third selection, preserving the visible pair's sampled geometry.
+    // on a third selection, replace the fainter label without moving either slot
     let mut returning = false;
     if preset.paired && self.key != key {
       let (live, running) = self.entering_frame(now, preset);
@@ -277,7 +275,7 @@ impl<K: Copy + Eq> SwapState<K> {
     if changed {
       let (live, _) = self.entering_frame(now, preset);
       if live.opacity > 0.01 {
-        // On reversal, the two words retrace opposite sides of the mask.
+        // retrace opposite sides of the mask on reversal
         let exit_y = if returning && live.y < 0. {
           preset.enter_y
         } else {
@@ -337,7 +335,7 @@ impl<K: Copy + Eq> SwapState<K> {
           blur: (item.from.blur + (preset.exit_blur - item.from.blur) * pos).clamp(0., 1.),
           ..Frame::VISIBLE
         };
-        // Reuse a still-visible outgoing label on a quick leave/re-entry.
+        // reuse the outgoing label if the pointer comes straight back
         if changed && preset.reverse_on_reentry && item.key == key && item.text == self.text {
           self.entered_at = Some((now, frame));
           return false;
@@ -383,8 +381,7 @@ impl TextSwap {
     let element_id: ElementId = id.into().into();
     let state =
       window.use_keyed_state(element_id, cx, |_, _| SwapState::settled(key, text.clone()));
-    // Every visible description is sampled during scroll. Don't clone its
-    // tracks and write the same keyed state back for an unchanged label.
+    // scrolling samples every visible label. skip cloning unchanged tracks
     if state.read(cx).settled_on(key, &text) {
       return vec![SwapLayer {
         key,
@@ -404,8 +401,7 @@ impl TextSwap {
   }
 }
 
-/// Renders a vertically rolling state-switch slot (matching Settings'
-/// `Storage location` pill) inside a fixed-height clipped container.
+/// roll labels inside a fixed-height clip so the surrounding layout stays put
 #[allow(clippy::too_many_arguments)]
 pub fn state_switch<K, E>(
   id: impl Into<TransitionId>,
@@ -582,7 +578,7 @@ mod tests {
     assert!(layers[0].frame.y < 0. && layers[0].frame.opacity < 1.);
     assert!(layers[1].frame.y > 0. && layers[1].frame.y < PILL_SWAP.enter_y);
 
-    // Exiting opacity finishes before the full slide duration.
+    // the label fades out before it finishes sliding
     let late = start + Duration::from_millis(140);
     let (layers, running) = swap.update(1, "Clear".into(), PILL_SWAP, late, true);
     assert!(running);

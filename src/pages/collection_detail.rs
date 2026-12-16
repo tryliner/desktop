@@ -25,8 +25,7 @@ struct Track {
   artwork: Option<Artwork>,
 }
 
-/// A presentation model only. Navigation and the real data source stay with
-/// the caller, so an album, playlist or local collection uses the same layout.
+/// shared album and playlist layout. the caller owns data and navigation
 struct Detail {
   title: SharedString,
   byline: Option<SharedString>,
@@ -44,8 +43,8 @@ struct CollectionPage {
 }
 
 pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl IntoElement {
-  // Cover colors are independent of the app accent. The light art uses the
-  // stock palette from main's likesCoverPalette at 188cbe88.
+  // cover colors ignore the app accent. light artwork uses
+  // the likes palette from main at 188cbe88
   let (artwork, tint) = match (kind, context.dark()) {
     (Collection::Liked, false) => (
       light_art(

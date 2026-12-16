@@ -1,5 +1,4 @@
-//! A switch stays a native click target. Dragging previews a snap;
-//! the caller's state changes once, when a release chooses a different side.
+//! dragging previews a snap. commit once on release if the side changed
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use gpui::{
@@ -11,7 +10,7 @@ use gpui_base::motion::{Easing, Transition, spring, transition};
 use super::Settings;
 use crate::shared::motion::{color_mix, physics_spring};
 
-// Three-pixel dead band around the midpoint prevents jitter after a snap.
+// a 3px dead band around the midpoint prevents jitter
 const HYSTERESIS: f32 = 1.5;
 const SLOP: f32 = 3.;
 
@@ -87,8 +86,8 @@ impl Settings {
       .pressed_toggle
       .filter(|p| enabled && !self.passive_body && p.label == label);
     let drag = press.filter(|p| p.dragging);
-    // No continuous pointer target: retarget only at a detent or release.
-    // GPUI settles both springs immediately when motion is reduced.
+    // retarget at detents and on release, not on every pointer move
+    // reduced motion settles both springs immediately
     let preview = drag.map_or(checked, |p| p.preview);
     let snap = physics_spring(2500., 80., 1.).with_epsilon(0.002);
     let position = spring(
@@ -211,8 +210,8 @@ impl Settings {
           .bg(ink),
       )
       .when(press.is_some() && !self.passive_body, |toggle| {
-        // Keep tracking beyond either horizontal edge without starting a GPUI
-        // drag/drop session. Listeners disappear with the active press.
+        // track outside the switch without starting drag and drop.
+        // listeners live only for this press
         let moved = cx.listener(move |view, event: &MouseMoveEvent, _, cx| {
           if let Some(p) = view.pressed_toggle.as_mut().filter(|p| p.label == label) {
             if !event.dragging() || !p.update(event.position) {

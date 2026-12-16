@@ -85,8 +85,8 @@ pub(super) fn matches_query(query: &str) -> bool {
 const SWATCH_SIZE: f32 = 22.;
 const SWATCH_GAP: f32 = 10.;
 const RING_PAD: f32 = 4.;
-// Snap the inset once per side, not the combined diameter. Otherwise at 110%
-// a 33px ring encloses a 24px swatch with 4px above it and 5px below it.
+// snap each inset separately. at 110% a rounded diameter would
+// leave 4px above the swatch and 5px below
 struct AccentStrip {
   inset: Pixels,
   diameter: Pixels,
@@ -145,7 +145,7 @@ impl Accent {
     }
   }
 
-  /// Returns `{ fill, text, ink }` matching `accentTones` in Electron.
+  /// matches the fill, text and ink of the electron accent palette
   pub(in crate::widgets) fn full_tones(self, dark: bool) -> AccentTones {
     match self {
       Self::Mono => {
@@ -336,7 +336,7 @@ fn window_mockup(
     .flex()
     .gap(px(5.))
     .p(px(5.))
-    // GPUI clips overflowing children to a rectangle; round the painted window too.
+    // gpui clips to a rectangle, so round the painted window too
     .rounded(px(10.))
     .bg(p.window)
     .child(
@@ -739,8 +739,8 @@ impl Settings {
       ));
     }
 
-    // Desktop Electron exposes setRememberWindowBounds on every OS. These
-    // switches preview its controls only; they never alter window or library state.
+    // electron supports window bounds on all platforms. these controls
+    // only preview the window and library options
     let mut shortcuts = Vec::new();
     type Toggle = (fn(&Labels) -> Label, bool, fn(&mut Preview) -> &mut bool);
     let primary: [Toggle; 2] = [
@@ -861,7 +861,7 @@ mod tests {
   #[test]
   fn selected_ring_and_swatch_share_a_device_pixel_center() {
     for scale in [1., 1.1, 1.125, 1.25, 1.5, 1.75, 2.] {
-      // Work directly in device pixels, with GPUI's half-toward-zero rounding.
+      // match gpui rounding in device pixels, with ties toward zero
       let snap = |value: Pixels| px((f32::from(value) * scale - 0.5_f32).ceil());
       let strip = AccentStrip::new(snap);
       let swatch = snap(px(SWATCH_SIZE));

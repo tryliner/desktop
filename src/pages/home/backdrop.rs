@@ -36,8 +36,8 @@ fn decode_mask(bytes: &[u8]) -> GrayImage {
     .into_luma8()
 }
 
-/// Vertical `BACKDROP_MASK` curve from `MyWaveHero.tsx` over the 520px container:
-/// `0% -> 0.95`, `38% -> 0.68`, `70% -> 0.20`, `100% -> 0.0`.
+/// vertical wave backdrop stops over 520px:
+/// 0% -> 0.95, 38% -> 0.68, 70% -> 0.20, 100% -> 0
 pub(super) fn mask_curve(t: f32) -> f32 {
   let t = t.clamp(0., 1.);
   if t <= 0.38 {
@@ -56,10 +56,8 @@ pub(super) fn rgb_key(color: Rgba) -> u32 {
   (r << 16) | (g << 8) | b
 }
 
-/// Builds a straight-BGRA `RenderImage` tinted with `color`, cropping the
-/// `cover`-scaled wave mask to the visible `520px` height and applying
-/// `BACKDROP_MASK` across that `520px` container so ultrawide windows fade
-/// smoothly to transparent at `y = 520px`.
+/// tint the cover-scaled mask and fade across the visible 520px,
+/// not the full image height on ultrawide screens
 pub(super) fn tint_mask(mask: &GrayImage, color: Rgba, visible_frac: f32) -> RgbaImage {
   let r = (color.r.clamp(0., 1.) * 255.).round() as u8;
   let g = (color.g.clamp(0., 1.) * 255.).round() as u8;
@@ -68,7 +66,7 @@ pub(super) fn tint_mask(mask: &GrayImage, color: Rgba, visible_frac: f32) -> Rgb
   let h = mask.height();
   let frac = visible_frac.clamp(0.01, 1.);
   let max_y = h.saturating_sub(1);
-  // GPUI's RenderImage expects straight BGRA pixels.
+  // use straight bgra for image data
   let mut out = RgbaImage::new(w, h);
   for y in 0..h {
     let t = (y as f32 + 0.5) / h as f32;
@@ -114,8 +112,7 @@ fn backdrop_image(dark: bool, color: Rgba, visible_frac: f32) -> Arc<RenderImage
   image
 }
 
-/// Computes `maskSize: cover; maskPosition: top center` geometry inside the
-/// 520px backdrop box so ultrawide viewports stay top-anchored like Chromium.
+/// css cover sizing, anchored at the top center of the 520px backdrop
 pub(super) fn cover_top_center(panel_width: f32) -> (f32, f32, f32) {
   let w = panel_width.max(1.);
   let img_w = w.max(BACKDROP_HEIGHT * BACKDROP_ASPECT);
@@ -167,7 +164,7 @@ mod tests {
     let tinted = tint_mask(&mask, rgb(0xdcf4ca), 0.5);
     assert_eq!(tinted.get_pixel(0, 0).0, [0xca, 0xf4, 0xdc, 0]);
     assert!(tinted.get_pixel(1, 0).0[3] > 100);
-    // Bottom edge fades cleanly to 0 even when only the top half of the shape is visible.
+    // even a cropped wave should fade to zero at the bottom
     assert!(tinted.get_pixel(1, 9).0[3] <= 4);
   }
 

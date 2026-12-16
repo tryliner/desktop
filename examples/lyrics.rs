@@ -1,5 +1,5 @@
-//! Click a line to seek. Wheel to browse; right-click to follow again.
-//! Middle-click to pause or resume. The demo supplies a clock, not a player.
+//! click a line to seek, scroll to browse, right-click to resume following
+//! middle-click pauses the demo clock. no audio plays here
 #[path = "../src/shared/ui/lyrics/mod.rs"]
 pub mod lyrics;
 use gpui::{MouseButton, WindowOptions, div, prelude::*};

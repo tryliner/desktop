@@ -7,8 +7,7 @@ use gpui_base::motion::Easing;
 
 use crate::shared::motion::repeat_progress;
 
-/// Vector 270° loading ring painted with `PathBuilder` rather than a rotated
-/// monochrome SVG sprite, avoiding atlas-edge bilinear bleeding during spin.
+/// draw the arc directly. rotating a sprite bleeds pixels from nearby atlas entries
 pub fn spinner(
   id: impl Into<ElementId>,
   size: Pixels,

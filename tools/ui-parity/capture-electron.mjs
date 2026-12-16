@@ -177,7 +177,7 @@ try {
   const destination = new URL(page.url());
   destination.hash = "/library";
   await page.goto(destination.href);
-  await page.reload(); // A hash-only navigation does not run the fixture bootstrap.
+  await page.reload(); // changing the hash alone skips fixture setup
   const shell = page.locator(".app-shell-enter");
   await shell.getByRole("button", { name: "Previous track" }).waitFor();
   await shell.getByText("Desk Mix", { exact: true }).first().waitFor();

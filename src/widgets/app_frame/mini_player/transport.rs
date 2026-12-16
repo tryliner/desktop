@@ -227,7 +227,7 @@ pub(super) fn row(
   let dispatch: Dispatch = Rc::new(action);
   let colors = page.into();
   let shuffle = IconButton {
-    // The 17px shape sits inside an 18px viewport to retain its half-pixel inset.
+    // 17px in an 18px viewport leaves a half-pixel inset
     dot: snapshot.shuffle,
     ..IconButton::new(
       "mini-shuffle",
@@ -328,7 +328,7 @@ fn play_button(
     cx,
   );
   let label = if snapshot.playing { "Pause" } else { "Play" };
-  // Keep the shape state alive while the loading ring is visible.
+  // keep the morph alive under the loading ring
   let endpoint = if snapshot.playing { 1. } else { 0. };
   let morph_progress = spring(
     "mini-play-morph",

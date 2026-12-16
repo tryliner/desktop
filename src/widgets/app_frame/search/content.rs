@@ -96,7 +96,7 @@ impl Search {
         .opacity(frame.opacity)
         .whitespace_nowrap()
     };
-    // Center the same 20px text slot for the live editor and both moving labels.
+    // both labels share the 20px editor slot
     let field = div()
       .relative()
       .w_full()
@@ -462,7 +462,7 @@ impl Search {
     cx: &mut Context<Self>,
   ) -> impl IntoElement {
     let colors = self.palette;
-    // GPUI snaps each flex item separately. Sum those same widths for the indicator.
+    // sum snapped widths since gpui rounds each flex item separately
     let widths = FILTER_TABS.map(|(_, _, _, width)| window.pixel_snap(px(width)));
     let gap = window.pixel_snap(px(6.));
     let height = px(30.);

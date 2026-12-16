@@ -63,8 +63,7 @@ impl Config {
 fn setting(value: Option<String>, default: &str) -> String {
   value
     .as_deref()
-    .map(str::trim)
-    .map(|value| value.trim_end_matches('/'))
+    .map(|value| value.trim().trim_end_matches('/'))
     .filter(|value| !value.is_empty())
     .unwrap_or(default)
     .to_owned()

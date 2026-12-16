@@ -1,5 +1,5 @@
-//! Settings uses Search's live popup morph. Warm the first dialog layout
-//! before advancing its clock, so mounting controls cannot skip the reveal.
+//! warm the first layout before starting the search morph so mounting
+//! controls cannot skip the opening frames
 use gpui::{Context, Window};
 
 use super::AppFrame;

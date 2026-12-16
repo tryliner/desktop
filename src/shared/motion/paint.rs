@@ -3,7 +3,7 @@ use gpui::{Div, Styled, canvas, div, img, point, prelude::*, px};
 use super::Frame;
 
 impl Frame {
-  /// Both textures occupy the final cover bounds throughout navigation.
+  /// keep both textures in the final cover bounds during navigation
   pub fn artwork(self, sharp: &'static str, soft: &'static str, radius: f32) -> Div {
     let image = |path| {
       img(path)
@@ -12,7 +12,7 @@ impl Frame {
         .size_full()
         .rounded(px(radius))
     };
-    // Compensate for source-over blending under a translucent parent.
+    // account for source-over blending under a translucent parent
     let sharp_weight = (1. - self.blur) / (1. - self.opacity * self.blur).max(0.001);
     div()
       .relative()
@@ -22,8 +22,7 @@ impl Frame {
       })
   }
 
-  /// Soften a single line using the glyph atlas. Only the original line takes
-  /// part in layout and accessibility. No framebuffer copy or CPU raster pass.
+  /// blur with atlas glyphs so only the original line affects layout and accessibility
   pub fn label(self, text: impl Into<gpui::SharedString>) -> Div {
     let text = text.into();
     let blur = self.blur;
@@ -42,7 +41,7 @@ impl Frame {
               let size = style.font_size.to_pixels(window.rem_size());
               let line = window.text_system().shape_line(text, size, &[run], None);
               let height = window.line_height();
-              // Golden-angle disk, with more weight near the center.
+              // golden-angle samples weighted toward the center
               for i in 0..SAMPLES {
                 let angle = i as f32 * 2.399963;
                 let radius = (i as f32 + 0.5) / SAMPLES as f32 * 5. * blur.sqrt();

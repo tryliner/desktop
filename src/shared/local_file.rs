@@ -19,7 +19,7 @@ pub(crate) fn atomic_replace(
     .filter(|parent| !parent.as_os_str().is_empty())
     .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Missing destination directory"))?;
   fs::create_dir_all(parent)?;
-  // Use the same volume so a failed write leaves the old file in place.
+  // keep the temp file on the same volume for an atomic rename
   let mut pending = tempfile::NamedTempFile::new_in(parent)?;
   write(pending.as_file_mut())?;
   if matches!(sync, SyncFile::BeforeReplace) {

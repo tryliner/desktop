@@ -1,5 +1,4 @@
-//! View-only fixture controls. Fields toggle sample content; no text input,
-//! user data, account operations or simulated server responses.
+//! sample fields only. no account data or network requests
 use super::{PREVIEW, Settings};
 use crate::shared::motion::ControlMotion;
 use gpui::{Context, Div, FontWeight, Window, div, prelude::*, px, rgba};
@@ -217,7 +216,7 @@ impl Settings {
           .bg(if delete {
             c.danger_fill
           } else if c.dark {
-            // The Electron account forms explicitly override primary buttons in dark.
+            // electron overrides primary buttons in dark account forms
             gpui::rgb(0xffffff)
           } else {
             c.accent.fill

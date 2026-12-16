@@ -106,9 +106,7 @@ pub(super) fn wave_settings_modal(
     )
   });
 
-  // Morph bounds, radius, opacity and focus blur on the same reversible spring
-  // as Search so the modal expands directly out of the settings button and
-  // collapses back into it.
+  // bounds, radius, opacity and blur share the reversible search spring
   let frame = morph.frame();
   let panel_bounds = morph.bounds(anchor, target);
   let from_radius = if from_glyph {
@@ -529,8 +527,7 @@ pub(super) fn wave_settings_modal(
         .child(frame.label("Play")),
     );
 
-  // Render content at the modal's final width inside the clipping morph panel
-  // so text never wraps or jumps while expanding out of the 52x32 button.
+  // lay out at full width so text stays put as the 52x32 button expands
   let measure_height = height_cell;
   let body = div()
     .relative()

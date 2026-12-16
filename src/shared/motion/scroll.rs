@@ -1,4 +1,4 @@
-//! Smooth kinetic wheel-scroll viewport; GPUI still measures and clips content.
+//! smooth wheel input while gpui handles layout and clipping
 use std::{
   cell::Cell,
   rc::Rc,
@@ -46,7 +46,7 @@ impl ScrollViewport {
 
   pub fn bind(&self, list: Stateful<Div>, owner: EntityId, line_height: Pixels) -> Stateful<Div> {
     let scroll = self.clone();
-    // Overflow::Scroll would also add GPUI's unfiltered wheel listener.
+    // native scrolling would register a second wheel listener
     list
       .overflow_hidden()
       .track_scroll(&self.handle)
@@ -83,13 +83,11 @@ impl ScrollViewport {
     if direct {
       offset.y = target;
     } else {
-      // Respond on the event itself. Same-direction packets add to the destination,
-      // not the distance still to travel, and never postpone the first frame.
+      // move on the first notch. later notches extend the target instead
       if continuing.is_none() {
         offset.y += (target - current) * 0.1;
       }
-      // Rebase at the last painted sample, not the oldest packet or a future
-      // deadline. Even an uninterrupted stream of notches advances each frame.
+      // restart from the last paint so a steady stream of events never stalls the scroll
       let start = continuing.map_or(now, |run| run.sampled);
       self.motion.travel.set(Some(Travel {
         start,

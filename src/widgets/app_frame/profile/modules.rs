@@ -1,5 +1,4 @@
-//! Profile listening modules. The caller supplies data and decoded artwork;
-//! this layer does not fetch, invent account history, or start playback.
+//! the caller supplies listening history and decoded artwork
 use std::{
   sync::Arc,
   time::{Duration, SystemTime},
@@ -326,11 +325,6 @@ fn titled_card(
           .overflow_hidden()
           .child(headline(title.into(), c))
           .when_some(range, |head, range| {
-            let label = match range {
-              ModuleRange::Week => "Week",
-              ModuleRange::Month => "Month",
-              ModuleRange::All => "All time",
-            };
             head.child(
               div()
                 .flex_shrink_0()
@@ -338,7 +332,7 @@ fn titled_card(
                 .line_height(px(20.))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.tertiary)
-                .child(label),
+                .child(range.short_label()),
             )
           }),
       )
@@ -492,11 +486,7 @@ fn artists(data: &[Artist], range: Option<ModuleRange>, c: Ink) -> Div {
               .line_height(px(20.))
               .font_weight(FontWeight::MEDIUM)
               .text_color(c.tertiary)
-              .child(match range {
-                ModuleRange::Week => "Week",
-                ModuleRange::Month => "Month",
-                ModuleRange::All => "All time",
-              }),
+              .child(range.short_label()),
           )
         }),
     )
@@ -830,7 +820,7 @@ fn placeholder(kind: ModuleKind, unavailable: bool, c: Ink) -> Div {
                 title
               }),
           )
-          // A placeholder without a live service must not claim a request timed out.
+          // a missing service is not a timeout
           .child(
             div()
               .text_size(px(12.))
@@ -1207,8 +1197,7 @@ impl Profile {
         let entries = editor.layout().columns(visible);
         let location = |kind| entries[column].iter().position(|entry| entry.kind == kind);
         if let (Some(from), Some(to)) = (location(drag.kind), location(target)) {
-          // The drop inserts before the target in that column. The editor
-          // owns the order and synchronously applies each bounded move.
+          // insert before the drop target. the editor applies each move synchronously
           for _ in to..from {
             editor.move_module(drag.kind, -1, cx);
           }
@@ -1339,7 +1328,7 @@ fn menu_item(id: &'static str, label: &'static str, selected: bool, c: Ink) -> g
     .child(label)
 }
 
-/// Same offline fixture as the Electron baseline, including cover dimensions/colors.
+/// offline electron fixture with matching cover sizes and colors
 #[cfg(test)]
 pub(super) fn fixture() -> ModuleData {
   use std::time::{Duration, UNIX_EPOCH};
@@ -1393,8 +1382,7 @@ pub(super) fn fixture() -> ModuleData {
       artist: "Liner Fixtures".into(),
       artwork: art.clone(),
     }]),
-    // Visitors' fixtures have no realtime presence, matching Electron. The
-    // owner fixture attaches a synthetic playing item separately.
+    // only the owner fixture has simulated playback
     now_playing: Data::Empty,
   }
 }

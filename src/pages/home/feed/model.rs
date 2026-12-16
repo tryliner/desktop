@@ -6,7 +6,7 @@ pub(crate) type Activate = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Clone, Default)]
 pub(crate) enum Feed {
-  /// No configured source: leave the local My Wave surface accessible.
+  /// my wave still opens locally without a source
   #[default]
   Unavailable,
   #[allow(
@@ -42,14 +42,14 @@ pub(crate) struct Card {
   pub art: Option<Arc<RenderImage>>,
   pub explicit: bool,
   pub duration_ms: Option<u64>,
-  /// Actions are supplied only for entities the current app can actually open/play.
+  /// only show actions the app can handle
   pub activate: Option<Activate>,
 }
 
 #[derive(Clone)]
 pub(crate) struct Mix {
   pub card: Card,
-  /// Precomputed cover and palette; no media IO during paint.
+  /// prepare the cover and palette before paint to avoid media io
   pub cover: Option<super::super::mix_art::Cover>,
   pub tint: Rgba,
   pub mark: Rgba,

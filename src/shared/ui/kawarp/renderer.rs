@@ -59,7 +59,7 @@ fn texture(
     mip_level_count: 1,
     sample_count: 1,
     dimension: gpu::TextureDimension::D2,
-    // Electron filters gamma-encoded values and rounds each pass to RGBA8.
+    // match electron by filtering gamma-encoded values and rounding each pass to rgba8
     format: gpu::TextureFormat::Rgba8Unorm,
     usage: gpu::TextureUsages::TEXTURE_BINDING | usage,
     view_formats: &[],
@@ -269,8 +269,8 @@ impl Kawarp {
     }
   }
 
-  /// The caller supplies canvas pixels (half the logical bounds) and a clock
-  /// that pauses while hidden. GPUI takes opaque BGRA, not RGBA.
+  /// pass half the logical dimensions and pause the clock while hidden
+  /// returns opaque bgra pixels for gpui
   pub(crate) fn render(
     &mut self,
     width: u32,

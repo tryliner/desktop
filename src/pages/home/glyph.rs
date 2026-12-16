@@ -1,4 +1,4 @@
-//! Native WaveGlyph dot matrix. Geometry and timing follow Electron's Home hero.
+//! dot spacing and timing match the electron home hero
 use std::{
   cell::RefCell,
   rc::Rc,

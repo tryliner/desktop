@@ -1,5 +1,4 @@
-//! CPU-side preparation of Main's five-pixel Bayer mix art. The caller
-//! supplies already-decoded artwork; this does not read files or fetch URLs.
+//! 5px bayer mix covers from decoded artwork
 use std::sync::Arc;
 
 use gpui::{RenderImage, Rgba as Tint};
@@ -31,7 +30,7 @@ impl Cover {
   }
 }
 
-/// Prepare cached GPUI textures off the render path.
+/// cache textures outside the render path
 pub(super) fn dither(art: &DynamicImage, tint: Tint) -> Option<Cover> {
   if art.width() == 0 || art.height() == 0 {
     return None;
@@ -52,7 +51,7 @@ pub(super) fn dither(art: &DynamicImage, tint: Tint) -> Option<Cover> {
 
 fn shade(image: &mut RgbaImage, tint: Tint) {
   let width = image.width() as f32;
-  // Match CSS's premultiplied sRGB stops on the opaque dither backing.
+  // match premultiplied srgb stops over the opaque dither layer
   for (x, y, pixel) in image.enumerate_pixels_mut() {
     let t = (width + x as f32 - y as f32) / (2. * width);
     let from = (1. - t) * tint.a;
@@ -89,8 +88,7 @@ fn dots(cover: &RgbaImage, scale: f32) -> RgbaImage {
       let bottom = ((cy + physical + 1.).ceil() as u32).min(result.height());
       for py in top..bottom {
         for px in left..right {
-          // Integrate the area of the circle inside the pixel, rather
-          // than feathering its centre with a linear distance ramp.
+          // use the area inside the circle, not the distance from the pixel center
           const SAMPLES: u32 = 8;
           let dx = px as f32 + 0.5 - cx;
           let dy = py as f32 + 0.5 - cy;
@@ -113,7 +111,7 @@ fn dots(cover: &RgbaImage, scale: f32) -> RgbaImage {
           let [db, dg, dr, _] = result.get_pixel(px, py).0;
           let mix =
             |src: u8, dst: u8| (dst as f32 + (src as f32 - dst as f32) * amount).round() as u8;
-          // RenderImage stores native BGRA bytes.
+          // native bgra byte order
           result.put_pixel(px, py, Rgba([mix(b, db), mix(g, dg), mix(r, dr), 255]));
         }
       }
@@ -135,8 +133,7 @@ mod tests {
 
   #[test]
   fn reference_gradient_matches_chromium_within_one_channel_step() {
-    // Interior background samples from the Main fixture's art-only
-    // screenshot after accounting for its fractional top edge.
+    // sampled inside the artwork after accounting for its fractional top edge
     let mut image = RgbaImage::from_pixel(175, 175, Rgba([11, 11, 11, 255]));
     shade(&mut image, gpui::rgb(0x2b2358));
     for (x, y, expected) in [

@@ -9,8 +9,7 @@ use crate::shared::motion::ControlMotion;
 
 use super::{Card, Colors, Mix, POSTER, carousel::Carousel};
 
-// Keep the original backing chip. The wide, solid E is its own mask so
-// the font baseline and side bearings can't move it inside the chip.
+// a separate e mask keeps font bearings from shifting the badge
 const EXPLICIT_GLYPH: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 13 13"><path d="M3.75 3.225H9.25V4.475H5V5.875H9.25V7.125H5V8.525H9.25V9.775H3.75Z"/></svg>"#;
 
 fn explicit_badge(colors: Colors) -> gpui::Stateful<Div> {
@@ -90,8 +89,7 @@ pub(super) fn poster_body(card: &Card, cover: Div, colors: Colors) -> Div {
     .flex()
     .flex_col()
     .gap(px(8.))
-    // Main's zero-sized context-menu anchor still occupies one 24px line.
-    // Keep that measured pacing without showing a menu with no real actions.
+    // the empty context menu anchor still takes a 24px line in electron
     .pb(px(24.))
     .child(cover)
     .child(
@@ -142,8 +140,7 @@ fn mix_number(title: &str, index: usize) -> String {
 }
 
 fn tracked_mix_text(text: &str, tracking: f32) -> Div {
-  // GPUI doesn't expose letter-spacing. The fixed MIX label and ASCII
-  // digits use separate glyph boxes, each with the CSS trailing spacing.
+  // gpui has no letter spacing, so each mix glyph includes its trailing gap
   div().flex().children(
     text
       .chars()
@@ -152,13 +149,11 @@ fn tracked_mix_text(text: &str, tracking: f32) -> Div {
 }
 
 pub(super) fn mix_art(mix: &Mix, index: usize, scale_factor: f32) -> Div {
-  // GPUI measures the 45° ramp across one side of the square; CSS
-  // measures across its diagonal, so expand the stop span by √2.
+  // css measures the 45 degree gradient along the diagonal, gpui along a side
   const OVERHANG: f32 = (std::f32::consts::SQRT_2 - 1.) / 2.;
   let cover = if let Some(prepared) = &mix.cover {
-    // The bitmap already includes the object-cover crop and CSS gradient.
-    // Fill the snapped content box as Canvas does. At fractional scale,
-    // a one-device-pixel width/height difference must not crop it twice.
+    // the bitmap already has the crop and gradient. a second crop can
+    // throw off the edges by a pixel at fractional scales
     art(None, POSTER, rgb(0x0b0b0b)).child(
       img(prepared.at_scale(scale_factor))
         .size_full()

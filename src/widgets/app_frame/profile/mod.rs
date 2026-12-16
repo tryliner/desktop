@@ -334,8 +334,7 @@ impl Render for Profile {
     let surface = rgb(if dark { 0x161618 } else { 0xeeeef1 });
     let viewport = window.viewport_size();
     let max_height = viewport.height * 0.85;
-    // Keep the side-panel split at supported desktop widths. Resize the editor
-    // below that only when required to keep both panes inside the dialog.
+    // shrink the editor only when both panes would overflow
     let editor_width =
       px(EDITOR_WIDTH).min(((viewport.width - px(32. + CARD_GAP)) * 0.55).max(px(0.)));
     let active_slot = if self.editor.is_some() || self.leaving_editor.is_some() {
@@ -380,8 +379,7 @@ impl Render for Profile {
       .max_h(max_height)
       .id("listener-profile")
       .flex()
-      // Paint the profile after the side editor, like the source's stacking
-      // contexts. Both keep their shadow; neither tints the profile's cards.
+      // paint the profile last so the editor shadow stays behind the cards
       .flex_row_reverse()
       .items_stretch()
       .when_some(

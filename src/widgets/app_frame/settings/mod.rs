@@ -15,8 +15,8 @@ mod storage;
 mod switch;
 mod youtube;
 
-// Use the same family for painted labels and measured controls. On Linux,
-// SF Pro otherwise resolves to a platform fallback with narrower metrics.
+// measure and paint with the same font. the linux fallback for sf pro
+// can be narrower
 const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
   "Inter"
 } else {
@@ -210,8 +210,7 @@ impl Settings {
     use crate::shared::motion::{HEADING_SWAP, TextSwap};
 
     let (title, description) = self.tab.header();
-    // One keyed track for the pair, independent of body layers and scroll.
-    // Even on reversal the outgoing subtitle belongs to its original tab.
+    // key both lines by tab so a reversal keeps the right subtitle
     let layers = TextSwap::sample(
       "settings-heading-roll",
       self.tab,
@@ -231,9 +230,7 @@ impl Settings {
       .relative()
       .flex_1()
       .min_w_0()
-      // Keep the 26px line spacing throughout the roll. A shared mask
-      // with headroom lets glyphs fade in whole instead of cutting them
-      // at a line boundary as they enter.
+      // keep the 26px line spacing and leave room for whole glyphs in the mask
       .child(
         div()
           .absolute()
@@ -427,8 +424,7 @@ impl Settings {
     self.picker = None;
     if !matches!(self.screen, Screen::Working(_)) {
       self.screen = Screen::Main;
-      // Storage::overview prepares media directories. A preview-only tab must
-      // not create them simply because the settings dialog was opened.
+      // storage overview creates media directories even on a read
       if self.tab == Tab::Storage {
         self.refresh(cx);
       }
@@ -784,11 +780,11 @@ impl Settings {
         .as_ref()
         .map(|(snapshot, started, seed)| (snapshot, body_old_alpha(now, *started, *seed)));
       self.body_fade.outgoing = match old {
-        // Direct reversal preserves the original mixture on its first frame.
+        // reuse the current blend on the first frame of a reversal
         Some((snapshot, alpha)) if snapshot.tab == self.tab => {
           (1. - alpha > 0.).then(|| (current.clone(), now, 1. - alpha))
         }
-        // Do not turn a barely visible intermediary into a full-strength page.
+        // avoid flashing a barely visible tab at full opacity
         Some((snapshot, alpha)) if alpha >= 0.5 => Some((snapshot.clone(), now, 0.96)),
         _ => Some((current.clone(), now, 0.96)),
       };
@@ -959,8 +955,7 @@ impl Render for Settings {
       .text_color(c.primary)
       .text_size(px(13.))
       .line_height(px(SETTINGS_LINE_HEIGHT))
-      // While the theme moves, every sidebar label needs the live disk.
-      // Keep scroll-time paint reuse for the settled palette only.
+      // reuse sidebar paint only once the theme wave settles
       .child(if self.disk.is_some() || self.opening_blur > 0.01 {
         self.sidebar.clone().into_element()
       } else {

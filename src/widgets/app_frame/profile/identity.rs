@@ -19,7 +19,7 @@ const CLOCK: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16
 const CHECK: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3.4 8.5 3.1 3.1 6-7.1"/></svg>"#;
 
 #[derive(Clone, Copy)]
-#[allow(dead_code)] // Only supplied by explicit viewer fixtures until the social service is wired.
+#[allow(dead_code)] // only viewer fixtures supply this until the social service lands
 pub(super) enum Friendship {
   NoneYet,
   Sent,
@@ -32,7 +32,7 @@ pub(super) struct SocialPerson {
   pub avatar_url: Option<String>,
 }
 
-/// Explicit data/capabilities only. A local profile leaves this empty.
+/// local profiles leave this empty
 #[derive(Default)]
 pub(super) struct Social {
   pub online: bool,
@@ -669,7 +669,7 @@ impl Profile {
         Friendship::NoneYet => ("Add friend",PLUS), Friendship::Sent => ("Request sent",CLOCK),
         Friendship::Received => ("Accept",CHECK), Friendship::Friends => ("Friends",SOCIAL),
       };
-      // The public preview has no friendship service; never simulate mutations.
+      // no friendship service in the public preview
       div().flex().gap(px(8.)).child(
         pill("profile-friend",label,glyph,compact_friend,c).a11y_disabled(true)
           .when(matches!(state,Friendship::NoneYet|Friendship::Received), |_| {
@@ -1015,7 +1015,7 @@ mod tests {
   fn local_profile_does_not_fetch_remote_avatars() {
     assert!(avatar_source("").is_none());
     assert!(avatar_source("https://example.invalid/avatar.png").is_none());
-    // File URLs need a drive letter on Windows and a Unix path elsewhere.
+    // file urls need a drive letter on windows
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("avatar.png");
     let file_url = url::Url::from_file_path(&path).unwrap();

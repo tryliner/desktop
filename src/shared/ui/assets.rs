@@ -15,7 +15,7 @@ macro_rules! embedded_assets {
 
 const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "library/shuffle.svg",
-  // Solar player glyphs: assets/settings/LICENSE-Solar and LICENSE-THIRD-PARTY.
+  // solar player glyphs: assets/settings/LICENSE-Solar and LICENSE-THIRD-PARTY
   "player/equalizer-active.svg",
   "player/equalizer.svg",
   "player/open.svg",
@@ -25,7 +25,7 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "queue/shuffle.svg",
   "queue/repeat.svg",
   "queue/trash.svg",
-  // Mingcute, see assets/navigation/LICENSE.
+  // mingcute: assets/navigation/LICENSE
   "queue/more.svg",
   "player/repeat-one.svg",
   "player/repeat.svg",
@@ -37,7 +37,7 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "mini_player/volume-high.svg",
   "home/my-wave-backdrop-dark.png",
   "home/my-wave-backdrop-light.png",
-  // Profile glyph attribution: assets/profile/LICENSE-MODULE-ICONS.
+  // profile glyphs: assets/profile/LICENSE-MODULE-ICONS
   "profile/module-lock.svg",
   "profile/module-album.svg",
   "profile/module-check.svg",
@@ -48,14 +48,14 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "profile/module-pin.svg",
   "profile/module-playlist.svg",
   "profile/module-time.svg",
-  // Monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE).
+  // monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE)
   "home/play.svg",
   "home/pause.svg",
   "home/settings.svg",
   "home/check.svg",
   "settings/search.svg",
   "settings/account.svg",
-  // Monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE).
+  // monochrome paths adapted from @mingcute/react 1.4.1 (assets/navigation/LICENSE)
   "settings/account-mail.svg",
   "settings/account-lock.svg",
   "settings/account-google.svg",
@@ -115,7 +115,7 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = embedded_assets![
   "window/maximize.svg",
   "window/restore.svg",
   "window/close.svg",
-  // Light cover renders of the stock artwork and palette from main (188cbe88).
+  // light covers use the stock artwork and palette from main (188cbe88)
   "library/likes-cover-light.png",
   "library/likes-cover-light-soft.png",
   "library/cached-songs-cover-light.png",

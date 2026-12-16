@@ -1,6 +1,6 @@
-//! Liner Canvas timing, matching main's features/lyrics/canvas.
-//! Media time drives highlights; a separate monotonic clock lets glides and
-//! exit fades finish while playback is paused.
+//! match the timing in main under features/lyrics/canvas
+//! highlights follow playback. glides and fades use a separate clock so they
+//! can finish while paused
 use super::{Demand, Line, Song, Token};
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -67,19 +67,25 @@ struct Fog {
   to: f32,
   start: f64,
 }
+
 impl Fog {
+  const DURATION_MS: f64 = 450.0;
+
   fn value(&self, now: f64) -> f32 {
-    self.from + (self.to - self.from) * curve((now - self.start) / 450.0, 0.22, 1.0, 0.36, 1.0)
+    let progress = (now - self.start) / Self::DURATION_MS;
+    self.from + (self.to - self.from) * curve(progress, 0.22, 1.0, 0.36, 1.0)
   }
+
   fn retarget(&mut self, to: f32, now: f64) {
     if self.to != to {
       self.from = self.value(now);
       self.start = now;
-      self.to = to
+      self.to = to;
     }
   }
+
   fn moving(&self, now: f64) -> bool {
-    self.to != self.from && now - self.start < 450.0
+    self.to != self.from && now - self.start < Self::DURATION_MS
   }
 }
 
@@ -110,7 +116,7 @@ impl Glide {
 struct Clock {
   exit: f64,
   seen: Option<f64>,
-  // Prefix maximum preserves overlapping voices when seeking by binary search.
+  // a running maximum keeps overlapping voices in range during binary search
   through: f64,
 }
 

@@ -1,4 +1,4 @@
-//! Keyed enter/exit animation. Each layer has a single track for all its content.
+//! one animation track per keyed layer
 mod controls;
 mod feedback;
 mod morph;
@@ -121,8 +121,8 @@ impl Track {
 
   fn sample(&mut self, now: Instant, _preset: Preset, exiting: bool) -> bool {
     let elapsed = now.saturating_duration_since(self.start);
-    // Search and Settings share a single normalized spring for travel, fade
-    // and focus. Presence retains the outgoing layers across rapid reversals.
+    // search and settings share one spring for travel, fade and focus
+    // keep outgoing layers alive in case the transition reverses
     #[cfg(test)]
     if let Preset::Popup { travel } = _preset {
       let target = if exiting { 0. } else { 1. };
@@ -167,7 +167,7 @@ impl Track {
     } else {
       cubic_bezier(0.2, 0., 0.25, 1.)(progress)
     };
-    // Hold the defocus through the first part of the reveal, while opacity rises.
+    // hold the blur while the layer starts fading in
     let focus = if exiting {
       cubic_bezier(0.18, 0.65, 0.32, 1.)(progress)
     } else {
@@ -228,8 +228,8 @@ impl<K: Copy + Eq> Presence<K> {
     &self.layers
   }
 
-  /// Sample before retargeting so even a reversal between frames preserves velocity.
-  /// The current layer is painted last and owns input. None exits all layers.
+  /// sample before retargeting to keep velocity on mid-frame reversals
+  /// the top layer takes input. pass `None` to dismiss all layers
   pub fn update(&mut self, target: Option<K>, now: Instant, reduce_motion: bool) -> bool {
     let immediate = !self.mounted || reduce_motion;
     self.mounted = true;

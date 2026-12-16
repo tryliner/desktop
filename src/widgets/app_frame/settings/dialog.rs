@@ -96,8 +96,7 @@ pub(crate) fn dialog(
           spread_radius: px(0.),
           inset: false,
         }])
-        // Like Search results, clip a stable layout rather than scaling the text
-        // or reflowing controls into a few pixels during the morph.
+        // clip the full layout during the morph so controls never reflow
         .child(
           div()
             .absolute()

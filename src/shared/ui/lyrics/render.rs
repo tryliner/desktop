@@ -1,4 +1,4 @@
-//! Native port of Liner's features/lyrics/canvas layout and paint passes.
+//! layout and painting from features/lyrics/canvas
 use super::{
   Align, Line, Song,
   motion::{self, Motion},
@@ -30,8 +30,8 @@ struct Piece {
 
 fn shape(text: &str, size: f32, weight: FontWeight, window: &Window) -> ShapedLine {
   let text = text.replace(['\n', '\r'], " ");
-  // The Linux default fallback is often a wider bold DejaVu face.
-  // Leave mixed tokens to the shaper so Latin runs still use Montserrat.
+  // the default linux fallback is often a wider bold face
+  // let the shaper handle mixed tokens so latin runs keep montserrat
   let family = if cfg!(target_os = "linux")
     && text.starts_with(|c: char| matches!(c, '\u{0600}'..='\u{06ff}'))
     && !text.contains(|c: char| c.is_ascii_alphanumeric())
@@ -71,8 +71,7 @@ fn align(row: &mut [Piece], line: &Line, max: f32, ink: f32) {
   }
 }
 
-// Shape once per song. A word can span several timed syllables; resizing
-// repositions the whole word without touching the shaper or the atlas.
+// shape once per song. resize moves whole words, even across timed syllables
 struct Block {
   pieces: Vec<Piece>,
   space: f32,
@@ -310,8 +309,7 @@ fn rect(x: f32, y: f32, w: f32, h: f32) -> Bounds<Pixels> {
   Bounds::new(point(px(x), px(y)), size(px(w), px(h)))
 }
 
-// The glyph atlas takes a solid tint. Only the live edge needs narrow
-// coverage bands; the completed part is a single clipped paint.
+// only the moving edge needs coverage bands. paint the rest in one clip
 fn sweep(
   window: &mut Window,
   shape: &ShapedLine,
@@ -409,7 +407,7 @@ fn note(window: &mut Window, x: f32, y: f32, alpha: f32, state: Option<motion::I
   path.close();
   let Ok(note) = path.build() else { return };
   if let Some(state) = state {
-    // Match the illuminated portion of the note without blurring a whole layer.
+    // follow the lit part of the note without blurring the whole layer
     let surface = y + (state.shift + (4. - state.height) / 24.) * 32.;
     let start = surface.max(y + 4.);
     let height = y + 28. - start;

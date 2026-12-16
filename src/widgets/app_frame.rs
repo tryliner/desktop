@@ -205,7 +205,7 @@ impl AppFrame {
   }
 }
 
-// Cache the page behind Settings, but not during a page or theme transition.
+// skip the background cache during page and theme transitions
 struct Backdrop(gpui::WeakEntity<AppFrame>);
 impl Render for Backdrop {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

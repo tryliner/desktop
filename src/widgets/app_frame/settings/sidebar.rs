@@ -12,9 +12,7 @@ use super::{
 };
 use crate::shared::motion::{ControlMotion, color_transition, physics_spring};
 
-// A wheel event in the content pane invalidates Settings, not the navigation.
-// Let GPUI reuse its layout and paint while keeping input, scrolling and
-// motion frame requests attached to their own reactive boundary.
+// isolate sidebar layout and paint from scroll events in the content pane
 pub(super) struct Sidebar(pub(super) WeakEntity<Settings>);
 
 impl Render for Sidebar {
@@ -31,8 +29,8 @@ impl Render for Sidebar {
 }
 
 impl Settings {
-  // Selection, query and hover are owned by Settings. GPUI tracks changes
-  // to the sidebar's inherited text color, bounds and child views itself.
+  // settings owns selection, query and hover. gpui tracks inherited
+  // color, bounds and child views
   pub(super) fn invalidate_sidebar(&self, cx: &mut Context<Self>) {
     self.sidebar.update(cx, |_, cx| cx.notify());
   }
@@ -325,8 +323,7 @@ impl Settings {
           .children(sections),
       );
 
-    // The pinned footer is not at the search field's height, especially
-    // when the navigation list is scrolled. Sample its own footprint.
+    // sample the pinned footer itself, not the scrolling search area
     let (footer, footer_colors) = self.theme_label("settings-sidebar-footer");
     let footer = footer
       .mx(px(10.))

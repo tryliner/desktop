@@ -1,4 +1,4 @@
-//! Only the native player's media directory belongs to this store.
+//! only manages media owned by the native player
 mod files;
 
 use crate::shared::local_file::{SyncFile, atomic_replace};
@@ -78,6 +78,7 @@ impl Overview {
   pub fn music(self) -> u64 {
     self.liked.bytes + self.imported.bytes + self.shared.bytes
   }
+
   pub fn total(self) -> u64 {
     self.music() + self.cache.bytes
   }
@@ -151,12 +152,15 @@ impl Storage {
   pub fn prefs(&self) -> &Preferences {
     &self.config.preferences
   }
+
   pub fn custom(&self) -> bool {
     self.config.location.is_some()
   }
+
   pub fn root(&self) -> PathBuf {
     self.destination(self.config.location.as_ref())
   }
+
   pub fn destination(&self, base: Option<&PathBuf>) -> PathBuf {
     base
       .unwrap_or(&self.default_base)
@@ -183,6 +187,7 @@ impl Storage {
 #[cfg(test)]
 mod tests {
   use super::*;
+
   #[test]
   fn estimates_and_units_match_the_storage_panel() {
     let mut stats = Overview::default();

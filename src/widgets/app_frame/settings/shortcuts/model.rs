@@ -1,4 +1,4 @@
-//! Local preview only. No global bindings or player state are touched.
+//! preview only. no global bindings or player changes
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Scope {
   Main,

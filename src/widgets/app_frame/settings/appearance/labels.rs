@@ -1,5 +1,5 @@
-// Visible settings copy from Electron's src/languages/locales, in LOCALE_OPTIONS order.
-// The preview is scoped to this page; it never changes the application locale.
+// electron strings from src/languages/locales in locale option order.
+// previewing a language leaves the app locale alone
 pub(super) type Label = (&'static str, &'static str);
 pub(super) struct Labels {
   pub language: Label,

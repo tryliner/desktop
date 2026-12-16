@@ -163,7 +163,7 @@ fn x11_origin(window: &Window) -> Option<gpui::Point<Pixels>> {
   let RawWindowHandle::Xcb(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw() else {
     return None;
   };
-  // ConfigureNotify can report client-relative coordinates after a reparent or resize.
+  // after a reparent or resize, window events may report client coordinates
   let (connection, screen) = x11rb::connect(None).ok()?;
   let root = connection.setup().roots.get(screen)?.root;
   let origin = connection

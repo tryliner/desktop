@@ -1,4 +1,4 @@
-//! Mirrors the Electron shortcut editor. All interactions stay inside this preview.
+//! shortcut edits stay in this preview
 mod model;
 use super::{Settings, controls::measure_text};
 use crate::shared::motion::{

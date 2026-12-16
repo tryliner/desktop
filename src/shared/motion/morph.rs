@@ -11,15 +11,14 @@ use super::{Frame, physics_spring};
 pub(super) const POPUP_SPRING: gpui::SpringConfig = gpui::SpringConfig::new(520., 41., 0.8);
 pub(super) const POPUP_EPSILON: f32 = 0.0004;
 
-/// Geometry, opacity and focus follow the same reversible spring.
+/// one reversible spring drives geometry, opacity and focus
 #[derive(Clone, Copy)]
 pub struct Morph {
   pub progress: f32,
   reduced: bool,
 }
 
-/// A pair of clipped lines driven by one reversible timeline. At zero the
-/// upper line is at rest. At one the lower line occupies the same baseline.
+/// the upper line sits on the baseline at zero, the lower one at one
 pub struct TextSwitch {
   pub upper: Frame,
   pub lower: Frame,

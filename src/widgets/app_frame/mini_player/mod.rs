@@ -30,7 +30,7 @@ pub(crate) enum Action {
 
 pub(crate) type Dispatch = Rc<dyn Fn(Action, &mut App)>;
 
-/// A view of a non-idle current track. The player owns transport state.
+/// the player owns transport state
 #[derive(Clone)]
 pub(crate) struct Snapshot {
   pub(crate) track: TrackDisplay,

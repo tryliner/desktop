@@ -69,6 +69,14 @@ pub(super) enum ModuleRange {
 }
 
 impl ModuleRange {
+  pub(super) const fn short_label(self) -> &'static str {
+    match self {
+      Self::Week => "Week",
+      Self::Month => "Month",
+      Self::All => "All time",
+    }
+  }
+
   pub(super) const fn label(self) -> &'static str {
     match self {
       Self::Week => "This week",
@@ -218,8 +226,7 @@ impl ModuleLayout {
     }
     for kind in ModuleKind::DEFAULT_ORDER {
       if !entries.iter().any(|entry| entry.kind == kind) {
-        // A newly introduced section is available to show but doesn't change
-        // an existing owner layout without an explicit decision.
+        // new sections stay opt-in for existing layouts
         entries.push(ModuleEntry {
           kind,
           visible: false,
@@ -266,7 +273,7 @@ impl Draft {
     if display_name.is_empty() {
       return Err(DraftError::DisplayNameEmpty);
     }
-    // Count UTF-16 units, matching the desktop editor's limits.
+    // the desktop editor counts utf-16 units
     if display_name.encode_utf16().count() > 64 {
       return Err(DraftError::DisplayNameTooLong);
     }
@@ -292,7 +299,7 @@ impl Draft {
   }
 }
 
-/// Explicit device-local owner edits. No account API or publishing happens here.
+/// owner edits stay on this device
 #[derive(Clone)]
 pub(super) struct DraftStore(PathBuf);
 
@@ -1017,7 +1024,7 @@ impl Render for ProfileEditor {
         (current.bio.trim().encode_utf16().count() > 300).then_some("About me is too long"),
         c,
       ));
-    // Main omits Connect when no authorized OAuth capability was supplied.
+    // hide connect unless the caller provides oauth
     let integrations = card(Some("Integrations"), c).child(
       div()
         .h(px(44.))

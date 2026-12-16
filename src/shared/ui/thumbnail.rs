@@ -3,8 +3,7 @@ use std::{future::Future, sync::Arc};
 use gpui::{App, Asset, ImageSource, Img, Pixels, RenderImage, img};
 use image::{Frame, ImageFormat, imageops::FilterType};
 
-/// Resize the cover once at its physical display size so the renderer does not
-/// have to minify the full cover every time it draws the sidebar.
+/// resize once per display size instead of downscaling on every sidebar paint
 pub fn thumbnail(path: &'static str, size: Pixels) -> Img {
   img(ImageSource::Custom(Arc::new(move |window, cx| {
     let edge = (f32::from(size) * window.scale_factor())
@@ -37,7 +36,7 @@ impl Asset for Thumbnail {
       let mut pixels = cover
         .resize_exact(key.edge, key.edge, FilterType::Lanczos3)
         .into_rgba8();
-      // GPUI's RenderImage stores BGRA pixels.
+      // gpui expects bgra
       for pixel in pixels.pixels_mut() {
         pixel.0.swap(0, 2);
       }

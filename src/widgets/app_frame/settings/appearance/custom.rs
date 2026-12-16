@@ -1,4 +1,4 @@
-//! Hue and saturation preview for the last accent swatch. No persistent settings.
+//! temporary hue and saturation for the last swatch
 use crate::shared::motion::ControlMotion;
 use gpui::{
   Anchor, AnchoredPositionMode, Bounds, BoxShadow, Context, CursorStyle, Div, KeyDownEvent,
@@ -61,7 +61,7 @@ pub(super) struct Picker {
 
 impl Default for Picker {
   fn default() -> Self {
-    // The reference starts at #FF7A59.
+    // electron starts at #ff7a59
     Self {
       open: false,
       dragging: false,
@@ -80,8 +80,7 @@ impl Picker {
   }
 }
 
-// GPUI's image textures are BGRA. Cache both surfaces; moving the selector
-// updates a small handle, not the texture or a set of per-pixel elements.
+// cache both bgra textures so only the handle moves
 static FIELD: LazyLock<Arc<RenderImage>> = LazyLock::new(|| {
   let pixels = RgbaImage::from_fn(376, 232, |x, y| {
     let color = Color {

@@ -1,4 +1,4 @@
-//! Pointer feedback without moving the hit box or replacing click/focus behavior.
+//! animate pointer feedback without moving the hit box or taking over focus
 use std::time::{Duration, Instant};
 
 use gpui::{App, Div, Element, Entity, MouseButton, Stateful, Window, prelude::*};
@@ -38,8 +38,7 @@ impl Pointer {
     }
   }
 
-  // A down/up pair can arrive between two paints. Give the spring an impulse
-  // even then, without delaying the click or scheduling a per-control timer.
+  // a click can fit between paints. give the spring a kick even then
   fn target(&self, now: Instant, reduced: bool) -> (f32, bool) {
     let impulse = !reduced
       && !self.down
@@ -58,9 +57,9 @@ impl Pointer {
 }
 
 pub trait ControlMotion: Sized {
-  /// Use for controls that already implement their own hover (e.g. tabs).
+  /// for controls that handle hover themselves, like tabs
   fn press_motion(self, window: &mut Window, cx: &mut App) -> Self;
-  /// Use when this control has no other hover choreography.
+  /// for controls without their own hover effect
   fn pointer_motion(self, window: &mut Window, cx: &mut App) -> Self;
 }
 
@@ -103,9 +102,8 @@ fn feedback(
     .when(alpha < 1., |button| button.opacity(alpha.max(0.)))
     .focus_visible(|style| style.border_1().border_color(gpui::rgb(0x888888)))
     .when(hover, |button| {
-      // GPUI also reports enter when layout moves under a stationary mouse.
-      // Scrolling through swatches must not start a spring on every one.
-      // Keep native leave for scrolling away, keyboard input and window exit.
+      // scrolling can move a swatch under a stationary pointer. ignore those
+      // enters but keep native leave events for scroll, keyboard and window exit
       let enter = state.clone();
       let leave = state.clone();
       button

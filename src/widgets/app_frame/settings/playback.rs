@@ -2,7 +2,7 @@ use gpui::{Context, Div, Window, div, prelude::*, px};
 
 use super::Settings;
 
-// UI preview only. Never read or change the host's output device.
+// leave the system output device alone in the preview
 pub(super) struct PlaybackState {
   autoplay: bool,
   double_click: usize,

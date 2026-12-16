@@ -179,7 +179,7 @@ impl Popup {
         cx,
       )
     });
-    // Leave the player accessible even with the reverb ruler expanded.
+    // leave room for the player when reverb expands
     let room = (f32::from(window.viewport_size().height) - 90.).max(1.);
     let tighten = ((484. + extra - room) / 7.).clamp(0., 8.);
     let depth = extra * (112. - tighten) / 112.;

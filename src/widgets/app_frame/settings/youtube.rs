@@ -1,4 +1,4 @@
-//! YouTube settings preview. Switches are view state only; no account or service is connected.
+//! youtube switches stay local to this preview
 use std::time::Duration;
 
 use gpui::{Context, Div, FontWeight, Rgba, Role, Window, div, prelude::*, px, rgb};

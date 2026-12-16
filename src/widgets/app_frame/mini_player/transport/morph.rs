@@ -1,5 +1,5 @@
-// Only the two Solar paths used by Main's Play/Pause button are sampled here.
-// Point correspondence is from Main's morphicons 2.0.2 plan, at 64 points per contour.
+// solar play and pause paths only. the morphicons 2.0.2 plan in main
+// pairs 64 points per contour
 use gpui::{
   FillOptions, FillRule, IntoElement, PathBuilder, PathStyle, Pixels, Rgba, Styled, canvas, point,
   px,

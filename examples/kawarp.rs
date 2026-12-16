@@ -1,4 +1,4 @@
-//! Click to swap covers. Right-click to cover or uncover the background.
+//! click to swap covers, right-click to cover or reveal the background
 #[path = "../src/shared/ui/kawarp/mod.rs"]
 mod kawarp;
 

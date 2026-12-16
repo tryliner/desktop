@@ -91,7 +91,7 @@ impl FrameLayout<'_> {
 
     let width =
       (f32::from(window.viewport_size().width) - SIDEBAR_WIDTH - 3. * FRAME_INSET).max(0.);
-    // Keep the page at its original width. Only the clip edge follows the spring.
+    // only the clip edge follows the spring, not the page width
     let travel = (super::queue::WIDTH + FRAME_INSET).min(width);
     let shift = self
       .queue

@@ -1,4 +1,4 @@
-//! Local preview only. Nothing here contacts Discord or persists preferences.
+//! local preview only. no discord calls or saved preferences
 use gpui::{Context, Div, FontWeight, Window, div, prelude::*, px};
 
 use super::Settings;

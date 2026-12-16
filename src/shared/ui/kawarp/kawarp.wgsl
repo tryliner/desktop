@@ -1,4 +1,4 @@
-// Album work stays at 160². Only warp and finish run on an ordinary frame.
+// prepare covers at 160x160. only warp and finish run per frame
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var linear: sampler;
 @group(0) @binding(2) var dest: texture_storage_2d<rgba8unorm, write>;
@@ -25,8 +25,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
         textureStore(dest, id.xy, vec4f(tint, c.a));
         return;
     }
-    // Each tap lies halfway between four texels. Sum in float to avoid
-    // accumulating hardware bilinear rounding bias over eight passes.
+    // average four texels in float. hardware bilinear rounding drifts over eight passes
     let p = vec2i(id.xy);
     let hi = i32(params.x);
     let lo = -hi - 1;
@@ -55,8 +54,8 @@ fn permute(x: vec3f) -> vec3f {
     return n - floor(n * (1.0 / 289.0)) * 289.0;
 }
 
-// Keep main's simplex lattice and operation order: even small changes
-// in the first two samples shift the entire second domain.
+// keep the simplex lattice and operation order from main. small errors in
+// the first two samples shift the entire second domain
 fn snoise(v: vec2f) -> f32 {
     let c = vec4f(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
     let cell = floor(v + dot(v, c.yy));
@@ -103,7 +102,7 @@ fn hash(pos: vec3f) -> f32 {
 @compute @workgroup_size(16, 16)
 fn finish(@builtin(global_invocation_id) id: vec3u) {
     if any(id.xy >= textureDimensions(dest)) { return; }
-    // WebGL's quad maps the first uploaded row to the bottom edge.
+    // webgl maps the first uploaded row to the bottom edge
     let pixel = vec2u(id.x, textureDimensions(dest).y - 1u - id.y);
     let center = uv_at(pixel) - 0.5;
     let color = sample_at(center / 1.18 + 0.5).rgb * (1.0 - dot(center, center) * 0.3);

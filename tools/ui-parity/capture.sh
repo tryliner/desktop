@@ -43,7 +43,7 @@ if [[ -z $window || ! -s $profile/gpui.json ]]; then
 fi
 
 cp "$profile/gpui.json" "$output/gpui.json"
-# The trace is taken during layout. Allow the compositor to present that frame.
+# wait for the compositor to present the frame logged during layout
 sleep 0.25
 magick import -window "$window" "$output/gpui.png"
 

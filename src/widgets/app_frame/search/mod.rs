@@ -168,8 +168,7 @@ impl Search {
   fn query_changed(&mut self, cx: &mut Context<Self>) {
     self.debounce = None;
     self.history_scroll.set_offset(Default::default());
-    // Reveal local matches with the panel. Only debounce the empty state
-    // so it does not flash between keystrokes.
+    // delay only the empty state to avoid flashing between keystrokes
     let query = self.input.read(cx).value();
     if query.trim().encode_utf16().count() >= 2 && self.local_matches(&query).next().is_none() {
       self.debounce = Some(cx.spawn(async |view, cx| {
@@ -203,7 +202,7 @@ const BAR_HEIGHT: f32 = 54.;
 
 fn bar_bounds(width: Pixels) -> Bounds<Pixels> {
   let bar_width = (width - px(72.)).clamp(px(0.), px(660.));
-  // Electron centres the popup between its 58 px left and 6 px right insets.
+  // match the 58px left and 6px right insets in electron
   Bounds::new(
     point((width + px(52.) - bar_width) / 2., px(60.)),
     size(bar_width, px(BAR_HEIGHT)),
@@ -219,8 +218,7 @@ fn panel(bounds: Bounds<Pixels>) -> Div {
     .h(bounds.size.height)
 }
 
-// Clip in the moving panel's local coordinates. Its children keep their natural
-// font and icon sizes, including when a transition changes direction.
+// clip locally so text and icons stay the same size on reversal
 fn surface(bounds: Bounds<Pixels>, palette: Palette) -> Div {
   panel(bounds).rounded(px(8.)).overflow_hidden().child(
     div()
@@ -233,8 +231,7 @@ fn surface(bounds: Bounds<Pixels>, palette: Palette) -> Div {
   )
 }
 
-// The results spring travels with the list when there is no history. In that
-// case all visible space belongs to results, even halfway through closing.
+// without history, results fill the panel even halfway through closing
 fn results_share(list: f32, results: f32) -> f32 {
   if list == 0. {
     0.
@@ -244,7 +241,7 @@ fn results_share(list: f32, results: f32) -> f32 {
 }
 
 fn layer_weight(share: f32) -> f32 {
-  // Keep the text legible outside the brief crossing at half height.
+  // limit the fade to the midpoint where the labels cross
   let t = ((share - 0.2) / 0.6).clamp(0., 1.);
   t * t * (3. - 2. * t)
 }
@@ -300,8 +297,7 @@ impl Render for Search {
     } else {
       history_size + (results_height - history_size) * share
     };
-    // A list can expand from the field while the entire search is still
-    // opening from the sidebar. Compose the two motions in that order.
+    // expand the list from the field before applying the sidebar motion
     let inset = bar.size.width * 0.22;
     let folded = Bounds::new(
       bar.origin + point(inset, px(12.)),
@@ -343,8 +339,8 @@ impl Render for Search {
         .opacity(reveal.opacity)
         .when(self.open, |panel| panel.occlude());
 
-      // History and results share the same blend as the panel's height.
-      // Keep the outgoing layer underneath the active one on reversal.
+      // use the height blend for both lists. keep outgoing rows underneath
+      // when the transition reverses
       let mix = layer_weight(share);
       for show_results in [!has_query, has_query] {
         let weight = if show_results { mix } else { 1. - mix };

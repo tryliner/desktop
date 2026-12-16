@@ -36,7 +36,7 @@ pub(super) fn matches_query(query: &str) -> bool {
 }
 
 impl Settings {
-  // Preview only: reset the spinner without invoking an updater or claiming a result.
+  // reset the preview spinner without starting an update
   fn preview_check(&mut self, cx: &mut Context<Self>) {
     if self.about_state.checking.is_some() {
       return;
@@ -125,8 +125,7 @@ impl Settings {
           })
       })
       .child(if checking && !cx.reduce_motion() {
-        // Keep the already-running native spinner uninterrupted. Theme controls
-        // live on Appearance, so this state does not overlap a normal click.
+        // leave the spinner running. theme changes start on the appearance tab
         div().size(px(18.)).child(
           svg()
             .path(icon)

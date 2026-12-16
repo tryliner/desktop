@@ -1,4 +1,4 @@
-//! Overlay settings are preview state. Nothing here opens a window or registers a hotkey.
+//! preview only. no overlay window or global hotkeys
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Div, Task, Window, div, prelude::*, px, rgb};
@@ -238,7 +238,7 @@ impl Settings {
   }
 }
 
-// The 14 × 8 settings sprite is drawn at 3 logical pixels per cell.
+// each cell in the 14x8 sprite spans 3 logical pixels
 const REST: [&str; 6] = [
   "...XXXXXXXX...",
   "...XEXXXXEX...",
@@ -262,7 +262,7 @@ struct Blink {
 }
 
 fn mascot(on: bool, passive: bool, window: &mut Window, cx: &mut Context<Settings>) -> Div {
-  // The keyed timer drops when this card leaves the tree. No idle animation frames.
+  // the keyed timer stops when the card unmounts
   let blink = !passive
     && !cx.reduce_motion()
     && window

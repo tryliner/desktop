@@ -132,7 +132,7 @@ impl Rail {
       cx,
     );
     let animate_fill = matches!(drag, Drag::OnRelease) && preview.is_none();
-    // A zero-time update during drag also synchronizes the transition's last value.
+    // a zero duration keeps the tween in sync with the drag
     let fill = transition(
       (id, "rail-fill"),
       target,
@@ -235,7 +235,7 @@ impl Rail {
         window.prevent_default();
         cx.stop_propagation();
       });
-    // Capture releases even when down and up land in the same display frame.
+    // press and release can land in the same frame
     rail.child(
       canvas(
         |_, _, _| (),
