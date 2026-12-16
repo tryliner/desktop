@@ -1015,6 +1015,10 @@ mod tests {
   fn local_profile_does_not_fetch_remote_avatars() {
     assert!(avatar_source("").is_none());
     assert!(avatar_source("https://example.invalid/avatar.png").is_none());
-    assert!(avatar_source("file:///example/avatar.png").is_some());
+    // File URLs need a drive letter on Windows and a Unix path elsewhere.
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("avatar.png");
+    let file_url = url::Url::from_file_path(&path).unwrap();
+    assert!(avatar_source(file_url.as_str()).is_some());
   }
 }
