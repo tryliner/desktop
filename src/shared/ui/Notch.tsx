@@ -6,43 +6,12 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/shared/lib/utils";
+import { NOTCH_HEIGHT as H, notchShape, type NotchAlign } from "./notchShape";
 
-const R = 8;
-const H = 30;
-const B = 15;
 const PAD_BOTTOM = 4;
 const MASK_BLEED = 4;
-
-type NotchAlign = "start" | "center" | "end";
-
-function notchShape(align: NotchAlign, contentWidth: number) {
-  const r = R;
-  const b = B;
-  if (align === "center") {
-    const w = contentWidth + 2 * r;
-    return {
-      w,
-      h: H,
-      left: r,
-      d: `M0 0H${w}A${r} ${r} 0 0 0 ${w - r} ${r}V${H - b}A${b} ${b} 0 0 1 ${w - r - b} ${H}H${r + b}A${b} ${b} 0 0 1 ${r} ${H - b}V${r}A${r} ${r} 0 0 0 0 0Z`,
-    };
-  }
-  const w = contentWidth + r;
-  if (align === "end") {
-    return {
-      w,
-      h: H + r,
-      left: r,
-      d: `M0 0H${w}V${H + r}A${r} ${r} 0 0 0 ${w - r} ${H}H${r + b}A${b} ${b} 0 0 1 ${r} ${H - b}V${r}A${r} ${r} 0 0 0 0 0Z`,
-    };
-  }
-  return {
-    w,
-    h: H + r,
-    left: 0,
-    d: `M${w} 0H0V${H + r}A${r} ${r} 0 0 1 ${r} ${H}H${w - r - b}A${b} ${b} 0 0 0 ${w - r} ${H - b}V${r}A${r} ${r} 0 0 1 ${w} 0Z`,
-  };
-}
+const CONTENT_FADE_FROM = 0.55;
+const OVERSHOOT_ROOM = 8;
 
 export interface NotchProps {
   align: NotchAlign;
@@ -51,6 +20,7 @@ export interface NotchProps {
   children: ReactNode;
   className?: string;
   contentClassName?: string;
+  progress?: number;
 }
 
 export function Notch({
@@ -60,6 +30,7 @@ export function Notch({
   children,
   className,
   contentClassName,
+  progress = 1,
 }: NotchProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentWidth, setContentWidth] = useState(0);
@@ -74,9 +45,14 @@ export function Notch({
     return () => observer.disconnect();
   }, []);
 
-  const { w, h, left, d } = notchShape(align, contentWidth);
+  const { w, h, left, d, dx } = notchShape(align, contentWidth, progress);
+  const contentShown = Math.min(
+    1,
+    Math.max(0, (progress - CONTENT_FADE_FROM) / (1 - CONTENT_FADE_FROM)),
+  );
+  const boxH = progress === 1 ? h : h + OVERSHOOT_ROOM;
   const maskW = w + 2 * MASK_BLEED;
-  const maskH = h + 2 * MASK_BLEED;
+  const maskH = boxH + 2 * MASK_BLEED;
   const flushBands = [
     `<rect width="${maskW}" height="${MASK_BLEED}"/>`,
     align === "end" &&
@@ -86,11 +62,11 @@ export function Notch({
     .filter(Boolean)
     .join("");
   const shapeMask = `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${maskW}" height="${maskH}">${flushBands}<path transform="translate(${MASK_BLEED} ${MASK_BLEED})" d="${d}"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${maskW}" height="${maskH}">${flushBands}<path transform="translate(${MASK_BLEED + dx} ${MASK_BLEED})" d="${d}"/></svg>`,
   )}")`;
   const shapeStyle: CSSProperties = {
     width: w,
-    height: h,
+    height: boxH,
     maskImage: shapeMask,
     WebkitMaskImage: shapeMask,
     maskSize: `${maskW}px ${maskH}px`,
@@ -102,7 +78,14 @@ export function Notch({
   };
 
   return (
-    <div className={cn("relative", className)} style={{ width: w, height: H }}>
+    <div
+      className={cn("relative", className)}
+      style={{
+        width: w,
+        height: H,
+        visibility: progress > 0.01 ? undefined : "hidden",
+      }}
+    >
       {tone === "glass" && blur && (
         <div
           aria-hidden
@@ -129,7 +112,14 @@ export function Notch({
             "pr-[6px] pl-[2px] [&>button:last-child]:rounded-br-[10px]",
           contentClassName,
         )}
-        style={{ height: H - PAD_BOTTOM, left }}
+        style={{
+          height: H - PAD_BOTTOM,
+          left,
+          ...(progress < 1 && {
+            opacity: contentShown,
+            transform: `translateY(${(contentShown - 1) * 6}px)`,
+          }),
+        }}
       >
         {children}
       </div>

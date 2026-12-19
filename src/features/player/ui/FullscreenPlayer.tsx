@@ -2,19 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
 import { cn } from "@/shared/lib";
-import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
+import { FullscreenCloseNotch } from "./FullscreenCloseNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
 import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
-import { DownLine } from "@mingcute/react";
 import { preloadCoverArt, useCoverSrc } from "@/features/covers";
 import KawarpWrapper from "./KawarpWrapper";
 import { CanvasLyricsView } from "./CanvasLyricsView";
-import { useTranslation } from "@/languages";
 import { useSettledLyricsLayout } from "../hooks/useSettledLyricsLayout";
+import { useAutoHideChrome } from "../hooks/useAutoHideChrome";
 
 const KAWARP_FADE_IN_MS = 600;
 
@@ -27,13 +26,13 @@ export function FullscreenPlayer({
   effectsReady = true,
   onClose,
 }: FullscreenPlayerProps) {
-  const { t } = useTranslation();
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const nextCoverUrl = usePlayerStore(
     (s) => s.queue[s.currentIndex + 1]?.coverUrl,
   );
   const coverUrl = currentTrack?.coverUrl;
   const kawarpSrc = useCoverSrc(coverUrl);
+  useAutoHideChrome();
 
   useEffect(() => {
     if (!currentTrack) {
@@ -165,7 +164,7 @@ export function FullscreenPlayer({
         </div>
       </div>
 
-      <div className="absolute top-1.5 left-1/2 z-30 flex -translate-x-1/2 justify-center pointer-events-none">
+      <div className="fs-chrome absolute top-1.5 left-1/2 z-30 flex -translate-x-1/2 justify-center pointer-events-none">
         <AnimatePresence>
           {showTopNotch && (
             <motion.div
@@ -198,18 +197,8 @@ export function FullscreenPlayer({
         </AnimatePresence>
       </div>
 
-      <div className="absolute top-1.5 left-1.5 z-30">
-        <Notch align="start" tone="glass" blur>
-          <button
-            type="button"
-            aria-label={t("player.close_fullscreen")}
-            onClick={onClose}
-            data-no-window-drag
-            className="inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-control border-none bg-transparent text-white/70 transition-colors select-none hover:bg-white/10 hover:text-white active:scale-95"
-          >
-            <DownLine size={16} />
-          </button>
-        </Notch>
+      <div className="fs-chrome absolute top-1.5 left-1.5 z-30">
+        <FullscreenCloseNotch onClose={onClose} />
       </div>
     </div>
   );

@@ -662,3 +662,12 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lyrics-edge-fog[data-at-bottom] {
   --lyrics-fog-bottom: 0%;
 }
+
+.fs-chrome-corner {
+  transition: opacity 150ms ease 300ms;
+}
+
+:root[data-fs-chrome="visible"] .fs-chrome-corner {
+  opacity: 0;
+  transition: none;
+}
