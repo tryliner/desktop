@@ -25,12 +25,15 @@ export function useAutoHideChrome() {
     };
     show();
     window.addEventListener("pointermove", show, { passive: true });
-    window.addEventListener("pointerdown", show, { passive: true });
+    window.addEventListener("pointerdown", show, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("keydown", show);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("pointermove", show);
-      window.removeEventListener("pointerdown", show);
+      window.removeEventListener("pointerdown", show, { capture: true });
       window.removeEventListener("keydown", show);
       delete root.dataset.fsChrome;
     };
