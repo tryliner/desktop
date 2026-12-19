@@ -1435,9 +1435,9 @@ export default function AppFrame({ children }: AppFrameProps) {
       {isFullscreenPlayer && (
         <div
           data-theme="dark"
-          className="dark absolute top-1.5 right-1.5 z-[80]"
+          className="fs-chrome dark absolute top-1.5 right-1.5 z-[80]"
         >
-          <WindowControlsNotch tone="glass" blur />
+          <WindowControlsNotch tone="glass" blur autoHide />
         </div>
       )}
     </div>
