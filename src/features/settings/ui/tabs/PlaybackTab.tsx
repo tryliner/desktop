@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "@/languages";
 import {
   listAudioOutputDevices,
+  SleepTimerControl,
   supportsAudioOutputSelection,
   SYSTEM_DEFAULT_DEVICE_ID,
   usePlayerStore,
@@ -90,6 +91,15 @@ export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
 
   return (
     <SettingSection>
+      <SettingRow
+        title={t("sleep_timer.title")}
+        description={t("sleep_timer.description")}
+        titleKey="sleep_timer.title"
+        descKey="sleep_timer.description"
+        searchQuery={searchQuery}
+        control={<SleepTimerControl />}
+      />
+
       <SettingRow
         title={t("settings.autoplay_similar.title")}
         description={t("settings.autoplay_similar.description")}

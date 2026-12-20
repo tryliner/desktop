@@ -26,6 +26,7 @@ import {
   sourceIndexOf,
   type PlaylistSource,
 } from "./playlistShuffle";
+import { SleepTimer } from "./sleepTimer";
 import { pitchShifter } from "./pitchShifter";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
@@ -384,6 +385,13 @@ export function withoutUnavailable(
 }
 
 class PlayerEngine {
+  readonly sleepTimer = new SleepTimer({
+    remainingMs: (id) => playerRuntime?.remainingPlaybackMs(id) ?? Infinity,
+    setGain: (gain) => playerRuntime?.setSleepGain(gain),
+    pause: () => {
+      if (usePlayerStore.getState().currentTrack) this.pause();
+    },
+  });
   private sessionId = 0;
   private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
   private lyricsLoadToken = 0;
@@ -407,8 +415,12 @@ class PlayerEngine {
 
     if (playerRuntime) {
       playerRuntime.onEnded = () => {
-        const isRepeatOne = usePlayerStore.getState().repeat === "one";
-        this.history.onTrackCompleted(isRepeatOne);
+        const { currentTrack, repeat } = usePlayerStore.getState();
+        const stopped = Boolean(
+          currentTrack && this.sleepTimer.onTrackEnd(currentTrack.id),
+        );
+        this.history.onTrackCompleted(repeat === "one" && !stopped);
+        return stopped;
       };
       playerRuntime.onError = (info) => this.handlePlaybackError(info);
     }
@@ -432,6 +444,7 @@ class PlayerEngine {
         const trackId = state.currentTrack?.id || null;
         if (trackId !== prevTrackId) {
           prevTrackId = trackId;
+          this.sleepTimer.trackChanged(trackId);
           newTrack = true;
           this.lastPreloadKey = null;
           if (state.currentTrack) {
