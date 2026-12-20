@@ -54,7 +54,9 @@
       "home": "Home",
       "search": "Search",
       "library": "Library",
-      "settings": "Settings"
+      "settings": "Settings",
+      "expand_library": "Show library",
+      "collapse_library": "Hide library"
     },
     "minimize": "Minimize",
     "exitFullscreen": "Exit fullscreen",

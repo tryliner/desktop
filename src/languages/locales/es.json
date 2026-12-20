@@ -51,7 +51,9 @@
       "home": "Inicio",
       "search": "Buscar",
       "library": "Biblioteca",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "expand_library": "Mostrar biblioteca",
+      "collapse_library": "Ocultar biblioteca"
     },
     "minimize": "Minimizar",
     "exitFullscreen": "Salir de pantalla completa",
