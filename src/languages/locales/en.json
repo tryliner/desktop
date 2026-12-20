@@ -2050,5 +2050,16 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "calibration": {
+    "title": "Calibrate lyric timing",
+    "help": "Choose a line and tap Mark as its first word is sung. Replay the line to check the timing.",
+    "line": "Lyric line",
+    "replay": "Replay line",
+    "mark": "Mark line start",
+    "preview": "Preview offset {offset}",
+    "saved_offset": "Saved offset {offset}",
+    "outside": "Choose the line you just heard, or replay it before marking.",
+    "save": "Save for this song"
   }
 }
