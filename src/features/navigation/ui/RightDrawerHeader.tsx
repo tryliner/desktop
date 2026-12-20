@@ -3,7 +3,7 @@ import { Repeat, RepeatOne, Shuffle, TrashBin2 } from "@solar-icons/react";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
-import type { RepeatMode } from "@/features/player";
+import { SleepTimerControl, type RepeatMode } from "@/features/player";
 
 export interface RightDrawerHeaderProps {
   trackCount: number;
@@ -76,6 +76,7 @@ export function RightDrawerHeader({
       </div>
 
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
+        <SleepTimerControl compact />
         <QueueAction
           label={shuffle ? t("player.shuffle_on") : t("player.shuffle_off")}
           active={shuffle}

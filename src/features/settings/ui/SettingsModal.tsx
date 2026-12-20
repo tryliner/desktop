@@ -93,6 +93,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   // Playback
   {
     tabId: "Playback",
+    titleKey: "sleep_timer.title",
+    descKey: "sleep_timer.description",
+  },
+  {
+    tabId: "Playback",
     titleKey: "settings.autoplay_similar.title",
     descKey: "settings.autoplay_similar.description",
   },

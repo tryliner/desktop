@@ -2050,5 +2050,13 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "sleep_timer": {
+    "title": "Sleep timer",
+    "description": "Fade the volume over the final five seconds, then pause playback.",
+    "minutes": "{count} min",
+    "remaining": "{count} min left",
+    "track": "End of this track",
+    "off": "Off"
   }
 }

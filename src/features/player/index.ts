@@ -52,3 +52,4 @@ export {
   SpeedPitchPicker,
   type SpeedPitchPickerProps,
 } from "./ui/SpeedPitchPicker";
+export { SleepTimerControl } from "./ui/SleepTimerControl";

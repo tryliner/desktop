@@ -121,7 +121,9 @@ export class PlayerRuntime {
     contentLength: number | null;
     requestedAtMs: number;
   } | null = null;
-  public onEnded?: () => void;
+  private playbackVolume = 1;
+  private sleepGain = 1;
+  public onEnded?: () => boolean | void;
   public onError?: (info: { trackId: string; message: string }) => void;
 
   constructor() {
@@ -150,7 +152,7 @@ export class PlayerRuntime {
     this.setupAudioListeners(this.audio);
 
     const initialVolume = usePlayerStore.getState().volume;
-    this.audio.volume = initialVolume;
+    this.writeVolume(initialVolume);
     this.applyPlaybackRateAndPitch();
     void this.applyOutputDevice(usePlayerStore.getState().audioOutputDeviceId);
     log("cyan", "boot", `volume ${initialVolume}`);
@@ -162,7 +164,7 @@ export class PlayerRuntime {
       if (state.volume !== prevState.volume) {
         this.cancelFade();
         if (!this.audio.paused) {
-          this.audio.volume = state.volume;
+          this.writeVolume(state.volume);
         }
       }
       if (state.audioOutputDeviceId !== prevState.audioOutputDeviceId) {
@@ -448,7 +450,7 @@ export class PlayerRuntime {
       const currentTime = audioEl.currentTime;
       if (duration > 0 && currentTime >= Math.max(0, duration - 1.5)) {
         log("cyan", "audio", "ended — skipping to next");
-        this.onEnded?.();
+        if (this.onEnded?.() === true) return;
         const state = usePlayerStore.getState();
         state.dispatch({ type: "SKIP_NEXT", isAutoEnd: true });
       }
@@ -608,16 +610,41 @@ export class PlayerRuntime {
     }
   }
 
+  private writeVolume(value: number) {
+    this.playbackVolume = Math.max(0, Math.min(1, value));
+    this.audio.volume = this.playbackVolume * this.sleepGain;
+  }
+
+  public setSleepGain(gain: number) {
+    this.sleepGain = gain;
+    this.writeVolume(this.playbackVolume);
+  }
+
+  public remainingPlaybackMs(trackId: string) {
+    const audio = this.audio;
+    if (
+      this.attachedTrackId !== trackId ||
+      audio.paused ||
+      !Number.isFinite(audio.duration) ||
+      audio.playbackRate <= 0
+    )
+      return Infinity;
+    return Math.max(
+      0,
+      ((audio.duration - audio.currentTime) * 1000) / audio.playbackRate,
+    );
+  }
+
   private fadeVolume(
     targetVolume: number,
     durationMs: number = 180,
     onComplete?: () => void,
   ): void {
     this.cancelFade();
-    const startVolume = this.audio.volume;
+    const startVolume = this.playbackVolume;
     const diff = targetVolume - startVolume;
     if (Math.abs(diff) < 0.001 || durationMs <= 0) {
-      this.audio.volume = Math.max(0, Math.min(1, targetVolume));
+      this.writeVolume(targetVolume);
       onComplete?.();
       return;
     }
@@ -630,14 +657,14 @@ export class PlayerRuntime {
       const progress = Math.min(elapsed / durationMs, 1);
       const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
       const current = startVolume + diff * eased;
-      this.audio.volume = Math.max(0, Math.min(1, current));
+      this.writeVolume(current);
 
       if (progress < 1) {
         // audio fade ticks independently of display vsync in background
         this.fadeTimer = setTimeout(tick, 16);
       } else {
         this.fadeTimer = null;
-        this.audio.volume = Math.max(0, Math.min(1, targetVolume));
+        this.writeVolume(targetVolume);
         onComplete?.();
       }
     };
@@ -918,7 +945,7 @@ export class PlayerRuntime {
         void linerDb.putTrack(track);
         const blobUrl = URL.createObjectURL(cachedAudio.blob);
         this.attachSource(blobUrl, true, track.id);
-        this.audio.volume = 0;
+        this.writeVolume(0);
         this.audio.load();
         this.applyPlaybackRateAndPitch();
 
@@ -1007,7 +1034,7 @@ export class PlayerRuntime {
       this.attachedFromLiner = Boolean(stream.fromLiner);
       this.releaseActiveStream = stream.release ?? null;
       this.watchFullSource(track.id, stream);
-      this.audio.volume = 0;
+      this.writeVolume(0);
       this.audio.load();
       this.applyPlaybackRateAndPitch();
 
@@ -1159,7 +1186,7 @@ export class PlayerRuntime {
     }
 
     if (this.audio.paused) {
-      this.audio.volume = 0;
+      this.writeVolume(0);
       const playPromise = this.audio.play();
       this.activePlayPromise = playPromise;
       playPromise
