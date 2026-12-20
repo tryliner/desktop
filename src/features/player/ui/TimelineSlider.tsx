@@ -1,10 +1,14 @@
 import { useState, useRef, useCallback, memo } from "react";
 import { motion } from "framer-motion";
+import { useSmoothPlaybackProgress } from "../hooks/useSmoothPlaybackProgress";
 
 export interface TimelineSliderProps {
   positionMs: number;
   durationMs: number;
   onSeek: (positionMs: number) => void;
+  isPlaying?: boolean;
+  playbackRate?: number;
+  trackId?: string | null;
   className?: string;
   trackClassName?: string;
   fillClassName?: string;
@@ -28,6 +32,9 @@ export const TimelineSlider = memo(function TimelineSlider({
   positionMs,
   durationMs,
   onSeek,
+  isPlaying = false,
+  playbackRate = 1,
+  trackId,
   className = "",
   trackClassName = "",
   fillClassName = "",
@@ -42,21 +49,29 @@ export const TimelineSlider = memo(function TimelineSlider({
   const [isDragging, setIsDragging] = useState(false);
   const [scrubPosition, setScrubPosition] = useState<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
 
   const duration = Math.max(0, durationMs);
   const currentPosition =
     isDragging && scrubPosition !== null
       ? scrubPosition
       : Math.min(Math.max(0, positionMs), duration || Infinity);
-  // while playing the fill follows whole seconds, each step eased in, instead
-  // of twitching on every position update
-  const shownPosition = isDragging
-    ? currentPosition
-    : Math.floor(currentPosition / 1000) * 1000;
 
-  const progress =
-    duration > 0 ? Math.min(1, Math.max(0, shownPosition / duration)) : 0;
-  const percentage = progress * 100;
+  const scrubProgress =
+    isDragging && scrubPosition !== null && duration > 0
+      ? Math.min(1, Math.max(0, scrubPosition / duration))
+      : null;
+
+  useSmoothPlaybackProgress({
+    elementRef: fillRef,
+    positionMs,
+    durationMs: duration,
+    isPlaying: isPlaying && !isDragging,
+    playbackRate,
+    scrubProgress,
+    trackId,
+    mode: "translateX",
+  });
 
   const calculatePositionFromPointer = useCallback(
     (clientX: number): number => {
@@ -194,13 +209,12 @@ export const TimelineSlider = memo(function TimelineSlider({
           className={`relative w-full rounded-full overflow-hidden origin-center ${baseTrackHeights} ${trackClassName}`}
         >
           <div
-            className={`absolute inset-0 rounded-full transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isDragging ? "duration-0" : "duration-[600ms]"
-            } ${fillClassName || "bg-text-primary"}`}
-            style={{
-              transform: `translateX(${percentage - 100}%)`,
-              ...(fillColor ? { backgroundColor: fillColor } : {}),
-            }}
+            ref={fillRef}
+            data-timeline-fill="true"
+            className={`absolute inset-0 rounded-full will-change-transform ${
+              fillClassName || "bg-text-primary"
+            }`}
+            style={fillColor ? { backgroundColor: fillColor } : undefined}
           />
         </motion.div>
       </div>

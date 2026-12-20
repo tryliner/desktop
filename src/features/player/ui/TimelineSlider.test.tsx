@@ -123,4 +123,24 @@ describe("TimelineSlider Component", () => {
     });
     expect(handleSeek).toHaveBeenCalledWith(180000);
   });
+
+  it("renders exact sub-second continuous progress without 1-second stepping jumps", () => {
+    const handleSeek = vi.fn();
+    act(() => {
+      root?.render(
+        <TimelineSlider
+          positionMs={15_500}
+          durationMs={100_000}
+          onSeek={handleSeek}
+        />,
+      );
+    });
+
+    const fill = container?.querySelector(
+      '[data-timeline-fill="true"]',
+    ) as HTMLElement | null;
+    expect(fill).not.toBeNull();
+    // 15.5% progress => translateX(-84.5%), NOT floored to 15% (-85%)
+    expect(fill?.style.transform).toBe("translateX(-84.5%)");
+  });
 });

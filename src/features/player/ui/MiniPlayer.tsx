@@ -792,6 +792,9 @@ function MiniPlayer({
               <TimelineSlider
                 positionMs={player.positionMs}
                 durationMs={durationMs}
+                isPlaying={player.status === "playing"}
+                playbackRate={player.playbackRate ?? 1}
+                trackId={player.currentTrack?.id}
                 onSeek={(pos) => playerEngine.seek(pos)}
                 size="xs"
                 showTime
