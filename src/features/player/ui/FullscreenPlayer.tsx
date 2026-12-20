@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
 import { cn } from "@/shared/lib";
@@ -6,7 +6,13 @@ import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
-import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
+import type { TimingPreview } from "../hooks/useLyricCalibration";
+import { LyricsCalibration } from "./LyricsCalibration";
+import {
+  applyLyricsOffset,
+  useLyricsStore,
+  LyricsNotchControls,
+} from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
 import { DownLine } from "@mingcute/react";
@@ -43,6 +49,8 @@ export function FullscreenPlayer({
 
   const {
     braccatoLyrics,
+    baseBraccatoLyrics,
+    rawFormat,
     lyricsLoading,
     lyricsError,
     plainLyrics,
@@ -50,6 +58,20 @@ export function FullscreenPlayer({
     availableProviders,
     currentLyricsTrackId,
   } = useLyricsStore();
+
+  const [preview, setPreview] = useState<TimingPreview | null>(null);
+  const displayedLyrics = useMemo(() => {
+    if (
+      !preview ||
+      preview.trackId !== currentTrack?.id ||
+      preview.source !== baseBraccatoLyrics
+    )
+      return braccatoLyrics;
+    return applyLyricsOffset(
+      { braccatoLyrics: baseBraccatoLyrics, syncedLines: [] },
+      preview.offsetMs,
+    ).braccatoLyrics;
+  }, [preview, currentTrack?.id, braccatoLyrics, baseBraccatoLyrics]);
 
   const onError = useCallback((err: Error) => {
     console.error("kawarp load error:", err);
@@ -157,7 +179,7 @@ export function FullscreenPlayer({
                   transition={{ duration: 0.22, ease: "easeInOut" }}
                   className="absolute inset-0 flex flex-col"
                 >
-                  <CanvasLyricsView lyrics={braccatoLyrics} />
+                  <CanvasLyricsView lyrics={displayedLyrics} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -185,6 +207,14 @@ export function FullscreenPlayer({
               <FullscreenTopNotch>
                 {showLyricsControls && (
                   <LyricsNotchControls hasLyrics={hasLyrics} />
+                )}
+                {hasLyrics && currentTrackId && rawFormat !== "plain" && (
+                  <LyricsCalibration
+                    trackId={currentTrackId}
+                    source={baseBraccatoLyrics}
+                    preview={preview}
+                    onPreview={setPreview}
+                  />
                 )}
                 {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
                 {isLyricsMissing && (
