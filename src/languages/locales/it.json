@@ -51,7 +51,9 @@
       "home": "Home",
       "search": "Cerca",
       "library": "Libreria",
-      "settings": "Impostazioni"
+      "settings": "Impostazioni",
+      "expand_library": "Mostra libreria",
+      "collapse_library": "Nascondi libreria"
     },
     "loading": "Caricamento",
     "signed_in": "Accesso effettuato",

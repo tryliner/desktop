@@ -51,7 +51,9 @@
       "home": "Beranda",
       "search": "Cari",
       "library": "Pustaka",
-      "settings": "Pengaturan"
+      "settings": "Pengaturan",
+      "expand_library": "Tampilkan pustaka",
+      "collapse_library": "Sembunyikan pustaka"
     },
     "minimize": "Minimalkan",
     "exitFullscreen": "Keluar dari layar penuh",

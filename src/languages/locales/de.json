@@ -51,7 +51,9 @@
       "home": "Startseite",
       "search": "Suche",
       "library": "Mediathek",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "expand_library": "Mediathek einblenden",
+      "collapse_library": "Mediathek ausblenden"
     },
     "minimize": "Minimieren",
     "exitFullscreen": "Vollbild beenden",

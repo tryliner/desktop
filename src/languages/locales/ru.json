@@ -54,7 +54,9 @@
       "home": "Главная",
       "search": "Поиск",
       "library": "Библиотека",
-      "settings": "Настройки"
+      "settings": "Настройки",
+      "expand_library": "Показать библиотеку",
+      "collapse_library": "Скрыть библиотеку"
     },
     "loading": "Загрузка",
     "signed_in": "В системе",

@@ -51,7 +51,9 @@
       "home": "Ana sayfa",
       "search": "Ara",
       "library": "Kitaplık",
-      "settings": "Ayarlar"
+      "settings": "Ayarlar",
+      "expand_library": "Kitaplığı göster",
+      "collapse_library": "Kitaplığı gizle"
     },
     "loading": "Yükleniyor",
     "signed_in": "Giriş yapıldı",
