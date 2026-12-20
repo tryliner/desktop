@@ -490,6 +490,12 @@ class PlayerEngine {
     return usePlayerStore.getState();
   }
 
+  public getLivePositionMs(): number {
+    return (
+      playerRuntime?.getLivePositionMs() ?? usePlayerStore.getState().positionMs
+    );
+  }
+
   public primeUserGesture(): void {
     // Intentionally a no-op placeholder for gesture priming
   }

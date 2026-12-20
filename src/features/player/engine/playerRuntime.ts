@@ -542,6 +542,15 @@ export class PlayerRuntime {
     return this.currentTrackId;
   }
 
+  public getLivePositionMs(): number | null {
+    if (this.isResetting || !this.currentTrackId) return null;
+    if (this.attachedTrackId !== this.currentTrackId) return null;
+    if (this.audio.readyState < 1 || !Number.isFinite(this.audio.currentTime)) {
+      return null;
+    }
+    return Math.max(0, this.audio.currentTime * 1000);
+  }
+
   public hasLoadedSourceFor(trackId: string): boolean {
     const isExpired =
       this.currentSessionExpiresAt !== null &&

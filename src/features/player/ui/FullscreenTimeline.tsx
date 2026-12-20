@@ -12,6 +12,9 @@ export function FullscreenTimeline() {
       <TimelineSlider
         positionMs={player.positionMs}
         durationMs={player.durationMs}
+        isPlaying={player.status === "playing"}
+        playbackRate={player.playbackRate ?? 1}
+        trackId={player.currentTrack?.id}
         onScrub={setScrubMs}
         onSeek={(pos) => {
           setScrubMs(null);
