@@ -730,6 +730,9 @@ export default function AppFrame({ children }: AppFrameProps) {
         if (queueDrawerRef.current?.contains(target)) {
           return;
         }
+        if (mainScrollRef.current?.contains(target)) {
+          return;
+        }
         if (miniPlayerContainerRef.current?.contains(target)) {
           return;
         }
