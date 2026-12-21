@@ -14,7 +14,13 @@ import {
   collectionPreviewState,
 } from "@/features/collection/lib/collectionPreview";
 import { openRelease } from "@/features/collection/lib/openRelease";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "framer-motion";
 import {
   Search3Line,
   CloseCircleFill,
@@ -83,6 +89,7 @@ interface AppFrameProps {
 const RIGHT_DRAWER_WIDTH = 440;
 const SIDEBAR_WIDTH = 52;
 const SHELL_EDGE_GAP = 6;
+const RIGHT_DRAWER_OFFSET = RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP;
 const RIGHT_DRAWER_TRANSITION = {
   duration: 0.28,
   ease: [0.22, 1, 0.36, 1],
@@ -364,6 +371,11 @@ export default function AppFrame({ children }: AppFrameProps) {
   }
   const isRightDrawerOpen =
     queuePopupOpen && !searchOpen && !isFullscreenPlayer;
+  const rightDrawerX = useMotionValue(RIGHT_DRAWER_OFFSET);
+  const pageMarginRight = useTransform(
+    rightDrawerX,
+    (x) => RIGHT_DRAWER_OFFSET - x,
+  );
 
   const openFullscreenPlayer = useCallback(() => {
     setFullscreenPlayerOpen(true);
@@ -1006,21 +1018,13 @@ export default function AppFrame({ children }: AppFrameProps) {
           </AnimatePresence>
 
           <div className="flex-1 min-h-0 flex flex-col relative">
-            {/* the queue doesn't squeeze the page: the page keeps its width and is only
-              clipped on the right, the queue sits in the uncovered gap of the canvas */}
             <motion.main
-              initial={false}
-              animate={{
-                clipPath: isRightDrawerOpen
-                  ? `inset(0px ${RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP}px 0px 0px round 14px)`
-                  : "inset(0px 0px 0px 0px round 14px)",
-              }}
-              transition={RIGHT_DRAWER_TRANSITION}
+              style={{ marginRight: pageMarginRight }}
               className={cn(
                 // the header only sits on the right now, so pages start at the top:
                 // with their own 8px the hero lines up with the sidebar logo (16px)
                 "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
-                "rounded-[14px]",
+                "rounded-[14px] [clip-path:inset(0_round_14px)]",
                 "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
               )}
             >
@@ -1046,24 +1050,22 @@ export default function AppFrame({ children }: AppFrameProps) {
               )}
             </motion.main>
 
-            {!isFullscreenPlayer && (
-              <AnimatePresence initial={false}>
-                {isRightDrawerOpen && (
-                  <motion.aside
-                    key="right-drawer"
-                    ref={queueDrawerRef}
-                    initial={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
-                    animate={{ x: 0 }}
-                    exit={{ x: RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP }}
-                    transition={RIGHT_DRAWER_TRANSITION}
-                    className="pointer-events-auto absolute top-0 bottom-0 right-0 z-[50]"
-                    style={{ width: RIGHT_DRAWER_WIDTH }}
-                  >
-                    <RightDrawer />
-                  </motion.aside>
-                )}
-              </AnimatePresence>
-            )}
+            <AnimatePresence initial={false}>
+              {isRightDrawerOpen && (
+                <motion.aside
+                  key="right-drawer"
+                  ref={queueDrawerRef}
+                  initial={{ x: RIGHT_DRAWER_OFFSET }}
+                  animate={{ x: 0 }}
+                  exit={{ x: RIGHT_DRAWER_OFFSET }}
+                  transition={RIGHT_DRAWER_TRANSITION}
+                  className="pointer-events-auto absolute top-0 bottom-0 right-0 z-[50]"
+                  style={{ width: RIGHT_DRAWER_WIDTH, x: rightDrawerX }}
+                >
+                  <RightDrawer />
+                </motion.aside>
+              )}
+            </AnimatePresence>
           </div>
 
           {shouldShowMiniPlayer && (
