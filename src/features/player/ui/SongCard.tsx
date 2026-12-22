@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { More2Fill, RepeatFill } from "@mingcute/react";
+import { CheckLine, More2Fill, RepeatFill } from "@mingcute/react";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { useTranslation } from "@/languages";
@@ -45,6 +45,9 @@ export interface SongCardProps {
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;
   showSource?: boolean;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (e: React.MouseEvent) => void;
 }
 
 function SongCard({
@@ -78,6 +81,9 @@ function SongCard({
   hideArtists = false,
   trailingAction,
   showSource = false,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: SongCardProps) {
   const { t } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
@@ -107,6 +113,15 @@ function SongCard({
       e.preventDefault();
       return;
     }
+    if (
+      onToggleSelect &&
+      (selectionMode || e.ctrlKey || e.metaKey || e.shiftKey)
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      onToggleSelect(e);
+      return;
+    }
     if (!onPlay) return;
     if (!onDoubleClick) {
       onPlay();
@@ -133,8 +148,14 @@ function SongCard({
   return (
     <div
       className={`group w-full flex items-center justify-between rounded-control ${paddingClass} outline-none transition-colors duration-150 ease-out ${
-        className ?? ""
-      } ${onPlay ? "cursor-pointer" : ""} ${onPlay && !className?.includes("hover:bg-") ? "hover:bg-border-alpha-14" : ""}`}
+        selected ? "bg-fill-hover ring-1 ring-inset ring-border-alpha-14" : ""
+      } ${className ?? ""} ${onPlay || onToggleSelect ? "cursor-pointer" : ""} ${
+        (onPlay || onToggleSelect) &&
+        !selected &&
+        !className?.includes("hover:bg-")
+          ? "hover:bg-border-alpha-14"
+          : ""
+      }`}
       onClick={handleClick}
       onPointerDown={(e) => {
         if (clickTimerRef.current) {
@@ -156,16 +177,47 @@ function SongCard({
       }}
       onContextMenu={onContextMenu}
       onKeyDown={(event) => {
+        if (selectionMode && onToggleSelect) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onToggleSelect(event as unknown as React.MouseEvent);
+          }
+          return;
+        }
         if (!onPlay) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onPlay();
         }
       }}
-      role={onPlay ? "button" : undefined}
-      tabIndex={onPlay ? 0 : undefined}
+      role={onPlay || onToggleSelect ? "button" : undefined}
+      tabIndex={onPlay || onToggleSelect ? 0 : undefined}
+      aria-selected={selectionMode ? selected : undefined}
     >
       <div className={`flex items-center ${gapClass} min-w-0`}>
+        {(selectionMode || selected) && onToggleSelect && (
+          <button
+            type="button"
+            data-prevent-drag
+            aria-label={
+              selected
+                ? t("playlist.selection.deselect")
+                : t("playlist.selection.select")
+            }
+            aria-pressed={selected}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect(e);
+            }}
+            className={`flex h-[20px] w-[20px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border transition-colors ${
+              selected
+                ? "border-text-primary bg-text-primary text-bg-canvas"
+                : "border-border-alpha-33 bg-transparent text-transparent hover:border-text-secondary"
+            }`}
+          >
+            <CheckLine size={14} />
+          </button>
+        )}
         {trackNumber !== undefined ? (
           <div
             className={`flex ${imageSizeClass} shrink-0 items-center justify-center ${titleSizeClass} text-text-tertiary`}
