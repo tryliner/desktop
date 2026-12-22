@@ -1,16 +1,20 @@
-import { Link } from "react-router-dom";
-import { useCallback, useState } from "react";
-import ExplicitBadge from "@/shared/ui/ExplicitBadge";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { useSongMenuItems } from "@/features/player/hooks/useSongMenuItems";
-import DropdownMenu from "@/shared/ui/DropdownMenu";
+import { useCallback, useMemo, type MouseEvent } from "react";
+import { useTranslation } from "@/languages";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
+import { ExplicitBadge } from "@/shared/ui";
 import { prefetchCollection } from "../hooks/useCollection";
+import { useReleaseActions } from "../hooks/useReleaseActions";
+import {
+  collectionPath,
+  collectionPreviewState,
+} from "../lib/collectionPreview";
 import { openRelease } from "../lib/openRelease";
+import ReleaseCardFrame from "./ReleaseCardFrame";
 
 export interface ReleaseCardProps {
   id: string;
   title: string;
+  artists?: string;
   coverUrl: string;
   releaseType: "single" | "ep";
   year?: string;
@@ -21,98 +25,84 @@ export interface ReleaseCardProps {
 export default function ReleaseCard({
   id,
   title,
+  artists,
   coverUrl,
   releaseType,
   year,
   explicit = false,
   className = "",
 }: ReleaseCardProps) {
-  const label = releaseType === "ep" ? "EP" : "Single";
+  const { t } = useTranslation();
   const navigate = useStableNavigate();
-  const path = `/collection?type=release&id=${encodeURIComponent(id)}`;
+  const label =
+    releaseType === "ep" ? t("collection.ep") : t("collection.single");
+  const path =
+    releaseType === "single"
+      ? `/collection?type=release&id=${encodeURIComponent(id)}`
+      : collectionPath("album", id);
 
-  const menuItems = useSongMenuItems({
-    id,
-    title,
-    artists: "",
-    coverUrl,
-    searchType: "album",
-  });
-
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{
-    x: number;
-    y: number;
-  } | null>(null);
-
-  const handleContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if (menuItems.length === 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setMenuPosition({ x: e.clientX, y: e.clientY });
-      setMenuOpen(true);
-    },
-    [menuItems],
+  const previewState = useMemo(
+    () =>
+      collectionPreviewState({
+        coverUrl,
+        title,
+        subtitle: artists || year || label,
+      }),
+    [artists, coverUrl, label, title, year],
   );
 
-  const handleMenuOpenChange = useCallback((isOpen: boolean) => {
-    setMenuOpen(isOpen);
-    if (!isOpen) setMenuPosition(null);
-  }, []);
+  const { busyAction, playRelease, menuItems } = useReleaseActions({
+    id,
+    title,
+    coverUrl,
+    artists,
+    releaseType,
+    year,
+  });
+
+  const handlePrefetch = useCallback(
+    () => prefetchCollection("album", id),
+    [id],
+  );
+
+  const handleOpen = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (releaseType !== "single") return;
+      event.preventDefault();
+      event.currentTarget.blur();
+      void openRelease(id, () => navigate(path, previewState), { releaseType });
+    },
+    [id, navigate, path, previewState, releaseType],
+  );
 
   return (
-    <div onContextMenu={handleContextMenu} className="relative">
-      <Link
-        to={path}
-        onPointerDown={() => prefetchCollection("album", id)}
-        onClick={(event) => {
-          if (releaseType !== "single") return;
-          event.preventDefault();
-          event.currentTarget.blur();
-          void openRelease(id, () => navigate(path), { releaseType });
-        }}
-        className={`group flex flex-col gap-[8px] no-underline cursor-pointer ${className}`}
-      >
-        <div className="relative aspect-square w-full overflow-hidden rounded-control bg-border-alpha-14">
-          {coverUrl ? (
-            <CoverImage
-              src={coverUrl}
-              alt={title}
-              fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
-              className="object-cover transition-all duration-300 group-hover:brightness-[1.15]"
-            />
-          ) : null}
-        </div>
-        <div className="flex flex-col">
-          <span className="truncate text-label font-[500] text-text-primary">
-            {title}
-          </span>
-          <span className="flex items-center gap-[5px] truncate text-body text-text-tertiary">
-            {explicit && <ExplicitBadge />}
-            <span>{label}</span>
-            {year && (
-              <>
-                <span
-                  className="w-[3px] h-[3px] rounded-full bg-text-tertiary/40 shrink-0"
-                  aria-hidden
-                />
-                <span>{year}</span>
-              </>
-            )}
-          </span>
-        </div>
-      </Link>
-      {menuItems.length > 0 && (
-        <DropdownMenu
-          trigger={<span />}
-          items={menuItems}
-          open={menuOpen}
-          onOpenChange={handleMenuOpenChange}
-          position={menuPosition}
-        />
-      )}
-    </div>
+    <ReleaseCardFrame
+      title={title}
+      coverUrl={coverUrl}
+      to={path}
+      linkState={previewState}
+      className={className}
+      busy={busyAction !== null}
+      playing={busyAction === "play"}
+      menuItems={menuItems}
+      onPrefetch={handlePrefetch}
+      onOpen={handleOpen}
+      onPlay={playRelease}
+      meta={
+        <>
+          {explicit && <ExplicitBadge />}
+          <span>{label}</span>
+          {year && (
+            <>
+              <span
+                className="w-[3px] h-[3px] rounded-full bg-text-tertiary/40 shrink-0"
+                aria-hidden
+              />
+              <span>{year}</span>
+            </>
+          )}
+        </>
+      }
+    />
   );
 }
