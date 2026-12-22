@@ -26,7 +26,8 @@
     "show_less": "Show less",
     "about_artist": "About",
     "aka": "Also known as",
-    "genius_profile": "Genius Profile"
+    "genius_profile": "Genius Profile",
+    "open_release": "Open release"
   },
   "collection": {
     "unknown_album": "Unknown Album",

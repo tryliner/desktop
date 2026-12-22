@@ -1,21 +1,27 @@
-import { Link } from "react-router-dom";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { useTranslation } from "@/languages";
+import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
+import { ExplicitBadge, type DropdownMenuItem } from "@/shared/ui";
+import { prefetchCollection } from "../hooks/useCollection";
+import { useReleaseActions } from "../hooks/useReleaseActions";
 import {
   collectionPath,
   collectionPreviewState,
 } from "../lib/collectionPreview";
-import { prefetchCollection } from "../hooks/useCollection";
-import { memo, useCallback, useState, type ReactNode } from "react";
-import DropdownMenu from "@/shared/ui/DropdownMenu";
-import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
-import ExplicitBadge from "@/shared/ui/ExplicitBadge";
-import CoverImage from "@/features/covers/ui/CoverImage";
-import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { isSingleRelease, openRelease } from "../lib/openRelease";
+import ReleaseCardFrame from "./ReleaseCardFrame";
 
 export interface AlbumCardProps {
   id: string;
   title: string;
   coverUrl: string;
+  artists?: string;
   year?: string;
   explicit?: boolean;
   trackCount?: number;
@@ -29,6 +35,7 @@ function AlbumCard({
   id,
   title,
   coverUrl,
+  artists,
   year,
   explicit = false,
   trackCount,
@@ -37,99 +44,84 @@ function AlbumCard({
   className = "",
   menuItems,
 }: AlbumCardProps) {
+  const { t } = useTranslation();
   const navigate = useStableNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{
-    x: number;
-    y: number;
-  } | null>(null);
 
-  const handleContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if (!menuItems || menuItems.length === 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setMenuPosition({ x: e.clientX, y: e.clientY });
-      setMenuOpen(true);
-    },
-    [menuItems],
+  const releaseActions = useReleaseActions({
+    id,
+    title,
+    coverUrl,
+    artists,
+    subtitle,
+    year,
+    totalTracks: trackCount,
+  });
+
+  const resolvedMenuItems =
+    menuItems && menuItems.length > 0 ? menuItems : releaseActions.menuItems;
+
+  const path = collectionPath("album", id);
+  const previewState = useMemo(
+    () =>
+      collectionPreviewState({
+        coverUrl,
+        title,
+        subtitle: subtitle || artists || year,
+      }),
+    [artists, coverUrl, subtitle, title, year],
   );
 
-  const handleMenuOpenChange = useCallback((isOpen: boolean) => {
-    setMenuOpen(isOpen);
-    if (!isOpen) setMenuPosition(null);
-  }, []);
+  const handlePrefetch = useCallback(
+    () => prefetchCollection("album", id),
+    [id],
+  );
 
-  const menu =
-    menuItems && menuItems.length > 0 ? (
-      <DropdownMenu
-        trigger={<span />}
-        items={menuItems}
-        open={menuOpen}
-        onOpenChange={handleMenuOpenChange}
-        position={menuPosition}
-      />
-    ) : null;
+  const handleOpen = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (isSingleRelease({ trackCount }) === false) return;
+      event.preventDefault();
+      event.currentTarget.blur();
+      void openRelease(id, () => navigate(path, previewState), { trackCount });
+    },
+    [id, navigate, path, previewState, trackCount],
+  );
 
   return (
-    <div onContextMenu={handleContextMenu}>
-      <Link
-        to={collectionPath("album", id)}
-        state={collectionPreviewState({ coverUrl, title, subtitle })}
-        onPointerDown={() => prefetchCollection("album", id)}
-        onClick={(event) => {
-          if (isSingleRelease({ trackCount }) === false) return;
-          event.preventDefault();
-          event.currentTarget.blur();
-          void openRelease(
-            id,
-            () =>
-              navigate(
-                collectionPath("album", id),
-                collectionPreviewState({ coverUrl, title, subtitle }),
-              ),
-            { trackCount },
-          );
-        }}
-        className={`group flex flex-col gap-[8px] no-underline cursor-pointer ${className}`}
-      >
-        <div className="relative aspect-square w-full overflow-hidden rounded-control bg-border-alpha-14">
-          {coverUrl && (
-            <CoverImage
-              src={coverUrl}
-              alt={title}
-              fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
-              className="object-cover transition-all duration-300 group-hover:brightness-[1.15]"
-            />
+    <ReleaseCardFrame
+      title={title}
+      coverUrl={coverUrl}
+      to={path}
+      linkState={previewState}
+      className={className}
+      busy={releaseActions.busyAction !== null}
+      playing={releaseActions.busyAction === "play"}
+      menuItems={resolvedMenuItems}
+      onPrefetch={handlePrefetch}
+      onOpen={handleOpen}
+      onPlay={releaseActions.playRelease}
+      meta={
+        <>
+          {badge}
+          {explicit && <ExplicitBadge />}
+          {subtitle ? (
+            <span className="truncate">{subtitle}</span>
+          ) : (
+            <>
+              {year && <span>{year}</span>}
+              {year && trackCount != null && trackCount > 0 && (
+                <span
+                  className="w-[3px] h-[3px] rounded-full bg-text-tertiary/40 shrink-0"
+                  aria-hidden
+                />
+              )}
+              {trackCount != null && trackCount > 0 && (
+                <span>{t("common.tracks", { count: trackCount })}</span>
+              )}
+            </>
           )}
-        </div>
-        <div className="flex flex-col">
-          <span className="truncate text-label font-[500] text-text-primary">
-            {title}
-          </span>
-          <span className="flex items-center gap-[5px] truncate text-body text-text-tertiary">
-            {badge}
-            {explicit && <ExplicitBadge />}
-            {subtitle ? (
-              <span className="truncate">{subtitle}</span>
-            ) : (
-              <>
-                {year && <span>{year}</span>}
-                {year && trackCount && (
-                  <span
-                    className="w-[3px] h-[3px] rounded-full bg-text-tertiary/40 shrink-0"
-                    aria-hidden
-                  />
-                )}
-                {trackCount && <span>{trackCount} tracks</span>}
-              </>
-            )}
-          </span>
-        </div>
-      </Link>
-      {menu}
-    </div>
+        </>
+      }
+    />
   );
 }
 
