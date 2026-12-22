@@ -1443,6 +1443,19 @@
         "title": "Only pinned playlists",
         "description": "Show only the playlists you pinned. Liked songs always stay."
       }
+    },
+    "main_menu_appearance": {
+      "section": "Main menu background",
+      "wallpaper": "Custom wallpaper",
+      "wallpaper_desc": "Use a JPG, PNG, animated GIF, or MP4 video behind the app.",
+      "choose": "Choose",
+      "change": "Change",
+      "remove": "Remove",
+      "loading": "Saving…",
+      "blur": "Background blur",
+      "blur_desc": "Set how soft the main menu background appears.",
+      "dim": "Background dim",
+      "dim_desc": "Darken the wallpaper to keep the app content readable."
     }
   },
   "toast": {
@@ -2050,5 +2063,13 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "wallpaper_frame": {
+    "title": "Wallpaper framing",
+    "description": "Position and zoom the wallpaper across the main window. Animated wallpapers pause while Liner is minimized.",
+    "focusX": "Horizontal position",
+    "focusY": "Vertical position",
+    "zoom": "Zoom",
+    "reset": "Reset framing"
   }
 }

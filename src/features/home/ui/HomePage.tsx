@@ -12,6 +12,7 @@ import { useMostSaved, usePopularAlbums } from "../hooks/useExploreCollections";
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
 import { useHomeBackdrop } from "../hooks/useHomeBackdrop";
+import { useWallpaperStore } from "@/features/settings/store/wallpaperStore";
 
 export default function HomePage() {
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +32,9 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   const { data: dailyMixes, isLoading: mixesLoading } = useDailyMixes();
   const hasMixes = dailyMixes.length > 0;
   const homeBackdrop = useHomeBackdrop(dailyMixes);
+  const hasCustomWallpaper = useWallpaperStore((state) =>
+    Boolean(state.url && state.type),
+  );
 
   const hasMixesSlot = hasMixes || mixesLoading;
   const isDataLoading =
@@ -64,7 +68,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
     // the header only sits on the right now, so the feed starts at the top:
     // the 36px "Your Mixes" row is centred on the sidebar logo (16px + 23px / 2)
     <div className="relative h-full w-full overflow-y-auto overflow-x-hidden bg-transparent pt-[10px] pb-(--page-inset-bottom)">
-      {isReady && !nothingLoaded && <MyWaveBackdrop />}
+      {isReady && !nothingLoaded && !hasCustomWallpaper && <MyWaveBackdrop />}
       <div className="relative z-1 grid grid-cols-1 items-start w-full">
         {isReady && nothingLoaded && (
           <div className="col-start-1 row-start-1 flex min-h-[60vh] w-full flex-col items-center justify-center gap-[6px] px-[24px] text-center">
