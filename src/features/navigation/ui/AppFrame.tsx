@@ -397,6 +397,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const isBackNavigableRoute =
     pathname === "/artist" ||
+    pathname === "/artist/discography" ||
     pathname === "/library/playlist" ||
     pathname === "/library/local" ||
     pathname === "/library/cached" ||
