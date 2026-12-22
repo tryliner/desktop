@@ -208,16 +208,23 @@ class PlayerEngine {
 
   public adoptQueue(queue: Track[], original: Track[]): void {
     this.sessionId += 1;
+    this.radio.reset();
     this.forgetQueueSources();
     this.masterPlaylist = [...original];
     usePlayerStore.getState().setQueue(queue);
   }
 
   public startCurrent(positionMs: number): void {
-    const { currentTrack, currentIndex, queue } = usePlayerStore.getState();
+    const { currentTrack } = usePlayerStore.getState();
     if (!currentTrack) return;
     this.sessionId += 1;
     void playerRuntime?.loadAndPlay(currentTrack, positionMs);
+    this.extendQueue();
+  }
+
+  public extendQueue(): void {
+    const { currentTrack, currentIndex, queue } = usePlayerStore.getState();
+    if (!currentTrack) return;
     this.maybeExtendQueue(
       this.sessionId,
       currentTrack.id,
@@ -590,10 +597,17 @@ class PlayerEngine {
     return { ok: true };
   }
 
-  public async startRadioStation(track: Track): Promise<void> {
-    if (isLocalTrackId(track.id)) return;
+  public async startRadioStation(asked: Track): Promise<void> {
+    if (isLocalTrackId(asked.id)) return;
     const store = usePlayerStore.getState();
     if (store.transportLocked) return;
+    const current =
+      store.currentTrack?.id === asked.id &&
+      store.status !== "error" &&
+      store.status !== "idle"
+        ? store.currentTrack
+        : null;
+    const track = current ?? asked;
     this.sessionId += 1;
     const mySession = this.sessionId;
 
@@ -605,12 +619,17 @@ class PlayerEngine {
     this.originalUpcomingQueue = [];
     this.playlistSource = null;
 
-    store.setCurrentTrack(track, 0);
-    store.setPosition(0);
-    store.setDuration(track.durationMs ?? 0);
-    store.setStatus("loading", null);
-
-    this.startSound(track);
+    if (current) {
+      usePlayerStore.setState({ currentIndex: 0 });
+      this.remote?.load();
+      if (store.status === "paused") this.resume();
+    } else {
+      store.setCurrentTrack(track, 0);
+      store.setPosition(0);
+      store.setDuration(track.durationMs ?? 0);
+      store.setStatus("loading", null);
+      this.startSound(track);
+    }
     if (this.remote) return;
 
     try {

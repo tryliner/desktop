@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { DesktopPlayer } from "@/shared/playback/link/desktopPlayer";
+import { toItem } from "@/shared/playback/link/items";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { api } from "@/shared/api";
 import type { Track } from "@/shared/types";
@@ -54,6 +56,47 @@ describe("radio playback", () => {
     playerEngine.setRepeat("all");
     await playerEngine.startRadioStation(mk("a"));
     expect(usePlayerStore.getState().repeat).toBe("off");
+  });
+
+  it("keeps the current track playing when its station starts", async () => {
+    getRadio.mockResolvedValue(radioItems(["x", "y"]));
+    const tracks = [mk("a"), mk("b")];
+    await playerEngine.playTrack(tracks[1]!, tracks, "playlist:p");
+    usePlayerStore.setState({ status: "playing", positionMs: 42_000 });
+    await playerEngine.startRadioStation(mk("b"));
+    const state = usePlayerStore.getState();
+    expect(state.queue.map((t) => t.id)).toEqual(["b", "x", "y"]);
+    expect(state).toMatchObject({
+      currentIndex: 0,
+      positionMs: 42_000,
+      status: "playing",
+      playbackContext: "radio:b",
+    });
+  });
+
+  it("fills a station another device started here", async () => {
+    getRadio.mockResolvedValue(radioItems(["x", "y"]));
+    const tracks = [mk("a"), mk("b")];
+    await playerEngine.playTrack(tracks[0]!, tracks, "playlist:p");
+    usePlayerStore.setState({ status: "playing", positionMs: 42_000 });
+    new DesktopPlayer().perform({
+      type: "load",
+      queue: [toItem(mk("a"), 0)],
+      state: {
+        index: 0,
+        positionMs: 42_000,
+        playing: true,
+        rate: 1,
+        shuffle: false,
+        repeat: "off",
+        endless: { kind: "station", id: "a" },
+        missing: [],
+      },
+    });
+    await vi.advanceTimersByTimeAsync(500);
+    const state = usePlayerStore.getState();
+    expect(state.queue.map((t) => t.id)).toEqual(["a", "x", "y"]);
+    expect(state.positionMs).toBe(42_000);
   });
 
   it("refills when one track is left, even with autoplay-similar off", async () => {

@@ -179,8 +179,10 @@ export class DesktopPlayer implements LinkedPlayer {
       items[state.index]?.track.id === currentTrack?.id &&
       playing === state.playing &&
       Math.abs(at - state.positionMs) < SAME_PLACE_MS
-    )
-      return this.put(state, items, at);
+    ) {
+      this.put(state, items, at);
+      return playerEngine.extendQueue();
+    }
     if (!state.playing) playerRuntime?.stop();
     this.put(state, items, state.positionMs);
     if (state.playing) playerEngine.startCurrent(state.positionMs);
