@@ -14,6 +14,7 @@ import {
   InfoCircle,
   Database,
   Widget5,
+  MusicNote,
 } from "@solar-icons/react";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogHeader } from "@/shared/ui";
@@ -29,6 +30,7 @@ import {
   StorageTab,
   AboutTab,
   OverlayTab,
+  LyricsPopupTab,
   DiscordTab,
   YoutubeTab,
 } from "./tabs";
@@ -39,6 +41,7 @@ type TabId =
   | "Playback"
   | "Shortcuts"
   | "Overlay"
+  | "LyricsPopup"
   | "Discord"
   | "Youtube"
   | "Appearance"
@@ -50,6 +53,7 @@ const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
   Playback: Play,
   Shortcuts: KeyboardFill,
   Overlay: Widget5,
+  LyricsPopup: MusicNote,
   Discord: DiscordFill,
   Youtube: YoutubeFill,
   Appearance: Palette,
@@ -63,7 +67,7 @@ type TabGroupKey =
 const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
   { labelKey: "account", ids: ["Account"] },
   { labelKey: "player", ids: ["Playback", "Shortcuts"] },
-  { labelKey: "interface", ids: ["Appearance", "Overlay"] },
+  { labelKey: "interface", ids: ["Appearance", "Overlay", "LyricsPopup"] },
   { labelKey: "integrations", ids: ["Youtube", "Discord"] },
   { labelKey: "application", ids: ["Storage", "About"] },
 ];
@@ -135,6 +139,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   },
   {
     tabId: "Shortcuts",
+    titleKey: "settings.shortcuts.toggle_lyrics_popup",
+    descKey: "settings.shortcuts.toggle_lyrics_popup_desc",
+  },
+  {
+    tabId: "Shortcuts",
     titleKey: "settings.shortcuts.quick_like_song",
     descKey: "settings.shortcuts.quick_like_song_desc",
   },
@@ -180,6 +189,30 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     titleKey: "settings.overlay.always_on_top.title",
     descKey: "settings.overlay.always_on_top.description",
   },
+  {
+    tabId: "LyricsPopup",
+    titleKey: "settings.lyrics_popup.title",
+    descKey: "settings.lyrics_popup.description",
+  },
+  ...[
+    "lyricsOnly",
+    "showBackground",
+    "backgroundDim",
+    "useCustomLyricsColor",
+    "lyricsColor",
+    "textGlow",
+    "glowSize",
+    "lyricsOpacity",
+    "textShadow",
+    "shadowSize",
+    "windowShadow",
+    "autoHideControls",
+    "showSpeedPitchButton",
+    "showEqualizerButton",
+  ].map((key) => ({
+    tabId: "LyricsPopup" as const,
+    titleKey: `settings.lyrics_popup.${key}`,
+  })),
 
   // Discord
   {
@@ -335,6 +368,7 @@ export default function SettingsModal() {
     Playback: t("settings.tabs.playback"),
     Shortcuts: t("settings.tabs.shortcuts") || "Shortcuts",
     Overlay: t("settings.tabs.overlay") || "Overlay",
+    LyricsPopup: t("settings.lyrics_popup.title") || "Lyrics & pop-up",
     Discord: t("settings.tabs.discord") || "Discord RPC",
     Youtube: t("settings.tabs.youtube") || "YouTube",
     Appearance: t("settings.tabs.appearance"),
@@ -351,6 +385,9 @@ export default function SettingsModal() {
     Overlay:
       t("settings.overlay.description") ||
       "Desktop overlay behavior, position and lyrics display.",
+    LyricsPopup:
+      t("settings.lyrics_popup.description") ||
+      "Set lyric color and glow across Liner and configure the floating lyrics window.",
     Discord:
       t("settings.discord.description") ||
       "Show what you're listening to on Discord with artwork, artist badge and progress bar.",
@@ -372,6 +409,7 @@ export default function SettingsModal() {
       Playback: "settings.tabs.playback",
       Shortcuts: "settings.tabs.shortcuts",
       Overlay: "settings.tabs.overlay",
+      LyricsPopup: "settings.lyrics_popup.title",
       Discord: "settings.tabs.discord",
       Youtube: "settings.tabs.youtube",
       Appearance: "settings.theme.title",
@@ -384,6 +422,7 @@ export default function SettingsModal() {
       Playback: "settings.playback.description",
       Shortcuts: "settings.shortcuts.description",
       Overlay: "settings.overlay.description",
+      LyricsPopup: "settings.lyrics_popup.description",
       Discord: "settings.discord.description",
       Youtube: "settings.youtube.description",
       Appearance: "settings.theme.description",
@@ -506,6 +545,9 @@ export default function SettingsModal() {
               )}
               {activeTab === "Overlay" && (
                 <OverlayTab searchQuery={searchQuery} />
+              )}
+              {activeTab === "LyricsPopup" && (
+                <LyricsPopupTab searchQuery={searchQuery} />
               )}
               {activeTab === "Discord" && (
                 <DiscordTab searchQuery={searchQuery} />

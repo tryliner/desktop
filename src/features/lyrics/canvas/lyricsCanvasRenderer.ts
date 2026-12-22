@@ -11,6 +11,7 @@ import { ScrollMotion } from "./scrollMotion";
 export interface LyricsClock {
   timeMs: () => number;
   playing: () => boolean;
+  subscribe?: (listener: () => void) => () => void;
 }
 
 export type EdgesListener = (atTop: boolean, atBottom: boolean) => void;
@@ -54,8 +55,15 @@ export class LyricsCanvasRenderer {
 
   setLyrics(lyrics: Lyric[]) {
     this.scene.setLyrics(lyrics);
-    this.motion.jumpTo(0);
-    this.snap();
+    this.updateMaxScroll();
+    this.follower.reset();
+    this.signature = "";
+    if (!this.scene.timed) {
+      this.motion.jumpTo(0);
+    } else if (this.following) {
+      this.followScroll(performance.now());
+    }
+    this.loop.poke();
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -68,6 +76,12 @@ export class LyricsCanvasRenderer {
 
   setFogEnabled(enabled: boolean) {
     this.fog.enabled = enabled;
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setTextColor(color: string) {
+    this.scene.setTextColor(color);
     this.signature = "";
     this.loop.poke();
   }
@@ -123,8 +137,7 @@ export class LyricsCanvasRenderer {
     );
   }
 
-  private snap() {
-    this.signature = "";
+  private updateMaxScroll() {
     const footerSpace = this.onFooterPosition
       ? FOOTER_GAP_PX + FOOTER_HEIGHT_PX + 24
       : 0;
@@ -132,6 +145,11 @@ export class LyricsCanvasRenderer {
     // Keep the footer fully reachable below the last line.
     const needed = this.scene.contentBottom() + footerSpace - this.scene.height;
     this.motion.setMax(Math.max(max, needed));
+  }
+
+  private snap() {
+    this.signature = "";
+    this.updateMaxScroll();
     this.follower.reset();
     if (this.following) this.followScroll(null);
     this.loop.poke();

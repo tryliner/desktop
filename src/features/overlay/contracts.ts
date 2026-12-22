@@ -74,6 +74,15 @@ export interface OverlayAction {
     | "seekBy"
     | "toggleMute"
     | "like"
+    | "toggleShuffle"
+    | "cycleRepeat"
+    | "setPlaybackRate"
+    | "setPitchSemitones"
+    | "setPitchLinked"
+    | "setReverbEnabled"
+    | "setReverbLevel"
+    | "setEqEnabled"
+    | "setEqGains"
     | "volumeUp"
     | "volumeDown"
     | "setVolume"
@@ -99,4 +108,16 @@ export interface OverlayActionPayload {
   open?: boolean;
   /** like from the global shortcut while the main window is hidden */
   fromGlobalShortcut?: boolean;
+  /** setPlaybackRate */
+  rate?: number;
+  /** setPitchSemitones */
+  semitones?: number;
+  /** setPitchLinked */
+  linked?: boolean;
+  /** setReverbEnabled / setEqEnabled */
+  enabled?: boolean;
+  /** setReverbLevel */
+  level?: number;
+  /** setEqGains */
+  gains?: number[];
 }

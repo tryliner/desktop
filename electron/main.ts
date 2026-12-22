@@ -39,6 +39,7 @@ import {
   type MainNetResult,
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
+import { LyricsPopupManager } from "./lyrics-popup.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
@@ -151,6 +152,7 @@ process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL
 let mainWindow: BrowserWindow | null = null;
 let touchBarManager: TouchBarManager | null = null;
 let overlayManager: OverlayManager | null = null;
+let lyricsPopupManager: LyricsPopupManager | null = null;
 let thumbar: ThumbarController | null = null;
 let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
@@ -286,6 +288,7 @@ const shutdown = createShutdown({
   cleanup: [
     () => touchBarManager?.unregisterShortcut(),
     () => overlayManager?.dispose(),
+    () => lyricsPopupManager?.close(),
     () => {
       // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
@@ -481,7 +484,13 @@ function createWindow() {
   mainWindow.on("move", trackWindowState);
   mainWindow.on("maximize", trackWindowState);
   mainWindow.on("unmaximize", trackWindowState);
-  mainWindow.on("close", () => windowState.flush(mainWindowSnapshot));
+  mainWindow.on("close", (event) => {
+    windowState.flush(mainWindowSnapshot);
+    if (shutdown.isQuitting() || !lyricsPopupManager?.isOpen()) return;
+    event.preventDefault();
+    mainWindow?.hide();
+    lyricsPopupManager.focus();
+  });
   mainWindow.on("minimize", () => {
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -589,6 +598,7 @@ function createWindow() {
 
   touchBarManager?.setMainWindow(mainWindow);
   overlayManager?.setMainWindow(mainWindow);
+  lyricsPopupManager?.setMainWindow(mainWindow);
   mainWindow.on("show", () => thumbar?.refresh());
   mainWindow.on("restore", () => thumbar?.refresh());
 }
@@ -678,6 +688,13 @@ if (!gotTheLock) {
       RENDERER_DIST,
     );
     overlayManager.setMainWindow(mainWindow);
+    lyricsPopupManager = new LyricsPopupManager(
+      path.join(__dirname, "preload.cjs"),
+      RENDERER_DIST,
+      () => path.join(RENDERER_DIST, "index.html"),
+    );
+    lyricsPopupManager.setMainWindow(mainWindow);
+    overlayManager.setLyricsPopupToggle(() => lyricsPopupManager?.toggle());
     overlayManager.registerShortcut();
     overlayManager.registerMediaShortcuts();
 

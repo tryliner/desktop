@@ -40,7 +40,7 @@ export type GlobalShortcutStatus = Partial<
 >;
 
 const MEDIA_OVERLAY_ACTIONS: Record<
-  Exclude<MediaShortcutAction, "showMainWindow">,
+  Exclude<MediaShortcutAction, "showMainWindow" | "toggleLyricsPopup">,
   { type: string; payload?: Record<string, unknown> }
 > = {
   playPause: { type: "togglePlay" },
@@ -179,6 +179,7 @@ function waitForFrame(win: BrowserWindow, timeoutMs: number): Promise<void> {
 
 export class OverlayManager {
   private mainWindow: BrowserWindow | null = null;
+  private toggleLyricsPopup: (() => void) | null = null;
   private overlayWindow: BrowserWindow | null = null;
   private latestState: OverlayStatePayload | null = null;
   private preloadPath: string;
@@ -258,6 +259,10 @@ export class OverlayManager {
   }
 
   private handleMediaShortcut(action: MediaShortcutAction) {
+    if (action === "toggleLyricsPopup") {
+      this.toggleLyricsPopup?.();
+      return;
+    }
     if (!this.isAuthenticated) return;
     if (!this.volumeHoldRepeats && REPEATABLE_MEDIA_ACTIONS.includes(action)) {
       this.heldKeys(action, Date.now());
@@ -267,6 +272,10 @@ export class OverlayManager {
   }
 
   private dispatchMediaShortcut(action: MediaShortcutAction) {
+    if (action === "toggleLyricsPopup") {
+      this.toggleLyricsPopup?.();
+      return;
+    }
     if (!this.isAuthenticated) return;
     if (action === "showMainWindow") {
       this.focusMainWindow();
@@ -482,6 +491,10 @@ export class OverlayManager {
       });
       this.mainWindow.on("blur", () => this.scheduleBlurShow());
     }
+  }
+
+  public setLyricsPopupToggle(handler: () => void) {
+    this.toggleLyricsPopup = handler;
   }
 
   public destroy() {
