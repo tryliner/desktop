@@ -106,4 +106,57 @@ describe("useLikedTracks", () => {
     expect(hookResult?.isLoading).toBe(false);
     expect(hookResult?.data.tracks).toHaveLength(2);
   });
+
+  it("shows the likes from the last session when the server is unreachable", async () => {
+    vi.resetModules();
+    const { writeScreenCache } = await import("@/shared/cache/screenCache");
+    const fresh = await import("./useLikedTracks");
+    writeScreenCache("library:likes:u1", {
+      tracks: [{ id: "track-1", title: "Song 1" }],
+      total: 1,
+    });
+    const server = (await import("@/shared/api")).api;
+    vi.mocked(server.listLikedTracks).mockRejectedValue(new Error("offline"));
+
+    await fresh.loadLikedTracks();
+
+    const { tracks, fromServer } = fresh.likedTracksSnapshot();
+    expect(tracks.map((track) => track.id)).toEqual(["track-1"]);
+    expect(fromServer).toBe(false);
+  });
+
+  it("keeps the likes on the device after loading them", async () => {
+    vi.resetModules();
+    const { readScreenCache } = await import("@/shared/cache/screenCache");
+    const fresh = await import("./useLikedTracks");
+    const server = (await import("@/shared/api")).api;
+    vi.mocked(server.listLikedTracks).mockResolvedValue({
+      items: [{ track: { id: "track-9", title: "Song 9" }, likedAt: "" }],
+      nextCursor: null,
+    } as never);
+
+    await fresh.loadLikedTracks();
+
+    expect(readScreenCache("library:likes:u1")?.data).toMatchObject({
+      total: 1,
+      tracks: [{ id: "track-9" }],
+    });
+  });
+
+  it("shows likes that the device storage delivers after a failed load", async () => {
+    vi.resetModules();
+    const { writeScreenCache } = await import("@/shared/cache/screenCache");
+    const fresh = await import("./useLikedTracks");
+    const server = (await import("@/shared/api")).api;
+    vi.mocked(server.listLikedTracks).mockRejectedValue(new Error("offline"));
+    await fresh.loadLikedTracks();
+    expect(fresh.likedTracksSnapshot().tracks).toEqual([]);
+
+    writeScreenCache("library:likes:u1", {
+      tracks: [{ id: "track-1", title: "Song 1" }],
+      total: 1,
+    });
+
+    expect(fresh.likedTracksSnapshot().tracks).toHaveLength(1);
+  });
 });

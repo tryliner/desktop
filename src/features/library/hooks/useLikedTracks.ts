@@ -5,6 +5,11 @@ import {
   toClientTrack,
   toContractTrack,
 } from "@/shared/api";
+import {
+  readScreenCache,
+  subscribeScreenCache,
+  writeScreenCache,
+} from "@/shared/cache/screenCache";
 import { usePlayerStore } from "@/features/player/store/playerStore";
 import { notifyLibraryChanged } from "./usePlaylists";
 import type { Track } from "@/shared/types";
@@ -17,6 +22,7 @@ let fetchedFromServer = false;
 let loadFailed = false;
 let request: Promise<void> | null = null;
 let reloadQueued = false;
+let stopWatchingSavedLikes: (() => void) | null = null;
 const listeners = new Set<() => void>();
 let view = { data: cache, isLoading: true, error: false };
 
@@ -76,6 +82,26 @@ function snapshot() {
 
 const SERVER_SNAPSHOT = { data: EMPTY, isLoading: true, error: false };
 
+function likedTracksKey(owner: string): string {
+  return `library:likes:${owner}`;
+}
+
+function readSavedLikes(owner: string | null): LikedData {
+  if (!owner) return EMPTY;
+  return readScreenCache<LikedData>(likedTracksKey(owner))?.data ?? EMPTY;
+}
+
+function watchSavedLikes(owner: string | null) {
+  stopWatchingSavedLikes?.();
+  stopWatchingSavedLikes = null;
+  if (!owner) return;
+  stopWatchingSavedLikes = subscribeScreenCache(likedTracksKey(owner), () => {
+    if (fetchedFromServer || getAuthSession()?.user?.id !== owner) return;
+    cache = readSavedLikes(owner);
+    emit(request !== null && cache.tracks.length === 0);
+  });
+}
+
 function load(force = false): Promise<void> {
   if (request) {
     if (force) reloadQueued = true;
@@ -91,10 +117,14 @@ function load(force = false): Promise<void> {
   }
   if (loaded && !force) return Promise.resolve();
 
-  if (!loaded) emit(true);
+  const owner = session.user?.id ?? null;
+  if (!loaded) {
+    cache = readSavedLikes(owner);
+    watchSavedLikes(owner);
+    emit(cache.tracks.length === 0);
+  }
 
   const startEpoch = likeEpoch;
-  const owner = session.user?.id ?? null;
   request = (async () => {
     const tracks: Track[] = [];
     let cursor: string | undefined;
@@ -112,12 +142,13 @@ function load(force = false): Promise<void> {
     cache = { tracks, total: tracks.length };
     loaded = true;
     fetchedFromServer = true;
+    if (owner) writeScreenCache(likedTracksKey(owner), cache);
     loadFailed = false;
     dropConfirmedOverrides(startEpoch);
   })()
     .catch(() => {
       if ((getAuthSession()?.user?.id ?? null) !== owner) return;
-      if (!fetchedFromServer) cache = EMPTY;
+      if (!fetchedFromServer) cache = readSavedLikes(owner);
       loaded = fetchedFromServer;
       loadFailed = true;
     })
