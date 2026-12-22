@@ -131,6 +131,7 @@ export class PlaybackLink {
   private epoch = 0;
   private buffer: Buffered[] | null = null;
   private queue: PlaybackItem[] = [];
+  private queueVersion = 0;
   private shown: PlaybackSession | null = null;
   private shownQueue: PlaybackItem[] = [];
   private term = 0;
@@ -166,6 +167,8 @@ export class PlaybackLink {
     transport.onClose(() => this.closed());
     transport.on("playback.queue", (payload) =>
       this.receive(() => {
+        if (payload.queueVersion < this.queueVersion) return;
+        this.queueVersion = payload.queueVersion;
         this.queue = payload.queue;
         this.show({});
       }),
@@ -183,6 +186,7 @@ export class PlaybackLink {
       this.receive(() => {
         if (newer(session, this.current.session)) {
           this.queue = queue;
+          this.queueVersion = session.queueVersion;
           this.accept(session);
         }
         void this.prepare(term);
@@ -348,6 +352,7 @@ export class PlaybackLink {
       if (epoch !== this.epoch) return;
       clearTimeout(this.lostTimer);
       this.queue = queue;
+      this.queueVersion = session?.queueVersion ?? 0;
       this.claiming = false;
       this.sent = null;
       this.told = volume;
@@ -392,6 +397,7 @@ export class PlaybackLink {
     const playing =
       role !== "remote" && !!this.player.snapshot()?.state.playing;
     if (!session) {
+      if (role === "remote") this.mirror(false);
       this.show({ role: "free" });
       if (playing) this.take();
       return;
@@ -401,7 +407,8 @@ export class PlaybackLink {
       this.term = session.term;
       if (!known && !playing) this.adopt(false);
       this.show({ role: "output" });
-      if (fresh || !known) void this.push();
+      if (session.playing !== playing) void this.push(true);
+      else if (fresh || !known) void this.push();
       return;
     }
     if (this.claiming) return;
@@ -474,6 +481,8 @@ export class PlaybackLink {
     const next: Sent = { signature, items, state, volume, settling, at };
     const { sent } = this;
     const louder = volume !== null && volume !== this.told;
+    const { forced } = this;
+    this.forced = false;
     if (this.claiming || sent?.signature !== signature) {
       const term = this.claiming ? null : this.term;
       let result: Partial<ClientResult<"playback.report">> = {};
@@ -485,7 +494,8 @@ export class PlaybackLink {
       if (this.claiming && result.term !== undefined) this.term = result.term;
       this.claiming = false;
       this.dirty ||= louder;
-    } else if (this.forced || louder || differs(sent, next)) {
+      if (this.superseded()) this.settle(false);
+    } else if (forced || louder || differs(sent, next)) {
       await this.transport.request("playback.report", {
         term: this.term,
         trackId: items[state.index]!.track.id,
@@ -494,9 +504,12 @@ export class PlaybackLink {
       });
       this.told = volume;
     } else return false;
-    this.forced = false;
     this.sent = next;
     return true;
+  }
+
+  private superseded(): boolean {
+    return (this.current.session?.term ?? 0) > this.term;
   }
 
   private ended(sent: Sent): PlayerSnapshot {
@@ -519,8 +532,11 @@ export class PlaybackLink {
   }: ServerEventMap["playback.perform"]): void {
     if (this.current.role !== "output" || term !== this.term) return;
     if (this.transport.serverNow() - sentAt > COMMAND_TTL_MS) return;
-    this.act(() => this.player.perform(command));
-    void this.push(true);
+    try {
+      this.act(() => this.player.perform(command));
+    } finally {
+      void this.push(true);
+    }
   }
 
   private act(run: () => void): void {
@@ -566,6 +582,10 @@ export class PlaybackLink {
       const positionMs = this.livePosition();
       this.preparing = null;
       this.asked = null;
+      if (session.term > term) {
+        this.show({ moving: null });
+        return this.settle(false);
+      }
       this.term = term;
       this.claiming = false;
       this.sent = null;
@@ -589,6 +609,7 @@ export class PlaybackLink {
       if (this.preparing === term) this.preparing = null;
       this.asked = null;
       this.show({ moving: null });
+      if (this.open) void this.attach();
     }
   }
 
@@ -661,6 +682,7 @@ export class PlaybackLink {
       if (!this.remote || !session || this.current.session !== session) return;
       this.warn({ deviceId: session.output.deviceId, reason: "failed" });
       this.adopt(true);
+      if (this.open) void this.attach();
     };
     this.commandTimer = setTimeout(fail, COMMAND_TTL_MS);
     work.catch(fail);
@@ -705,6 +727,8 @@ export class PlaybackLink {
     this.claiming = false;
     this.sent = null;
     this.queue = [];
+    this.queueVersion = 0;
+    this.forced = false;
     this.shown = null;
     this.shownQueue = [];
     this.show({

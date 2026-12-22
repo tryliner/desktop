@@ -73,6 +73,19 @@ async function signedIn(client: RealtimeClient) {
 }
 
 describe("RealtimeClient", () => {
+  it("follows the clock of this computer when it is moved", async () => {
+    const { client } = build();
+    await signedIn(client);
+    const real = Date.now() + 30_000;
+    vi.setSystemTime(Date.now() - 60_000);
+    client.nudge();
+    await vi.advanceTimersByTimeAsync(80);
+    last().answer({ serverTime: real });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(Math.abs(client.serverNow() - real)).toBeLessThan(100);
+    client.stop();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     FakeSocket.all = [];

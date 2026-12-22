@@ -332,6 +332,124 @@ describe("moving the sound here", () => {
   });
 });
 
+describe("when messages cross", () => {
+  const taken = (term: number) =>
+    session({
+      term,
+      output: { deviceId: "tv", instanceId: "t", online: true },
+    });
+
+  it("answers a command that came while a report was on its way", async () => {
+    const made = setup(local());
+    await made.open();
+    await tick(300);
+    let answer: (value: unknown) => void = () => undefined;
+    made.answers["playback.report"] = new Promise((r) => (answer = r));
+    made.box.local = local({ playing: false });
+    made.link.changed();
+    await tick(0);
+    made.emit("playback.perform", {
+      term: 7,
+      sentAt: Date.now(),
+      command: { type: "pause" },
+    });
+    answer({ term: 7, version: 2 });
+    await tick(1_000);
+    expect(made.of("playback.report")).toHaveLength(2);
+  });
+
+  it("answers a command the player failed on", async () => {
+    const made = setup(local());
+    await made.open();
+    await tick(300);
+    made.player.perform.mockImplementation(() => {
+      throw new Error("broken");
+    });
+    try {
+      made.emit("playback.perform", {
+        term: 7,
+        sentAt: Date.now(),
+        command: { type: "pause" },
+      });
+    } catch {}
+    await tick(300);
+    expect(made.of("playback.report")).toHaveLength(1);
+  });
+
+  it("keeps the newest queue", async () => {
+    const made = await remote({ queueVersion: 5 });
+    made.emit("playback.queue", { queueVersion: 4, queue: items("old") });
+    made.emit("playback.changed", {
+      session: session({ version: 2, queueVersion: 5 }),
+    });
+    expect(made.player.mirror.mock.lastCall?.[1]).toEqual(items("a", "b", "c"));
+  });
+
+  it("goes silent when another device took the sound before the answer", async () => {
+    const made = setup(local());
+    let answer: (value: unknown) => void = () => undefined;
+    made.answers["playback.queue"] = new Promise((r) => (answer = r));
+    await made.open();
+    made.emit("playback.queue", { queueVersion: 3, queue: items("a") });
+    made.emit("playback.changed", { session: taken(8) });
+    answer({ term: 7, version: 1 });
+    await tick(300);
+    expect(made.player.silence).toHaveBeenCalled();
+    expect(made.link.view.role).toBe("remote");
+  });
+
+  it("does not start when another device took the sound during the claim", async () => {
+    const made = await remote();
+    let answer: (value: unknown) => void = () => undefined;
+    made.answers["playback.claim"] = new Promise((r) => (answer = r));
+    void made.link.transfer("pc");
+    await tick(0);
+    made.emit("playback.changed", { session: taken(6) });
+    answer({ term: 5, version: 9 });
+    await tick(300);
+    expect(made.player.start).not.toHaveBeenCalled();
+    expect(made.link.view.role).toBe("remote");
+  });
+
+  it("asks the server again when the claim got no answer", async () => {
+    const made = await remote();
+    made.answers["playback.claim"] = new Error("timeout");
+    await made.link.transfer("pc");
+    await tick(0);
+    expect(made.of("playback.attach")).toHaveLength(2);
+  });
+
+  it("asks the server again when nobody answers a command", async () => {
+    const made = await remote();
+    made.link.command({ type: "pause" });
+    await tick(5_000);
+    expect(made.of("playback.attach")).toHaveLength(2);
+  });
+
+  it("stops showing a playing track when the player is gone", async () => {
+    const made = await remote();
+    made.close();
+    made.answers["playback.attach"] = { session: null, queue: [], devices: [] };
+    await made.open();
+    expect(made.link.view.role).toBe("free");
+    expect(made.player.mirror.mock.lastCall?.[0].playing).toBe(false);
+  });
+
+  it("corrects a server that thinks the output is paused", async () => {
+    const made = setup(local());
+    await made.open();
+    await tick(300);
+    const mine = { deviceId: "pc", instanceId: "me", online: true };
+    made.emit("playback.changed", {
+      session: session({ term: 7, version: 3, playing: false, output: mine }),
+    });
+    await tick(300);
+    expect(made.of("playback.report")).toMatchObject([
+      { state: { playing: true } },
+    ]);
+  });
+});
+
 describe("the pieces", () => {
   it("cuts a long queue into frames the server takes", () => {
     const long = items(...Array.from({ length: 500 }, (_, i) => `t${i}`)).map(

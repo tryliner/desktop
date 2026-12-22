@@ -345,10 +345,14 @@ export class RealtimeClient {
 
   private measure(sentAt: number, serverTime: number | undefined): void {
     const roundTripMs = Date.now() - sentAt;
-    if (!Number.isFinite(serverTime) || roundTripMs > this.bestRoundTripMs)
-      return;
+    if (!Number.isFinite(serverTime)) return;
+    const next = serverTime! - (sentAt + roundTripMs / 2);
+    const jumped =
+      Math.abs(next - this.serverOffsetMs) >
+      (roundTripMs + this.bestRoundTripMs) / 2;
+    if (roundTripMs > this.bestRoundTripMs && !jumped) return;
     this.bestRoundTripMs = roundTripMs;
-    this.serverOffsetMs = serverTime! - (sentAt + roundTripMs / 2);
+    this.serverOffsetMs = next;
   }
 
   private abandon(socket: WebSocket): void {
