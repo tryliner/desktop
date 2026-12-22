@@ -10,6 +10,7 @@ import {
   reconcileLayout,
   sameLayout,
   swapModules,
+  toggleHidden,
   visibleColumns,
 } from "./moduleLayout";
 
@@ -145,5 +146,70 @@ describe("profile module layout", () => {
         swapModules(defaultLayout(KEYS), "tracks", "recent"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("columns by height", () => {
+  const HEIGHTS: Record<string, number> = {
+    now: 88,
+    artists: 226,
+    saved: 148,
+    pinned: 384,
+    recent: 326,
+    tracks: 326,
+  };
+  const heightOf = (key: string) => HEIGHTS[key];
+
+  it("deals a lone column by height", () => {
+    const keys = ["pinned", "now", "artists", "saved"];
+    expect(
+      balanceColumns([keys, [], [], []], MODULE_COLUMNS, heightOf),
+    ).toEqual([["pinned", "now"], ["artists", "saved"], [], []]);
+  });
+
+  it("finds an even split where dealing in turn would not", () => {
+    const keys = Object.keys(HEIGHTS);
+    const [left, right] = balanceColumns(
+      [keys, [], [], []],
+      MODULE_COLUMNS,
+      heightOf,
+    );
+    const total = (column: string[]) =>
+      column.reduce((sum, key) => sum + heightOf(key), 0);
+    expect([...left, ...right].sort()).toEqual([...keys].sort());
+    expect(Math.abs(total(left) - total(right))).toBeLessThan(100);
+  });
+
+  it("puts a new module under the shorter column", () => {
+    const saved = [["now", "artists", "saved"], ["pinned", "recent"], [], []];
+    const keys = [...saved.flat(), "tracks"];
+    expect(reconcileLayout(saved, keys, MODULE_COLUMNS, heightOf)).toEqual([
+      ["now", "artists", "saved", "tracks"],
+      ["pinned", "recent"],
+      [],
+      [],
+    ]);
+  });
+
+  it("shows a module in the shorter column and moves nothing else", () => {
+    const layout = [["now", "saved"], ["pinned"], ["artists"], ["tracks"]];
+    expect(toggleHidden(layout, "tracks", heightOf)).toEqual([
+      ["now", "saved", "tracks"],
+      ["pinned"],
+      ["artists"],
+      [],
+    ]);
+    expect(toggleHidden(layout, "gone", heightOf)).toBeNull();
+  });
+
+  it("keeps an uneven layout arranged by hand", () => {
+    const layout = [["now"], ["pinned", "recent", "tracks"], [], []];
+    const kept = reconcileLayout(
+      layout,
+      layout.flat(),
+      MODULE_COLUMNS,
+      heightOf,
+    );
+    expect(balanceColumns(kept, MODULE_COLUMNS, heightOf)).toEqual(layout);
   });
 });

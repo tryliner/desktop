@@ -2,14 +2,51 @@ export type ModuleLayout = string[][];
 
 export const MODULE_COLUMNS = 2;
 
+export type HeightOf = (key: string) => number;
+
+const COLUMN_GAP = 12;
+const evenHeight: HeightOf = () => 1;
+
+function columnHeights(columns: ModuleLayout, heightOf: HeightOf): number[] {
+  return columns.map((column) =>
+    column.reduce((sum, key) => sum + heightOf(key) + COLUMN_GAP, 0),
+  );
+}
+
+function shortestColumn(columns: ModuleLayout, heightOf: HeightOf): number {
+  const heights = columnHeights(columns, heightOf);
+  return heights.indexOf(Math.min(...heights));
+}
+
+function dealByHeight(
+  keys: string[],
+  columns: number,
+  heightOf: HeightOf,
+): ModuleLayout {
+  const dealt: ModuleLayout = Array.from({ length: columns }, () => []);
+  for (const key of keys) dealt[shortestColumn(dealt, heightOf)].push(key);
+  if (columns !== 2) return dealt;
+  const tallest = (layout: ModuleLayout) =>
+    Math.max(...columnHeights(layout, heightOf));
+  let best = dealt;
+  for (let split = 2; split < 2 ** keys.length; split += 2) {
+    const onRight = (index: number) => Math.floor(split / 2 ** index) % 2 === 1;
+    const candidate = [
+      keys.filter((_, index) => !onRight(index)),
+      keys.filter((_, index) => onRight(index)),
+    ];
+    if (tallest(candidate) < tallest(best)) best = candidate;
+  }
+  return best;
+}
+
 export function defaultLayout(
   keys: string[],
   columns = MODULE_COLUMNS,
+  heightOf = evenHeight,
 ): ModuleLayout {
   return [
-    ...Array.from({ length: columns }, (_, column) =>
-      keys.filter((_, index) => index % columns === column),
-    ),
+    ...dealByHeight(keys, columns, heightOf),
     ...Array.from({ length: columns }, () => []),
   ];
 }
@@ -18,8 +55,9 @@ export function reconcileLayout(
   layout: ModuleLayout | undefined,
   keys: string[],
   columns = MODULE_COLUMNS,
+  heightOf = evenHeight,
 ): ModuleLayout {
-  if (!layout) return defaultLayout(keys, columns);
+  if (!layout) return defaultLayout(keys, columns, heightOf);
   const present = new Set(keys);
   const placed = new Set<string>();
   const next = Array.from({ length: columns * 2 }, (_, column) =>
@@ -31,14 +69,7 @@ export function reconcileLayout(
   );
   for (const key of keys) {
     if (placed.has(key)) continue;
-    const shortest = next
-      .slice(0, columns)
-      .reduce(
-        (best, column, index) =>
-          column.length < next[best].length ? index : best,
-        0,
-      );
-    next[shortest].push(key);
+    next[shortestColumn(next.slice(0, columns), heightOf)].push(key);
   }
   return next;
 }
@@ -46,18 +77,14 @@ export function reconcileLayout(
 export function balanceColumns(
   layout: ModuleLayout,
   columns = MODULE_COLUMNS,
+  heightOf = evenHeight,
 ): ModuleLayout {
   const shown = layout.slice(0, columns);
   const filled = shown.filter((column) => column.length > 0);
   if (filled.length !== 1) return layout;
   const keys = filled[0];
   if (keys.length < 2) return layout;
-  return [
-    ...Array.from({ length: columns }, (_, column) =>
-      keys.filter((_, index) => index % columns === column),
-    ),
-    ...layout.slice(columns),
-  ];
+  return [...dealByHeight(keys, columns, heightOf), ...layout.slice(columns)];
 }
 
 export function visibleColumns(layout: ModuleLayout): ModuleLayout {
@@ -130,5 +157,18 @@ export function insertBefore(
   const at = locate(next, target);
   if (!at) return layout;
   next[at[0]].splice(at[1], 0, key);
+  return next;
+}
+
+export function toggleHidden(
+  layout: ModuleLayout,
+  key: string,
+  heightOf: HeightOf,
+): ModuleLayout | null {
+  if (!locate(layout, key)) return null;
+  const next = layout.map((column) => column.filter((k) => k !== key));
+  const start = isHidden(layout, key) ? 0 : MODULE_COLUMNS;
+  const section = next.slice(start, start + MODULE_COLUMNS);
+  next[start + shortestColumn(section, heightOf)].push(key);
   return next;
 }

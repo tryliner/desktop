@@ -8,8 +8,10 @@ import {
   reconcileLayout,
   sameLayout,
   visibleColumns,
+  MODULE_COLUMNS,
   type ModuleLayout,
 } from "../../lib/moduleLayout";
+import { moduleHeight } from "../../lib/moduleHeight";
 import { isModuleEmpty } from "../../api/profileModules";
 import type { ProfileModule } from "../../model/types";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
@@ -64,7 +66,11 @@ export function ProfileModules({
   const byKey = new Map(keyed.map(({ key, module }) => [key, module]));
   const keys = keyed.map(({ key }) => key);
   const signature = keys.join("|");
-  const balanced = () => balanceColumns(reconcileLayout(savedLayout, keys));
+  const heightOf = (key: string) => moduleHeight(byKey.get(key));
+  const reconciled = (layout?: ModuleLayout) =>
+    reconcileLayout(layout, keys, MODULE_COLUMNS, heightOf);
+  const balanced = () =>
+    balanceColumns(reconciled(savedLayout), MODULE_COLUMNS, heightOf);
   const [arranged, setArranged] = useState(balanced);
   // a new layout from outside (loaded from the api, or saved there) replaces the local one
   const [received, setReceived] = useState({ layout: savedLayout, signature });
@@ -72,7 +78,7 @@ export function ProfileModules({
     setReceived({ layout: savedLayout, signature });
     setArranged(balanced());
   }
-  const layout = reconcileLayout(arranged, keys);
+  const layout = reconciled(arranged);
   const gridRef = useGlideHeight<HTMLDivElement>();
   const {
     containerRef,

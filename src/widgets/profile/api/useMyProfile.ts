@@ -10,7 +10,12 @@ import {
 import { onLibraryChanged } from "@/shared/cache/libraryCache";
 import { useSync } from "@/shared/realtime/useSync";
 import { showToast } from "@/shared/ui";
-import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
+import {
+  MODULE_COLUMNS,
+  toggleHidden,
+  type ModuleLayout,
+} from "../lib/moduleLayout";
+import { moduleHeight } from "../lib/moduleHeight";
 import type { ProfileFriends, ProfileModule } from "../model/types";
 import {
   isModuleEmpty,
@@ -145,6 +150,10 @@ export function useMyProfile(userId: string | null, active: boolean) {
         (m) => m.id === key || (!m.id && m.kind === key),
       ),
     [],
+  );
+  const heightOf = useCallback(
+    (key: string) => moduleHeight(cardOf(key)),
+    [cardOf],
   );
   const pickerOf = useCallback((key: string) => {
     const module = storedRef.current.get(key);
@@ -316,12 +325,16 @@ export function useMyProfile(userId: string | null, active: boolean) {
       const hidden = current
         .slice(MODULE_COLUMNS)
         .some((column) => column.includes(key));
-      saveLayout(show && hidden ? (toggled(current, key) ?? current) : current);
+      saveLayout(
+        show && hidden
+          ? (toggleHidden(current, key, heightOf) ?? current)
+          : current,
+      );
     },
-    [saveLayout],
+    [heightOf, saveLayout],
   );
 
-  const toggleHidden = useCallback(
+  const toggleModule = useCallback(
     (key: string) => {
       const current = layoutRef.current;
       const card = modulesRef.current?.find(
@@ -340,10 +353,10 @@ export function useMyProfile(userId: string | null, active: boolean) {
       if (isHidden && isModuleEmpty(card) && !configurable) {
         return;
       }
-      const next = current && toggled(current, key);
+      const next = current && toggleHidden(current, key, heightOf);
       if (next) saveLayout(next);
     },
-    [saveLayout],
+    [heightOf, saveLayout],
   );
 
   const clearSetupRequest = useCallback(() => setSetupRequest(null), []);
@@ -369,19 +382,10 @@ export function useMyProfile(userId: string | null, active: boolean) {
     retryModule,
     moduleInfo,
     updateSettings,
-    toggleHidden,
+    toggleHidden: toggleModule,
     reload,
     retryLoad,
   };
-}
-
-function toggled(current: ModuleLayout, key: string): ModuleLayout | null {
-  const from = current.findIndex((column) => column.includes(key));
-  if (from < 0) return null;
-  const to = (from + MODULE_COLUMNS) % (MODULE_COLUMNS * 2);
-  const next = current.map((column) => column.filter((k) => k !== key));
-  next[to] = [...(next[to] ?? []), key];
-  return next;
 }
 
 function layoutErrorKey(error: unknown): string {
