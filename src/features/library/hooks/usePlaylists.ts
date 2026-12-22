@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   api,
   getAuthSession,
@@ -10,7 +10,13 @@ import {
 import type { UserPlaylist } from "@/shared/contracts";
 import { statusOf } from "@/features/connectivity";
 import { queryCache } from "@/shared/cache/queryCache";
+import { mixedLocalItemToTrack } from "@/shared/media/local";
 import type { Track } from "@/shared/types";
+import {
+  extractMergedCovers,
+  mergePlaylistTracks,
+  useMixedPlaylistsStore,
+} from "../local/store/mixedPlaylistsStore";
 
 export interface LibraryPlaylistSummary {
   id: string;
@@ -286,10 +292,44 @@ export function usePlaylistsList() {
     snapshot,
     () => SERVER_SNAPSHOT,
   );
+  const overlays = useMixedPlaylistsStore((s) => s.overlays);
+  const loadMixed = useMixedPlaylistsStore((s) => s.load);
+
   useEffect(() => {
     void load();
-  }, []);
-  return state;
+    void loadMixed();
+  }, [loadMixed]);
+
+  const data = useMemo(() => {
+    const hasAnyOverlay = Object.keys(overlays).length > 0;
+    if (!hasAnyOverlay || state.data.playlists.length === 0) return state.data;
+    const playlists = state.data.playlists.map((playlist) => {
+      const overlay = overlays[playlist.id];
+      if (!overlay || overlay.localItems.length === 0) return playlist;
+      if (playlist.customCover) {
+        return {
+          ...playlist,
+          trackCount: playlist.trackCount + overlay.localItems.length,
+        };
+      }
+      const localCovers = overlay.localItems
+        .map((item) => mixedLocalItemToTrack(item).coverUrl)
+        .filter(Boolean);
+      const coverUrls = [
+        ...playlist.coverUrls,
+        ...localCovers.filter((url) => !playlist.coverUrls.includes(url)),
+      ].slice(0, 4);
+      return {
+        ...playlist,
+        trackCount: playlist.trackCount + overlay.localItems.length,
+        coverUrl: coverUrls[0] ?? playlist.coverUrl,
+        coverUrls,
+      };
+    });
+    return { ...state.data, playlists };
+  }, [overlays, state.data]);
+
+  return { ...state, data };
 }
 
 // `partial`: a first page, the rest of the items (nextCursor) is still loading
@@ -330,6 +370,16 @@ export function usePlaylist(id: string | null) {
   );
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(!cached && Boolean(id));
+  const overlay = useMixedPlaylistsStore((s) =>
+    id ? s.overlays[id] : undefined,
+  );
+  const loadMixed = useMixedPlaylistsStore((s) => s.load);
+  const refreshMixed = useMixedPlaylistsStore((s) => s.refreshPlaylist);
+
+  useEffect(() => {
+    if (!id) return;
+    void loadMixed().then(() => refreshMixed(id));
+  }, [id, loadMixed, refreshMixed]);
 
   useEffect(() => {
     if (!id || !cacheKey) {
@@ -396,13 +446,37 @@ export function usePlaylist(id: string | null) {
 
     if (!initial) void fetchFirstPage();
     void fetchDetail(Boolean(initial));
-    const refresh = () => void fetchDetail(true);
+    const refresh = () => {
+      void fetchDetail(true);
+      void refreshMixed(id);
+    };
     window.addEventListener("library:changed", refresh);
     return () => {
       active = false;
       window.removeEventListener("library:changed", refresh);
     };
-  }, [id, cacheKey]);
+  }, [id, cacheKey, refreshMixed]);
 
-  return { data, error, isLoading };
+  const mergedData = useMemo(() => {
+    if (!data) return null;
+    if (!overlay || overlay.localItems.length === 0) return data;
+    const tracks = mergePlaylistTracks(data.tracks, overlay);
+    const localDurationMs = overlay.localItems.reduce(
+      (sum, item) => sum + (item.durationMs || 0),
+      0,
+    );
+    const coverUrls = data.customCover
+      ? data.coverUrls
+      : extractMergedCovers(tracks, data.coverUrls);
+    return {
+      ...data,
+      tracks,
+      trackCount: data.trackCount + overlay.localItems.length,
+      durationMs: (data.durationMs ?? 0) + localDurationMs,
+      coverUrl: coverUrls[0] ?? data.coverUrl,
+      coverUrls,
+    };
+  }, [data, overlay]);
+
+  return { data: mergedData, error, isLoading };
 }

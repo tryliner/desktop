@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { ImportReview } from "@/shared/api";
+import type { Track } from "@/shared/types/track";
 
 export interface LibraryItemDetail {
   id: string;
@@ -26,6 +27,7 @@ export interface TrackDetail {
   duration?: string;
   durationMs?: number;
   playlists?: PlaylistOption[];
+  track?: Track;
 }
 
 export interface AlbumDetail {

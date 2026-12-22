@@ -11,11 +11,18 @@ import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton } from "@/shared/ui";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useTranslation } from "@/languages";
+import { isLocalTrackId } from "@/shared/media/local";
+import type { Track } from "@/shared/types";
 import {
   useAddPlaylistTrackList,
   useAddPlaylistTracks,
   usePlaylistsList,
 } from "../../hooks";
+import { notifyLibraryChanged } from "../../hooks/usePlaylists";
+import {
+  trackToMixedLocalInput,
+  useMixedPlaylistsStore,
+} from "../../local/store/mixedPlaylistsStore";
 import { useModalStore } from "../../store/modalStore";
 
 export default function AddToPlaylistModal() {
@@ -144,6 +151,35 @@ export default function AddToPlaylistModal() {
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
     setAddingTo(playlistId);
     try {
+      if (isLocalTrackId(track.id)) {
+        const fullTrack: Track = track.track ?? {
+          id: track.id,
+          title: track.title,
+          artists: track.artists,
+          coverUrl: track.coverUrl,
+          durationMs: track.durationMs ?? 0,
+          playCount: 0,
+        };
+        const result = await useMixedPlaylistsStore
+          .getState()
+          .addEntries(playlistId, [trackToMixedLocalInput(fullTrack)]);
+        if (!result) {
+          toast(t("common.failed_add_playlist"), "error");
+        } else if (result.duplicates > 0 && result.added.length === 0) {
+          toast(t("common.track_already_in_playlist"), "error", {
+            description: track.title || undefined,
+          });
+        } else if (result.added.length === 0) {
+          toast(t("common.failed_add_playlist"), "error");
+        } else {
+          notifyLibraryChanged();
+          toast(t("common.added_to_playlist"), "checkmark", {
+            description: targetPlaylist?.title || undefined,
+          });
+          close();
+        }
+        return;
+      }
       const result = await addTrack.mutateAsync({
         playlistId,
         trackId: track.id,

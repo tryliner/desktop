@@ -32,13 +32,17 @@ import {
 import { useLikesCover } from "../hooks/useLikesCover";
 import { useSavedTracksStore } from "../saved";
 import { isSavedTrack } from "@/shared/media/saved";
+import { isLocalTrackId } from "@/shared/media/local";
 import { useAuthStore } from "@/features/auth";
 import { userDisplayName } from "@/entities/user";
 import {
   AddLine,
+  AlertFill,
+  FolderOpenLine,
   More1Fill,
   PlaylistFill,
   CheckLine,
+  Refresh1Line,
   ShareForwardLine,
 } from "@mingcute/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -69,6 +73,11 @@ import {
   usePlaylistVisibility,
   useCopyPlaylist,
 } from "../hooks";
+import {
+  buildPlaylistOrderKeys,
+  isLocalPlaylistItemId,
+  useMixedPlaylistsStore,
+} from "../local/store/mixedPlaylistsStore";
 import { statusOf } from "@/features/connectivity";
 import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
@@ -93,6 +102,7 @@ interface TrackItemProps {
   showReorderHandle?: boolean;
   onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
   highlight?: string;
+  onLocateFile?: (track: Track) => void;
 }
 
 const TrackItem = memo(function TrackItem({
@@ -106,6 +116,7 @@ const TrackItem = memo(function TrackItem({
   showReorderHandle,
   onGrabStart,
   highlight,
+  onLocateFile,
 }: TrackItemProps) {
   const isCurrent = usePlayerStore(
     (state) => state.currentTrack?.id === track.id,
@@ -115,6 +126,14 @@ const TrackItem = memo(function TrackItem({
     const context = playlistId ? `playlist:${playlistId}` : playlistTitle;
     playerEngine.playTrack(track, allTracks, context, playlistCoverUrl);
   }, [track, allTracks, playlistId, playlistTitle, playlistCoverUrl]);
+
+  const handleLocate = useMemo(
+    () =>
+      onLocateFile && isLocalTrackId(track.id)
+        ? () => onLocateFile(track)
+        : undefined,
+    [onLocateFile, track],
+  );
 
   return (
     <div style={style} data-reorder-item className="py-[2px]">
@@ -131,6 +150,9 @@ const TrackItem = memo(function TrackItem({
         playlistId={editable ? playlistId : undefined}
         playlistItemId={editable ? track.playlistItemId : undefined}
         playlistTitle={playlistTitle}
+        track={track}
+        localMissing={track.localMissing}
+        onLocateFile={handleLocate}
         showReorderHandle={showReorderHandle}
         onGrabStart={onGrabStart}
         highlight={highlight}
@@ -229,9 +251,20 @@ function LibraryPlaylistContent() {
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [importingLocal, setImportingLocal] = useState(false);
   const reorderTracks = useReorderPlaylistTracks();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
+
+  const mixedOverlay = useMixedPlaylistsStore((state) =>
+    decodedId && !isLikesMode ? state.overlays[decodedId] : undefined,
+  );
+  const mixedUpdatedAt = mixedOverlay?.updatedAt ?? 0;
+
+  useEffect(() => {
+    if (!decodedId || isLikesMode) return;
+    void useMixedPlaylistsStore.getState().refreshPlaylist(decodedId);
+  }, [decodedId, isLikesMode]);
 
   const {
     data: playlistDetail,
@@ -340,11 +373,21 @@ function LibraryPlaylistContent() {
 
   useEffect(() => {
     setOptimisticTracks(null);
-  }, [viewData?.revision, decodedId]);
+  }, [viewData?.revision, mixedUpdatedAt, decodedId]);
 
   const currentTracks = useMemo(() => {
     return optimisticTracks ?? viewData?.tracks ?? [];
   }, [optimisticTracks, viewData?.tracks]);
+
+  const localTrackCount = useMemo(
+    () => currentTracks.filter((tr) => isLocalTrackId(tr.id)).length,
+    [currentTracks],
+  );
+  const missingLocalTracks = useMemo(
+    () =>
+      currentTracks.filter((tr) => isLocalTrackId(tr.id) && tr.localMissing),
+    [currentTracks],
+  );
 
   const sort = useTrackSort(currentTracks, id);
   const sortedTracks = sort.sorted;
@@ -457,24 +500,127 @@ function LibraryPlaylistContent() {
     }
   }, [decodedId, isPublic, sharePlaylist, viewData?.title, viewData?.coverUrl]);
 
+  const handleAddLocalFiles = useCallback(async () => {
+    if (!decodedId || !canEdit || importingLocal) return;
+    setImportingLocal(true);
+    try {
+      const result = await useMixedPlaylistsStore
+        .getState()
+        .pickFiles(decodedId);
+      if (!result) return;
+      if (result.added.length > 0) {
+        toast(
+          t("playlist.local.imported_to_playlist", {
+            count: result.added.length,
+          }),
+          "checkmark",
+          {
+            description:
+              result.duplicates > 0
+                ? t("library.local.skipped_duplicates", {
+                    count: result.duplicates,
+                  })
+                : viewData?.title || undefined,
+          },
+        );
+      } else if (result.duplicates > 0 && result.failed.length === 0) {
+        toast(t("library.local.already_added"), "info");
+      }
+      if (result.failed.length > 0) {
+        toast(
+          t("library.local.import_failed", { count: result.failed.length }),
+          "error",
+          { description: result.failed.slice(0, 3).join(", ") },
+        );
+      }
+    } finally {
+      setImportingLocal(false);
+    }
+  }, [canEdit, decodedId, importingLocal, t, toast, viewData?.title]);
+
+  const handleLocateLocalFile = useCallback(
+    async (track: Track) => {
+      if (!decodedId || !canEdit) return;
+      const itemId = track.localItemId ?? track.playlistItemId;
+      if (!itemId) return;
+      const updated = await useMixedPlaylistsStore
+        .getState()
+        .relinkPick(decodedId, itemId, track.title);
+      if (updated) {
+        const linkedItem = updated.localItems.find((i) => i.itemId === itemId);
+        toast(t("playlist.local.relinked"), "checkmark", {
+          description: linkedItem?.title || track.title,
+        });
+      }
+    },
+    [canEdit, decodedId, t, toast],
+  );
+
+  const handleRefreshMissing = useCallback(async () => {
+    if (!decodedId || !canEdit) return;
+    await useMixedPlaylistsStore.getState().refreshPlaylist(decodedId);
+    toast(t("playlist.local.rechecked"), "info");
+  }, [canEdit, decodedId, t, toast]);
+
   const handleReorderCommit = useCallback(
     (fromIndex: number, toIndex: number, movingTrack: Track) => {
       if (!decodedId || !viewData || !canEdit) return;
-      if (fromIndex === toIndex || !movingTrack.playlistItemId) return;
+      if (
+        fromIndex === toIndex ||
+        (!movingTrack.playlistItemId && !movingTrack.localItemId)
+      ) {
+        return;
+      }
 
       const nextList = [...currentTracks];
       const [item] = nextList.splice(fromIndex, 1);
       nextList.splice(toIndex, 0, item);
 
-      const nextItem = nextList[toIndex + 1];
-      const beforeItemId = nextItem ? (nextItem.playlistItemId ?? null) : null;
-
       setOptimisticTracks(nextList);
 
+      const isMovingLocal =
+        isLocalTrackId(movingTrack.id) ||
+        isLocalPlaylistItemId(movingTrack.playlistItemId);
+      const hasLocal = nextList.some(
+        (tr) =>
+          isLocalTrackId(tr.id) || isLocalPlaylistItemId(tr.playlistItemId),
+      );
+      if (hasLocal) {
+        void useMixedPlaylistsStore
+          .getState()
+          .setOrder(decodedId, buildPlaylistOrderKeys(nextList));
+      }
+
+      if (isMovingLocal || !movingTrack.playlistItemId) return;
+
+      const onlineItemIds = (list: Track[]) =>
+        list
+          .filter(
+            (tr) =>
+              !isLocalTrackId(tr.id) &&
+              !isLocalPlaylistItemId(tr.playlistItemId) &&
+              Boolean(tr.playlistItemId),
+          )
+          .map((tr) => tr.playlistItemId!);
+      const prevOnline = onlineItemIds(currentTracks);
+      const nextOnline = onlineItemIds(nextList);
+      const onlineOrderChanged = prevOnline.some(
+        (itemId, idx) => nextOnline[idx] !== itemId,
+      );
+      if (!onlineOrderChanged) return;
+
+      const nextOnlineItem = nextList
+        .slice(toIndex + 1)
+        .find(
+          (tr) =>
+            !isLocalTrackId(tr.id) &&
+            !isLocalPlaylistItemId(tr.playlistItemId) &&
+            Boolean(tr.playlistItemId),
+        );
       reorderTracks.mutate({
         playlistId: decodedId,
         itemId: movingTrack.playlistItemId,
-        beforeItemId,
+        beforeItemId: nextOnlineItem?.playlistItemId ?? null,
         revision: viewData.revision,
       });
     },
@@ -514,7 +660,7 @@ function LibraryPlaylistContent() {
     const observer = new ResizeObserver(measure);
     observer.observe(hero);
     return () => observer.disconnect();
-  }, [listShown, viewData]);
+  }, [listShown, viewData, missingLocalTracks.length]);
 
   const rowVirtualizer = useVirtualizer({
     scrollMargin: listScrollMargin,
@@ -524,6 +670,7 @@ function LibraryPlaylistContent() {
     overscan: 25,
     getItemKey: (index) =>
       visibleTracks[index]?.track.playlistItemId ??
+      visibleTracks[index]?.track.localItemId ??
       visibleTracks[index]?.track.id ??
       index,
   });
@@ -652,6 +799,8 @@ function LibraryPlaylistContent() {
       </div>
     );
   }
+
+  const canImportLocal = Boolean(canEdit && decodedId && window.linerElectron);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
@@ -856,6 +1005,11 @@ function LibraryPlaylistContent() {
                           );
                           return `${totalMins} ${t("playlist.min")} ${totalSecs} ${t("playlist.sec")}`;
                         })(),
+                        !isLikesMode &&
+                          localTrackCount > 0 &&
+                          t("playlist.local.local_count", {
+                            count: localTrackCount,
+                          }),
                         isLikesMode &&
                           saveLikedEnabled &&
                           viewData.tracks.length > 0 &&
@@ -888,6 +1042,20 @@ function LibraryPlaylistContent() {
                       >
                         <LuShuffle size={18} />
                       </Button>
+                      {canImportLocal && (
+                        <Button
+                          variant="secondary"
+                          onClick={() => void handleAddLocalFiles()}
+                          disabled={importingLocal}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[16px] text-text-primary`}
+                          title={t("playlist.local.add_mp3")}
+                        >
+                          <FolderOpenLine size={17} />
+                          <span className="truncate">
+                            {t("playlist.local.add_mp3")}
+                          </span>
+                        </Button>
+                      )}
                       {isVisitor && (
                         <Button
                           variant="secondary"
@@ -978,6 +1146,16 @@ function LibraryPlaylistContent() {
                             </Button>
                           }
                           items={[
+                            ...(canImportLocal
+                              ? [
+                                  {
+                                    id: "add-local-mp3",
+                                    icon: <FolderOpenLine size={15} />,
+                                    label: t("playlist.local.add_mp3"),
+                                    onClick: () => void handleAddLocalFiles(),
+                                  },
+                                ]
+                              : []),
                             {
                               id: "rename",
                               icon: <LuPencil size={15} />,
@@ -1055,6 +1233,47 @@ function LibraryPlaylistContent() {
 
               {/* the banner's own 20px is the gap, the same as in the skeleton */}
               <ListPanel className="mt-0">
+                {missingLocalTracks.length > 0 && canEdit && (
+                  <div className="mb-[12px] flex flex-wrap items-center justify-between gap-[10px] rounded-item border border-amber-500/25 bg-amber-500/10 px-[14px] py-[10px]">
+                    <div className="flex min-w-0 items-center gap-[10px]">
+                      <AlertFill
+                        size={18}
+                        className="shrink-0 text-amber-400"
+                      />
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-body font-[500] text-text-primary">
+                          {t("playlist.local.missing_banner_title", {
+                            count: missingLocalTracks.length,
+                          })}
+                        </span>
+                        <span className="text-caption text-text-secondary">
+                          {t("playlist.local.missing_banner_desc")}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-[8px]">
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          void handleLocateLocalFile(missingLocalTracks[0])
+                        }
+                        className="!h-[32px] !rounded-control px-[12px] text-caption"
+                      >
+                        <FolderOpenLine size={14} />
+                        <span>{t("playlist.local.locate_button")}</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => void handleRefreshMissing()}
+                        className="!h-[32px] !rounded-control px-[10px] text-caption"
+                        title={t("playlist.local.recheck")}
+                      >
+                        <Refresh1Line size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 {currentTracks.length === 0 ? (
                   <div className="flex min-h-[50vh] flex-col items-center justify-center gap-[12px] text-center">
                     <PlaylistFill size={40} className="text-border-alpha-33" />
@@ -1066,6 +1285,17 @@ function LibraryPlaylistContent() {
                         {t("playlist.empty_subtitle")}
                       </p>
                     </div>
+                    {canImportLocal && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => void handleAddLocalFiles()}
+                        disabled={importingLocal}
+                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} mt-[6px] px-[18px] text-text-primary`}
+                      >
+                        <FolderOpenLine size={16} />
+                        <span>{t("playlist.local.add_mp3")}</span>
+                      </Button>
+                    )}
                   </div>
                 ) : search.matches && search.matches.length === 0 ? (
                   <TrackSearchEmpty
@@ -1128,14 +1358,18 @@ function LibraryPlaylistContent() {
                       const canReorder = Boolean(
                         canEdit &&
                         decodedId &&
-                        track.playlistItemId &&
+                        (track.playlistItemId || track.localItemId) &&
                         !isFiltering &&
                         !isSorted,
                       );
 
                       return (
                         <TrackItem
-                          key={track.playlistItemId ?? `${track.id}-${index}`}
+                          key={
+                            track.playlistItemId ??
+                            track.localItemId ??
+                            `${track.id}-${index}`
+                          }
                           track={track}
                           playlistId={
                             isLikesMode ? undefined : (decodedId ?? undefined)
@@ -1146,6 +1380,9 @@ function LibraryPlaylistContent() {
                           allTracks={sortedTracks}
                           showReorderHandle={canReorder}
                           highlight={search.activeQuery || undefined}
+                          onLocateFile={
+                            canEdit ? handleLocateLocalFile : undefined
+                          }
                           onGrabStart={
                             canReorder && !isDragging
                               ? (e) => handleCardGrab(index, track, e)
@@ -1190,6 +1427,8 @@ function LibraryPlaylistContent() {
                       }
                       playlistItemId={draggedItem.playlistItemId}
                       playlistTitle={viewData.title}
+                      track={draggedItem}
+                      localMissing={draggedItem.localMissing}
                       duration={
                         draggedItem.durationMs
                           ? `${Math.floor(draggedItem.durationMs / 60000)}:${String(

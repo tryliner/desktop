@@ -7,6 +7,7 @@ import {
   type LocalTrackRecord,
 } from "@/shared/media/local";
 import { playerEngine } from "@/features/player/engine/playerEngine";
+import { useMixedPlaylistsStore } from "./mixedPlaylistsStore";
 
 async function releasePlayingTrack(fileIds: string[] | "all") {
   const current = playerEngine.getSnapshot().currentTrack?.id;
@@ -98,6 +99,7 @@ export const useLocalLibraryStore = create<LocalLibraryState>((set, get) => {
       );
       await releasePlayingTrack(fileIds);
       await bridge.localTracksRemove(fileIds);
+      void useMixedPlaylistsStore.getState().load(true);
     },
 
     removeAll: async () => {
@@ -105,7 +107,9 @@ export const useLocalLibraryStore = create<LocalLibraryState>((set, get) => {
       if (!bridge) return 0;
       set(withTracks([]));
       await releasePlayingTrack("all");
-      return bridge.localTracksRemoveAll();
+      const count = await bridge.localTracksRemoveAll();
+      void useMixedPlaylistsStore.getState().load(true);
+      return count;
     },
   };
 });

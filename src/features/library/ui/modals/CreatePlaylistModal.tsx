@@ -21,8 +21,14 @@ import { useTranslation } from "@/languages";
 import { useModalStore } from "../../store/modalStore";
 import { useImportStore } from "../../store/importStore";
 import { resolveApiErrorMessage } from "@/shared/api";
+import { isLocalTrackId } from "@/shared/media/local";
+import type { Track } from "@/shared/types";
 import { isYoutubeHost } from "@/shared/youtube";
 import { useElementSize } from "@/shared/hooks/useElementSize";
+import {
+  trackToMixedLocalInput,
+  useMixedPlaylistsStore,
+} from "../../local/store/mixedPlaylistsStore";
 
 type Tab = "create" | "import";
 
@@ -178,11 +184,29 @@ export default function CreatePlaylistModal() {
 
       if (pendingTrack) {
         try {
-          const { added } = await addTrack.mutateAsync({
-            playlistId: playlist.id,
-            trackId: pendingTrack.id,
-          });
-          if (added === 0) throw new Error("track was rejected");
+          if (isLocalTrackId(pendingTrack.id)) {
+            const fullTrack: Track = pendingTrack.track ?? {
+              id: pendingTrack.id,
+              title: pendingTrack.title,
+              artists: pendingTrack.artists,
+              coverUrl: pendingTrack.coverUrl,
+              durationMs: pendingTrack.durationMs ?? 0,
+              playCount: 0,
+            };
+            const result = await useMixedPlaylistsStore
+              .getState()
+              .addEntries(playlist.id, [trackToMixedLocalInput(fullTrack)]);
+            if (!result || result.added.length === 0) {
+              throw new Error("local track was rejected");
+            }
+            notifyLibraryChanged();
+          } else {
+            const { added } = await addTrack.mutateAsync({
+              playlistId: playlist.id,
+              trackId: pendingTrack.id,
+            });
+            if (added === 0) throw new Error("track was rejected");
+          }
           toast(t("common.added_to_playlist"), "checkmark", {
             description: playlist.title || trimmed,
           });

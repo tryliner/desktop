@@ -14,12 +14,25 @@ async function hashFile(filePath: string): Promise<string> {
   return hash.digest("hex").slice(0, 20);
 }
 
+async function resolveSafePath(source: string): Promise<string> {
+  try {
+    return await fsp.realpath(source);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EPERM" || code === "EACCES") {
+      const lstat = await fsp.lstat(source);
+      if (!lstat.isSymbolicLink()) return path.resolve(source);
+    }
+    throw err;
+  }
+}
+
 export async function importLocalFile(
   source: string,
   root: string,
   known: Set<string>,
 ): Promise<LocalTrackRecord | null> {
-  const real = await fsp.realpath(source);
+  const real = await resolveSafePath(source);
   const extension = audioExtension(real);
   if (!SUPPORTED.has(extension) || audioExtension(source) !== extension)
     throw new Error("unsupported");

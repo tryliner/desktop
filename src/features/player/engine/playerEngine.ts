@@ -26,6 +26,8 @@ import {
   sourceIndexOf,
   type PlaylistSource,
 } from "./playlistShuffle";
+import { LOCAL_FILE_MISSING_MESSAGE } from "./streamResolver";
+import { useMixedPlaylistsStore } from "@/features/library/local/store/mixedPlaylistsStore";
 import { pitchShifter } from "./pitchShifter";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
@@ -397,6 +399,7 @@ class PlayerEngine {
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
   private consecutiveAutoSkips = 0;
+  private consecutiveLocalSkips = 0;
   private lastPreloadKey: string | null = null;
   private inFlightLyricsPrefetches = new Map<string, Promise<void>>();
 
@@ -453,6 +456,7 @@ class PlayerEngine {
           if (state.status === "playing") {
             this.history.onPlaying();
             this.consecutiveAutoSkips = 0;
+            this.consecutiveLocalSkips = 0;
           } else if (state.status === "paused" || state.status === "idle") {
             this.history.onPausedOrStopped();
           }
@@ -566,6 +570,7 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
+    this.consecutiveLocalSkips = 0;
 
     if (context !== undefined) {
       store.setPlaybackContext(context);
@@ -695,6 +700,7 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
+    this.consecutiveLocalSkips = 0;
 
     store.setQueue(finalQueue);
     store.setCurrentTrack(seedTrack, 0);
@@ -1221,6 +1227,7 @@ class PlayerEngine {
     this.playlistSource = null;
     this.lastPreloadKey = null;
     this.consecutiveAutoSkips = 0;
+    this.consecutiveLocalSkips = 0;
     playerRuntime?.stop();
     usePlayerStore.getState().resetPlayback();
     useLyricsStore.getState().reset();
@@ -1430,6 +1437,36 @@ class PlayerEngine {
 
     const track = store.currentTrack;
     const translate = createTranslatorSync(getStoredLocale());
+    if (
+      isLocalTrackId(track.id) ||
+      info.message.startsWith(LOCAL_FILE_MISSING_MESSAGE)
+    ) {
+      useMixedPlaylistsStore.getState().markTrackMissing(track.id, true);
+      this.consecutiveLocalSkips += 1;
+      if (
+        this.consecutiveLocalSkips >= store.queue.length ||
+        store.queue.length <= 1
+      ) {
+        showToast(translate("player.local_unavailable_stopped"), "info", {
+          id: "local-skip",
+          description: track.title || undefined,
+        });
+        this.consecutiveLocalSkips = 0;
+        this.stopPlayback();
+        store.setStatus("idle");
+        store.setPosition(0);
+        store.setDuration(0);
+        store.setCurrentTrack(null, -1);
+        return;
+      }
+      showToast(translate("player.local_file_unavailable_skipped"), "info", {
+        id: "local-skip",
+        description: track.title || undefined,
+      });
+      void this.skipNext(false);
+      return;
+    }
+
     // youtube refusing every stream is about the connection (vpn, proxy, flagged ip), not this track
     const refused = info.message.startsWith(STREAMS_REFUSED_MESSAGE);
     noteYoutubeTrouble(refused ? "refused" : "failed");

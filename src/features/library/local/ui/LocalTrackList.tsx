@@ -53,6 +53,7 @@ const LocalTrackRow = memo(function LocalTrackRow({
         coverUrl={track.coverUrl}
         duration={formatTrackDuration(track.durationMs)}
         durationMs={track.durationMs}
+        track={track}
         highlight={highlight}
         onPlay={play}
         onRemoveFromDevice={removeFromDevice}

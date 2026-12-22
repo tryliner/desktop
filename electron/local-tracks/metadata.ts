@@ -29,6 +29,48 @@ const EXTENSION_BY_IMAGE_MIME: Record<string, string> = {
   "image/gif": "gif",
 };
 
+function sniffImageExtension(data: Uint8Array): string | undefined {
+  if (
+    data.length >= 3 &&
+    data[0] === 0xff &&
+    data[1] === 0xd8 &&
+    data[2] === 0xff
+  ) {
+    return "jpg";
+  }
+  if (
+    data.length >= 8 &&
+    data[0] === 0x89 &&
+    data[1] === 0x50 &&
+    data[2] === 0x4e &&
+    data[3] === 0x47
+  ) {
+    return "png";
+  }
+  if (
+    data.length >= 12 &&
+    data[0] === 0x52 &&
+    data[1] === 0x49 &&
+    data[2] === 0x46 &&
+    data[3] === 0x46 &&
+    data[8] === 0x57 &&
+    data[9] === 0x45 &&
+    data[10] === 0x42 &&
+    data[11] === 0x50
+  ) {
+    return "webp";
+  }
+  if (
+    data.length >= 6 &&
+    data[0] === 0x47 &&
+    data[1] === 0x49 &&
+    data[2] === 0x46
+  ) {
+    return "gif";
+  }
+  return undefined;
+}
+
 export function audioExtension(filePath: string): string {
   return path.extname(filePath).slice(1).toLowerCase();
 }
@@ -64,7 +106,8 @@ export async function readLocalTrackTags(
     const { common, format } = await parseFile(filePath, { duration: true });
     const picture = common.picture?.[0];
     const coverExtension = picture
-      ? EXTENSION_BY_IMAGE_MIME[picture.format.toLowerCase()]
+      ? (EXTENSION_BY_IMAGE_MIME[picture.format.toLowerCase()] ??
+        sniffImageExtension(picture.data))
       : undefined;
     return {
       title: common.title?.trim() || fallback.title,
