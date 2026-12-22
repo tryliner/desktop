@@ -142,4 +142,21 @@ describe("useLikedTracks", () => {
       tracks: [{ id: "track-9" }],
     });
   });
+
+  it("shows likes that the device storage delivers after a failed load", async () => {
+    vi.resetModules();
+    const { writeScreenCache } = await import("@/shared/cache/screenCache");
+    const fresh = await import("./useLikedTracks");
+    const server = (await import("@/shared/api")).api;
+    vi.mocked(server.listLikedTracks).mockRejectedValue(new Error("offline"));
+    await fresh.loadLikedTracks();
+    expect(fresh.likedTracksSnapshot().tracks).toEqual([]);
+
+    writeScreenCache("library:likes:u1", {
+      tracks: [{ id: "track-1", title: "Song 1" }],
+      total: 1,
+    });
+
+    expect(fresh.likedTracksSnapshot().tracks).toHaveLength(1);
+  });
 });

@@ -5,7 +5,11 @@ import {
   toClientTrack,
   toContractTrack,
 } from "@/shared/api";
-import { readScreenCache, writeScreenCache } from "@/shared/cache/screenCache";
+import {
+  readScreenCache,
+  subscribeScreenCache,
+  writeScreenCache,
+} from "@/shared/cache/screenCache";
 import { usePlayerStore } from "@/features/player/store/playerStore";
 import { notifyLibraryChanged } from "./usePlaylists";
 import type { Track } from "@/shared/types";
@@ -18,6 +22,7 @@ let fetchedFromServer = false;
 let loadFailed = false;
 let request: Promise<void> | null = null;
 let reloadQueued = false;
+let stopWatchingSavedLikes: (() => void) | null = null;
 const listeners = new Set<() => void>();
 let view = { data: cache, isLoading: true, error: false };
 
@@ -86,6 +91,17 @@ function readSavedLikes(owner: string | null): LikedData {
   return readScreenCache<LikedData>(likedTracksKey(owner))?.data ?? EMPTY;
 }
 
+function watchSavedLikes(owner: string | null) {
+  stopWatchingSavedLikes?.();
+  stopWatchingSavedLikes = null;
+  if (!owner) return;
+  stopWatchingSavedLikes = subscribeScreenCache(likedTracksKey(owner), () => {
+    if (fetchedFromServer || getAuthSession()?.user?.id !== owner) return;
+    cache = readSavedLikes(owner);
+    emit(request !== null && cache.tracks.length === 0);
+  });
+}
+
 function load(force = false): Promise<void> {
   if (request) {
     if (force) reloadQueued = true;
@@ -104,6 +120,7 @@ function load(force = false): Promise<void> {
   const owner = session.user?.id ?? null;
   if (!loaded) {
     cache = readSavedLikes(owner);
+    watchSavedLikes(owner);
     emit(cache.tracks.length === 0);
   }
 
@@ -123,9 +140,9 @@ function load(force = false): Promise<void> {
     } while (cursor);
     if ((getAuthSession()?.user?.id ?? null) !== owner) return;
     cache = { tracks, total: tracks.length };
-    if (owner) writeScreenCache(likedTracksKey(owner), cache);
     loaded = true;
     fetchedFromServer = true;
+    if (owner) writeScreenCache(likedTracksKey(owner), cache);
     loadFailed = false;
     dropConfirmedOverrides(startEpoch);
   })()
