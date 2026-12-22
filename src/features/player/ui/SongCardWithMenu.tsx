@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import SongCard from "./SongCard";
+import { TrackLikeButton } from "./TrackLikeButton";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
 import { usePlayerStore } from "../store/playerStore";
@@ -182,6 +183,9 @@ function SongCardWithMenu({
     if (!isOpen) setMenuPosition(null);
   }, []);
 
+  const isLikeable =
+    (searchType === "track" || !searchType) && !isLocalTrackId(id);
+
   if (unavailable) {
     return (
       // no tooltip: the app's tooltip floated off the row, so the note sits in the row itself
@@ -246,7 +250,10 @@ function SongCardWithMenu({
       icon={icon}
       showReorderHandle={showReorderHandle}
       onGrabStart={onGrabStart}
-      trailingAction={trailingAction}
+      trailingAction={
+        trailingAction ??
+        (id && isLikeable ? <TrackLikeButton trackId={id} /> : undefined)
+      }
       showSource={showSource}
     />
   );
