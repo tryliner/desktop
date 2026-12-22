@@ -93,6 +93,26 @@ export interface ArtistRelease extends ArtistAlbum {
   releaseType: "single" | "ep";
 }
 
+/** Release type in a full artist discography listing. */
+export type ArtistDiscographyReleaseType = "album" | "ep" | "single";
+
+/** One release on an artist's full discography page. */
+export interface ArtistDiscographyItem extends ArtistAlbum {
+  releaseType: ArtistDiscographyReleaseType;
+  releaseDate?: string;
+}
+
+/** Paginated artist discography snapshot. */
+export interface ArtistDiscographyDetails {
+  artistId: string;
+  artistName: string;
+  artistCover?: Cover;
+  verified?: boolean;
+  items: ArtistDiscographyItem[];
+  complete: boolean;
+  pagesLoaded: number;
+}
+
 /** An artist page. */
 export interface ArtistDetails {
   type: "artist";

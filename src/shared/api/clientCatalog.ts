@@ -14,6 +14,8 @@ import type {
   SearchResult,
   AlbumDetails,
   ArtistDetails,
+  ArtistDiscographyDetails,
+  ArtistDiscographyOptions,
   CatalogPlaylistDetails,
   RadioResponse,
   SearchResponse,
@@ -103,6 +105,38 @@ export const clientCatalog = {
     return isSoundCloudCatalogId(id)
       ? soundcloudCatalog.getArtist(id)
       : innertubeCatalog.getArtist(id);
+  },
+
+  async getArtistDiscography(
+    id: string,
+    options?: ArtistDiscographyOptions,
+  ): Promise<ArtistDiscographyDetails> {
+    if (!isSoundCloudCatalogId(id)) {
+      return innertubeCatalog.getArtistDiscography(id, options);
+    }
+    const artist = await soundcloudCatalog.getArtist(id);
+    const snapshot: ArtistDiscographyDetails = {
+      artistId: artist.id,
+      artistName: artist.name,
+      ...(artist.cover ? { artistCover: artist.cover } : {}),
+      verified: artist.verified,
+      items: [
+        ...artist.albums.map((album) => ({
+          ...album,
+          releaseType: "album" as const,
+          ...(album.year ? { releaseDate: String(album.year) } : {}),
+        })),
+        ...artist.singles.map((single) => ({
+          ...single,
+          releaseType: single.releaseType,
+          ...(single.year ? { releaseDate: String(single.year) } : {}),
+        })),
+      ],
+      complete: true,
+      pagesLoaded: 1,
+    };
+    options?.onProgress?.(snapshot);
+    return snapshot;
   },
 
   getPlaylist(id: string): Promise<CatalogPlaylistDetails> {

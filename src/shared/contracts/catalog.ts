@@ -2,6 +2,10 @@ import type {
   AlbumDetails as CatalogAlbum,
   ArtistAlbum as CatalogArtistAlbum,
   ArtistDetails as CatalogArtist,
+  ArtistDiscographyDetails as CatalogArtistDiscographyDetails,
+  ArtistDiscographyItem as CatalogArtistDiscographyItem,
+  ArtistDiscographyOptions as CatalogArtistDiscographyOptions,
+  ArtistDiscographyReleaseType as CatalogArtistDiscographyReleaseType,
   ArtistRelease as CatalogArtistRelease,
   CatalogPlaylistDetails as CatalogPlaylist,
   SearchResult as CatalogSearchResult,
@@ -40,6 +44,10 @@ export type SearchResponse = { items: SearchResult[] };
 export type ArtistAlbum = CatalogArtistAlbum;
 export type ArtistRelease = CatalogArtistRelease;
 export type ArtistDetails = CatalogArtist;
+export type ArtistDiscographyReleaseType = CatalogArtistDiscographyReleaseType;
+export type ArtistDiscographyItem = CatalogArtistDiscographyItem;
+export type ArtistDiscographyDetails = CatalogArtistDiscographyDetails;
+export type ArtistDiscographyOptions = CatalogArtistDiscographyOptions;
 export type AlbumDetails = CatalogAlbum;
 export type CatalogPlaylistDetails = CatalogPlaylist;
 

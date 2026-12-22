@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PlayIcon from "@/shared/ui/PlayIcon";
 import {
   useEffect,
@@ -9,6 +9,7 @@ import {
   useMemo,
 } from "react";
 import {
+  DiscLine,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
@@ -431,6 +432,15 @@ function ArtistContent() {
                       >
                         <ShareForwardLine size={18} />
                       </Button>
+                      {decodedId && (
+                        <Link
+                          to={`/artist/discography?id=${encodeURIComponent(decodedId)}`}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} inline-flex items-center justify-center gap-[8px] px-[18px] text-text-primary no-underline`}
+                        >
+                          <DiscLine size={17} />
+                          <span>{t("artist.discography")}</span>
+                        </Link>
+                      )}
                     </>
                   }
                   aside={
@@ -500,9 +510,19 @@ function ArtistContent() {
 
                   {data.albums.length > 0 && (
                     <section>
-                      <h2 className={`${sectionTitleClass} mb-[16px]`}>
-                        {t("artist.albums")}
-                      </h2>
+                      <div className="flex items-center justify-between mb-[16px]">
+                        <h2 className={sectionTitleClass}>
+                          {t("artist.albums")}
+                        </h2>
+                        {decodedId && (
+                          <Link
+                            to={`/artist/discography?id=${encodeURIComponent(decodedId)}&filter=album`}
+                            className="text-body font-[500] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                          >
+                            {t("artist.show_all")}
+                          </Link>
+                        )}
+                      </div>
                       <ScrollableRow
                         overlayWidth="w-[32px]"
                         className="flex w-full gap-[16px] overflow-x-auto pb-[24px]"
@@ -526,9 +546,19 @@ function ArtistContent() {
 
                   {data.singles.length > 0 && (
                     <section>
-                      <h2 className={`${sectionTitleClass} mb-[16px]`}>
-                        {t("artist.singles")}
-                      </h2>
+                      <div className="flex items-center justify-between mb-[16px]">
+                        <h2 className={sectionTitleClass}>
+                          {t("artist.singles")}
+                        </h2>
+                        {decodedId && (
+                          <Link
+                            to={`/artist/discography?id=${encodeURIComponent(decodedId)}&filter=single`}
+                            className="text-body font-[500] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                          >
+                            {t("artist.show_all")}
+                          </Link>
+                        )}
+                      </div>
                       <ScrollableRow
                         overlayWidth="w-[32px]"
                         className="flex w-full gap-[16px] overflow-x-auto pb-[24px]"

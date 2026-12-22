@@ -1,6 +1,8 @@
 import type {
   AlbumDetails,
   ArtistDetails,
+  ArtistDiscographyDetails,
+  ArtistDiscographyItem,
   CatalogPlaylistDetails,
   RadioResponse,
   SearchResult,
@@ -13,9 +15,12 @@ import {
   getArtistDiscographyBrowses,
   getArtistTopSongsBrowse,
   mapDiscographyAlbums,
+  mapDiscographyPage,
   mapDiscographySingles,
   mapInnertubeArtistDetails,
+  type ArtistBrowse,
 } from "../mappers/artist";
+import { fetchInnertubeContinuation } from "./continuation";
 import { mapInnertubeBrowseTracks } from "../mappers/collection";
 import {
   getQueueDataItems,
@@ -39,6 +44,13 @@ export interface RadioOptions {
   signal?: AbortSignal;
 }
 
+/** How an artist's full discography is paginated. */
+export interface ArtistDiscographyOptions {
+  signal?: AbortSignal;
+  onProgress?: (snapshot: ArtistDiscographyDetails) => void;
+  maxPages?: number;
+}
+
 /** What {@link createYouTubeMusic} talks through. */
 export interface YouTubeMusicOptions {
   /** the InnerTube transport (`createInnertubeRequest`) */
@@ -56,6 +68,11 @@ export interface YouTubeMusic {
   ): Promise<SearchResult[]>;
   /** @throws InnertubeError 404 when youtube music has no such artist */
   getArtist(artistId: string, signal?: AbortSignal): Promise<ArtistDetails>;
+  /** full paginated discography (albums, EPs, singles) */
+  getArtistDiscography(
+    artistId: string,
+    options?: ArtistDiscographyOptions,
+  ): Promise<ArtistDiscographyDetails>;
   /** the artist's picture alone (one request) */
   getArtistImage(
     artistId: string,
@@ -76,6 +93,7 @@ export interface YouTubeMusic {
 }
 
 const DEFAULT_RADIO_SIZE = 25;
+const MAX_DISCOGRAPHY_PAGES = 25;
 // `music/get_queue` takes more, 50 keeps one answer small
 const TRACKS_BATCH = 50;
 
@@ -219,10 +237,153 @@ export function createYouTubeMusic(options: YouTubeMusicOptions): YouTubeMusic {
     return uploads.length > 0 ? { ...artist, tracks: uploads } : artist;
   }
 
+  async function paginateDiscographyShelf(
+    browseTarget: ArtistBrowse,
+    shelfKind: "albums" | "singles",
+    onBatch: (items: ArtistDiscographyItem[]) => void,
+    paginateOptions: { signal?: AbortSignal; maxPages: number },
+  ): Promise<{ pagesLoaded: number; complete: boolean }> {
+    const seenTokens = new Set<string>();
+    let pagesLoaded = 0;
+
+    let pageBody: unknown;
+    try {
+      pageBody = await browse(
+        browseTarget.browseId,
+        browseTarget.params,
+        paginateOptions.signal,
+      );
+    } catch {
+      return { pagesLoaded: 0, complete: false };
+    }
+
+    let mapped = mapDiscographyPage(pageBody, shelfKind);
+    pagesLoaded += 1;
+    if (mapped.items.length > 0) onBatch(mapped.items);
+
+    let token = mapped.continuation;
+    while (token && pagesLoaded < paginateOptions.maxPages) {
+      if (paginateOptions.signal?.aborted) {
+        return { pagesLoaded, complete: false };
+      }
+      if (seenTokens.has(token)) break;
+      seenTokens.add(token);
+
+      const nextBody = await fetchInnertubeContinuation(
+        request,
+        token,
+        paginateOptions.signal,
+      );
+      if (!nextBody) {
+        return { pagesLoaded, complete: false };
+      }
+      pagesLoaded += 1;
+      mapped = mapDiscographyPage(nextBody, shelfKind);
+      if (mapped.items.length > 0) onBatch(mapped.items);
+      token = mapped.continuation;
+    }
+
+    return { pagesLoaded, complete: !token };
+  }
+
+  async function getArtistDiscography(
+    artistId: string,
+    discographyOptions: ArtistDiscographyOptions = {},
+  ): Promise<ArtistDiscographyDetails> {
+    const maxPages = discographyOptions.maxPages ?? MAX_DISCOGRAPHY_PAGES;
+    const body = await browse(artistId, undefined, discographyOptions.signal);
+    const page = mapInnertubeArtistDetails(artistId, body);
+    if (!page) throw notFound("Artist");
+
+    const itemsById = new Map<string, ArtistDiscographyItem>();
+    const addItems = (incoming: ArtistDiscographyItem[]) => {
+      for (const item of incoming) {
+        const existing = itemsById.get(item.id);
+        if (!existing) {
+          itemsById.set(item.id, item);
+        } else {
+          itemsById.set(item.id, {
+            ...existing,
+            ...item,
+            cover: item.cover ?? existing.cover,
+            year: item.year ?? existing.year,
+            releaseDate: item.releaseDate ?? existing.releaseDate,
+            totalTracks: item.totalTracks ?? existing.totalTracks,
+          });
+        }
+      }
+    };
+
+    addItems([
+      ...page.albums.map((album) => ({
+        ...album,
+        releaseType: "album" as const,
+        ...(album.year ? { releaseDate: String(album.year) } : {}),
+      })),
+      ...page.singles.map((single) => ({
+        ...single,
+        releaseType: single.releaseType,
+        ...(single.year ? { releaseDate: String(single.year) } : {}),
+      })),
+    ]);
+
+    let totalPagesLoaded = 1;
+    const emitSnapshot = (complete: boolean): ArtistDiscographyDetails => {
+      const snapshot: ArtistDiscographyDetails = {
+        artistId: page.id,
+        artistName: page.name,
+        ...(page.cover ? { artistCover: page.cover } : {}),
+        verified: page.verified,
+        items: Array.from(itemsById.values()),
+        complete,
+        pagesLoaded: totalPagesLoaded,
+      };
+      discographyOptions.onProgress?.(snapshot);
+      return snapshot;
+    };
+
+    const browses = getArtistDiscographyBrowses(body);
+    if (!browses.albums && !browses.singles) {
+      return emitSnapshot(true);
+    }
+
+    emitSnapshot(false);
+
+    const [albumsRes, singlesRes] = await Promise.all([
+      browses.albums
+        ? paginateDiscographyShelf(
+            browses.albums,
+            "albums",
+            (batch) => {
+              totalPagesLoaded += 1;
+              addItems(batch);
+              emitSnapshot(false);
+            },
+            { signal: discographyOptions.signal, maxPages },
+          )
+        : Promise.resolve({ pagesLoaded: 0, complete: true }),
+      browses.singles
+        ? paginateDiscographyShelf(
+            browses.singles,
+            "singles",
+            (batch) => {
+              totalPagesLoaded += 1;
+              addItems(batch);
+              emitSnapshot(false);
+            },
+            { signal: discographyOptions.signal, maxPages },
+          )
+        : Promise.resolve({ pagesLoaded: 0, complete: true }),
+    ]);
+
+    return emitSnapshot(albumsRes.complete && singlesRes.complete);
+  }
+
   return {
     search: (query, type = "all", signal) =>
       searchCatalog(request, query, type, signal),
     getArtist,
+    getArtistDiscography,
     getArtistImage: async (artistId, signal) =>
       mapInnertubeArtistDetails(
         artistId,

@@ -9,6 +9,7 @@ import {
   SavedLikesPage,
 } from "@/features/library";
 import ArtistPage from "@/features/artist/ui/ArtistPage";
+import ArtistDiscographyPage from "@/features/artist/ui/ArtistDiscographyPage";
 import CollectionPage from "@/features/collection/ui/CollectionPage";
 import LoginPage from "@/features/auth/ui/LoginPage";
 import PlayerPage from "@/features/player/ui/FullscreenPlayer";
@@ -64,6 +65,10 @@ export function AppRoutes() {
             <Route path="/library/cached" element={<CachedTracksPage />} />
             <Route path="/library/saved" element={<SavedLikesPage />} />
             <Route path="/artist" element={<ArtistPage />} />
+            <Route
+              path="/artist/discography"
+              element={<ArtistDiscographyPage />}
+            />
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/settings" element={<Navigate to="/" replace />} />
             <Route path={PLAYER_PATH} element={null} />

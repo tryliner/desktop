@@ -7,6 +7,8 @@ import { log } from "@/shared/utils/logger";
 import type {
   AlbumDetails,
   ArtistDetails,
+  ArtistDiscographyDetails,
+  ArtistDiscographyOptions,
   CatalogPlaylistDetails,
   RadioResponse,
   SearchResponse,
@@ -118,6 +120,13 @@ export const catalogApi = {
 
   getArtist(id: string): Promise<ArtistDetails> {
     return clientCatalog.getArtist(id);
+  },
+
+  getArtistDiscography(
+    id: string,
+    options?: ArtistDiscographyOptions,
+  ): Promise<ArtistDiscographyDetails> {
+    return clientCatalog.getArtistDiscography(id, options);
   },
 
   getPlaylist(id: string): Promise<CatalogPlaylistDetails> {

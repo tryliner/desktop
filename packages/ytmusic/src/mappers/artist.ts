@@ -1,5 +1,12 @@
-import type { ArtistAlbum, ArtistDetails, ArtistRelease } from "../types";
+import type {
+  ArtistAlbum,
+  ArtistDetails,
+  ArtistDiscographyItem,
+  ArtistDiscographyReleaseType,
+  ArtistRelease,
+} from "../types";
 import { asArray, asRecord, findFirst, walkRecords } from "../json";
+import { extractInnertubeContinuationToken } from "../catalog/continuation";
 import { getPageType, getRuns, getText, yearFromRuns } from "./text";
 import { coverFromThumbnail } from "./thumbnail";
 import { hasExplicitBadge } from "./track";
@@ -222,11 +229,129 @@ function discographyItems(body: unknown): unknown[] {
   const items: unknown[] = [];
   walkRecords(body, (record) => {
     const grid = asRecord(record.gridRenderer);
-    if (!grid) return false;
-    items.push(...asArray(grid.items));
-    return true;
+    if (grid) {
+      items.push(...asArray(grid.items));
+      return true;
+    }
+    const gridCont = asRecord(record.gridContinuation);
+    if (gridCont) {
+      items.push(...asArray(gridCont.items));
+      return true;
+    }
+    const shelf = asRecord(record.musicShelfRenderer);
+    if (shelf) {
+      items.push(...asArray(shelf.contents));
+      return true;
+    }
+    const shelfCont = asRecord(record.musicShelfContinuation);
+    if (shelfCont) {
+      items.push(...asArray(shelfCont.contents));
+      return true;
+    }
+    const appendAction = asRecord(record.appendContinuationItemsAction);
+    if (appendAction) {
+      items.push(...asArray(appendAction.continuationItems));
+      return true;
+    }
+    return false;
   });
   return items;
+}
+
+function discographyReleaseTypeOf(
+  raw: unknown,
+  shelfKind: ReleaseShelf,
+): ArtistDiscographyReleaseType {
+  const item = asRecord(asRecord(raw)?.musicTwoRowItemRenderer);
+  const firstText = getRuns(item?.subtitle)[0]?.text;
+  const first =
+    typeof firstText === "string" ? firstText.trim().toLowerCase() : "";
+  if (first === "ep") return "ep";
+  if (first === "single") return "single";
+  if (first === "album") return "album";
+  return shelfKind === "albums" ? "album" : "single";
+}
+
+function mapResponsiveReleaseRow(
+  raw: unknown,
+  shelfKind: ReleaseShelf,
+): ArtistDiscographyItem | null {
+  const row = asRecord(asRecord(raw)?.musicResponsiveListItemRenderer);
+  if (!row) return null;
+  const endpoint = asRecord(asRecord(row.navigationEndpoint)?.browseEndpoint);
+  if (
+    getPageType(endpoint) !== "MUSIC_PAGE_TYPE_ALBUM" ||
+    typeof endpoint?.browseId !== "string"
+  ) {
+    return null;
+  }
+  const cols = asArray(row.flexColumns);
+  const firstCol = asRecord(
+    asRecord(cols[0])?.musicResponsiveListItemFlexColumnRenderer,
+  );
+  const secondCol = asRecord(
+    asRecord(cols[1])?.musicResponsiveListItemFlexColumnRenderer,
+  );
+  const title = getText(firstCol?.text);
+  if (!title) return null;
+  const year = yearFromRuns(secondCol?.text);
+  const firstRunText = getRuns(secondCol?.text)[0]?.text;
+  const firstRun =
+    typeof firstRunText === "string" ? firstRunText.trim().toLowerCase() : "";
+  const releaseType: ArtistDiscographyReleaseType =
+    firstRun === "ep"
+      ? "ep"
+      : firstRun === "single"
+        ? "single"
+        : firstRun === "album"
+          ? "album"
+          : shelfKind === "albums"
+            ? "album"
+            : "single";
+  const cover = coverFromThumbnail(row.thumbnail);
+  return {
+    id: endpoint.browseId,
+    title,
+    releaseType,
+    ...(year ? { year, releaseDate: String(year) } : {}),
+    ...(cover ? { cover } : {}),
+    explicit: hasExplicitBadge(row),
+  };
+}
+
+export interface DiscographyPageResult {
+  items: ArtistDiscographyItem[];
+  continuation?: string;
+}
+
+export function mapDiscographyPage(
+  body: unknown,
+  shelfKind: ReleaseShelf,
+): DiscographyPageResult {
+  const seen = new Set<string>();
+  const items: ArtistDiscographyItem[] = [];
+  for (const raw of discographyItems(body)) {
+    const twoRow = mapReleaseItem(raw);
+    if (twoRow) {
+      if (seen.has(twoRow.id)) continue;
+      seen.add(twoRow.id);
+      items.push({
+        ...twoRow,
+        releaseType: discographyReleaseTypeOf(raw, shelfKind),
+        ...(twoRow.year ? { releaseDate: String(twoRow.year) } : {}),
+      });
+      continue;
+    }
+    const row = mapResponsiveReleaseRow(raw, shelfKind);
+    if (row && !seen.has(row.id)) {
+      seen.add(row.id);
+      items.push(row);
+    }
+  }
+  return {
+    items,
+    continuation: extractInnertubeContinuationToken(body),
+  };
 }
 
 /** Every album on an albums discography page, in the page's order. */

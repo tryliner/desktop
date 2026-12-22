@@ -9,6 +9,9 @@ export type {
   AlbumDetails,
   ArtistAlbum,
   ArtistDetails,
+  ArtistDiscographyDetails,
+  ArtistDiscographyItem,
+  ArtistDiscographyReleaseType,
   ArtistRelease,
   CatalogPlaylistDetails,
   Cover,
@@ -41,6 +44,7 @@ export {
 
 export {
   createYouTubeMusic,
+  type ArtistDiscographyOptions,
   type RadioOptions,
   type YouTubeMusic,
   type YouTubeMusicOptions,
@@ -83,6 +87,7 @@ export {
   mapInnertubeBrowseTracks,
   mapInnertubePlaylistDetails,
 } from "./mappers/collection";
+export { mapDiscographyPage } from "./mappers/artist";
 export { parsePlayCount, playsFromRuns } from "./mappers/plays";
 export {
   isVerifiedArtist,
