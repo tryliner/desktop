@@ -6,6 +6,7 @@ vi.mock("electron", () => ({
 
 const { globalShortcut } = await import("electron");
 const {
+  MEDIA_SHORTCUT_ACTIONS,
   MediaShortcuts,
   createHeldKeyFilter,
   mediaActionFromCompositor,
@@ -30,6 +31,9 @@ describe("media shortcuts", () => {
 
   it("maps compositor ids back to actions", () => {
     expect(mediaActionFromCompositor("media-nextTrack")).toBe("nextTrack");
+    expect(mediaActionFromCompositor("media-toggleLyricsPopup")).toBe(
+      "toggleLyricsPopup",
+    );
     expect(mediaActionFromCompositor("media-bogus")).toBeNull();
     expect(mediaActionFromCompositor("toggle-overlay")).toBeNull();
   });
@@ -98,7 +102,9 @@ describe("media shortcuts", () => {
       nextTrack: "Control+Shift+Up",
     });
     shortcuts.register();
-    await vi.waitFor(() => expect(onStatus).toHaveBeenCalledTimes(9));
+    await vi.waitFor(() =>
+      expect(onStatus).toHaveBeenCalledTimes(MEDIA_SHORTCUT_ACTIONS.length),
+    );
 
     expect(onStatus).toHaveBeenCalledWith("playPause", "ok");
     expect(onStatus).toHaveBeenCalledWith("nextTrack", "taken");

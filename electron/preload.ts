@@ -184,6 +184,35 @@ export interface LinerElectronApi {
   ) => () => void;
   onOverlayVisibility: (cb: (visible: boolean) => void) => () => void;
   setOverlayAuthenticated?: (authenticated: boolean) => void;
+  lyricsPopupUpdateState: (state: unknown) => void;
+  lyricsPopupUpdateClock: (clock: unknown) => void;
+  lyricsPopupGetState: () => Promise<unknown>;
+  lyricsPopupUpdatePreferences: (preferences: unknown) => void;
+  lyricsPopupGetPreferences: () => Promise<unknown>;
+  lyricsPopupToggle: () => Promise<boolean>;
+  onLyricsPopupShown: (cb: () => void) => () => void;
+  onLyricsPopupState: (cb: (state: unknown) => void) => () => void;
+  onLyricsPopupClock: (cb: (clock: unknown) => void) => () => void;
+  onLyricsPopupPreferences: (cb: (preferences: unknown) => void) => () => void;
+  lyricsPopupAction: (
+    action:
+      | "togglePlay"
+      | "next"
+      | "prev"
+      | "like"
+      | "toggleShuffle"
+      | "cycleRepeat"
+      | "setPlaybackRate"
+      | "setPitchSemitones"
+      | "setPitchLinked"
+      | "setReverbEnabled"
+      | "setReverbLevel"
+      | "setEqEnabled"
+      | "setEqGains",
+    payload?: unknown,
+  ) => void;
+  lyricsPopupSeek: (positionMs: number) => void;
+  lyricsPopupSetVolume: (volume: number) => void;
   discordUpdateState: (state: DiscordRpcStatePayload) => void;
   discordUpdateSettings: (settings: Partial<DiscordRpcSettings>) => void;
   getDiscordStatus: () => Promise<DiscordStatus>;
@@ -225,6 +254,13 @@ const isHyprland = Boolean(
   process.env.XDG_CURRENT_DESKTOP?.toLowerCase().includes("hyprland") ||
   process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland"),
 );
+
+let lyricsPopupWasShown = false;
+const lyricsPopupShownListeners = new Set<() => void>();
+ipcRenderer.on("lyrics-popup:shown", () => {
+  lyricsPopupWasShown = true;
+  for (const listener of lyricsPopupShownListeners) listener();
+});
 
 const api: LinerElectronApi = {
   platform: process.platform,
@@ -433,6 +469,52 @@ const api: LinerElectronApi = {
   },
   setOverlayAuthenticated: (authenticated) => {
     ipcRenderer.send("overlay:set-authenticated", authenticated);
+  },
+  lyricsPopupUpdateState: (state) => {
+    ipcRenderer.send("lyrics-popup:update-state", state);
+  },
+  lyricsPopupUpdateClock: (clock) => {
+    ipcRenderer.send("lyrics-popup:update-clock", clock);
+  },
+  lyricsPopupGetState: () => ipcRenderer.invoke("lyrics-popup:get-state"),
+  lyricsPopupUpdatePreferences: (preferences) => {
+    ipcRenderer.send("lyrics-popup:update-preferences", preferences);
+  },
+  lyricsPopupGetPreferences: () =>
+    ipcRenderer.invoke("lyrics-popup:get-preferences"),
+  lyricsPopupToggle: () => ipcRenderer.invoke("lyrics-popup:toggle"),
+  onLyricsPopupShown: (cb) => {
+    if (lyricsPopupWasShown) {
+      cb();
+      return () => undefined;
+    }
+    lyricsPopupShownListeners.add(cb);
+    return () => lyricsPopupShownListeners.delete(cb);
+  },
+  onLyricsPopupState: (cb) => {
+    const listener = (_event: unknown, state: unknown) => cb(state);
+    ipcRenderer.on("lyrics-popup:state", listener);
+    return () => ipcRenderer.removeListener("lyrics-popup:state", listener);
+  },
+  onLyricsPopupClock: (cb) => {
+    const listener = (_event: unknown, clock: unknown) => cb(clock);
+    ipcRenderer.on("lyrics-popup:clock", listener);
+    return () => ipcRenderer.removeListener("lyrics-popup:clock", listener);
+  },
+  onLyricsPopupPreferences: (cb) => {
+    const listener = (_event: unknown, preferences: unknown) => cb(preferences);
+    ipcRenderer.on("lyrics-popup:preferences", listener);
+    return () =>
+      ipcRenderer.removeListener("lyrics-popup:preferences", listener);
+  },
+  lyricsPopupAction: (action, payload) => {
+    ipcRenderer.send("lyrics-popup:action", action, payload);
+  },
+  lyricsPopupSeek: (positionMs) => {
+    ipcRenderer.send("lyrics-popup:seek", positionMs);
+  },
+  lyricsPopupSetVolume: (volume) => {
+    ipcRenderer.send("lyrics-popup:volume", volume);
   },
   discordUpdateState: (state) => {
     ipcRenderer.send("discord:update-state", state);

@@ -10,6 +10,7 @@ import {
   Widget5,
   MaximizeSquare,
   UndoLeftRound,
+  MusicNote,
 } from "@solar-icons/react";
 import {
   Search2Line,
@@ -76,6 +77,7 @@ const OPTIONAL_GLOBAL_ICONS: Record<
   volumeDown: VolumeSmall,
   toggleMute: VolumeCross,
   showMainWindow: ExternalLinkLine,
+  toggleLyricsPopup: MusicNote,
 };
 
 export function ShortcutsTab({
@@ -251,6 +253,13 @@ export function ShortcutsTab({
         desc:
           t("settings.shortcuts.show_main_window_desc") ||
           "Bring the main Liner window to the front.",
+      },
+      toggleLyricsPopup: {
+        title:
+          t("settings.shortcuts.toggle_lyrics_popup") || "Toggle lyrics pop-up",
+        desc:
+          t("settings.shortcuts.toggle_lyrics_popup_desc") ||
+          "Show or hide the detached lyrics pop-up from anywhere in the OS.",
       },
     }),
     [t],
