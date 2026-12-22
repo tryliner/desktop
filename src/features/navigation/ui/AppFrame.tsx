@@ -59,6 +59,7 @@ import { useTheme } from "next-themes";
 import {
   AddToPlaylistModal,
   AddToLibraryModal,
+  SaveQueuePlaylistModal,
   RemoveFromPlaylistModal,
   RemoveFromLibraryModal,
   ImportLikesModal,
@@ -197,6 +198,7 @@ const AppOverlays = memo(function AppOverlays() {
     <>
       <AddToPlaylistModal />
       <AddToLibraryModal />
+      <SaveQueuePlaylistModal />
       <RemoveFromPlaylistModal />
       <RemoveFromLibraryModal />
       <ImportLikesModal />

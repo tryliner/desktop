@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PlaylistLine } from "@mingcute/react";
 import { Repeat, RepeatOne, Shuffle, TrashBin2 } from "@solar-icons/react";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
@@ -12,6 +13,7 @@ export interface RightDrawerHeaderProps {
   canClear: boolean;
   onShuffleToggle: () => void;
   onRepeatCycle: () => void;
+  onSave?: () => void;
   onClear: () => void;
 }
 
@@ -59,6 +61,7 @@ export function RightDrawerHeader({
   canClear,
   onShuffleToggle,
   onRepeatCycle,
+  onSave,
   onClear,
 }: RightDrawerHeaderProps) {
   const { t } = useTranslation();
@@ -76,6 +79,15 @@ export function RightDrawerHeader({
       </div>
 
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
+        {onSave && (
+          <QueueAction
+            label={t("queue_playlist.title")}
+            disabled={!trackCount}
+            onClick={onSave}
+          >
+            <PlaylistLine size={18} />
+          </QueueAction>
+        )}
         <QueueAction
           label={shuffle ? t("player.shuffle_on") : t("player.shuffle_off")}
           active={shuffle}

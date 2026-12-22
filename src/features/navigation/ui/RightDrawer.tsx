@@ -16,6 +16,7 @@ import {
   showToast,
 } from "@/shared/ui";
 import { useListReorder } from "@/shared/hooks";
+import { useModalStore } from "@/features/library";
 import RightDrawerHeader from "./RightDrawerHeader";
 import { useAuthStore } from "@/features/auth";
 import { useFriendsStore } from "@/features/friends";
@@ -444,6 +445,11 @@ function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
               isRadioContext(player.playbackContext),
             ),
           )
+        }
+        onSave={() =>
+          useModalStore
+            .getState()
+            .openQueuePlaylist(playerEngine.getQueueForPlaylist())
         }
         onClear={() => playerEngine.clearQueue()}
       />

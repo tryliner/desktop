@@ -13,6 +13,7 @@ export {
 // Modals
 export { default as AddToPlaylistModal } from "./ui/modals/AddToPlaylistModal";
 export { default as AddToLibraryModal } from "./ui/modals/AddToLibraryModal";
+export { default as SaveQueuePlaylistModal } from "./ui/modals/SaveQueuePlaylistModal";
 export { default as CreatePlaylistModal } from "./ui/modals/CreatePlaylistModal";
 export { default as RemoveFromPlaylistModal } from "./ui/modals/RemoveFromPlaylistModal";
 export { default as RemoveFromLibraryModal } from "./ui/modals/RemoveFromLibraryModal";

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { Track } from "@/shared/types/track";
 import { useModalStore, type AlbumDetail } from "./modalStore";
 
 const album: AlbumDetail = {
@@ -9,7 +10,29 @@ const album: AlbumDetail = {
   trackIds: ["aaaaaaaaaaa", "bbbbbbbbbbb"],
 };
 
-beforeEach(() => useModalStore.getState().closeAddToPlaylist());
+const queueTracks: Track[] = [
+  {
+    id: "aaaaaaaaaaa",
+    title: "First",
+    artists: "Artist",
+    coverUrl: "",
+    durationMs: 180_000,
+    playCount: 0,
+  },
+  {
+    id: "local:file-1",
+    title: "Local",
+    artists: "Artist",
+    coverUrl: "",
+    durationMs: 120_000,
+    playCount: 0,
+  },
+];
+
+beforeEach(() => {
+  useModalStore.getState().closeAddToPlaylist();
+  useModalStore.getState().closeQueuePlaylist();
+});
 
 describe("add album to playlist", () => {
   it("opens the playlist picker for a whole album", () => {
@@ -31,5 +54,18 @@ describe("add album to playlist", () => {
     expect(useModalStore.getState().createPlaylistPendingAlbum).toEqual(album);
     useModalStore.getState().closeCreatePlaylist();
     expect(useModalStore.getState().createPlaylistPendingAlbum).toBeNull();
+  });
+});
+
+describe("save queue as playlist", () => {
+  it("snapshots the queue when opening and clears it on close", () => {
+    useModalStore.getState().openQueuePlaylist(queueTracks);
+    const job = useModalStore.getState().queuePlaylist;
+    expect(job).not.toBeNull();
+    expect(job?.tracks.map((track) => track.id)).toEqual(["aaaaaaaaaaa"]);
+    expect(job?.localCount).toBe(1);
+
+    useModalStore.getState().closeQueuePlaylist();
+    expect(useModalStore.getState().queuePlaylist).toBeNull();
   });
 });
