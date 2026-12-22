@@ -165,13 +165,30 @@ export async function resolvePlaybackStream(
   return stream;
 }
 
+export const LOCAL_FILE_MISSING_MESSAGE =
+  "Local audio file is missing or unavailable";
+
 async function resolveStream(
   track: PlayableTrack,
   signal?: AbortSignal,
   options: ResolveStreamOptions = {},
 ): Promise<PlaybackStream> {
   const progressive = options.progressive ?? false;
-  if (isLocalTrackId(track.id))
+  if (isLocalTrackId(track.id)) {
+    if ((track as { localMissing?: boolean }).localMissing) {
+      throw new Error(LOCAL_FILE_MISSING_MESSAGE);
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.linerElectron?.localTracksCheckAvailable
+    ) {
+      const available = await window.linerElectron
+        .localTracksCheckAvailable(track.id)
+        .catch(() => true);
+      if (!available) {
+        throw new Error(LOCAL_FILE_MISSING_MESSAGE);
+      }
+    }
     return {
       url: localTrackAudioUrl(track.id),
       source: "local",
@@ -180,6 +197,7 @@ async function resolveStream(
       codec: "local",
       bitrate: 0,
     };
+  }
   const saved = savedTrackRecord(track.id);
   if (saved)
     return {

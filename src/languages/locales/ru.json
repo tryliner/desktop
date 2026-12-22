@@ -658,7 +658,9 @@
     "eq_preset_smooth": "Мягкость",
     "eq_preset_smooth_hint": "Убирает резкость, уши не устают",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Шелковистый вокал на тёплом округлом басу"
+    "eq_preset_rnb_hint": "Шелковистый вокал на тёплом округлом басу",
+    "local_file_unavailable_skipped": "Локальный файл недоступен, пропущено",
+    "local_unavailable_stopped": "Локальный файл не найден"
   },
   "playlist": {
     "cover": {
@@ -707,7 +709,33 @@
     "likes_empty": "Пока нет понравившихся треков",
     "likes_load_failed": "Не удалось загрузить любимые песни",
     "load_failed": "Не удалось загрузить плейлист",
-    "load_failed_desc": "Проверьте подключение и попробуйте снова."
+    "load_failed_desc": "Проверьте подключение и попробуйте снова.",
+    "local": {
+      "add_mp3": "Добавить MP3",
+      "local_badge": "Локальный",
+      "local_count_one": "{count} локальный",
+      "local_count_few": "{count} локальных",
+      "local_count_many": "{count} локальных",
+      "local_count_other": "{count} локальных",
+      "missing_badge": "Файл не найден",
+      "locate_button": "Найти",
+      "locate_file": "Указать файл…",
+      "relink_file": "Выбрать другой файл…",
+      "relinked": "Локальный файл привязан",
+      "recheck": "Проверить файлы",
+      "rechecked": "Статус локальных файлов обновлён",
+      "missing_banner_title_one": "{count} локальный файл не найден на этом устройстве",
+      "missing_banner_title_few": "{count} локальных файла не найдены на этом устройстве",
+      "missing_banner_title_many": "{count} локальных файлов не найдены на этом устройстве",
+      "missing_banner_title_other": "{count} локальных файлов не найдены на этом устройстве",
+      "missing_banner_desc": "Перемещённые или удалённые файлы автоматически пропускаются при воспроизведении. Нажми «Найти», чтобы указать путь.",
+      "imported_to_playlist_one": "Добавлен {count} локальный файл",
+      "imported_to_playlist_few": "Добавлено {count} локальных файла",
+      "imported_to_playlist_many": "Добавлено {count} локальных файлов",
+      "imported_to_playlist_other": "Добавлено {count} локальных файлов",
+      "drop_title": "Перетащи MP3 в «{playlist}»",
+      "drop_subtitle": "Ссылки на файлы хранятся только на этом устройстве"
+    }
   },
   "search": {
     "placeholder": "Поиск треков, исполнителей, альбомов...",

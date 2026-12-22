@@ -4,6 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { protocol } from "electron";
 import type { LocalTrackLibrary } from "./library.js";
+import type { MixedPlaylistStore } from "./mixed-playlists.js";
 import type { SavedTrackLibrary } from "../saved-tracks/library.js";
 
 export const LOCAL_TRACK_SCHEME = "liner-local";
@@ -88,14 +89,31 @@ async function locateFile(
   id: string,
   library: LocalTrackLibrary,
   saved: SavedTrackLibrary,
+  mixedPlaylists?: MixedPlaylistStore,
 ): Promise<{ path: string; mimeType?: string } | null> {
-  if (host === "audio" || host === "cover") {
-    const located = await library.locate(host, id);
-    if (!located) return null;
-    return {
-      path: located.path,
-      mimeType: host === "audio" ? located.record.mimeType : undefined,
-    };
+  if (host === "audio") {
+    const copied = await library.locate("audio", id);
+    if (copied) {
+      return {
+        path: copied.path,
+        mimeType: copied.record.mimeType,
+      };
+    }
+    const referenced = await mixedPlaylists?.locateAudio(id);
+    if (referenced) {
+      return {
+        path: referenced.path,
+        mimeType: referenced.mimeType,
+      };
+    }
+    return null;
+  }
+  if (host === "cover") {
+    const copied = await library.locate("cover", id);
+    if (copied) return { path: copied.path };
+    const referenced = await mixedPlaylists?.locateCover(id);
+    if (referenced) return { path: referenced.path };
+    return null;
   }
   if (host === "saved-audio") return saved.locate("audio", id);
   if (host === "saved-cover") return saved.locate("cover", id);
@@ -105,11 +123,18 @@ async function locateFile(
 export function handleLocalTrackScheme(
   library: LocalTrackLibrary,
   saved: SavedTrackLibrary,
+  mixedPlaylists?: MixedPlaylistStore,
 ) {
   protocol.handle(LOCAL_TRACK_SCHEME, async (request) => {
     const url = new URL(request.url);
     const id = url.pathname.replace(/^\/+/, "");
-    const located = await locateFile(url.hostname, id, library, saved);
+    const located = await locateFile(
+      url.hostname,
+      id,
+      library,
+      saved,
+      mixedPlaylists,
+    );
     if (!located) {
       console.warn(
         `[local-tracks] ${url.hostname} ${id} is not in the library`,

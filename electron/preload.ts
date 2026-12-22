@@ -19,6 +19,9 @@ import type {
   LocalImportResult,
   LocalLibraryUsage,
   LocalTrackRecord,
+  MixedPlaylistImportResult,
+  MixedPlaylistLocalEntryInput,
+  MixedPlaylistOverlayView,
 } from "./local-tracks/types";
 import type {
   SavedLibraryUsage,
@@ -204,6 +207,44 @@ export interface LinerElectronApi {
   localTracksRemove: (ids: string[]) => Promise<void>;
   localTracksRemoveAll: () => Promise<number>;
   localTracksUsage: () => Promise<LocalLibraryUsage>;
+  localTracksCheckAvailable: (trackId: string) => Promise<boolean>;
+  mixedPlaylistsList: () => Promise<Record<string, MixedPlaylistOverlayView>>;
+  mixedPlaylistsGet: (
+    playlistId: string,
+  ) => Promise<MixedPlaylistOverlayView | null>;
+  mixedPlaylistsImportFiles: (
+    playlistId: string,
+    paths: string[],
+    options?: { skipDuplicates?: boolean },
+  ) => Promise<MixedPlaylistImportResult | null>;
+  mixedPlaylistsPickFiles: (
+    playlistId: string,
+    options?: { skipDuplicates?: boolean },
+  ) => Promise<MixedPlaylistImportResult | null>;
+  mixedPlaylistsAddEntries: (
+    playlistId: string,
+    entries: MixedPlaylistLocalEntryInput[],
+    options?: { skipDuplicates?: boolean },
+  ) => Promise<MixedPlaylistImportResult | null>;
+  mixedPlaylistsRemoveItems: (
+    playlistId: string,
+    itemIds: string[],
+  ) => Promise<MixedPlaylistOverlayView | null>;
+  mixedPlaylistsSetOrder: (
+    playlistId: string,
+    order: string[],
+  ) => Promise<MixedPlaylistOverlayView | null>;
+  mixedPlaylistsRelinkFile: (
+    playlistId: string,
+    itemId: string,
+    filePath: string,
+  ) => Promise<MixedPlaylistOverlayView | null>;
+  mixedPlaylistsRelinkPick: (
+    playlistId: string,
+    itemId: string,
+    titleHint?: string,
+  ) => Promise<MixedPlaylistOverlayView | null>;
+  mixedPlaylistsDelete: (playlistId: string) => Promise<void>;
   savedTracksList: () => Promise<SavedTrackRecord[]>;
   savedTracksSave: (input: SavedTrackInput) => Promise<SavedTrackRecord | null>;
   savedTracksRemove: (trackIds: string[]) => Promise<number>;
@@ -454,6 +495,47 @@ const api: LinerElectronApi = {
   localTracksRemove: (ids) => ipcRenderer.invoke("local-tracks:remove", ids),
   localTracksRemoveAll: () => ipcRenderer.invoke("local-tracks:remove-all"),
   localTracksUsage: () => ipcRenderer.invoke("local-tracks:usage"),
+  localTracksCheckAvailable: (trackId) =>
+    ipcRenderer.invoke("local-tracks:check-available", trackId),
+  mixedPlaylistsList: () => ipcRenderer.invoke("mixed-playlists:list"),
+  mixedPlaylistsGet: (playlistId) =>
+    ipcRenderer.invoke("mixed-playlists:get", playlistId),
+  mixedPlaylistsImportFiles: (playlistId, paths, options) =>
+    ipcRenderer.invoke(
+      "mixed-playlists:import-files",
+      playlistId,
+      paths,
+      options,
+    ),
+  mixedPlaylistsPickFiles: (playlistId, options) =>
+    ipcRenderer.invoke("mixed-playlists:pick-files", playlistId, options),
+  mixedPlaylistsAddEntries: (playlistId, entries, options) =>
+    ipcRenderer.invoke(
+      "mixed-playlists:add-entries",
+      playlistId,
+      entries,
+      options,
+    ),
+  mixedPlaylistsRemoveItems: (playlistId, itemIds) =>
+    ipcRenderer.invoke("mixed-playlists:remove-items", playlistId, itemIds),
+  mixedPlaylistsSetOrder: (playlistId, order) =>
+    ipcRenderer.invoke("mixed-playlists:set-order", playlistId, order),
+  mixedPlaylistsRelinkFile: (playlistId, itemId, filePath) =>
+    ipcRenderer.invoke(
+      "mixed-playlists:relink-file",
+      playlistId,
+      itemId,
+      filePath,
+    ),
+  mixedPlaylistsRelinkPick: (playlistId, itemId, titleHint) =>
+    ipcRenderer.invoke(
+      "mixed-playlists:relink-pick",
+      playlistId,
+      itemId,
+      titleHint,
+    ),
+  mixedPlaylistsDelete: (playlistId) =>
+    ipcRenderer.invoke("mixed-playlists:delete", playlistId),
   savedTracksList: () => ipcRenderer.invoke("saved-tracks:list"),
   savedTracksSave: (input) => ipcRenderer.invoke("saved-tracks:save", input),
   savedTracksRemove: (trackIds) =>

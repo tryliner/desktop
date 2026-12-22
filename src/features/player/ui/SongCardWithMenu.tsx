@@ -6,7 +6,7 @@ import { usePlayerStore } from "../store/playerStore";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 
-import type { TrackArtist } from "@/shared/types";
+import type { Track, TrackArtist } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
 import { cn } from "@/shared/lib";
 
@@ -34,6 +34,9 @@ export interface SongCardWithMenuProps {
   playlistId?: string;
   playlistItemId?: string;
   playlistTitle?: string;
+  track?: Track;
+  localMissing?: boolean;
+  onLocateFile?: () => void;
   onNavigate?: () => void;
   compact?: boolean;
   icon?: React.ReactNode;
@@ -78,6 +81,9 @@ function SongCardWithMenu({
   playlistId,
   playlistItemId,
   playlistTitle,
+  track,
+  localMissing,
+  onLocateFile,
   onNavigate,
   compact,
   icon,
@@ -118,6 +124,9 @@ function SongCardWithMenu({
     playlistId,
     playlistItemId,
     playlistTitle,
+    track,
+    localMissing,
+    onLocateFile,
     onRemoveFromQueue,
     onRemoveFromDevice,
   });
@@ -138,7 +147,7 @@ function SongCardWithMenu({
     if (!id) return;
     runTrackDoubleClick(
       trackDoubleClickBehavior,
-      {
+      track ?? {
         id,
         title,
         artists,
@@ -155,6 +164,7 @@ function SongCardWithMenu({
   }, [
     trackDoubleClickBehavior,
     id,
+    track,
     title,
     artists,
     artistId,
@@ -248,6 +258,9 @@ function SongCardWithMenu({
       onGrabStart={onGrabStart}
       trailingAction={trailingAction}
       showSource={showSource}
+      isLocal={isLocalTrackId(id)}
+      localMissing={Boolean(localMissing)}
+      onLocateFile={onLocateFile}
     />
   );
 }

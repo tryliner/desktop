@@ -29,4 +29,10 @@ export interface Track {
     id: string;
     title: string;
   };
+  localMissing?: boolean;
+  localFilePath?: string;
+  localFileName?: string;
+  localItemId?: string;
+  localMimeType?: string;
+  localCoverFile?: string;
 }

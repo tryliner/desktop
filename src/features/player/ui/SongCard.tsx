@@ -1,5 +1,10 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { More2Fill, RepeatFill } from "@mingcute/react";
+import {
+  AlertFill,
+  FolderOpenLine,
+  More2Fill,
+  RepeatFill,
+} from "@mingcute/react";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { useTranslation } from "@/languages";
@@ -45,6 +50,9 @@ export interface SongCardProps {
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;
   showSource?: boolean;
+  isLocal?: boolean;
+  localMissing?: boolean;
+  onLocateFile?: () => void;
 }
 
 function SongCard({
@@ -78,6 +86,9 @@ function SongCard({
   hideArtists = false,
   trailingAction,
   showSource = false,
+  isLocal = false,
+  localMissing = false,
+  onLocateFile,
 }: SongCardProps) {
   const { t } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
@@ -195,9 +206,17 @@ function SongCard({
                 onLoad={() => setImageLoaded(true)}
                 className={`object-cover pointer-events-none transition-opacity duration-300 ${
                   imageLoaded ? "opacity-100" : "opacity-0"
-                }`}
+                } ${localMissing ? "opacity-45 grayscale" : ""}`}
                 draggable={false}
               />
+            )}
+            {localMissing && (
+              <span
+                className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 text-amber-400"
+                aria-hidden
+              >
+                <AlertFill size={18} />
+              </span>
             )}
           </div>
         )}
@@ -208,7 +227,9 @@ function SongCard({
               <ExplicitBadge size="md" className="-mr-[2px] shrink-0" />
             )}
             <h3
-              className={`m-0 max-w-[min(52vw,560px)] overflow-hidden text-ellipsis whitespace-nowrap ${titleSizeClass} leading-[1.2] text-text-primary`}
+              className={`m-0 max-w-[min(52vw,560px)] overflow-hidden text-ellipsis whitespace-nowrap ${titleSizeClass} leading-[1.2] ${
+                localMissing ? "text-text-secondary" : "text-text-primary"
+              }`}
               style={{
                 fontWeight: hideArtists ? 500 : 400,
               }}
@@ -219,6 +240,16 @@ function SongCard({
                 title
               )}
             </h3>
+            {localMissing ? (
+              <span className="inline-flex shrink-0 items-center gap-[4px] rounded-full bg-amber-500/15 px-[8px] py-[2px] text-[11px] font-[500] text-amber-400">
+                <AlertFill size={11} />
+                {t("playlist.local.missing_badge")}
+              </span>
+            ) : isLocal ? (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-fill px-[7px] py-[1.5px] text-[10.5px] font-[500] text-text-tertiary">
+                {t("playlist.local.local_badge")}
+              </span>
+            ) : null}
             {showSource && <SourceBadge trackId={id} />}
             {repostedBy && (
               <div
@@ -260,7 +291,21 @@ function SongCard({
         </div>
       </div>
 
-      <div className="flex items-center shrink-0 ml-[16px] gap-[16px]">
+      <div className="flex items-center shrink-0 ml-[16px] gap-[12px]">
+        {localMissing && onLocateFile && (
+          <button
+            type="button"
+            data-prevent-drag
+            onClick={(e) => {
+              e.stopPropagation();
+              onLocateFile();
+            }}
+            className="inline-flex h-[28px] cursor-pointer items-center gap-[5px] rounded-full border border-amber-500/30 bg-amber-500/15 px-[10px] text-caption font-[500] text-amber-300 transition-colors hover:bg-amber-500/25 active:scale-[0.97]"
+          >
+            <FolderOpenLine size={13} />
+            <span>{t("playlist.local.locate_button")}</span>
+          </button>
+        )}
         {releaseDate && (
           <span
             className="text-label text-text-tertiary"

@@ -10,11 +10,12 @@ import {
   LuEraser,
   LuEyeOff,
   LuUserX,
+  LuFolderSearch,
 } from "react-icons/lu";
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
-import type { TrackArtist } from "@/shared/types";
+import type { Track, TrackArtist } from "@/shared/types";
 import { playerEngine } from "../engine/playerEngine";
 import {
   usePlaylistsList,
@@ -39,8 +40,6 @@ const CLOUD_ONLY_ITEMS = new Set([
   "start-radio",
   "like-track",
   "unlike-track",
-  "add-to-playlist",
-  "remove-from-playlist",
   "share",
   "hide-song",
   "hide-artist",
@@ -60,6 +59,9 @@ export interface SongMenuContext {
   playlistId?: string;
   playlistItemId?: string;
   playlistTitle?: string;
+  track?: Track;
+  localMissing?: boolean;
+  onLocateFile?: () => void;
   /** play queue rows: adds "Remove from queue" (the queue animates the row out) */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
@@ -81,6 +83,9 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     playlistId,
     playlistItemId,
     playlistTitle,
+    track,
+    localMissing,
+    onLocateFile,
     onRemoveFromQueue,
     onRemoveFromDevice,
   } = ctx;
@@ -224,144 +229,33 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   }, [id, searchType, title, artists, coverUrl]);
 
   const buildMenu = useCallback((): DropdownMenuItem[] => {
-    const isTrack = searchType === "track" || !searchType;
+    const isTrackItem = searchType === "track" || !searchType;
+    const resolvedTrack: Track | undefined =
+      track ??
+      (id
+        ? {
+            id,
+            title,
+            artists,
+            artistId,
+            artistList,
+            coverUrl,
+            durationMs: durationMs ?? 0,
+            playCount: 0,
+            playlistItemId,
+            localMissing,
+          }
+        : undefined);
 
-    if (isTrack) {
-      if (playlistId) {
-        return [
-          {
-            id: "start-radio",
-            label: t("common.start_radio"),
-            icon: <LuRadio size={15} />,
-            onClick: () => {
-              if (!id) return;
-              void playerEngine.startRadioStation({
-                id,
-                title,
-                artists,
-                artistId,
-                artistList,
-                coverUrl,
-                durationMs: durationMs ?? 0,
-                playCount: 0,
-              });
-            },
-          },
-          {
-            id: "play-next",
-            label: t("common.play_next"),
-            icon: <LuStepForward size={15} />,
-            onClick: () => {
-              if (!id) return;
-              playerEngine.playNext({
-                id,
-                title,
-                artists,
-                artistId,
-                artistList,
-                coverUrl,
-                durationMs: durationMs ?? 0,
-                playCount: 0,
-              });
-            },
-          },
-          {
-            id: "add-to-queue",
-            label: t("common.add_to_queue"),
-            icon: <LuListPlus size={15} />,
-            onClick: () => {
-              if (!id) return;
-              playerEngine.addToQueue({
-                id,
-                title,
-                artists,
-                artistId,
-                artistList,
-                coverUrl,
-                durationMs: durationMs ?? 0,
-                playCount: 0,
-              });
-              showToast(t("common.added_to_queue"), "checkmark", {
-                description: artists ? `${title} — ${artists}` : title,
-              });
-            },
-          },
-          {
-            id: liked ? "unlike-track" : "like-track",
-            label: liked ? t("common.unlike") : t("common.like"),
-            icon: (
-              <LuHeart
-                size={15}
-                className={
-                  liked
-                    ? "fill-accent-brand-text text-accent-brand-text"
-                    : "text-text-secondary"
-                }
-              />
-            ),
-            onClick: handleLike,
-          },
-          {
-            id: "add-to-playlist",
-            label: t("common.add_to_playlist"),
-            icon: <LuPlus size={15} />,
-            onClick: () => {
-              if (!id) return;
-              useModalStore.getState().openAddToPlaylist({
-                id,
-                title,
-                artists,
-                coverUrl,
-                duration,
-                playlists: playlistsData?.playlists ?? [],
-              });
-            },
-          },
-          {
-            id: "share",
-            label: t("common.share"),
-            icon: <ShareForwardLine size={15} />,
-            onClick: handleShare,
-          },
-          ...hideItems(),
-          {
-            id: "remove-from-playlist",
-            label: t("common.remove_from_playlist"),
-            icon: <LuTrash2 size={15} />,
-            danger: true,
-            onClick: () => {
-              if (!id) return;
-              useModalStore.getState().openRemoveFromPlaylist({
-                trackId: id,
-                playlistItemId,
-                trackTitle: title,
-                trackArtists: artists,
-                trackCoverUrl: coverUrl,
-                playlistId,
-                playlistTitle,
-              });
-            },
-          },
-        ];
-      }
-
-      return [
+    if (isTrackItem) {
+      const commonTrackItems: DropdownMenuItem[] = [
         {
           id: "start-radio",
           label: t("common.start_radio"),
           icon: <LuRadio size={15} />,
           onClick: () => {
-            if (!id) return;
-            void playerEngine.startRadioStation({
-              id,
-              title,
-              artists,
-              artistId,
-              artistList,
-              coverUrl,
-              durationMs: durationMs ?? 0,
-              playCount: 0,
-            });
+            if (!resolvedTrack) return;
+            void playerEngine.startRadioStation(resolvedTrack);
           },
         },
         {
@@ -369,17 +263,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
           label: t("common.play_next"),
           icon: <LuStepForward size={15} />,
           onClick: () => {
-            if (!id) return;
-            playerEngine.playNext({
-              id,
-              title,
-              artists,
-              artistId,
-              artistList,
-              coverUrl,
-              durationMs: durationMs ?? 0,
-              playCount: 0,
-            });
+            if (!resolvedTrack) return;
+            playerEngine.playNext(resolvedTrack);
           },
         },
         {
@@ -387,17 +272,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
           label: t("common.add_to_queue"),
           icon: <LuListPlus size={15} />,
           onClick: () => {
-            if (!id) return;
-            playerEngine.addToQueue({
-              id,
-              title,
-              artists,
-              artistId,
-              artistList,
-              coverUrl,
-              durationMs: durationMs ?? 0,
-              playCount: 0,
-            });
+            if (!resolvedTrack) return;
+            playerEngine.addToQueue(resolvedTrack);
             showToast(t("common.added_to_queue"), "checkmark", {
               description: artists ? `${title} — ${artists}` : title,
             });
@@ -430,6 +306,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               artists,
               coverUrl,
               duration,
+              durationMs,
+              track: resolvedTrack,
               playlists: playlistsData?.playlists ?? [],
             });
           },
@@ -441,6 +319,34 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
           onClick: handleShare,
         },
         ...hideItems(),
+      ];
+
+      if (playlistId) {
+        return [
+          ...commonTrackItems,
+          {
+            id: "remove-from-playlist",
+            label: t("common.remove_from_playlist"),
+            icon: <LuTrash2 size={15} />,
+            danger: true,
+            onClick: () => {
+              if (!id) return;
+              useModalStore.getState().openRemoveFromPlaylist({
+                trackId: id,
+                playlistItemId,
+                trackTitle: title,
+                trackArtists: artists,
+                trackCoverUrl: coverUrl,
+                playlistId,
+                playlistTitle,
+              });
+            },
+          },
+        ];
+      }
+
+      return [
+        ...commonTrackItems,
         ...(onRemoveFromQueue
           ? [
               {
@@ -493,6 +399,8 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     playlistId,
     playlistItemId,
     playlistTitle,
+    track,
+    localMissing,
     onRemoveFromQueue,
     liked,
     handleLike,
@@ -520,6 +428,23 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     ];
   }
   const deviceItems = items.filter((item) => !CLOUD_ONLY_ITEMS.has(item.id));
+  if (onLocateFile) {
+    const locateItem: DropdownMenuItem = {
+      id: "locate-local-file",
+      label: localMissing
+        ? t("playlist.local.locate_file")
+        : t("playlist.local.relink_file"),
+      icon: <LuFolderSearch size={15} />,
+      onClick: onLocateFile,
+    };
+    if (localMissing) {
+      deviceItems.unshift(locateItem);
+    } else {
+      const firstDanger = deviceItems.findIndex((item) => item.danger);
+      if (firstDanger === -1) deviceItems.push(locateItem);
+      else deviceItems.splice(firstDanger, 0, locateItem);
+    }
+  }
   if (!onRemoveFromDevice) return deviceItems;
   return [
     ...deviceItems,

@@ -658,7 +658,9 @@
     "eq_preset_smooth": "Smooth",
     "eq_preset_smooth_hint": "Softens harsh highs for long listening",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end"
+    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end",
+    "local_file_unavailable_skipped": "Local file unavailable, skipped",
+    "local_unavailable_stopped": "Local file couldn't be found"
   },
   "playlist": {
     "cover": {
@@ -707,7 +709,27 @@
     "likes_empty": "No liked songs yet",
     "likes_load_failed": "Couldn't load your liked songs",
     "load_failed": "Couldn't load this playlist",
-    "load_failed_desc": "Check your connection and try again."
+    "load_failed_desc": "Check your connection and try again.",
+    "local": {
+      "add_mp3": "Add local MP3",
+      "local_badge": "Local",
+      "local_count_one": "{count} local",
+      "local_count_other": "{count} local",
+      "missing_badge": "Missing file",
+      "locate_button": "Locate",
+      "locate_file": "Locate missing file…",
+      "relink_file": "Change local file…",
+      "relinked": "Local file relinked",
+      "recheck": "Check local files",
+      "rechecked": "Local file status refreshed",
+      "missing_banner_title_one": "{count} local file is missing on this device",
+      "missing_banner_title_other": "{count} local files are missing on this device",
+      "missing_banner_desc": "Moved or deleted files are skipped automatically during playback. Click Locate to relink.",
+      "imported_to_playlist_one": "Added {count} local file to playlist",
+      "imported_to_playlist_other": "Added {count} local files to playlist",
+      "drop_title": "Drop MP3 files into “{playlist}”",
+      "drop_subtitle": "Original file references stay on this device only"
+    }
   },
   "search": {
     "placeholder": "Search tracks, artists, albums...",

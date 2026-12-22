@@ -13,6 +13,10 @@ import {
   type SavedItemInput,
 } from "./useExternalItems";
 import { setTrackLiked, toggleTrackLike } from "./useLikedTracks";
+import {
+  isLocalPlaylistItemId,
+  useMixedPlaylistsStore,
+} from "../local/store/mixedPlaylistsStore";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
@@ -63,8 +67,15 @@ export function useAddPlaylistTrackList() {
 
 export function useRemovePlaylistTracks() {
   return useMutation(
-    ({ playlistId, itemId }: { playlistId: string; itemId: string }) =>
-      api.removePlaylistItem(playlistId, itemId),
+    async ({ playlistId, itemId }: { playlistId: string; itemId: string }) => {
+      if (isLocalPlaylistItemId(itemId)) {
+        await useMixedPlaylistsStore
+          .getState()
+          .removeItems(playlistId, [itemId]);
+        return;
+      }
+      return api.removePlaylistItem(playlistId, itemId);
+    },
   );
 }
 
@@ -97,6 +108,7 @@ export function useCreatePlaylist() {
 export function useDeletePlaylist() {
   return useMutation(async ({ playlistId }: { playlistId: string }) => {
     evictPlaylistFromCache(playlistId);
+    await useMixedPlaylistsStore.getState().deletePlaylist(playlistId);
     await api.deletePlaylist(playlistId);
   });
 }
@@ -138,6 +150,7 @@ async function removeExternalItem({
     }
     try {
       const res = await api.deletePlaylist(id);
+      await useMixedPlaylistsStore.getState().deletePlaylist(id);
       await api.removeCollection("playlists", id).catch(() => {});
       return res;
     } catch (err: unknown) {
