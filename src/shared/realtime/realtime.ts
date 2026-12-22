@@ -26,6 +26,7 @@ export function realtimeUrl(apiBaseUrl: string): string {
 export const realtimeClient = new RealtimeClient({
   url: () => (getAuthSession() ? realtimeUrl(getApiBaseUrl()) : null),
   token: () => getValidAccessToken(),
+  signedIn: () => getAuthSession() !== null,
   device: { platform: getPlatform(), clientVersion: APP_VERSION.slice(0, 32) },
 });
 
