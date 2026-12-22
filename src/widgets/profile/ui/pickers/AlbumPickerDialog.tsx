@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Album2Line, SearchLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
 import { cn } from "@/shared/lib";
+import { useSync } from "@/shared/realtime/useSync";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
 import {
@@ -43,29 +44,36 @@ export default function AlbumPickerDialog({
   const [picked, setPicked] = useState<string[]>(selected);
   const [filter, setFilter] = useState("");
 
+  const load = useCallback(
+    () =>
+      api
+        .listSavedCollections("albums")
+        .then((answer) => {
+          const items: PickableAlbum[] = answer.items.flatMap((item) =>
+            item.snapshot
+              ? [
+                  {
+                    id: item.id,
+                    title: item.snapshot.title,
+                    artist: item.snapshot.author ?? "",
+                    coverUrl: item.snapshot.cover?.url,
+                  },
+                ]
+              : [],
+          );
+          setAlbums(items);
+          const validIds = new Set(items.map((album) => album.id));
+          setPicked((prev) => prev.filter((id) => validIds.has(id)));
+        })
+        .catch(() => setAlbums((current) => current ?? [])),
+    [],
+  );
   useEffect(() => {
-    if (!open) return;
-    api
-      .listSavedCollections("albums")
-      .then((answer) => {
-        const items: PickableAlbum[] = answer.items.flatMap((item) =>
-          item.snapshot
-            ? [
-                {
-                  id: item.id,
-                  title: item.snapshot.title,
-                  artist: item.snapshot.author ?? "",
-                  coverUrl: item.snapshot.cover?.url,
-                },
-              ]
-            : [],
-        );
-        setAlbums(items);
-        const validIds = new Set(items.map((album) => album.id));
-        setPicked((prev) => prev.filter((id) => validIds.has(id)));
-      })
-      .catch(() => setAlbums([]));
-  }, [open]);
+    if (open) void load();
+  }, [open, load]);
+  useSync("saved", (change) =>
+    open && (!change?.kind || change.kind === "album") ? load() : undefined,
+  );
 
   const shown = useMemo(() => {
     const wanted = filter.trim().toLowerCase();

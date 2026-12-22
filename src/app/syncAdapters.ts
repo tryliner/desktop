@@ -1,8 +1,10 @@
 import { evictPlaylistFromCache, playlistKeys } from "@/entities/playlist";
+import { useAuthStore } from "@/entities/session";
 import { useFriendsStore } from "@/features/friends";
 import { reloadSavedItems } from "@/features/library";
 import { useNotificationsStore } from "@/features/notifications";
 import { useSharesStore } from "@/features/share";
+import { api } from "@/shared/api";
 import { getAuthSession } from "@/shared/api/auth-session";
 import { queryClient } from "@/shared/cache/queryClient";
 import {
@@ -30,6 +32,13 @@ async function reloadLikes(): Promise<void> {
   if (state?.status === "error") throw new Error("likes did not load");
 }
 
+async function refreshIdentity(change: SyncChange | null): Promise<void> {
+  if (change?.id) return;
+  const user = await api.getMe();
+  if (getAuthSession()?.user.id === user.id)
+    useAuthStore.getState().setUser(user);
+}
+
 export const syncAdapters: Record<SyncTopic, SyncHandler> = {
   playlists: refreshPlaylists,
   likes: reloadLikes,
@@ -40,7 +49,7 @@ export const syncAdapters: Record<SyncTopic, SyncHandler> = {
   },
   hidden: () =>
     useHiddenStore.getState().sync(getAuthSession()?.user.id ?? null),
-  profile: () => {},
+  profile: refreshIdentity,
   notifications: () => useNotificationsStore.getState().load(),
   friends: () => useFriendsStore.getState().load(),
   shares: () => useSharesStore.getState().load(),

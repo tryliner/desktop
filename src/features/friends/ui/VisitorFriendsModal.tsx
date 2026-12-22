@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
+import { useSync, useWatch } from "@/shared/realtime/useSync";
 import { showToast } from "@/shared/ui";
 import type {
   FriendPerson,
@@ -52,6 +53,42 @@ export function VisitorFriendsModal({
   useEffect(() => {
     if (open) void load();
   }, [open, load]);
+
+  const loaded = useRef(0);
+  loaded.current = entries.length;
+  const latest = useRef(0);
+  const refresh = useCallback(async () => {
+    const run = ++latest.current;
+    const people = new Map<string, VisitorFriendEntry>();
+    let next: string | null = null;
+    let count = 0;
+    try {
+      do {
+        const page = await api.listProfileFriends(profileRef, {
+          limit: PAGE,
+          ...(next ? { cursor: next } : {}),
+        });
+        if (run !== latest.current) return;
+        for (const entry of page.items) people.set(entry.user.id, entry);
+        next = page.nextCursor;
+        count = page.total;
+      } while (next && people.size < loaded.current);
+    } catch {
+      return;
+    }
+    setEntries([...people.values()]);
+    setTotal(count);
+    setCursor(next);
+    setStatus("ready");
+  }, [profileRef]);
+  useEffect(
+    () => () => {
+      latest.current += 1;
+    },
+    [open, profileRef],
+  );
+  useWatch("profile", open ? profileRef : null, () => void refresh());
+  useSync("friends", () => (open ? refresh() : undefined));
 
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore.current) return;

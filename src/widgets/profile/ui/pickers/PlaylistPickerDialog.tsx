@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LockLine, PlaylistLine, SearchLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { api } from "@/shared/api";
 import { usePlaylistVisibility } from "@/entities/playlist";
 import { cn } from "@/shared/lib";
+import { useSync } from "@/shared/realtime/useSync";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
 import {
@@ -53,13 +54,18 @@ export default function PlaylistPickerDialog({
   const { changeVisibility } = usePlaylistVisibility();
 
   // mounted per opening (see the caller), so the selection starts from `selected` each time
+  const load = useCallback(
+    () =>
+      api
+        .listPlaylists()
+        .then((answer) => setPlaylists(answer.items))
+        .catch(() => setPlaylists((current) => current ?? [])),
+    [],
+  );
   useEffect(() => {
-    if (!open) return;
-    api
-      .listPlaylists()
-      .then((answer) => setPlaylists(answer.items))
-      .catch(() => setPlaylists([]));
-  }, [open]);
+    if (open) void load();
+  }, [open, load]);
+  useSync("playlists", () => (open ? load() : undefined));
 
   const shown = useMemo(() => {
     const wanted = filter.trim().toLowerCase();

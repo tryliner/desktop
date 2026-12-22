@@ -104,11 +104,11 @@ export function useMyProfile(userId: string | null, active: boolean) {
           setLayout(layoutFromView(view));
           setStatus("ready");
         } catch (error) {
-          setStatus(
+          const failure =
             error instanceof ApiError && error.status === 404
               ? "unavailable"
-              : "failed",
-          );
+              : "failed";
+          setStatus((current) => (current === "ready" ? current : failure));
         } finally {
           inFlight.current = null;
         }

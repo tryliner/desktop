@@ -37,6 +37,13 @@ const PILL_ROW_CLASS = "flex max-w-full min-w-0 flex-nowrap justify-end gap-2";
 
 const FRIEND_PREVIEW = 4;
 
+const SWAP = {
+  initial: { opacity: 0, scale: 0.85 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.85 },
+  transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
+};
+
 function FriendsLine({
   friends,
   incoming,
@@ -70,17 +77,23 @@ function FriendsLine({
           ))}
         </span>
       ) : null}
-      {incoming > 0 ? (
-        <motion.span
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex h-[26px] shrink-0 items-center gap-[7px] rounded-full bg-[#FF3B30]/12 pr-2.5 pl-2 text-body font-[700] text-[#FF3B30] dark:bg-[#FF453A]/15 dark:text-[#FF453A]"
-        >
-          <span className="size-[7px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A]" />
-          {t("friends.requests_count", { count: incoming })}
-        </motion.span>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {incoming > 0 ? (
+          <motion.span
+            key="requests"
+            initial={{ width: 0, marginLeft: -8 }}
+            animate={{ width: "auto", marginLeft: 0 }}
+            exit={{ width: 0, marginLeft: -8 }}
+            transition={{ duration: 0.28, ease: SWAP.transition.ease }}
+            className="flex shrink-0 overflow-hidden rounded-full"
+          >
+            <span className="inline-flex h-[26px] shrink-0 items-center gap-[7px] rounded-full bg-[#FF3B30]/12 pr-2.5 pl-2 text-body font-[700] whitespace-nowrap text-[#FF3B30] dark:bg-[#FF453A]/15 dark:text-[#FF453A]">
+              <span className="size-[7px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A]" />
+              {t("friends.requests_count", { count: incoming })}
+            </span>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
     </>
   );
   const className =
@@ -126,10 +139,9 @@ export function ProfileActions({
   const requestsPill =
     !hasFriends && incomingRequests > 0 ? (
       <motion.button
+        key="requests"
         type="button"
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        {...SWAP}
         onClick={onOpenFriends ? () => onOpenFriends("requests") : undefined}
         className={cn(
           PILL_CLASS,
@@ -187,36 +199,67 @@ export function ProfileActions({
       )}
     </button>
   ) : friendship ? (
-    <FriendshipSlot friendship={friendship} compact={slotCompact} />
+    <span className="relative inline-flex shrink-0 justify-end">
+      <AnimatePresence initial={false} mode="popLayout" anchorX="right">
+        <motion.span
+          key={friendship.status}
+          {...SWAP}
+          className="inline-flex gap-2"
+        >
+          <FriendshipSlot friendship={friendship} compact={slotCompact} />
+        </motion.span>
+      </AnimatePresence>
+    </span>
   ) : null;
+  const social = (
+    <motion.span
+      key="social"
+      {...SWAP}
+      layout="position"
+      layoutDependency={friendship?.status}
+      className="flex min-w-0 gap-2"
+    >
+      {discord}
+      {share}
+    </motion.span>
+  );
 
   return (
     <div
       className={cn(
-        "flex max-w-[444px] min-w-0 flex-col items-end",
+        "relative flex max-w-[444px] min-w-0 flex-col items-end",
         showLine ? "gap-2.5" : "gap-2",
       )}
     >
-      {showLine ? (
-        <FriendsLine
-          friends={friends}
-          incoming={incomingRequests}
-          onOpen={
-            onOpenFriends
-              ? () =>
-                  onOpenFriends(incomingRequests > 0 ? "requests" : "friends")
-              : undefined
-          }
-        />
-      ) : null}
-      <div className={PILL_ROW_CLASS}>
-        {discord}
-        {share}
-        {hasFriends ? main : null}
-      </div>
-      {!hasFriends && (requestsPill || main) ? (
+      <AnimatePresence initial={false} mode="popLayout" anchorX="right">
+        {showLine ? (
+          <motion.div key="friends" {...SWAP} className="min-w-0 max-w-full">
+            <FriendsLine
+              friends={friends}
+              incoming={incomingRequests}
+              onOpen={
+                onOpenFriends
+                  ? () =>
+                      onOpenFriends(
+                        incomingRequests > 0 ? "requests" : "friends",
+                      )
+                  : undefined
+              }
+            />
+          </motion.div>
+        ) : (
+          <motion.div key="social" {...SWAP} className={PILL_ROW_CLASS}>
+            {discord}
+            {share}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {hasFriends || requestsPill || main ? (
         <div className={PILL_ROW_CLASS}>
-          {requestsPill}
+          <AnimatePresence initial={false} mode="popLayout" anchorX="right">
+            {requestsPill}
+            {hasFriends ? social : null}
+          </AnimatePresence>
           {main}
         </div>
       ) : null}

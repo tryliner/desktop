@@ -57,7 +57,8 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const mine = useMyProfile(user.id, open);
   const controls = useModuleControls(mine);
   const { identity, reload } = mine;
-  const loadIdentity = useCallback(() => void reload(), [reload]);
+  const loadIdentity = useCallback(() => void reload(true), [reload]);
+  useEffect(() => setLocal({}), [identity]);
   const prefetchProfile = useCallback(() => {
     if (mine.status === "loading") void reload();
   }, [mine.status, reload]);
