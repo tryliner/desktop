@@ -4,7 +4,14 @@ import { LYRICS_TYPOGRAPHY, loadLyricsFonts, resolveFamily } from "./fonts";
 import { layoutLines, type LayoutFrame } from "./layoutLines";
 import { createTextMeasure, type TextMeasure } from "./textMeasure";
 import { maxScrollFor } from "./scrollPlan";
-import type { LineLayout, LyricLineModel, LyricsTypography } from "./types";
+import type {
+  LineLayout,
+  LyricLineModel,
+  LyricsMotionMode,
+  LyricsStyleId,
+  LyricsTypography,
+} from "./types";
+import { DEFAULT_LYRICS_STYLE } from "./styles/catalog";
 
 const SIDE_INSET = 24;
 const TOP_INSET = 32;
@@ -19,6 +26,10 @@ export class LyricsScene {
   typography: LyricsTypography = LYRICS_TYPOGRAPHY;
   measure: TextMeasure;
   version = 0;
+  lyricsMotion: LyricsMotionMode = "smooth";
+  lyricsStyle: LyricsStyleId = DEFAULT_LYRICS_STYLE;
+  useCustomColor = false;
+  lyricsScale = 1;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
@@ -54,6 +65,36 @@ export class LyricsScene {
     this.relayout();
     const text = lyrics.map((line) => line.words ?? "").join("\n");
     void loadLyricsFonts(this.typography, text);
+  }
+
+  setTextColor(color: string) {
+    if (this.typography.color === color) return;
+    this.typography = { ...this.typography, color };
+    this.relayout();
+  }
+
+  setLyricsMotion(mode: LyricsMotionMode) {
+    this.lyricsMotion = mode;
+  }
+
+  setLyricsStyle(style: LyricsStyleId) {
+    this.lyricsStyle = style;
+  }
+
+  setUseCustomColor(enabled: boolean) {
+    this.useCustomColor = enabled;
+  }
+
+  setLyricsScale(scale: number) {
+    const clamped = Math.min(1.45, Math.max(0.65, scale));
+    if (Math.abs(this.lyricsScale - clamped) < 0.005) return;
+    this.lyricsScale = clamped;
+    this.typography = {
+      ...this.typography,
+      size: LYRICS_TYPOGRAPHY.size * clamped,
+      lineHeight: LYRICS_TYPOGRAPHY.lineHeight * clamped,
+    };
+    this.relayout();
   }
 
   setSize(width: number, height: number) {

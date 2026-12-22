@@ -1443,6 +1443,19 @@
         "title": "Only pinned playlists",
         "description": "Show only the playlists you pinned. Liked songs always stay."
       }
+    },
+    "lyrics_appearance": {
+      "section": "Lyrics",
+      "style": "Lyrics style",
+      "style_desc": "Pick a visual theme for synced lyrics in the fullscreen player.",
+      "choose_style": "Browse styles",
+      "motion": "Lyrics animation",
+      "motion_desc": "Choose how words animate as the song plays.",
+      "smooth": "Smooth",
+      "bounce": "Bouncy",
+      "fade": "Fade",
+      "opacity": "Lyrics opacity",
+      "opacity_desc": "Set the opacity of lyrics in the main player."
     }
   },
   "toast": {

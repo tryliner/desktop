@@ -7,10 +7,13 @@ import { FrameLoop, type FrameDemand } from "./frameLoop";
 import { LyricsScene } from "./lyricsScene";
 import { ScrollFollower } from "./scrollFollow";
 import { ScrollMotion } from "./scrollMotion";
+import { renderStylizedScene } from "./styles";
+import type { LyricsMotionMode, LyricsStyleId } from "./types";
 
 export interface LyricsClock {
   timeMs: () => number;
   playing: () => boolean;
+  subscribe?: (listener: () => void) => () => void;
 }
 
 export type EdgesListener = (atTop: boolean, atBottom: boolean) => void;
@@ -54,8 +57,17 @@ export class LyricsCanvasRenderer {
 
   setLyrics(lyrics: Lyric[]) {
     this.scene.setLyrics(lyrics);
-    this.motion.jumpTo(0);
-    this.snap();
+    // Keep the current viewport and ease toward the new lyric target when
+    // translations arrive instead of snapping back to the first line.
+    this.updateMaxScroll();
+    this.follower.reset();
+    this.signature = "";
+    if (!this.scene.timed) {
+      this.motion.jumpTo(0);
+    } else if (this.following) {
+      this.followScroll(performance.now());
+    }
+    this.loop.poke();
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -68,6 +80,42 @@ export class LyricsCanvasRenderer {
 
   setFogEnabled(enabled: boolean) {
     this.fog.enabled = enabled;
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setTextColor(color: string) {
+    this.scene.setTextColor(color);
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setLyricsMotion(mode: LyricsMotionMode) {
+    this.scene.setLyricsMotion(mode);
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setLyricsStyle(style: LyricsStyleId) {
+    if (this.scene.lyricsStyle === style) return;
+    this.scene.setLyricsStyle(style);
+    this.signature = "";
+    if (style !== "karaoke") {
+      this.live.hide();
+    }
+    this.loop.poke();
+  }
+
+  setUseCustomColor(enabled: boolean) {
+    if (this.scene.useCustomColor === enabled) return;
+    this.scene.setUseCustomColor(enabled);
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setLyricsScale(scale: number) {
+    this.scene.setLyricsScale(scale);
+    this.updateMaxScroll();
     this.signature = "";
     this.loop.poke();
   }
@@ -92,6 +140,7 @@ export class LyricsCanvasRenderer {
 
   lineStartAt(y: number): number | null {
     if (!this.scene.timed) return null;
+    if (this.scene.lyricsStyle !== "karaoke") return null;
     const index = this.scene.lineAt(y, this.motion.position);
     return index === null ? null : this.scene.lines[index].startMs;
   }
@@ -123,8 +172,7 @@ export class LyricsCanvasRenderer {
     );
   }
 
-  private snap() {
-    this.signature = "";
+  private updateMaxScroll() {
     const footerSpace = this.onFooterPosition
       ? FOOTER_GAP_PX + FOOTER_HEIGHT_PX + 24
       : 0;
@@ -132,12 +180,38 @@ export class LyricsCanvasRenderer {
     // Keep the footer fully reachable below the last line.
     const needed = this.scene.contentBottom() + footerSpace - this.scene.height;
     this.motion.setMax(Math.max(max, needed));
+  }
+
+  private snap() {
+    this.signature = "";
+    this.updateMaxScroll();
     this.follower.reset();
     if (this.following) this.followScroll(null);
     this.loop.poke();
   }
 
   private readonly tick = (now: number, elapsedMs: number): FrameDemand => {
+    if (this.scene.lyricsStyle !== "karaoke") {
+      this.live.hide();
+      if (this.onFooterPosition) {
+        this.onFooterPosition(0, 0, false);
+      }
+      const rendered = renderStylizedScene(this.scene.lyricsStyle, {
+        ctx: this.ctx,
+        width: this.scene.width,
+        height: this.scene.height,
+        dpr: this.dpr,
+        timeMs: this.lyricTimeMs(),
+        now,
+        lines: this.scene.lines,
+        timed: this.scene.timed,
+        color: this.scene.typography.color ?? "#ffffff",
+        useCustomColor: this.scene.useCustomColor,
+        scale: this.scene.lyricsScale,
+      });
+      if (!rendered) return "idle";
+      return this.clock.playing() ? "animate" : "idle";
+    }
     if (this.following) this.followScroll(now);
     this.motion.step(now, elapsedMs);
     const atTop = this.motion.atTop();

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Lyric } from "@braccato/parsers";
-import { LyricsCanvasRenderer } from "@/features/lyrics";
+import { LyricsCanvasRenderer, type LyricsClock } from "@/features/lyrics";
+import type {
+  LyricsMotionMode,
+  LyricsStyleId,
+} from "@/features/lyrics/canvas/types";
+import { DEFAULT_LYRICS_STYLE } from "@/features/lyrics/canvas/styles/catalog";
 import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import { shouldReleaseTopPin, startsPinnedToTop } from "../ui/lyricsTopPin";
@@ -32,6 +37,12 @@ export function useLyricsCanvas(
   refs: LyricsCanvasRefs,
   lyrics: Lyric[],
   fogEnabled: boolean,
+  clockOverride?: LyricsClock,
+  textColor = "#ffffff",
+  lyricsMotion: LyricsMotionMode = "smooth",
+  lyricsStyle: LyricsStyleId = DEFAULT_LYRICS_STYLE,
+  useCustomColor = false,
+  lyricsScale = 1,
 ): LyricsCanvasHandle {
   const rendererRef = useRef<LyricsCanvasRenderer | null>(null);
   const pinnedRef = useRef(false);
@@ -52,7 +63,7 @@ export function useLyricsCanvas(
     const canvas = refs.canvas.current;
     const live = refs.live.current;
     if (!host || !stage || !canvas || !live) return;
-    const clock = createMediaClock();
+    const clock = clockOverride ?? createMediaClock();
     let lastFooterTransform = "";
     let lastFooterVisible: boolean | null = null;
     const renderer = new LyricsCanvasRenderer(
@@ -79,7 +90,7 @@ export function useLyricsCanvas(
     );
     rendererRef.current = renderer;
     const { status, positionMs } = usePlayerStore.getState();
-    pinnedRef.current = startsPinnedToTop(status, positionMs);
+    pinnedRef.current = !clockOverride && startsPinnedToTop(status, positionMs);
     renderer.setPinnedTop(pinnedRef.current);
     const pinnedAt = performance.now();
 
@@ -95,27 +106,29 @@ export function useLyricsCanvas(
     observer.observe(host);
     const snapTimer = window.setInterval(snap, SNAP_CHECK_MS);
 
-    const stopWatchingPlayer = usePlayerStore.subscribe((state, previous) => {
-      if (
-        state.status === previous.status &&
-        state.positionMs === previous.positionMs
-      ) {
-        return;
-      }
-      renderer.invalidate();
-      if (!pinnedRef.current) return;
-      const audio = audioElement();
-      const release = shouldReleaseTopPin({
-        status: playerEngine.getSnapshot().status,
-        audioPaused: !audio || audio.paused,
-        audioTimeMs: clock.timeMs(),
-        pinnedForMs: performance.now() - pinnedAt,
-      });
-      if (release) {
-        pinnedRef.current = false;
-        renderer.setPinnedTop(false);
-      }
-    });
+    const stopWatchingPlayer = clockOverride
+      ? (clockOverride.subscribe?.(() => renderer.invalidate()) ?? (() => {}))
+      : usePlayerStore.subscribe((state, previous) => {
+          if (
+            state.status === previous.status &&
+            state.positionMs === previous.positionMs
+          ) {
+            return;
+          }
+          renderer.invalidate();
+          if (!pinnedRef.current) return;
+          const audio = audioElement();
+          const release = shouldReleaseTopPin({
+            status: playerEngine.getSnapshot().status,
+            audioPaused: !audio || audio.paused,
+            audioTimeMs: clock.timeMs(),
+            pinnedForMs: performance.now() - pinnedAt,
+          });
+          if (release) {
+            pinnedRef.current = false;
+            renderer.setPinnedTop(false);
+          }
+        });
 
     return () => {
       stopWatchingPlayer();
@@ -124,7 +137,7 @@ export function useLyricsCanvas(
       renderer.dispose();
       rendererRef.current = null;
     };
-  }, [refs]);
+  }, [refs, clockOverride]);
 
   useEffect(() => {
     rendererRef.current?.setLyrics(lyrics);
@@ -133,6 +146,26 @@ export function useLyricsCanvas(
   useEffect(() => {
     rendererRef.current?.setFogEnabled(fogEnabled);
   }, [fogEnabled]);
+
+  useEffect(() => {
+    rendererRef.current?.setTextColor(textColor);
+  }, [textColor]);
+
+  useEffect(() => {
+    rendererRef.current?.setLyricsMotion(lyricsMotion);
+  }, [lyricsMotion]);
+
+  useEffect(() => {
+    rendererRef.current?.setLyricsStyle(lyricsStyle);
+  }, [lyricsStyle]);
+
+  useEffect(() => {
+    rendererRef.current?.setUseCustomColor(useCustomColor);
+  }, [useCustomColor]);
+
+  useEffect(() => {
+    rendererRef.current?.setLyricsScale(lyricsScale);
+  }, [lyricsScale]);
 
   return { rendererRef, edges, releasePin };
 }
