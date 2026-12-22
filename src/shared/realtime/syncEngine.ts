@@ -1,6 +1,9 @@
 import type { ServerEventMap, SyncChange, SyncTopic } from "./protocol";
 import type { RealtimeClient } from "./realtimeClient";
 
+const RETRY_START_MS = 2_000;
+const RETRY_MAX_MS = 120_000;
+
 export type SyncHandler = (change: SyncChange | null) => unknown;
 
 export interface SyncSnapshot {
@@ -25,6 +28,8 @@ interface TopicState {
 
 export class SyncEngine {
   private epoch: string | null = null;
+  private retry: ReturnType<typeof setTimeout> | null = null;
+  private failures = 0;
   private readonly topics = new Map<SyncTopic, TopicState>();
   private readonly handlers = new Map<SyncTopic, Set<SyncHandler>>();
 
@@ -43,15 +48,18 @@ export class SyncEngine {
   }
 
   reset(): void {
+    this.clearRetry();
+    this.failures = 0;
     this.epoch = null;
     this.topics.clear();
   }
 
   private async catchUp(): Promise<void> {
+    this.clearRetry();
     const answer = await this.client
       .request("sync.versions", {})
       .catch(() => null);
-    if (!answer) return;
+    if (!answer) return this.tryLater();
     if (this.epoch === null) this.restore();
     const replaced = this.epoch !== null && answer.epoch !== this.epoch;
     if (replaced) this.topics.clear();
@@ -107,11 +115,25 @@ export class SyncEngine {
         state.applied = upTo;
       } catch {
         state.stale = true;
+        this.tryLater();
         break;
       }
     }
     state.running = false;
+    if (![...this.topics.values()].some(({ stale }) => stale))
+      this.failures = 0;
     this.persist();
+  }
+
+  private tryLater(): void {
+    if (this.retry) return;
+    const wait = Math.min(RETRY_MAX_MS, RETRY_START_MS * 2 ** this.failures++);
+    this.retry = setTimeout(() => void this.catchUp(), wait);
+  }
+
+  private clearRetry(): void {
+    if (this.retry) clearTimeout(this.retry);
+    this.retry = null;
   }
 
   private stateOf(topic: SyncTopic): TopicState {

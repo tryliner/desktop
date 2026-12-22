@@ -26,6 +26,7 @@ function setup(saved: SyncSnapshot | null) {
   engine.on("playlists", handler);
   return {
     handler,
+    request: client.request,
     stored: () => stored,
     open: async (next = versions.playlists, nextEpoch = epoch) => {
       versions = { playlists: next };
@@ -81,5 +82,39 @@ describe("SyncEngine", () => {
     expect(world.stored()?.versions.playlists).toBe(1);
     await world.open();
     expect(world.stored()?.versions.playlists).toBe(3);
+  });
+
+  it("tries again by itself while the socket stays open", async () => {
+    vi.useFakeTimers();
+    try {
+      const world = setup({ epoch: "a", versions: { playlists: 1 } });
+      world.handler.mockRejectedValueOnce(new Error("offline"));
+      const opened = world.open();
+      await vi.advanceTimersByTimeAsync(0);
+      await opened;
+      expect(world.stored()?.versions.playlists).toBe(1);
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(world.stored()?.versions.playlists).toBe(3);
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(world.handler).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks for the versions again when the first request failed", async () => {
+    vi.useFakeTimers();
+    try {
+      const world = setup({ epoch: "a", versions: { playlists: 1 } });
+      world.request.mockRejectedValueOnce(new Error("timeout"));
+      const opened = world.open();
+      await vi.advanceTimersByTimeAsync(0);
+      await opened;
+      expect(world.handler).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(world.handler).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
