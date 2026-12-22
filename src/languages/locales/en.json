@@ -2050,5 +2050,18 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "home_feed": {
+    "title": "Home feed",
+    "description": "Show, hide, pin, or reorder the sections on Home. Pinned sections appear first.",
+    "hide": "Hide {section}",
+    "show": "Show {section}",
+    "pin": "Pin {section}",
+    "unpin": "Unpin {section}",
+    "up": "Move {section} up",
+    "down": "Move {section} down",
+    "reset": "Restore default sections",
+    "hidden": "All Home sections are hidden.",
+    "unavailable": "Your visible Home sections have no music to show yet."
   }
 }
