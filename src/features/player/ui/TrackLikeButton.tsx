@@ -12,6 +12,7 @@ export function TrackLikeButton({ trackId }: { trackId: string }) {
     <button
       type="button"
       aria-label={liked ? t("common.unlike") : t("common.like")}
+      data-tooltip={liked ? t("common.unlike") : t("common.like")}
       aria-pressed={liked}
       onClick={(event) => {
         event.stopPropagation();
