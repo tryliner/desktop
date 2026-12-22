@@ -39,6 +39,7 @@ import {
   type MainNetResult,
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
+import { fetchCountryChart } from "./charts.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
@@ -754,6 +755,11 @@ if (!gotTheLock) {
 
     handleTrusted("app:get-version", () => {
       return app.getVersion();
+    });
+
+    handleTrusted("charts:fetch-country", (_event, countryCode: unknown) => {
+      if (typeof countryCode !== "string") return null;
+      return fetchCountryChart(countryCode);
     });
 
     let lastIconBytes: Buffer | null = null;

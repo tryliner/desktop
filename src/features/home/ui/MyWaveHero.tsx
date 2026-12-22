@@ -157,9 +157,13 @@ function MyWaveHero() {
     ): Promise<boolean> => {
       if (starting) return false;
       setStarting(true);
+      const selectedStyle = nextStyleId
+        ? styles.find((item) => item.id === nextStyleId)
+        : undefined;
       const result = await playerEngine.startWave({
         style: nextStyleId,
         discovery: nextDiscovery,
+        styleArtist: selectedStyle?.artist.name ?? null,
       });
       setStarting(false);
       if (result.ok) return true;
@@ -183,7 +187,7 @@ function MyWaveHero() {
       }
       return false;
     },
-    [starting, isRu, isUk],
+    [starting, isRu, isUk, styles],
   );
 
   const handlePlayClick = () => {

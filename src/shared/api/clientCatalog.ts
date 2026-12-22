@@ -80,10 +80,14 @@ export const clientCatalog = {
     );
   },
 
-  getRadio(id: string, k: number | undefined): Promise<RadioResponse> {
+  getRadio(
+    id: string,
+    k: number | undefined,
+    signal?: AbortSignal,
+  ): Promise<RadioResponse> {
     return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getRadio(id, k)
-      : innertubeCatalog.getRadio(id, { k });
+      ? soundcloudCatalog.getRadio(id, k, signal)
+      : innertubeCatalog.getRadio(id, { k, signal });
   },
 
   getAlbum(id: string): Promise<AlbumDetails> {

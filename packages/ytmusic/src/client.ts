@@ -49,10 +49,12 @@ export class InnertubeError extends Error {
   }
 }
 
-/** Per request: which client to talk as and how to cancel. */
+/** Per request: which client to talk as, optional region/language overrides, and how to cancel. */
 export interface InnertubeRequestOptions {
   profile?: InnertubeProfile;
   signal?: AbortSignal;
+  gl?: string;
+  hl?: string;
 }
 
 /**
@@ -89,12 +91,13 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 function clientContext(
   profile: InnertubeProfile,
   visitorData: string,
+  overrides?: { gl?: string; hl?: string },
 ): Record<string, unknown> {
   return {
     clientName: profile.clientName,
     clientVersion: profile.clientVersion,
-    hl: "en",
-    gl: "US",
+    hl: overrides?.hl ?? "en",
+    gl: overrides?.gl ?? "US",
     ...(visitorData ? { visitorData } : {}),
     ...(profile.includeUserAgentInContext && profile.userAgent
       ? { userAgent: profile.userAgent }
@@ -159,7 +162,10 @@ export function createInnertubeRequest(
       const payload = {
         ...body,
         context: {
-          client: clientContext(profile, visitorData),
+          client: clientContext(profile, visitorData, {
+            gl: requestOptions.gl,
+            hl: requestOptions.hl,
+          }),
           user: userContext(
             authorization ? (options.onBehalfOfUser?.() ?? null) : null,
           ),

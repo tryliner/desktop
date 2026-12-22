@@ -250,7 +250,13 @@
     "myWaveFamiliarHint": "Mostly tracks you already love",
     "myWaveBalancedHint": "Your usual mix of favourites and new finds",
     "myWaveFreshHint": "Mostly tracks you haven't heard yet",
-    "myWavePlay": "Play"
+    "myWavePlay": "Play",
+    "charts": "Top 50 Charts",
+    "chartsSubtitle": "Most played tracks by country and worldwide",
+    "moodPlaylists": "Moods & Vibes",
+    "moodPlaylistsSubtitle": "Random playlists generated to match your mood",
+    "genrePlaylists": "Browse by Genre",
+    "genrePlaylistsSubtitle": "Fresh mixes across genres and scenes"
   },
   "library": {
     "title": "Library",
@@ -2050,5 +2056,32 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "discover": {
+    "live_chart": "Live Chart",
+    "mood_mix": "Mood Mix",
+    "genre_mix": "Genre Mix",
+    "random_mix": "Random Mix",
+    "new_mix": "New mix",
+    "roll_new_mix": "Roll a new random mix",
+    "moods_and_genres": "Instant Mood & Genre Mixes",
+    "random_mix_hint": "Click to generate",
+    "save_as_playlist": "Save as playlist"
+  },
+  "wave": {
+    "subtitle": "An endless mix shaped by your likes and listening history",
+    "based_on_artists": "Tuned around {artists} and similar sounds",
+    "cold_start_subtitle": "Fresh tracks to kick off your personal station",
+    "live": "Live",
+    "play": "Play My Wave",
+    "pause": "Pause My Wave",
+    "refresh": "Refresh wave",
+    "balance_label": "Discovery balance",
+    "balance": {
+      "familiar": "Familiar",
+      "balanced": "Balanced",
+      "discovery": "Discovery"
+    },
+    "load_failed": "Couldn't load My Wave right now"
   }
 }
