@@ -284,6 +284,27 @@ describe("a remote", () => {
     expect(link.view.notice).toEqual({ deviceId: "phone", reason: "failed" });
   });
 
+  it("keeps the track on pause when the device that played is closed", async () => {
+    const { link, player, emit } = await remote();
+    emit("playback.changed", {
+      session: session({
+        version: 2,
+        playing: false,
+        positionMs: 30_000,
+        output: { deviceId: "phone", instanceId: "p", online: false },
+      }),
+    });
+    expect(link.view.role).toBe("free");
+    const [shown, queue, at, far] = player.mirror.mock.lastCall!;
+    expect([shown.playing, queue.length, at, far]).toEqual([
+      false,
+      3,
+      30_000,
+      false,
+    ]);
+    expect(player.silence).not.toHaveBeenCalled();
+  });
+
   it("ignores a state older than the one it has", async () => {
     const { link, emit } = await remote({ term: 3, version: 5 });
     emit("playback.changed", {
