@@ -52,7 +52,7 @@ describe("connectivity scenarios", () => {
       remoteStatus: { status: "operational" },
     });
 
-    await vi.advanceTimersByTimeAsync(8_500);
+    await vi.advanceTimersByTimeAsync(8_500 + 7_500);
     expect(statusStore.useConnectionStatusStore.getState().activeIssue).toBe(
       "isp_blocked_all",
     );
@@ -177,5 +177,47 @@ describe("connectivity scenarios", () => {
       "success",
       expect.any(Object),
     );
+  });
+
+  it("Scenario 5: one dropped probe is not an outage, nobody is scared", async () => {
+    const down: NetProbeResult = {
+      internet: true,
+      cloudflare: true,
+      api: { ok: false, failure: "timeout" },
+      youtube: true,
+      youtubeFailure: null,
+      country: null,
+      remoteStatus: { status: "operational" },
+    };
+    const up: NetProbeResult = {
+      ...down,
+      api: { ok: true, status: 200, failure: null },
+    };
+    const { probeNetwork, statusStore } = await boot(down);
+    probeNetwork.mockResolvedValueOnce(down).mockResolvedValue(up);
+
+    await vi.advanceTimersByTimeAsync(8_500 + 7_500);
+    expect(probeNetwork).toHaveBeenCalledTimes(2);
+    const state = statusStore.useConnectionStatusStore.getState();
+    expect(state.activeIssue).toBeNull();
+    expect(state.modalOpen).toBe(false);
+  });
+
+  it("Scenario 6: three failed probes in a row are an outage, the modal opens", async () => {
+    const { probeNetwork, statusStore } = await boot({
+      internet: true,
+      cloudflare: true,
+      api: { ok: false, failure: "timeout" },
+      youtube: true,
+      youtubeFailure: null,
+      country: null,
+      remoteStatus: { status: "operational" },
+    });
+
+    await vi.advanceTimersByTimeAsync(8_500 + 7_500);
+    expect(probeNetwork).toHaveBeenCalledTimes(3);
+    const state = statusStore.useConnectionStatusStore.getState();
+    expect(state.activeIssue).toBe("api_outage");
+    expect(state.modalOpen).toBe(true);
   });
 });
