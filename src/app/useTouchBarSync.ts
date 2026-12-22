@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { playbackLink } from "@/shared/playback/link";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useLyricsStore } from "@/shared/lyrics/store/lyricsStore";
 import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
@@ -44,6 +45,7 @@ function findActiveLineIndex(lines: LyricLine[], positionMs: number): number {
 }
 
 function currentAudioPositionMs(): number {
+  if (playbackLink.remote) return playbackLink.positionMs();
   const audioEl =
     typeof document !== "undefined"
       ? (document.getElementById("liner-audio") as HTMLAudioElement | null)

@@ -22,6 +22,7 @@ import {
   ICON_PAUSE,
 } from "@/shared/ui/morphPlayerIcons";
 
+import { useOutputNear, usePlaybackLink } from "@/shared/playback/link";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
@@ -34,6 +35,7 @@ import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { toVolumeLevel } from "@/shared/playback/engine/volume";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
+import { OutputIcon, OutputPicker } from "./OutputPicker";
 import { EqualizerPicker } from "./EqualizerPicker";
 import { isEqActive } from "@/shared/playback/engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
@@ -52,6 +54,13 @@ export interface MiniPlayerProps {
   onFullscreenOpen?: () => void;
   embedded?: boolean;
 }
+
+const OUTPUT_SPRING = {
+  type: "spring",
+  stiffness: 520,
+  damping: 41,
+  mass: 0.8,
+} as const;
 
 const ICON_POP_CLASS =
   "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
@@ -94,6 +103,21 @@ function MiniPlayer({
   const [eqOpen, setEqOpen] = useState(false);
   const [eqPopupPlacement, setEqPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
+  const outputNear = useOutputNear();
+  const remote = usePlaybackLink().role === "remote";
+  const [outputOpen, setOutputOpen] = useState(false);
+  const [outputPopupPlacement, setOutputPopupPlacement] =
+    useState<PopupPlacement>(NO_PLACEMENT);
+  const outputPopupRef = useRef<HTMLDivElement>(null);
+  const outputToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!outputNear) setOutputOpen(false);
+  }, [outputNear]);
+  useEffect(() => {
+    if (!remote) return;
+    setEqOpen(false);
+    setSpeedOpen(false);
+  }, [remote]);
   const miniPlayerRootRef = useRef<HTMLDivElement>(null);
   const speedPopupRef = useRef<HTMLDivElement>(null);
   const speedToggleRef = useRef<HTMLButtonElement>(null);
@@ -221,6 +245,13 @@ function MiniPlayer({
           setEqOpen(false);
         }
       }
+
+      if (
+        outputOpen &&
+        !outputPopupRef.current?.contains(target) &&
+        !outputToggleRef.current?.contains(target)
+      )
+        setOutputOpen(false);
     };
 
     const onDocumentKeyDown = (event: KeyboardEvent) => {
@@ -235,6 +266,11 @@ function MiniPlayer({
           event.stopPropagation();
           setEqOpen(false);
         }
+        if (outputOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOutputOpen(false);
+        }
       }
     };
 
@@ -244,7 +280,7 @@ function MiniPlayer({
       document.removeEventListener("mousedown", onDocumentPointerDown, true);
       document.removeEventListener("keydown", onDocumentKeyDown, true);
     };
-  }, [eqOpen, speedOpen]);
+  }, [eqOpen, outputOpen, speedOpen]);
 
   return (
     <div
@@ -271,6 +307,18 @@ function MiniPlayer({
             placement={eqPopupPlacement}
           >
             <EqualizerPicker />
+          </PlayerPopup>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {outputOpen && outputNear && (
+          <PlayerPopup
+            key="output-popup"
+            popupRef={outputPopupRef}
+            placement={outputPopupPlacement}
+          >
+            <OutputPicker />
           </PlayerPopup>
         )}
       </AnimatePresence>
@@ -540,7 +588,8 @@ function MiniPlayer({
                 type="button"
                 aria-label={t("player.equalizer")}
                 title={t("player.equalizer")}
-                className={`${iconButtonClass} ${
+                disabled={remote}
+                className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   eqOpen || eqActive ? activeToggleClass : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -551,7 +600,7 @@ function MiniPlayer({
                     setEqPopupPlacement(popupPlacementFor(eqToggleRef.current));
                   setEqOpen((prev) => !prev);
                 }}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: remote ? "not-allowed" : "pointer" }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
@@ -566,7 +615,7 @@ function MiniPlayer({
                 ref={speedToggleRef}
                 type="button"
                 aria-label={t("player.speed_pitch")}
-                disabled={speedLocked}
+                disabled={speedLocked || remote}
                 title={
                   speedLocked
                     ? t("player.room.control_forbidden")
@@ -589,7 +638,9 @@ function MiniPlayer({
                     );
                   setSpeedOpen((prev) => !prev);
                 }}
-                style={{ cursor: speedLocked ? "not-allowed" : "pointer" }}
+                style={{
+                  cursor: speedLocked || remote ? "not-allowed" : "pointer",
+                }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
@@ -623,7 +674,39 @@ function MiniPlayer({
               >
                 <Sidebar size={18} weight="Outline" />
               </button>
+              <AnimatePresence initial={false}>
+                {outputNear && (
+                  <motion.button
+                    ref={outputToggleRef}
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.6, width: 0 }}
+                    animate={{ opacity: 1, scale: 1, width: 30 }}
+                    exit={{ opacity: 0, scale: 0.6, width: 0 }}
+                    transition={OUTPUT_SPRING}
+                    aria-label={t("player.output.title")}
+                    title={t("player.output.title")}
+                    className={`${iconButtonClass} ${
+                      remote ? "!text-accent-brand-text" : ""
+                    } ${outputOpen ? activeToggleClass : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      setSpeedOpen(false);
+                      setEqOpen(false);
+                      onQueueOpenChange?.(false);
+                      if (!outputOpen)
+                        setOutputPopupPlacement(
+                          popupPlacementFor(outputToggleRef.current),
+                        );
+                      setOutputOpen((prev) => !prev);
+                    }}
+                  >
+                    <OutputIcon size={18} />
+                  </motion.button>
+                )}
+              </AnimatePresence>
               <HorizontalVolumeControl
+                compact={outputNear}
+                disabled={remote}
                 volumeLevel={volumeLevel}
                 isLight={isLight}
                 iconButtonClass={iconButtonClass}

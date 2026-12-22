@@ -7,6 +7,7 @@ import {
   powerSaveBlocker,
 } from "electron";
 import { registerAppIconIpc } from "./app-icon-ipc.js";
+import { registerPlaybackDeviceIpc } from "./playback-device-ipc.js";
 import { installSessionHooks } from "./session-hooks.js";
 import { registerDownloadsIpc } from "./downloads-ipc.js";
 import { registerCacheStorageIpc } from "./cache-storage-ipc.js";
@@ -673,6 +674,8 @@ if (!gotTheLock) {
     });
 
     registerAppIconIpc(() => mainWindow);
+
+    registerPlaybackDeviceIpc();
 
     installSessionHooks();
 

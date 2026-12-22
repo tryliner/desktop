@@ -4,7 +4,7 @@ import { LyricsCanvasRenderer } from "@/features/lyrics";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { shouldReleaseTopPin, startsPinnedToTop } from "../ui/lyricsTopPin";
-import { audioElement, createMediaClock } from "./mediaClock";
+import { createMediaClock } from "./mediaClock";
 import { snapStage } from "./pixelSnap";
 
 const SNAP_CHECK_MS = 250;
@@ -104,10 +104,9 @@ export function useLyricsCanvas(
       }
       renderer.invalidate();
       if (!pinnedRef.current) return;
-      const audio = audioElement();
       const release = shouldReleaseTopPin({
         status: playerEngine.getSnapshot().status,
-        audioPaused: !audio || audio.paused,
+        audioPaused: !clock.playing(),
         audioTimeMs: clock.timeMs(),
         pinnedForMs: performance.now() - pinnedAt,
       });

@@ -1,4 +1,5 @@
 import type { LyricsClock } from "@/features/lyrics";
+import { playbackLink } from "@/shared/playback/link";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 
 const MAX_CARRY_MS = 100;
@@ -21,6 +22,10 @@ export function createMediaClock(): LyricsClock {
   let anchor: ClockAnchor | null = null;
   return {
     timeMs: () => {
+      if (playbackLink.remote) {
+        anchor = null;
+        return playbackLink.positionMs();
+      }
       const audio = audioElement();
       if (!audio || Number.isNaN(audio.currentTime)) {
         anchor = null;
@@ -39,6 +44,8 @@ export function createMediaClock(): LyricsClock {
       return anchor.mediaMs + carried * anchor.rate;
     },
     playing: () => {
+      if (playbackLink.remote)
+        return usePlayerStore.getState().status === "playing";
       const audio = audioElement();
       return Boolean(audio && !audio.paused);
     },

@@ -662,3 +662,35 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lyrics-edge-fog[data-at-bottom] {
   --lyrics-fog-bottom: 0%;
 }
+
+@keyframes output-beat {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
+@keyframes output-wait {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.output-bar {
+  animation: output-beat 0.8s ease-in-out infinite alternate;
+}
+
+.output-bar-still {
+  animation: none;
+  transform: scaleY(0.25);
+}
+
+.output-moving {
+  animation: output-wait 0.5s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .output-bar,
+  .output-moving {
+    animation: none;
+  }
+}

@@ -72,6 +72,7 @@ export class RealtimeClient {
   private readonly openListeners = new Set<Listener<HelloResult>>();
   // server clock minus this one, measured at sign-in (half the round trip taken off)
   private serverOffsetMs = 0;
+  private bestRoundTripMs = Number.POSITIVE_INFINITY;
 
   constructor(private readonly options: RealtimeClientOptions) {}
 
@@ -82,6 +83,10 @@ export class RealtimeClient {
   /** A time the server stamped (`serverTime`), on this desktop's clock. */
   localTime(serverTime: number): number {
     return serverTime - this.serverOffsetMs;
+  }
+
+  serverNow(): number {
+    return Date.now() + this.serverOffsetMs;
   }
 
   /** Connects, and keeps reconnecting until {@link stop}. */
@@ -203,11 +208,8 @@ export class RealtimeClient {
       }).then(
         (hello) => {
           if (this.socket !== socket) return;
-          if (Number.isFinite(hello?.serverTime)) {
-            const receivedAt = Date.now();
-            this.serverOffsetMs =
-              hello.serverTime - (sentAt + (receivedAt - sentAt) / 2);
-          }
+          this.bestRoundTripMs = Number.POSITIVE_INFINITY;
+          this.measure(sentAt, hello?.serverTime);
           this.attempt = 0;
           this.setState("open");
           this.startPing();
@@ -329,7 +331,9 @@ export class RealtimeClient {
     if (!socket || this.probing) return;
     this.probing = true;
     try {
-      await this.send("ping", {}, timeoutMs);
+      const sentAt = Date.now();
+      const { serverTime } = await this.send("ping", {}, timeoutMs);
+      if (this.socket === socket) this.measure(sentAt, serverTime);
     } catch (error) {
       if (error instanceof RealtimeError && error.code === "timeout") {
         this.abandon(socket);
@@ -337,6 +341,14 @@ export class RealtimeClient {
     } finally {
       this.probing = false;
     }
+  }
+
+  private measure(sentAt: number, serverTime: number | undefined): void {
+    const roundTripMs = Date.now() - sentAt;
+    if (!Number.isFinite(serverTime) || roundTripMs > this.bestRoundTripMs)
+      return;
+    this.bestRoundTripMs = roundTripMs;
+    this.serverOffsetMs = serverTime! - (sentAt + roundTripMs / 2);
   }
 
   private abandon(socket: WebSocket): void {

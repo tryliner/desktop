@@ -10,6 +10,7 @@ import { useRoomsStore } from "@/features/rooms";
 import { bindRoomSpeedPitch } from "./roomSpeedPitch";
 import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share";
+import { playbackLink, startPlaybackLink } from "@/shared/playback/link";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
 import { realtimeClient, sync } from "@/shared/realtime/realtime";
 import { bindSyncAdapters } from "./syncAdapters";
@@ -26,6 +27,13 @@ export function useRealtimeSync(): void {
   );
   useRoomPlayback();
   useEffect(() => bindSyncAdapters(sync), []);
+  useEffect(() => startPlaybackLink(), []);
+  useEffect(() => {
+    const follow = () =>
+      playbackLink.suspend(useRoomsStore.getState().room !== null);
+    follow();
+    return useRoomsStore.subscribe(follow);
+  }, []);
 
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
@@ -39,6 +47,7 @@ export function useRealtimeSync(): void {
         useSharesStore.getState().reset();
         useRoomsStore.getState().reset();
         sync.reset();
+        playbackLink.reset();
         realtimeClient.stop();
         if (next) realtimeClient.start();
         return;
@@ -68,7 +77,7 @@ export function useRealtimeSync(): void {
     const sample = () => {
       const state = playerEngine.getSnapshot();
       reporter.sample({
-        trackId: state.currentTrack?.id ?? null,
+        trackId: playbackLink.remote ? null : (state.currentTrack?.id ?? null),
         status: state.status,
         positionMs: state.positionMs,
       });

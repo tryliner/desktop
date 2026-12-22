@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/shared/lib";
 import { VolumePicker } from "@/features/player";
+import { usePlaybackLink } from "@/shared/playback/link";
+import { FullscreenOutput } from "./FullscreenOutput";
 import { FullscreenCoverArt } from "./FullscreenCoverArt";
 import { FullscreenTrackInfo } from "./FullscreenTrackInfo";
 import { FullscreenTimeline } from "./FullscreenTimeline";
@@ -43,6 +45,7 @@ export function PlayerUiElements({
   layout = "vertical",
 }: PlayerUiElementsProps) {
   const scale = useFullscreenColumnScale();
+  const remote = usePlaybackLink().role === "remote";
   const scaled = scale > 1;
   const horizontal = layout === "horizontal";
   const columnWidth = Math.round(BASE_COLUMN_WIDTH * scale);
@@ -92,13 +95,17 @@ export function PlayerUiElements({
           <FullscreenTransportControls />
         </div>
 
-        <div className="mt-[22px] flex justify-center">
+        <div className="relative mt-[22px] flex justify-center">
           <VolumePicker
-            className="w-[60%]"
+            className={cn(
+              "w-[60%] transition-opacity duration-200",
+              remote && "pointer-events-none opacity-30",
+            )}
             size="sm"
             iconSize={22}
             iconClassName="text-white opacity-80 hover:opacity-100"
           />
+          <FullscreenOutput />
         </div>
       </motion.div>
     </motion.div>

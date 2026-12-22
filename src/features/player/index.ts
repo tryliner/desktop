@@ -12,6 +12,7 @@ export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
+export { OutputIcon, OutputPicker } from "./ui/OutputPicker";
 export { VolumePicker, type VolumePickerProps } from "./ui/VolumePicker";
 export {
   SpeedPitchPicker,

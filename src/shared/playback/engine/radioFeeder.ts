@@ -43,6 +43,10 @@ export class RadioFeeder {
     this.waveOptions = options;
   }
 
+  settings(): Pick<WaveOptions, "style" | "discovery"> {
+    return this.waveOptions;
+  }
+
   cancelScheduled(): void {
     if (this.appendTimeout) {
       clearTimeout(this.appendTimeout);

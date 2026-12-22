@@ -70,6 +70,173 @@ export interface RequestPayloads {
     kind: "profile" | "playlist";
     id: string;
   };
+  "playback.attach": {
+    kind: "desktop" | "ios";
+    deviceId: string;
+    instanceId: string;
+    name?: string;
+    volume?: number;
+  };
+  "playback.detach": Record<string, unknown>;
+  "playback.queue": {
+    term: number | null;
+    total: number;
+    offset: number;
+    items: {
+      key: number;
+      track: {
+        id: string;
+        title: string;
+        artists: {
+          id?: string;
+          name: string;
+        }[];
+        durationMs: number | null;
+        coverUrl?: string;
+        explicit?: boolean;
+      };
+      batchId?: string;
+    }[];
+    state: {
+      index: number;
+      positionMs: number;
+      playing: boolean;
+      rate: number;
+      shuffle: boolean;
+      repeat: "off" | "all" | "one";
+      endless: {
+        kind: "wave";
+        style: string | null;
+        discovery: string;
+      } | {
+        kind: "station";
+        id: string;
+      } | {
+        kind: "mix";
+      } | null;
+      missing: number[];
+    };
+  };
+  "playback.report": {
+    term: number;
+    trackId: string;
+    state: {
+      index: number;
+      positionMs: number;
+      playing: boolean;
+      rate: number;
+      shuffle: boolean;
+      repeat: "off" | "all" | "one";
+      endless: {
+        kind: "wave";
+        style: string | null;
+        discovery: string;
+      } | {
+        kind: "station";
+        id: string;
+      } | {
+        kind: "mix";
+      } | null;
+      missing: number[];
+    };
+    volume?: number;
+  };
+  "playback.load": {
+    total: number;
+    offset: number;
+    items: {
+      key: number;
+      track: {
+        id: string;
+        title: string;
+        artists: {
+          id?: string;
+          name: string;
+        }[];
+        durationMs: number | null;
+        coverUrl?: string;
+        explicit?: boolean;
+      };
+      batchId?: string;
+    }[];
+    state: {
+      index: number;
+      positionMs: number;
+      playing: boolean;
+      rate: number;
+      shuffle: boolean;
+      repeat: "off" | "all" | "one";
+      endless: {
+        kind: "wave";
+        style: string | null;
+        discovery: string;
+      } | {
+        kind: "station";
+        id: string;
+      } | {
+        kind: "mix";
+      } | null;
+      missing: number[];
+    };
+  };
+  "playback.command": {
+    command: {
+      type: "play" | "pause" | "clear";
+    } | {
+      type: "next" | "previous";
+      trackId: string;
+    } | {
+      type: "seek";
+      trackId: string;
+      positionMs: number;
+    } | {
+      type: "jump" | "remove";
+      index: number;
+      trackId: string;
+    } | {
+      type: "move";
+      from: number;
+      to: number;
+      trackId: string;
+    } | {
+      type: "shuffle";
+      on: boolean;
+    } | {
+      type: "repeat";
+      mode: "off" | "all" | "one";
+    } | {
+      type: "volume";
+      volume: number;
+    } | {
+      type: "put";
+      item: {
+        key: number;
+        track: {
+          id: string;
+          title: string;
+          artists: {
+            id?: string;
+            name: string;
+          }[];
+          durationMs: number | null;
+          coverUrl?: string;
+          explicit?: boolean;
+        };
+        batchId?: string;
+      };
+      next: boolean;
+    };
+  };
+  "playback.transfer": {
+    deviceId: string;
+  };
+  "playback.claim": {
+    term: number;
+  };
+  "playback.decline": {
+    term: number;
+    reason: "needs_tap" | "unavailable" | "failed";
+  };
   "room.create": {
     controlMode?: "host" | "members";
   };
@@ -191,6 +358,8 @@ export const WS_PATH = '/v1/realtime/ws';
 export const WATCH_LIMIT_PER_CONNECTION = 20;
 
 export const PRESENCE_QUERY_LIMIT = 100;
+
+export const PLAYBACK_MAX_QUEUE = 500;
 
 export const HELLO_TIMEOUT_MS = 5_000;
 
@@ -322,6 +491,60 @@ export interface ProfileVisibility {
   isPublic: boolean;
 }
 
+export type PlaybackDeviceKind = 'desktop' | 'ios';
+
+export type PlaybackRepeat = 'off' | 'all' | 'one';
+
+export type PlaybackDeclineReason = 'needs_tap' | 'unavailable' | 'failed';
+
+export type PlaybackEndless =
+  { kind: 'wave'; style: string | null; discovery: string } | { kind: 'station'; id: string } | { kind: 'mix' };
+
+export interface PlaybackItem {
+  key: number;
+  track: TrackRef;
+  batchId?: string;
+}
+
+export interface PlaybackPosition {
+  index: number;
+  positionMs: number;
+  playing: boolean;
+  rate: number;
+  shuffle: boolean;
+  repeat: PlaybackRepeat;
+  endless: PlaybackEndless | null;
+  missing: number[];
+}
+
+export interface PlaybackDevice {
+  deviceId: string;
+  kind: PlaybackDeviceKind;
+  name: string | null;
+  volume: number | null;
+  online: boolean;
+}
+
+export interface PlaybackSession extends PlaybackPosition {
+  term: number;
+  version: number;
+  queueVersion: number;
+  serverTime: number;
+  output: { deviceId: string; instanceId: string; online: boolean };
+  pending: { term: number; deviceId: string; deferred: boolean } | null;
+}
+
+export type PlaybackCommand =
+  | { type: 'play' | 'pause' | 'clear' }
+  | { type: 'next' | 'previous'; trackId: string }
+  | { type: 'seek'; trackId: string; positionMs: number }
+  | { type: 'jump' | 'remove'; index: number; trackId: string }
+  | { type: 'move'; from: number; to: number; trackId: string }
+  | { type: 'shuffle'; on: boolean }
+  | { type: 'repeat'; mode: PlaybackRepeat }
+  | { type: 'volume'; volume: number }
+  | { type: 'put'; item: PlaybackItem; next: boolean };
+
 export interface VersionStamp {
   epoch: string;
   version: number;
@@ -344,6 +567,11 @@ export interface HelloResult {
   room: RoomView | null;
 }
 
+export interface PlaybackResult {
+  term: number;
+  version: number;
+}
+
 export interface VersionResult {
   version: number;
 }
@@ -364,6 +592,15 @@ export interface ClientResultMap {
   /** the answer is the version the watcher starts from; load the item after it */
   'watch.add': VersionStamp;
   'watch.remove': Empty;
+  'playback.attach': { session: PlaybackSession | null; queue: PlaybackItem[]; devices: PlaybackDevice[] };
+  'playback.detach': Empty;
+  'playback.queue': PlaybackResult | Empty;
+  'playback.report': PlaybackResult;
+  'playback.load': Empty;
+  'playback.command': Empty;
+  'playback.transfer': { term: number };
+  'playback.claim': PlaybackResult;
+  'playback.decline': Empty;
   'room.create': { room: RoomView };
   'room.leave': Empty;
   'room.end': Empty;
@@ -424,6 +661,16 @@ export interface ServerEventMap {
   'session.expiring': { tokenExpiresAt: number };
   'sync.changed': SyncChange & VersionStamp;
   'watch.changed': WatchTarget & VersionStamp;
+  'playback.changed': { session: PlaybackSession };
+  'playback.queue': { queueVersion: number; queue: PlaybackItem[] };
+  'playback.devices': { devices: PlaybackDevice[] };
+  'playback.perform': {
+    term: number;
+    sentAt: number;
+    command: PlaybackCommand | { type: 'load'; queue: PlaybackItem[]; state: PlaybackPosition };
+  };
+  'playback.prepare': { session: PlaybackSession; queue: PlaybackItem[]; term: number };
+  'playback.declined': { deviceId: string; reason: PlaybackDeclineReason };
 }
 
 export type ServerEventType = keyof ServerEventMap;
@@ -454,6 +701,7 @@ export const ERROR_CODES = [
   'item_not_found',
   'nothing_to_play',
   'watch_limit',
+  'conflict',
   'internal',
 ] as const;
 

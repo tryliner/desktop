@@ -496,6 +496,24 @@
     }
   },
   "player": {
+    "output": {
+      "title": "Play on",
+      "desktop": "Computer",
+      "ios": "iPhone",
+      "status": {
+        "playing": "Playing",
+        "paused": "Paused",
+        "moving": "Connecting",
+        "next_track": "From the next track",
+        "no_tracks": "No tracks available",
+        "play_here": "Play here",
+        "needs_tap": "Waiting for a tap",
+        "silent": "Not responding",
+        "offline": "Offline",
+        "here": "This device",
+        "online": "Online"
+      }
+    },
     "repeat_off": "Repeat: off",
     "repeat_all": "Repeat: all",
     "repeat_one": "Repeat: track",

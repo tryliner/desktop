@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Back2Line } from "@mingcute/react";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { playbackLink, usePlaybackLink } from "@/shared/playback/link";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
   isRadioContext,
@@ -65,6 +66,7 @@ const QueueList = memo(function QueueList({
   playbackContextCover: any;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
 }) {
+  usePlaybackLink();
   const effectiveLimit = Math.max(
     queueLimit,
     currentIndex >= 0 ? currentIndex + 25 : 0,
@@ -283,7 +285,9 @@ const QueueList = memo(function QueueList({
                   ? (e) => handleCardGrab(index, item, e)
                   : undefined
               }
-              className={`p-[8px] rounded-item transition-colors duration-150 ${
+              className={`p-[8px] rounded-item transition-[background-color,opacity] duration-150 ${
+                playbackLink.isMissing(item.id) ? "opacity-40" : ""
+              } ${
                 isCurrent ? "bg-fill" : "bg-transparent hover:bg-fill-subtle"
               }`}
               imageShape="square"
