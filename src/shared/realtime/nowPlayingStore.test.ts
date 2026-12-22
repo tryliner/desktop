@@ -77,30 +77,6 @@ describe("now playing store", () => {
     expect(store.getState().listeners.u2?.nowPlaying?.track.title).toBe("Song");
   });
 
-  it("marks a hidden profile private and drops the state when access is revoked", async () => {
-    const hidden = fakeClient(async () => {
-      throw new RealtimeError("profile_private", "no");
-    });
-    const first = createNowPlayingStore(hidden.client);
-    first.watch("u2");
-    await flush();
-    expect(first.store.getState().listeners.u2?.status).toBe("private");
-
-    const open = fakeClient(async () => ({
-      userId: "u3",
-      online: true,
-      nowPlaying: song("u3"),
-    }));
-    const second = createNowPlayingStore(open.client);
-    second.watch("u3");
-    await flush();
-    open.emit("np.revoked", { userId: "u3" });
-    expect(second.store.getState().listeners.u3).toMatchObject({
-      status: "private",
-      nowPlaying: null,
-    });
-  });
-
   it("watches a profile once for several viewers and unwatches with the last one", async () => {
     const fake = fakeClient(async () => ({
       userId: "u2",

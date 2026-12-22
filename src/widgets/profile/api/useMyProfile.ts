@@ -8,6 +8,7 @@ import {
   type ProfileLayoutModule,
 } from "@/shared/api";
 import { onLibraryChanged } from "@/shared/cache/libraryCache";
+import { useSync } from "@/shared/realtime/useSync";
 import { showToast } from "@/shared/ui";
 import { MODULE_COLUMNS, type ModuleLayout } from "../lib/moduleLayout";
 import type { ProfileFriends, ProfileModule } from "../model/types";
@@ -126,6 +127,12 @@ export function useMyProfile(userId: string | null, active: boolean) {
     if (!active) return;
     return onLibraryChanged(() => void reload());
   }, [active, reload]);
+
+  const refresh = () => (active ? reload(true) : undefined);
+  useSync("profile", refresh);
+  useSync("friends", refresh);
+  useSync("playlists", refresh);
+  useSync("saved", refresh);
 
   const retryLoad = useCallback(() => {
     setStatus("loading");

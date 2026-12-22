@@ -1,5 +1,9 @@
 export { useCopyPlaylist } from "./useCopyPlaylist";
-export { useExternalItems, type EntityType } from "./useExternalItems";
+export {
+  reloadSavedItems,
+  useExternalItems,
+  type EntityType,
+} from "./useExternalItems";
 export { useYoutubeLibraryItems } from "./useYoutubeLibraryItems";
 export {
   useAddPlaylistTracks,

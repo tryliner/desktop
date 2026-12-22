@@ -53,6 +53,7 @@ Settings and small state, as zustand `persist` stores or plain keys.
 | `liner_shortcuts_settings_v1`                                         | Keyboard shortcuts                                                                                       |
 | `liner_overlay_settings_v1`                                           | Overlay settings                                                                                         |
 | `liner_discord_settings_v1`                                           | Discord Rich Presence settings                                                                           |
+| `liner.sync:<userId>`                                                 | How far this device has followed the account's changes, so only what changed is loaded again             |
 | `liner_youtube_preferences`                                           | YouTube playback and sync settings                                                                       |
 | `liner_youtube_page_id`                                               | The brand channel picked for the YouTube account                                                         |
 | `liner_search_history`                                                | Recent searches                                                                                          |

@@ -131,12 +131,17 @@ export function forgetSavedItem(type: EntityType, id: string) {
   );
 }
 
-export function reloadSavedItems(type: EntityType) {
+export async function reloadSavedItems(type: EntityType): Promise<boolean> {
   const current = currentSavedItems(type);
-  if (!current) return;
-  void revalidateResource(current.key, () => loadSavedItems(type), {
-    force: true,
-  });
+  if (!current) return true;
+  let loaded = true;
+  const load = () =>
+    loadSavedItems(type).catch((error: unknown) => {
+      loaded = false;
+      throw error;
+    });
+  await revalidateResource(current.key, load, { force: true });
+  return loaded;
 }
 
 export function useExternalItems(type: EntityType) {

@@ -1,15 +1,33 @@
+// generated from the api's route schemas, do not edit. Run: pnpm contract:export <desktop>/src/shared/contracts/api.generated.ts (in tryliner/api)
 /* eslint-disable */
 
 export type AccountSession = {
   id: string;
   device: SessionDevice;
+  /** ISO 8601 time */
   signedInAt: string;
+  /** ISO 8601 time */
   lastActiveAt: string;
   current: boolean;
 };
 
 export type AccountSessions = {
   items: AccountSession[];
+};
+
+export type ActivityDays = {
+  timeZone: string;
+  /** ISO 8601 time */
+  from: string;
+  /** ISO 8601 time */
+  to: string;
+  totalSessions: number;
+  days: {
+    date: string;
+    sessions: number;
+    tracks: number;
+    playedSeconds: number;
+  }[];
 };
 
 export type ActivitySettings = {
@@ -24,14 +42,145 @@ export type AddItemsResult = {
   playlist: Playlist;
 };
 
+export type AdminOverview = {
+  totalUsers: number;
+  totalStreams: number;
+  streamsLast24h: number;
+  onlineUsersCount: number;
+  onlineUsers: {
+    userId: string;
+    username?: string;
+    email?: string;
+    displayName?: string;
+    avatarUrl?: string;
+    platform?: string;
+    clientVersion?: string;
+    ip?: string;
+    /** epoch milliseconds */
+    lastSeenAt: number;
+  }[];
+  redis: {
+    connected: boolean;
+    latencyMs: number | null;
+    memoryUsed: string;
+    keys: number;
+    presenceUsers: number;
+    version: string | null;
+  };
+  database: {
+    connected: boolean;
+    latencyMs: number | null;
+    sizeBytes: number;
+    size: string;
+    cacheEntries: number;
+    cacheSize: string;
+    presenceRows: number;
+    activeConnections: number;
+    version: string | null;
+  };
+};
+
+export type AdminSession = {
+  ok: true;
+  sessionToken: string;
+  expiresAt: string;
+};
+
 export type ArtistSnapshot = {
   name: string;
   cover?: Cover;
 };
 
+export type AudienceAnalytics = {
+  timeRange: string;
+  /** ISO 8601 time */
+  startDate: string;
+  /** ISO 8601 time */
+  endDate: string;
+  summary: {
+    totalUsers: number;
+    newUsersToday: number;
+    newUsersYesterday: number;
+    newUsersPeriod: number;
+    growthRatePeriod: number;
+    activeUsersPeriod: number;
+    onlineUsersNow: number;
+    peakOnlineAllTime: number;
+    peakOnlineAllTimeAt: string | null;
+    tracksListenedPeriod: number;
+    tracksListenedToday: number;
+    totalOnlineMinutesPeriod: number;
+    totalOnlineMinutesToday: number;
+    avgOnlineMinutesPerActiveUser: number;
+    sessionsPeriod: number;
+    sessionsToday: number;
+    avgTracksPerUser: number;
+    completionRatePercent: number;
+  };
+  charts: {
+    userGrowthByDay: {
+      date: string;
+      label: string;
+      newUsers: number;
+      cumulativeUsers: number;
+    }[];
+    onlineTimeByDay: {
+      date: string;
+      label: string;
+      totalOnlineMinutes: number;
+      avgMinutesPerUser: number;
+      activeUsersCount: number;
+    }[];
+    tracksPlayedByDay: {
+      date: string;
+      label: string;
+      trackPlays: number;
+      completedPlays: number;
+      skippedPlays: number;
+      uniqueListeners: number;
+      totalDurationMs: number;
+    }[];
+    activityByDay: {
+      date: string;
+      label: string;
+      activeUsers: number;
+      sessionsCount: number;
+      requestsCount: number;
+    }[];
+  };
+  topActiveUsers: {
+    userId: string;
+    name: string;
+    email: string;
+    avatarUrl?: string;
+    totalRequests: number;
+    /** ISO 8601 time */
+    lastActive: string;
+    isOnline: boolean;
+    /** ISO 8601 time */
+    registeredAt: string;
+    tracksListenedCount: number;
+    playedDurationMs: number;
+  }[];
+  recentRegistrations: {
+    userId: string;
+    name: string;
+    email: string;
+    avatarUrl?: string;
+    totalRequests: number;
+    /** ISO 8601 time */
+    lastActive: string;
+    isOnline: boolean;
+    /** ISO 8601 time */
+    createdAt: string;
+    tracksListened: number;
+  }[];
+};
+
 export type AuthTokens = {
   accessToken: string;
   refreshToken: string;
+  /** ISO 8601 time */
   accessTokenExpiresAt: string;
   user: AuthUser;
 };
@@ -44,137 +193,21 @@ export type AuthUser = {
   avatarUrl: string | null;
   passwordChangedAt: string | null;
   hasPassword: boolean;
+  /** ISO 8601 time */
   createdAt: string;
 };
 
-export type BundleManifest = {
-  bundleVersion: string;
-  minAppVersion: string;
-  downloadUrl: string;
-  sha256: string;
-  size: number;
-  signature: string;
-  releasedAt: string;
-  releaseNotes?: string;
-};
-
-export type CatalogAlbumDetails = {
-  type: "album";
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  year?: number;
-  cover?: Cover;
-  trackCount?: number;
-  tracks: Track[];
-};
-
-export type CatalogArtistDetails = {
-  type: "artist";
+export type BoardMember = {
   id: string;
   name: string;
-  cover?: Cover;
-  monthlyListeners?: string;
-  followers?: number;
-  bio?: string;
-  geniusImageUrl?: string;
-  geniusAka?: string[];
-  geniusUsername?: string;
-  verified: boolean;
-  tracks: Track[];
-  albums: {
-    id: string;
-    title: string;
-    year?: number;
-    cover?: Cover;
-    explicit?: boolean;
-    trackCount?: number;
-  }[];
-  singles: {
-    id: string;
-    title: string;
-    year?: number;
-    cover?: Cover;
-    explicit?: boolean;
-    trackCount?: number;
-    releaseType: "single" | "ep";
-  }[];
-};
-
-export type CatalogPlaylistDetails = {
-  type: "playlist";
-  id: string;
-  title: string;
-  author?: string;
-  description?: string;
-  year?: number;
-  cover?: Cover;
-  trackCount?: number;
-  tracks: Track[];
-};
-
-export type CatalogSearchItem = {
-  type: "track";
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  durationMs: number | null;
-  album?: {
-    id: string;
-    title: string;
-  };
-  cover?: Cover;
-  explicit?: boolean;
-  audioVariant?: "music-video" | "premium-only";
-} | {
-  type: "artist";
-  id: string;
-  name: string;
-  cover?: Cover;
-} | {
-  type: "album";
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  year?: number;
-  cover?: Cover;
-} | {
-  type: "playlist";
-  id: string;
-  title: string;
-  author?: string;
-  cover?: Cover;
-};
-
-export type CatalogSearchResponse = {
-  items: CatalogSearchItem[];
-};
-
-export type CatalogTrackDetails = {
-  id: string;
-  title: string;
-  artists: {
-    id: string | null;
-    name: string;
-  }[];
-  durationMs: number | null;
-  album?: {
-    id: string;
-    title: string;
-  };
-  cover?: Cover;
-  explicit?: boolean;
-  audioVariant?: "music-video" | "premium-only";
-  releaseDate?: string;
+  role: string;
+  roleLabel: string;
+  status: "active" | "suspended" | "revoked";
+  today: number;
+  week: number;
+  month: number;
+  total: number;
+  lastFixAt: string | null;
 };
 
 export type Challenge = {
@@ -187,6 +220,7 @@ export type Challenge = {
   iterations: number;
   parallelism: 1;
   hashLength: 32;
+  /** ISO 8601 time */
   expiresAt: string;
   turnstile: {
     mode: "off" | "optional" | "required";
@@ -200,6 +234,7 @@ export type ClientPlan = {
   reason: ClientReason;
   ingest: IngestState | null;
   retryAfterSeconds: number | null;
+  queuePosition?: number;
 };
 
 export type ClientReason = "unsupported_provider" | "not_cached" | "budget_exhausted" | "daily_cap" | "ip_cap" | "unavailable";
@@ -232,6 +267,20 @@ export type Connections = {
   items: Connection[];
 };
 
+export type CountryDistribution = {
+  /** ISO 8601 time */
+  generatedAt: string;
+  totalUsers: number;
+  locatedUsers: number;
+  unknownUsers: number;
+  distinctCountries: number;
+  countries: {
+    code: string;
+    users: number;
+    percent: number;
+  }[];
+};
+
 export type Cover = {
   url: string;
   width: number | null;
@@ -255,53 +304,31 @@ export type DiscordConnection = {
   avatarUrl: string | null;
 };
 
-export type EdgeChallengeResponse = {
-  challenge: EdgeChallengeSchema | null;
-  rotatesAt: string | null;
-};
-
-export type EdgeChallengeSchema = {
-  seed: string;
-  rounds: number;
-  ops: ({
-    op: "xor";
-    mask: number[];
-  } | {
-    op: "add";
-    delta: number;
-  } | {
-    op: "rotl";
-    bits: number;
-  } | {
-    op: "rev";
-  } | {
-    op: "swap";
-    i: number;
-    j: number;
-  })[];
-  payload: string;
-};
-
-export type EdgeKeyResponse = {
-  key: string | null;
-  rotatesAt: string | null;
+export type DiscordStart = {
+  url: string;
+  state: string;
 };
 
 export type ErrorResponse = {
   statusCode: number;
+  /** standard status phrase, e.g. Not Found */
   error: string;
+  /** stable UPPER_SNAKE code */
   code: string;
   message: string;
+  /** only on 429 */
   retryAfterSeconds?: number;
 };
 
 export type Friend = {
   user: FriendUser;
+  /** ISO 8601 time */
   since: string;
 };
 
 export type FriendRequest = {
   user: FriendUser;
+  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -319,6 +346,7 @@ export type FriendRequestsPage = {
 
 export type Friendship = {
   status: "friends";
+  /** ISO 8601 time */
   since: string;
 };
 
@@ -335,10 +363,16 @@ export type FriendUser = {
   avatarUrl: string | null;
 };
 
+export type GateMember = {
+  discordId: string;
+  allowed: boolean;
+};
+
 export type HealthResponse = {
   status: "ok";
   service: "data-service";
   instance: string;
+  /** ISO 8601 time */
   timestamp: string;
 };
 
@@ -353,20 +387,6 @@ export type HiddenKind = "track" | "artist";
 
 export type HiddenList = {
   items: HiddenItem[];
-};
-
-export type HistoryEntry = {
-  bundleVersion: string;
-  minAppVersion: string;
-  downloadUrl: string;
-  sha256: string;
-  size: number;
-  signature: string;
-  releasedAt: string;
-  releaseNotes?: string;
-  rollout: number;
-  event: "publish" | "rollback";
-  at: string;
 };
 
 export type HistoryItem = {
@@ -384,6 +404,7 @@ export type HistoryItem = {
     type: string;
     id?: string;
   } | null;
+  /** ISO 8601 time */
   listenedAt: string;
 };
 
@@ -392,8 +413,24 @@ export type HistoryPage = {
   nextCursor: string | null;
 };
 
-export type HistoryResponse = {
-  items: HistoryEntry[];
+export type HourlyPresenceTimeline = {
+  timeline: {
+    hour: string;
+    label: string;
+    avgOnline: number;
+    peakOnline: number;
+    minOnline: number;
+    uniqueUsersCount: number;
+    activeUsers: {
+      id: string;
+      displayName: string;
+      email: string;
+      avatarUrl?: string;
+    }[];
+  }[];
+  maxOnlineOverall: number;
+  minOnlineOverall: number;
+  currentPeakToday: number;
 };
 
 export type IngestState = "queued" | "waiting_demand" | "unfindable" | "skipped";
@@ -442,8 +479,13 @@ export type LayoutModule = {
   settings: Record<string, unknown>;
 };
 
+export type Leaderboard = {
+  members: BoardMember[];
+};
+
 export type LikedTrack = {
   track: Track;
+  /** ISO 8601 time */
   likedAt: string;
 };
 
@@ -452,9 +494,256 @@ export type LikedTracksPage = {
   nextCursor: string | null;
 };
 
+export type ListeningSessions = {
+  sessions: {
+    sessionId: string;
+    startTimeMs: number;
+    endTimeMs: number;
+    /** ISO 8601 time */
+    startedAt: string;
+    /** ISO 8601 time */
+    endedAt: string;
+    totalTracks: number;
+    totalPlayedSeconds: number;
+    codec: string;
+    bitrate: number;
+    status: "ACTIVE" | "PLAYED" | "COMPLETED";
+    /** ISO 8601 time */
+    timestamp: string;
+    tracks: {
+      id: string;
+      title: string;
+      artist: string;
+      coverUrl: string | null;
+      playedDurationMs: number;
+      completionRate: number;
+      /** ISO 8601 time */
+      timestamp: string;
+      completed: boolean;
+      skipped: boolean;
+      /** ISO 8601 time */
+      createdAt: string;
+    }[];
+  }[];
+};
+
+export type LogPage = {
+  items: {
+    id: string;
+    /** ISO 8601 time */
+    at: string;
+    actorId: string | null;
+    actorName: string;
+    action: string;
+    targetName: string | null;
+    detail: string | null;
+    outcome: string;
+    ip: string | null;
+  }[];
+  total: number;
+};
+
 export type LyricsCandidateSchema = Record<string, unknown>;
 
+export type LyricsDiff = {
+  added: number;
+  removed: number;
+  changed: number;
+  shiftMs: number;
+  lines: {
+    kind: "added" | "removed" | "changed";
+    line: number;
+    before: {
+      text: string;
+      startMs: number | null;
+      endMs: number | null;
+    } | null;
+    after: {
+      text: string;
+      startMs: number | null;
+      endMs: number | null;
+    } | null;
+    aspects: string[];
+    words: {
+      text: string;
+      before: {
+        startMs: number;
+        endMs: number;
+      };
+      after: {
+        startMs: number;
+        endMs: number;
+      };
+    }[];
+  }[];
+};
+
+export type LyricsDraft = {
+  revision: string;
+  timed: boolean;
+  lines: {
+    ref: number;
+    startMs: number | null;
+    endMs: number | null;
+    text: string;
+    words: {
+      text: string;
+      startMs: number;
+      endMs: number;
+      space: boolean;
+      bg: boolean;
+    }[];
+  }[];
+};
+
+export type LyricsInstrumentalResult = {
+  videoId: string;
+};
+
+export type LyricsReplaceResult = {
+  videoId: string;
+  sync: "none" | "plain" | "line" | "word" | "syllable";
+};
+
+export type LyricsReportDetail = {
+  trackId: string;
+  title: string;
+  artist: string;
+  durationMs: number | null;
+  shareUrl: string;
+  open: number;
+  total: number;
+  reports: number;
+  reasons: {
+    wrong_song: number;
+    wrong_words: number;
+    out_of_sync: number;
+  };
+  comments: number;
+  firstReportedAt: string | null;
+  lastReportedAt: string | null;
+  edits: {
+    id: string;
+    editorName: string;
+    source: string;
+    label: string;
+    offsetMs: number;
+    syncLevel: string;
+    /** ISO 8601 time */
+    createdAt: string;
+  }[];
+};
+
+export type LyricsReportedTrack = {
+  trackId: string;
+  title: string;
+  artist: string;
+  durationMs: number | null;
+  shareUrl: string;
+  reports: number;
+  reasons: {
+    wrong_song: number;
+    wrong_words: number;
+    out_of_sync: number;
+  };
+  topReason: LyricsReportReason;
+  comments: number;
+  /** ISO 8601 time */
+  firstReportedAt: string;
+  /** ISO 8601 time */
+  lastReportedAt: string;
+  lastEditedAt: string | null;
+  lastEditedByName: string | null;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+};
+
+export type LyricsReportedTracksPage = {
+  items: LyricsReportedTrack[];
+  total: number;
+  counts: {
+    open: number;
+    fixed: number;
+    dismissed: number;
+  };
+  page: number;
+  pageSize: number;
+};
+
 export type LyricsReportReason = "wrong_song" | "wrong_words" | "out_of_sync";
+
+export type LyricsResolveResult = {
+  resolved: number;
+};
+
+export type LyricsSources = {
+  videoId: string | null;
+  current: {
+    provider: string | null;
+    instrumental: boolean;
+    sync: "none" | "plain" | "line" | "word" | "syllable";
+    lines: {
+      startMs: number;
+      endMs: number;
+      text: string;
+    }[];
+  } | null;
+  candidates: {
+    id: string;
+    source: string;
+    label: string;
+    title: string | null;
+    artist: string | null;
+    durationMs: number | null;
+    sync: "plain" | "line" | "word" | "syllable";
+    lines: {
+      startMs: number;
+      endMs: number;
+      text: string;
+    }[];
+  }[];
+  sources: {
+    source: string;
+    label: string;
+    status: "found" | "none" | "error";
+  }[];
+};
+
+export type LyricsTrackAudio = {
+  status: "ready";
+  videoId: string;
+  url: string;
+  mimeType: string;
+  size: number;
+  /** ISO 8601 time */
+  expiresAt: string;
+} | {
+  status: "missing";
+  videoId: string;
+} | {
+  status: "unknown_video";
+} | {
+  status: "off";
+};
+
+export type LyricsTrackReport = {
+  id: string;
+  listener: string | null;
+  reasons: LyricsReportReason[];
+  note: string | null;
+  state: "open" | "fixed" | "dismissed";
+  /** ISO 8601 time */
+  reportedAt: string;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+};
+
+export type LyricsTrackReportsPage = {
+  items: LyricsTrackReport[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
 
 export type MediaImage = {
   kind: "avatar";
@@ -473,6 +762,106 @@ export type MediaUpload = {
     "content-length": string;
   };
   maxBytes: number;
+  /** ISO 8601 time */
+  expiresAt: string;
+};
+
+export type MemberAccessResponse = {
+  moderatorId: string;
+  name: string;
+  role: string;
+  roleName: string;
+  status: "active" | "suspended" | "revoked";
+  discord: {
+    id: string;
+    username: string | null;
+    avatarUrl: string | null;
+    lostAt: string | null;
+  } | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+  rolePermissions: string[];
+  overrides: {
+    permission: string;
+    effect: "allow" | "deny";
+    grantedByName: string;
+    createdAt: string;
+  }[];
+  effective: string[];
+  discordManaged: boolean;
+};
+
+export type MemberProfile = {
+  member: {
+    id: string;
+    name: string;
+    role: string;
+    roleLabel: string;
+    status: "active" | "suspended" | "revoked";
+    discord: {
+      id: string;
+      username: string | null;
+      avatarUrl: string | null;
+      lostAt: string | null;
+    } | null;
+    lastSeenAt: string | null;
+    /** ISO 8601 time */
+    createdAt: string;
+  };
+  stats: MemberStats;
+  ranks: {
+    week: {
+      position: number;
+      of: number;
+    };
+    total: {
+      position: number;
+      of: number;
+    };
+  } | null;
+  milestones: number[];
+};
+
+export type MemberStats = {
+  today: number;
+  week: number;
+  month: number;
+  total: number;
+  reportsClosed: number;
+  streak: number;
+  bestDay: {
+    day: string;
+    fixed: number;
+  } | null;
+  firstFixAt: string | null;
+  lastFixAt: string | null;
+  daily: {
+    day: string;
+    fixed: number;
+  }[];
+  recent: {
+    /** ISO 8601 time */
+    at: string;
+    title: string;
+    kind: "lyrics" | "instrumental";
+  }[];
+};
+
+export type ModeratorMe = {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel: string;
+  permissions: string[];
+};
+
+export type ModeratorSession = {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel: string;
+  permissions: string[];
+  sessionToken: string;
   expiresAt: string;
 };
 
@@ -510,6 +899,7 @@ export type Notification = {
   kind: NotificationKind;
   actor: FriendUser;
   readAt: string | null;
+  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -521,9 +911,69 @@ export type NotificationsPage = {
   unreadCount: number;
 };
 
+export type PeakDetails = {
+  count: number;
+  at: string | null;
+  source: "rollups" | "live";
+  storedCount: number;
+  firstRecordedAt: string | null;
+  hoursRecorded: number;
+  error?: string;
+};
+
+export type PermissionCatalogList = {
+  items: {
+    code: string;
+    label: string;
+    description: string;
+    group: string;
+  }[];
+};
+
 export type PlaybackContext = {
   type: string;
   id?: string;
+};
+
+export type PlaybackMissReport = {
+  /** ISO 8601 time */
+  checkedAt: string;
+  range: "1h" | "6h" | "24h" | "7d" | "30d";
+  bucketSeconds: number;
+  windowSeconds: number;
+  totals: {
+    plays: number;
+    hits: number;
+    misses: number;
+    missShare: number;
+    missedTracks: number;
+    hitBytes: number;
+    avgTrackBytes: number;
+    estMissedBytes: number;
+  };
+  rates: {
+    missesPerMinute: number;
+    missedTracksPerHour: number;
+    estMissedBytesPerSecond: number;
+  };
+  current: {
+    windowMinutes: number;
+    missesPerMinute: number;
+    estMissedBytesPerSecond: number;
+  };
+  peak: {
+    windowHours: number;
+    at: string | null;
+    missesPerMinute: number;
+    estMissedBytesPerSecond: number;
+  };
+  series: {
+    /** ISO 8601 time */
+    at: string;
+    hits: number;
+    misses: number;
+    missedTracks?: number;
+  }[];
 };
 
 export type PlaybackPlan = R2Plan | ClientPlan;
@@ -541,7 +991,9 @@ export type Playlist = {
   durationMs: number;
   coverUrl: string | null;
   coverUrls: string[];
+  /** ISO 8601 time */
   createdAt: string;
+  /** ISO 8601 time */
   updatedAt: string;
 };
 
@@ -555,6 +1007,7 @@ export type PlaylistDetails = {
 export type PlaylistItem = {
   id: string;
   track: Track;
+  /** ISO 8601 time */
   addedAt: string;
 };
 
@@ -588,6 +1041,7 @@ export type PopularAlbum = {
 };
 
 export type PopularAlbums = {
+  /** how far back plays are counted */
   window: PopularWindow;
   items: PopularAlbum[];
 };
@@ -599,6 +1053,7 @@ export type PopularTrack = {
 };
 
 export type PopularTracks = {
+  /** how far back plays are counted */
   window: PopularWindow;
   items: PopularTrack[];
 };
@@ -610,6 +1065,22 @@ export type PowSolution = {
   nonce: string;
 };
 
+export type PresenceOnline = {
+  count: number;
+  users: {
+    userId: string;
+    username?: string;
+    email?: string;
+    displayName?: string;
+    avatarUrl?: string;
+    platform?: string;
+    clientVersion?: string;
+    ip?: string;
+    /** epoch milliseconds */
+    lastSeenAt: number;
+  }[];
+};
+
 export type ProfileBadge = {
   id: string;
   name: string;
@@ -619,6 +1090,7 @@ export type ProfileBadge = {
 
 export type ProfileFriend = {
   user: FriendUser;
+  /** ISO 8601 time */
   since: string;
   friendship: "none" | "sent" | "received" | "friends" | "self" | null;
 };
@@ -664,7 +1136,24 @@ export type ProfileModule = {
     range: "week" | "month" | "all";
     listenedMs: number;
     items: {
-      track: Track;
+      track: {
+        /** youtube video id or sc:<soundcloud id> */
+        id: string;
+        title: string;
+        artists: {
+          id: string | null;
+          name: string;
+        }[];
+        durationMs: number | null;
+        album?: {
+          id: string;
+          title: string;
+        };
+        cover?: Cover;
+        explicit?: boolean;
+        audioVariant?: "music-video" | "premium-only";
+        unavailable?: boolean;
+      };
       plays: number;
     }[];
   };
@@ -691,7 +1180,25 @@ export type ProfileModule = {
   state: "ready";
   data: {
     items: {
-      track: Track;
+      track: {
+        /** youtube video id or sc:<soundcloud id> */
+        id: string;
+        title: string;
+        artists: {
+          id: string | null;
+          name: string;
+        }[];
+        durationMs: number | null;
+        album?: {
+          id: string;
+          title: string;
+        };
+        cover?: Cover;
+        explicit?: boolean;
+        audioVariant?: "music-video" | "premium-only";
+        unavailable?: boolean;
+      };
+      /** ISO 8601 time */
       playedAt: string;
     }[];
   };
@@ -711,6 +1218,7 @@ export type ProfileModule = {
     items: {
       id: string;
       album: CollectionSnapshot;
+      unavailable?: boolean;
     }[];
   };
 } | {
@@ -803,6 +1311,7 @@ export type PublicPlaylistSearchItem = {
 export type R2Plan = {
   source: "r2";
   url: string;
+  /** ISO 8601 time */
   expiresAt: string;
   mimeType: string;
   codec: string | null;
@@ -834,44 +1343,74 @@ export type RecoveryRequestAccepted = {
   expiresInMinutes: number;
 };
 
-export type Release = {
-  bundleVersion: string;
-  minAppVersion: string;
-  downloadUrl: string;
-  sha256: string;
-  size: number;
-  signature: string;
-  releasedAt: string;
-  releaseNotes?: string;
-  rollout: number;
+export type RegionPresenceSnapshot = {
+  generatedAt: string;
+  onlineTotal: number;
+  onlineUnknown: number;
+  europe: {
+    registered: number;
+    online: number;
+    offline: number;
+  };
+  russia: {
+    registered: number;
+    online: number;
+    offline: number;
+  };
+  regions: {
+    registered: number;
+    online: number;
+    offline: number;
+    id: string;
+    label: string;
+    onlinePercent: number;
+  }[];
 };
 
-export type ReleaseResponse = {
-  release: Release | null;
+export type Removal = {
+  id: string;
+  trackId: string;
+  title: string | null;
+  artist: string | null;
+  scope: "audio" | "track";
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "cancelled" | "restored";
+  requestedById: string | null;
+  requestedByName: string;
+  createdAt: string;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
 };
 
-export type RemoveAmbientResponse = {
-  removed: number;
+export type RemovalsPage = {
+  items: Removal[];
+  total: number;
 };
 
-export type RolloutState = {
-  latest: {
-    bundleVersion: string;
-    rollout: number;
-  } | null;
-  stable: {
-    bundleVersion: string;
-  } | null;
+export type Role = {
+  key: string;
+  name: string;
+  rank: number;
+  isSystem: boolean;
+  permissions: string[];
+  members: number;
 };
 
-export type SaveAmbientResponse = {
-  version: string;
-  trackIds: string[];
+export type RoleDeleted = {
+  success: true;
+  key: string;
+};
+
+export type RoleList = {
+  items: Role[];
+  discordManaged: boolean;
 };
 
 export type SavedArtist = {
   id: string;
   snapshot: ArtistSnapshot | null;
+  /** ISO 8601 time */
   savedAt: string;
 };
 
@@ -882,6 +1421,7 @@ export type SavedArtists = {
 export type SavedCollection = {
   id: string;
   snapshot: CollectionSnapshot | null;
+  /** ISO 8601 time */
   savedAt: string;
 };
 
@@ -893,7 +1433,7 @@ export type SavedType = "all" | "album" | "playlist";
 
 export type SessionDevice = {
   os: "windows" | "macos" | "linux" | "ios" | "android" | null;
-  client: "desktop" | "browser" | null;
+  client: "desktop" | "mobile" | "browser" | null;
   appVersion: string | null;
   browser: string | null;
 };
@@ -906,6 +1446,7 @@ export type Share = {
   subtitle: string | null;
   artworkUrl: string | null;
   actor: FriendUser;
+  /** ISO 8601 time */
   createdAt: string;
 };
 
@@ -946,7 +1487,124 @@ export type SignInStart = {
   authorizeUrl: string;
 };
 
+export type StaffChallenge = {
+  mode: "off";
+} | {
+  mode: "optional" | "required";
+  algorithm: "argon2id-v1";
+  token: string;
+  salt: string;
+  difficulty: number;
+  memoryKiB: number;
+  iterations: number;
+  parallelism: 1;
+  hashLength: 32;
+  expiresAt: string;
+};
+
+export type StoredTrack = {
+  trackId: string;
+  title: string | null;
+  artist: string | null;
+  hot: boolean;
+  archive: boolean;
+  size: number | null;
+  contentType: string | null;
+  lastUsedAt: string | null;
+  removed: boolean;
+  hidden: boolean;
+  removal: Removal | null;
+};
+
+export type TableDone = {
+  success: true;
+};
+
+export type TableLayout = {
+  columnOrder: string[];
+  columnVisibility: {
+    [key: string]: boolean;
+  };
+  pageSize?: number;
+};
+
+export type TableQueryResult = {
+  columns: {
+    id: string;
+    label: string;
+    type: string;
+    sortable?: boolean;
+    defaultVisible?: boolean;
+    width?: number;
+    options?: string[];
+    mobile?: "primary" | "meta" | "secondary" | "hidden";
+    serverFilter?: boolean;
+  }[];
+  savedConfig: TableLayout;
+  items: {
+    [key: string]: unknown;
+  }[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type TeamList = {
+  items: TeamMember[];
+};
+
+export type TeamMember = {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel: string;
+  status: "active" | "suspended" | "revoked";
+  discord: {
+    id: string;
+    username: string | null;
+    avatarUrl: string | null;
+    lostAt: string | null;
+  } | null;
+  lastSeenAt: string | null;
+  /** ISO 8601 time */
+  createdAt: string;
+  suspendedAt: string | null;
+  suspendedByName: string | null;
+  suspendedReason: string | null;
+  isSelf: boolean;
+  canSuspend: boolean;
+  canUnsuspend: boolean;
+  fixed: number;
+};
+
+export type TeamStats = {
+  members: TeamStatsMember[];
+};
+
+export type TeamStatsMember = {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel: string;
+  status: "active" | "suspended" | "revoked";
+  today: number;
+  week: number;
+  month: number;
+  total: number;
+  lastFixAt: string | null;
+  discord: {
+    id: string;
+    username: string | null;
+    avatarUrl: string | null;
+    lostAt: string | null;
+  } | null;
+  lastSeenAt: string | null;
+  /** ISO 8601 time */
+  createdAt: string;
+};
+
 export type Track = {
+  /** youtube video id or sc:<soundcloud id> */
   id: string;
   title: string;
   artists: {
@@ -963,16 +1621,85 @@ export type Track = {
   audioVariant?: "music-video" | "premium-only";
 };
 
-export type UpdaterHealth = {
-  status: "ok";
+export type TurnstileConfig = {
+  mode: "off" | "optional" | "required";
+  siteKey?: string;
 };
 
 export type UploadContentType = "image/png" | "image/jpeg" | "image/webp";
+
+export type UserAccount = {
+  email: string;
+  password: {
+    set: boolean;
+    changedAt: string | null;
+  };
+  google: {
+    email: string;
+    name: string | null;
+    /** ISO 8601 time */
+    connectedAt: string;
+  } | null;
+  devices: {
+    os: "windows" | "macos" | "linux" | "ios" | "android" | null;
+    client: "desktop" | "mobile" | "browser" | null;
+    appVersion: string | null;
+    browser: string | null;
+    signedInAt: string | null;
+    /** ISO 8601 time */
+    lastActiveAt: string;
+  }[];
+};
+
+export type UserDiscord = {
+  account: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    /** ISO 8601 time */
+    connectedAt: string;
+  } | null;
+  server: {
+    status: "member" | "not_member" | "unavailable" | "not_configured";
+    nickname: string | null;
+    roles: {
+      id: string;
+      name: string;
+      color: string | null;
+    }[];
+  } | null;
+  /** ISO 8601 time */
+  checkedAt: string;
+};
 
 export type UsernameAvailability = {
   username: string;
   valid: boolean;
   available: boolean;
+};
+
+export type UserPresenceTimeline = {
+  date: string;
+  totalOnlineSeconds: number;
+  sessionsCount: number;
+  spans: {
+    id: string;
+    startedAt: string;
+    endedAt: string | null;
+    durationSeconds: number;
+    platform: string;
+    isCurrent: boolean;
+    tracks: {
+      id: string;
+      title: string;
+      artist: string;
+      coverUrl?: string | null;
+      playedDurationMs: number;
+      completionRate: number;
+      timestamp: string;
+    }[];
+  }[];
 };
 
 export type WaveBatch = {
@@ -996,6 +1723,11 @@ export type WaveStyles = {
   items: WaveStyle[];
 };
 
+/**
+ * Every route of the api by `METHOD url` as fastify registers it. The link host is served
+ * under /link (platform/http/hosts.ts rewrites the path).
+ * `never` means the route takes no such input; responses are keyed by status code.
+ */
 export interface ApiRoutes {
   "GET /health": {
     params: never;
@@ -1004,6 +1736,988 @@ export interface ApiRoutes {
     responses: {
       200: HealthResponse;
       500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/overview": {
+    params: never;
+    query: {
+      users?: boolean;
+    };
+    body: never;
+    responses: {
+      200: AdminOverview;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/presence/online": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: PresenceOnline;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/presence/peak": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: PeakDetails;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/presence/regions": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: RegionPresenceSnapshot;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/presence/hourly-timeline": {
+    params: never;
+    query: {
+      /** 12h, 24h, today, 48h, 7d or 30d */
+      range?: string;
+      groupBy?: "hour" | "day";
+    };
+    body: never;
+    responses: {
+      200: HourlyPresenceTimeline;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/users/:userId/presence-timeline": {
+    params: {
+      /** user id, username or email */
+      userId: string;
+    };
+    query: {
+      /** YYYY-MM-DD */
+      date?: string;
+      /** IANA time zone of the day */
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: UserPresenceTimeline;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/analytics/audience": {
+    params: never;
+    query: {
+      range?: "today" | "24h" | "7d" | "30d" | "90d" | "all";
+    };
+    body: never;
+    responses: {
+      200: AudienceAnalytics;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/analytics/countries": {
+    params: never;
+    query: {
+      limit?: number;
+      refresh?: "1" | "true";
+    };
+    body: never;
+    responses: {
+      200: CountryDistribution;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/users/:userId/listening-sessions": {
+    params: {
+      /** an account id, a username or an email */
+      userId: string;
+    };
+    query: {
+      date?: string;
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: ListeningSessions;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/users/:userId/activity-days": {
+    params: {
+      /** an account id, a username or an email */
+      userId: string;
+    };
+    query: {
+      days?: number;
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: ActivityDays;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/users/:userId/account": {
+    params: {
+      /** an account id, a username or an email */
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: UserAccount;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/users/:userId/discord": {
+    params: {
+      /** an account id, a username or an email */
+      userId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: UserDiscord;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/playback/misses": {
+    params: never;
+    query: {
+      range?: "1h" | "6h" | "24h" | "7d" | "30d";
+    };
+    body: never;
+    responses: {
+      200: PlaybackMissReport;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/admin/tables/query": {
+    params: never;
+    query: never;
+    body: {
+      table: string;
+      page?: number;
+      pageSize?: number;
+      search?: string;
+      sorting?: {
+        id: string;
+        desc: boolean;
+      }[];
+      filters?: {
+        [key: string]: unknown;
+      };
+    };
+    responses: {
+      200: TableQueryResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/admin/tables/config/:tableId": {
+    params: {
+      tableId: string;
+    };
+    query: never;
+    body: TableLayout;
+    responses: {
+      200: TableDone;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/admin/tables/config/:tableId": {
+    params: {
+      tableId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: TableDone;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/staff/permissions": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: PermissionCatalogList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/staff/roles": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: RoleList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/admin/staff/roles": {
+    params: never;
+    query: never;
+    body: {
+      key: string;
+      name: string;
+      rank: number;
+      permissions?: string[];
+    };
+    responses: {
+      201: {
+        role: Role;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PATCH /v1/admin/staff/roles/:key": {
+    params: {
+      key: string;
+    };
+    query: never;
+    body: {
+      name?: string;
+      rank?: number;
+      permissions?: string[];
+    };
+    responses: {
+      200: {
+        role: Role;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/admin/staff/roles/:key": {
+    params: {
+      key: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: RoleDeleted;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/moderators/:moderatorId/access": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: MemberAccessResponse;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/admin/moderators/:moderatorId/access": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: {
+      overrides: {
+        permission: string;
+        effect: string;
+      }[];
+    };
+    responses: {
+      200: MemberAccessResponse;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/staff/permissions": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: PermissionCatalogList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/staff/roles": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: RoleList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/team/:moderatorId/access": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: MemberAccessResponse;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "PUT /v1/moderator/team/:moderatorId/access": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: {
+      overrides: {
+        permission: string;
+        effect: string;
+      }[];
+    };
+    responses: {
+      200: MemberAccessResponse;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/accounts/email": {
+    params: never;
+    query: never;
+    body: {
+      query: string;
+    };
+    responses: {
+      200: {
+        id: string;
+        username: string | null;
+        displayName: string | null;
+        email: string;
+        createdAt: string;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/tracks/:trackId/storage": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: StoredTrack;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/removals": {
+    params: never;
+    query: {
+      status?: "pending" | "approved" | "rejected" | "cancelled" | "restored";
+      limit?: number;
+      offset?: number;
+    };
+    body: never;
+    responses: {
+      200: RemovalsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/admin/removals": {
+    params: never;
+    query: never;
+    body: {
+      trackId: string;
+      scope: "audio" | "track";
+      reason: string;
+    };
+    responses: {
+      201: {
+        removal: Removal;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/tracks/:trackId/storage": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: StoredTrack;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/removals": {
+    params: never;
+    query: {
+      status?: "pending" | "approved" | "rejected" | "cancelled" | "restored";
+      limit?: number;
+      offset?: number;
+    };
+    body: never;
+    responses: {
+      200: RemovalsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/removals": {
+    params: never;
+    query: never;
+    body: {
+      trackId: string;
+      scope: "audio" | "track";
+      reason: string;
+    };
+    responses: {
+      201: {
+        removal: Removal;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/moderator/removals/:removalId": {
+    params: {
+      removalId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        removal: Removal;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/admin/removals/:removalId/decision": {
+    params: {
+      removalId: string;
+    };
+    query: never;
+    body: {
+      status: "approved" | "rejected" | "restored";
+      note?: string;
+    };
+    responses: {
+      200: {
+        removal: Removal;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/moderators": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: TeamList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/admin/moderators/:moderatorId/suspend": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: {
+      reason?: string;
+    };
+    responses: {
+      200: {
+        moderator: TeamMember;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "DELETE /v1/admin/moderators/:moderatorId/suspend": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        moderator: TeamMember;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/staff/log": {
+    params: never;
+    query: {
+      search?: string;
+      action?: string;
+      outcome?: string;
+      moderatorId?: string;
+      limit?: number;
+      offset?: number;
+    };
+    body: never;
+    responses: {
+      200: LogPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/moderators/stats": {
+    params: never;
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: TeamStats;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/moderators/:moderatorId/stats": {
+    params: {
+      moderatorId: string;
+    };
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: MemberProfile;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/me": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: ModeratorMe;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/team": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: TeamList;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/team/:moderatorId/suspend": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: {
+      reason: string;
+    };
+    responses: {
+      200: {
+        moderator: TeamMember;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/team/:moderatorId/unsuspend": {
+    params: {
+      moderatorId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        moderator: TeamMember;
+      };
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/team/log": {
+    params: never;
+    query: {
+      search?: string;
+      action?: string;
+      outcome?: string;
+      moderatorId?: string;
+      limit?: number;
+      offset?: number;
+    };
+    body: never;
+    responses: {
+      200: LogPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/team/stats": {
+    params: never;
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: TeamStats;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/team/:moderatorId/stats": {
+    params: {
+      moderatorId: string;
+    };
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: MemberProfile;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/me/stats": {
+    params: never;
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: MemberProfile;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/leaderboard": {
+    params: never;
+    query: {
+      tz?: string;
+    };
+    body: never;
+    responses: {
+      200: Leaderboard;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/staff/turnstile": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: TurnstileConfig;
+      500: ErrorResponse;
+    };
+  };
+  "GET /v1/staff/verify": {
+    params: never;
+    query: {
+      action?: string;
+    };
+    body: never;
+    responses: {
+      200: string;
+      400: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/staff/challenge": {
+    params: never;
+    query: never;
+    body: {
+      purpose: "admin-login" | "moderator-login";
+    };
+    responses: {
+      200: StaffChallenge;
+      400: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+    };
+  };
+  "POST /v1/admin/login": {
+    params: never;
+    query: never;
+    body: {
+      turnstile?: string;
+      pow?: {
+        token: string;
+        nonce: string;
+      };
+    };
+    responses: {
+      200: AdminSession;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/discord/start": {
+    params: never;
+    query: never;
+    body: {
+      turnstile?: string;
+      pow?: {
+        token: string;
+        nonce: string;
+      };
+    };
+    responses: {
+      200: DiscordStart;
+      400: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/discord/callback": {
+    params: never;
+    query: {
+      code?: string;
+      state?: string;
+      error?: string;
+    };
+    body: never;
+    responses: {
+      302: null;
+      400: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "POST /v1/moderator/discord/session": {
+    params: never;
+    query: never;
+    body: {
+      code: string;
+      state: string;
+    };
+    responses: {
+      200: ModeratorSession;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "POST /v1/auth/challenge": {
@@ -1323,6 +3037,7 @@ export interface ApiRoutes {
     };
     query: {
       cursor?: string;
+      /** default: the whole playlist */
       limit?: number;
     };
     body: never;
@@ -1505,6 +3220,7 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1517,6 +3233,7 @@ export interface ApiRoutes {
   };
   "PUT /v1/me/likes/:trackId": {
     params: {
+      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1533,6 +3250,7 @@ export interface ApiRoutes {
   };
   "DELETE /v1/me/likes/:trackId": {
     params: {
+      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1662,6 +3380,7 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1676,6 +3395,7 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
       direction: FriendRequestDirection;
     };
@@ -1750,7 +3470,7 @@ export interface ApiRoutes {
       userId: string;
       kind: "track" | "album" | "playlist" | "artist" | "profile";
       itemId: string;
-      title: string;
+      title?: string;
       subtitle?: string;
       artworkUrl?: string;
     };
@@ -1759,6 +3479,8 @@ export interface ApiRoutes {
       400: ErrorResponse;
       401: ErrorResponse;
       403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
       500: ErrorResponse;
     };
   };
@@ -1789,6 +3511,7 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -1805,6 +3528,7 @@ export interface ApiRoutes {
     body: {
       playbackSessionId: string;
       listeningSessionId: string;
+      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
       playedDurationMs: number;
       trackDurationMs?: number;
@@ -1826,44 +3550,57 @@ export interface ApiRoutes {
   "GET /v1/charts/tracks": {
     params: never;
     query: {
+      /** how far back plays are counted */
       window?: PopularWindow;
+      /** default 50 */
       limit?: number;
     };
     body: never;
     responses: {
       200: PopularTracks;
       400: ErrorResponse;
+      401: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/charts/albums": {
     params: never;
     query: {
+      /** how far back plays are counted */
       window?: PopularWindow;
+      /** default 50 */
       limit?: number;
     };
     body: never;
     responses: {
       200: PopularAlbums;
       400: ErrorResponse;
+      401: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/charts/saved": {
     params: never;
     query: {
+      /** which saved collections are counted, default all */
       type?: SavedType;
+      /** default 50 */
       limit?: number;
     };
     body: never;
     responses: {
       200: MostSaved;
       400: ErrorResponse;
+      401: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "POST /v1/tracks/:trackId/playback": {
     params: {
+      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
     query: never;
@@ -1873,86 +3610,6 @@ export interface ApiRoutes {
       400: ErrorResponse;
       401: ErrorResponse;
       500: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/search": {
-    params: never;
-    query: {
-      q: string;
-      type?: "all" | "track" | "artist" | "album" | "playlist";
-    };
-    body: never;
-    responses: {
-      200: CatalogSearchResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/artists/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogArtistDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/albums/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogAlbumDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/playlists/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogPlaylistDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/catalog/tracks/:id": {
-    params: {
-      id: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: CatalogTrackDetails;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "GET /v1/realtime/ws": {
@@ -1968,6 +3625,7 @@ export interface ApiRoutes {
     params: never;
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -2060,6 +3718,7 @@ export interface ApiRoutes {
     };
     query: {
       cursor?: string;
+      /** default 30 */
       limit?: number;
     };
     body: never;
@@ -2222,6 +3881,46 @@ export interface ApiRoutes {
       400: ErrorResponse;
       401: ErrorResponse;
       500: ErrorResponse;
+    };
+  };
+  "GET /v1/mobile/gate": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      302: null;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "POST /internal/mobile-gate/keys": {
+    params: never;
+    query: never;
+    body: {
+      key: string;
+    };
+    responses: {
+      200: GateMember;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      404: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /internal/mobile-gate/members/:discordId": {
+    params: {
+      discordId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: GateMember;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/me/connections": {
@@ -2474,50 +4173,6 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
-  "GET /v1/tracks/:trackId/ambient": {
-    params: {
-      trackId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: string;
-      304: null;
-      400: ErrorResponse;
-      404: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "PUT /v1/admin/ambient": {
-    params: never;
-    query: never;
-    body: {
-      trackIds: string[];
-      script: string;
-    };
-    responses: {
-      200: SaveAmbientResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      413: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "DELETE /v1/admin/ambient": {
-    params: never;
-    query: never;
-    body: {
-      trackIds: string[];
-    };
-    responses: {
-      200: RemoveAmbientResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
   "GET /v1/me/mixes": {
     params: never;
     query: never;
@@ -2601,6 +4256,7 @@ export interface ApiRoutes {
     query: never;
     body: {
       kind: HiddenKind;
+      /** youtube video id or sc:<soundcloud id> */
       trackId: string;
       waveBatchId?: string;
     };
@@ -2625,29 +4281,9 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
-  "GET /v1/edge/challenge": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: EdgeChallengeResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "GET /v1/edge/key": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: EdgeKeyResponse;
-      401: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
   "GET /v1/tracks/:id/lyrics": {
     params: {
+      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     query: Record<string, unknown>;
@@ -2697,6 +4333,7 @@ export interface ApiRoutes {
   };
   "PUT /v1/me/lyrics/reports/:id": {
     params: {
+      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     query: never;
@@ -2716,6 +4353,482 @@ export interface ApiRoutes {
       401: ErrorResponse;
       429: ErrorResponse;
       500: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports": {
+    params: never;
+    query: {
+      status?: "open" | "fixed" | "dismissed";
+      search?: string;
+      sort?: string;
+      desc?: boolean;
+      rules?: string;
+      mode?: "and" | "or";
+      page?: number;
+      pageSize?: number;
+    };
+    body: never;
+    responses: {
+      200: LyricsReportedTracksPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsReportDetail;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId/reports": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      search?: string;
+      sort?: string;
+      desc?: boolean;
+      rules?: string;
+      mode?: "and" | "or";
+      page?: number;
+      pageSize?: number;
+    };
+    body: never;
+    responses: {
+      200: LyricsTrackReportsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId/sources": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      refresh?: boolean;
+    };
+    body: never;
+    responses: {
+      200: LyricsSources;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId/audio": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsTrackAudio;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId/edits/:editId/changes": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+      editId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsDiff;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/admin/lyrics/reports/:trackId/draft": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      candidateId: string;
+    };
+    body: never;
+    responses: {
+      200: LyricsDraft;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/admin/lyrics/reports/:trackId/lyrics": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: {
+      candidateId: string;
+      offsetMs: number;
+      revision?: string;
+      lines?: {
+        ref: number | null;
+        startMs: number | null;
+        endMs?: number | null;
+        text: string;
+        words?: null | {
+          text: string;
+          startMs: number;
+          endMs: number;
+          space: boolean;
+          bg: boolean;
+        }[];
+      }[];
+    };
+    responses: {
+      200: LyricsReplaceResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/admin/lyrics/reports/:trackId/instrumental": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsInstrumentalResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/admin/lyrics/reports/:trackId/status": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: {
+      status: "fixed" | "dismissed";
+    };
+    responses: {
+      200: LyricsResolveResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports": {
+    params: never;
+    query: {
+      status?: "open" | "fixed" | "dismissed";
+      search?: string;
+      sort?: string;
+      desc?: boolean;
+      rules?: string;
+      mode?: "and" | "or";
+      page?: number;
+      pageSize?: number;
+    };
+    body: never;
+    responses: {
+      200: LyricsReportedTracksPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsReportDetail;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId/reports": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      search?: string;
+      sort?: string;
+      desc?: boolean;
+      rules?: string;
+      mode?: "and" | "or";
+      page?: number;
+      pageSize?: number;
+    };
+    body: never;
+    responses: {
+      200: LyricsTrackReportsPage;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId/sources": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      refresh?: boolean;
+    };
+    body: never;
+    responses: {
+      200: LyricsSources;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId/audio": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsTrackAudio;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId/edits/:editId/changes": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+      editId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsDiff;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/lyrics/reports/:trackId/draft": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: {
+      candidateId: string;
+    };
+    body: never;
+    responses: {
+      200: LyricsDraft;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/moderator/lyrics/reports/:trackId/lyrics": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: {
+      candidateId: string;
+      offsetMs: number;
+      revision?: string;
+      lines?: {
+        ref: number | null;
+        startMs: number | null;
+        endMs?: number | null;
+        text: string;
+        words?: null | {
+          text: string;
+          startMs: number;
+          endMs: number;
+          space: boolean;
+          bg: boolean;
+        }[];
+      }[];
+    };
+    responses: {
+      200: LyricsReplaceResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/moderator/lyrics/reports/:trackId/instrumental": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: LyricsInstrumentalResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "PUT /v1/moderator/lyrics/reports/:trackId/status": {
+    params: {
+      /** youtube video id or sc:<soundcloud id> */
+      trackId: string;
+    };
+    query: never;
+    body: {
+      status: "fixed" | "dismissed";
+    };
+    responses: {
+      200: LyricsResolveResult;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      404: ErrorResponse;
+      409: ErrorResponse;
+      422: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /link/assets/:name": {
@@ -2747,7 +4860,9 @@ export interface ApiRoutes {
     query: never;
     body: never;
     responses: {
-      200: UpdaterHealth;
+      200: {
+        status: "ok";
+      };
       414: string;
       500: string;
     };
@@ -2763,6 +4878,20 @@ export interface ApiRoutes {
       400: string;
       414: string;
       429: string;
+      500: string;
+    };
+  };
+  "GET /link/room": {
+    params: never;
+    query: {
+      id: string;
+    };
+    body: never;
+    responses: {
+      200: string;
+      400: string;
+      404: string;
+      414: string;
       500: string;
     };
   };
@@ -2811,6 +4940,7 @@ export interface ApiRoutes {
   "GET /link/track": {
     params: never;
     query: {
+      /** youtube video id or sc:<soundcloud id> */
       id: string;
     };
     body: never;
@@ -2836,114 +4966,17 @@ export interface ApiRoutes {
       500: string;
     };
   };
-  "GET /updater/health": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: UpdaterHealth;
-      500: ErrorResponse;
-    };
-  };
-  "GET /updater/updates/manifest.json": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: BundleManifest;
-      404: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "GET /updater/updates/bundles/:file": {
-    params: {
-      file: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: string;
-      206: string;
-      400: ErrorResponse;
-      404: ErrorResponse;
-      416: ErrorResponse;
-      500: ErrorResponse;
-    };
-  };
-  "POST /updater/api/publish": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: ReleaseResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      409: ErrorResponse;
-      413: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /updater/api/history": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: HistoryResponse;
-      401: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /updater/api/rollout": {
-    params: never;
-    query: never;
-    body: never;
-    responses: {
-      200: RolloutState;
-      401: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "POST /updater/api/rollout": {
-    params: never;
-    query: never;
-    body: {
-      percent: number;
-    };
-    responses: {
-      200: RolloutState;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "POST /updater/api/rollback": {
-    params: never;
-    query: never;
-    body: {
-      version?: string;
-      clear?: true;
-    };
-    responses: {
-      200: ReleaseResponse;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      404: ErrorResponse;
-      409: ErrorResponse;
-      500: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
 }
 
+/** `METHOD url` of a route. */
 export type ApiRoute = keyof ApiRoutes;
+/** Path parameters of a route. */
 export type ApiParams<R extends ApiRoute> = ApiRoutes[R]["params"];
+/** Query of a route. */
 export type ApiQuery<R extends ApiRoute> = ApiRoutes[R]["query"];
+/** Body of a route. */
 export type ApiBody<R extends ApiRoute> = ApiRoutes[R]["body"];
+/** The answer of a route for one status (200 by default). */
 export type ApiResponse<
   R extends ApiRoute,
   S extends keyof ApiRoutes[R]["responses"] = 200 & keyof ApiRoutes[R]["responses"],

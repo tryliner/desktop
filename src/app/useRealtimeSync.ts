@@ -11,7 +11,8 @@ import { bindRoomSpeedPitch } from "./roomSpeedPitch";
 import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
-import { realtimeClient } from "@/shared/realtime/realtime";
+import { realtimeClient, sync } from "@/shared/realtime/realtime";
+import { bindSyncAdapters } from "./syncAdapters";
 
 export function useRealtimeSync(): void {
   useEffect(
@@ -24,6 +25,7 @@ export function useRealtimeSync(): void {
     [],
   );
   useRoomPlayback();
+  useEffect(() => bindSyncAdapters(sync), []);
 
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
@@ -36,6 +38,7 @@ export function useRealtimeSync(): void {
         useNotificationsStore.getState().reset();
         useSharesStore.getState().reset();
         useRoomsStore.getState().reset();
+        sync.reset();
         realtimeClient.stop();
         if (next) realtimeClient.start();
         return;

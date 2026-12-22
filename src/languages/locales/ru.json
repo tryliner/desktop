@@ -2162,6 +2162,8 @@
     "empty_visitor": "Друзей пока нет",
     "load_failed": "Не удалось загрузить друзей",
     "retry": "Попробовать ещё",
+    "share_private": "Чтобы отправить плейлист, сделайте его публичным",
+    "share_unavailable": "Это пока нельзя отправить",
     "action_failed": "Не получилось. Попробуйте ещё раз.",
     "requests_count_one": "{count} запрос",
     "requests_count_few": "{count} запроса",

@@ -111,9 +111,9 @@ describe("RealtimeClient", () => {
     last().receive({
       re: sent?.id,
       ok: false,
-      error: { code: "profile_private", message: "no" },
+      error: { code: "forbidden", message: "no" },
     });
-    await expect(refused).rejects.toMatchObject({ code: "profile_private" });
+    await expect(refused).rejects.toMatchObject({ code: "forbidden" });
     client.stop();
   });
 
@@ -128,11 +128,11 @@ describe("RealtimeClient", () => {
     const { client } = build();
     await signedIn(client);
     const seen = vi.fn();
-    const off = client.on("np.revoked", seen);
+    const off = client.on("np.changed", seen);
 
-    last().receive({ event: "np.revoked", payload: { userId: "u2" } });
+    last().receive({ event: "np.changed", payload: { userId: "u2" } });
     off();
-    last().receive({ event: "np.revoked", payload: { userId: "u3" } });
+    last().receive({ event: "np.changed", payload: { userId: "u3" } });
 
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen).toHaveBeenCalledWith({ userId: "u2" });

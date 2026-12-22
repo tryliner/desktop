@@ -9,6 +9,7 @@ import { statusOf } from "@/shared/api/http/failureKind";
 import type { UserPlaylist } from "@/shared/contracts";
 import { queryClient } from "@/shared/cache/queryClient";
 import { LIBRARY_QUERY_ROOT } from "@/shared/cache/libraryCache";
+import { useWatch } from "@/shared/realtime/useSync";
 import { toDetail, toSummary } from "../model/mappers";
 import type { LibraryPlaylistDetail, PlaylistList } from "../model/types";
 import { forgetSavedList, readSavedList, saveList } from "./savedList";
@@ -133,6 +134,15 @@ export function usePlaylist(id: string | null) {
     queryClient,
   );
   const entry = enabled ? query.data : undefined;
+  const ownerId = entry?.detail?.ownerId;
+  useWatch(
+    "playlist",
+    ownerId && ownerId !== userId ? id : null,
+    () =>
+      void queryClient.invalidateQueries({
+        queryKey: playlistKeys.detail(userId ?? "", id ?? ""),
+      }),
+  );
   return {
     data: entry?.detail ?? null,
     error: (enabled ? query.error : null) ?? entry?.missing,

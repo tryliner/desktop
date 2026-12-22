@@ -1,3 +1,4 @@
+import { useWatch } from "@/shared/realtime/useSync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LinerBadges } from "@/entities/badge";
 import { useTranslation } from "@/languages";
@@ -92,6 +93,14 @@ export default function SharedProfileModal({
     };
   }, [username]);
 
+  useWatch("profile", username ? (view?.user.id ?? null) : null, () => {
+    if (!username) return;
+    api.getProfile(username).then(
+      (next) => setView(next),
+      () => undefined,
+    );
+  });
+
   const [friendship, setFriendship] = useState<ApiProfileFriendship | null>(
     null,
   );
@@ -103,8 +112,11 @@ export default function SharedProfileModal({
   useEffect(() => {
     setFriendship(view?.friendship ?? null);
     setFriendCount(view?.friends?.count ?? 0);
-    setFriendsOpen(false);
   }, [view]);
+
+  useEffect(() => {
+    setFriendsOpen(false);
+  }, [view?.user.id]);
 
   const change = useCallback(
     async (

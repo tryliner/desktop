@@ -2057,6 +2057,8 @@
     "empty_visitor": "No friends to show yet",
     "load_failed": "Couldn't load friends",
     "retry": "Try again",
+    "share_private": "Make the playlist public to send it",
+    "share_unavailable": "This can’t be sent yet",
     "action_failed": "That didn't work. Try again.",
     "requests_count_one": "{count} request",
     "requests_count_other": "{count} requests",

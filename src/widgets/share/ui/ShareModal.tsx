@@ -7,10 +7,15 @@ import {
   type SendState,
 } from "@/features/friends";
 import { useTranslation } from "@/languages";
-import { api } from "@/shared/api";
+import { api, ApiError } from "@/shared/api";
 import type { SharedItem } from "@/shared/api/endpoints/shares";
 import { showToast } from "@/shared/ui";
 import { useShareStore } from "@/shared/share/shareStore";
+
+const REFUSALS: Record<string, string> = {
+  SHARE_ITEM_PRIVATE: "friends.share_private",
+  SHARE_ITEM_NOT_FOUND: "friends.share_unavailable",
+};
 
 const personOfEntry = <T,>(entry: { user: T }) => entry.user;
 
@@ -26,9 +31,10 @@ function ShareRecipients({ item }: { item: SharedItem }) {
     mark(userId, "sending");
     api.sendShare(userId, item).then(
       () => mark(userId, "sent"),
-      () => {
+      (error: unknown) => {
         mark(userId, "idle");
-        showToast(t("friends.action_failed"), "error");
+        const code = error instanceof ApiError ? error.code : undefined;
+        showToast(t(REFUSALS[code ?? ""] ?? "friends.action_failed"), "error");
       },
     );
   };

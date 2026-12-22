@@ -2136,6 +2136,8 @@
     "empty_visitor": "Друзів поки немає",
     "load_failed": "Не вдалося завантажити друзів",
     "retry": "Спробувати ще",
+    "share_private": "Щоб надіслати плейлист, зробіть його публічним",
+    "share_unavailable": "Це поки не можна надіслати",
     "action_failed": "Не вийшло. Спробуйте ще раз.",
     "requests_count_one": "{count} запит",
     "requests_count_few": "{count} запити",

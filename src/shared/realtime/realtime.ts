@@ -4,6 +4,9 @@ import { APP_VERSION } from "@/shared/config/version";
 import { createNowPlayingStore } from "./nowPlayingStore";
 import { WS_PATH } from "./protocol";
 import { RealtimeClient } from "./realtimeClient";
+import { SyncEngine } from "./syncEngine";
+import { localSyncStorage } from "./syncStorage";
+import { Watcher } from "./watcher";
 
 function getPlatform(): string {
   if (typeof navigator === "undefined") return "desktop";
@@ -28,3 +31,10 @@ export const realtimeClient = new RealtimeClient({
 
 /** Profiles this desktop watches for what they play. */
 export const nowPlaying = createNowPlayingStore(realtimeClient);
+
+export const sync = new SyncEngine(
+  realtimeClient,
+  localSyncStorage(() => getAuthSession()?.user.id ?? null),
+);
+
+export const watcher = new Watcher(realtimeClient);

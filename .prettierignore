@@ -6,3 +6,4 @@ pnpm-lock.yaml
 electron/signer.ts
 src/assets/animations
 src/shared/contracts/api.generated.ts
+src/shared/contracts/realtime.generated.ts
