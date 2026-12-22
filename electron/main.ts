@@ -2,11 +2,13 @@ import {
   app,
   BrowserWindow,
   globalShortcut,
+  Menu,
   shell,
   screen,
   session,
   nativeImage,
   powerSaveBlocker,
+  Tray,
   net as electronNet,
 } from "electron";
 import { fetchCoverData } from "./cover-fetch.js";
@@ -39,6 +41,7 @@ import {
   type MainNetResult,
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
+import { TrayManager, type TraySettings } from "./tray.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
@@ -151,10 +154,40 @@ process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL
 let mainWindow: BrowserWindow | null = null;
 let touchBarManager: TouchBarManager | null = null;
 let overlayManager: OverlayManager | null = null;
+let trayManager: TrayManager | null = null;
 let thumbar: ThumbarController | null = null;
 let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
 let windowStateStore: ReturnType<typeof createWindowStateStore> | null = null;
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (trayManager) {
+    trayManager.restoreFromTray();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function resolveTrayIcon() {
+  const candidates = [
+    path.join(process.env.VITE_PUBLIC!, "icon.png"),
+    path.join(process.env.APP_ROOT!, "build", "icon.ico"),
+    path.join(process.env.APP_ROOT!, "public", "icon.png"),
+  ];
+  for (const candidate of candidates) {
+    if (!fs.existsSync(candidate)) continue;
+    const raw = nativeImage.createFromPath(candidate);
+    if (!raw.isEmpty()) {
+      return process.platform === "win32"
+        ? raw.resize({ width: 16, height: 16, quality: "best" })
+        : raw.resize({ width: 18, height: 18, quality: "best" });
+    }
+  }
+  return null;
+}
 
 function getWindowStateStore() {
   windowStateStore ??= createWindowStateStore(
@@ -286,6 +319,10 @@ const shutdown = createShutdown({
   cleanup: [
     () => touchBarManager?.unregisterShortcut(),
     () => overlayManager?.dispose(),
+    () => {
+      trayManager?.dispose();
+      trayManager = null;
+    },
     () => {
       // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
@@ -481,7 +518,14 @@ function createWindow() {
   mainWindow.on("move", trackWindowState);
   mainWindow.on("maximize", trackWindowState);
   mainWindow.on("unmaximize", trackWindowState);
-  mainWindow.on("close", () => windowState.flush(mainWindowSnapshot));
+  mainWindow.on("close", (event) => {
+    windowState.flush(mainWindowSnapshot);
+    if (shutdown.isQuitting()) return;
+    if (trayManager?.shouldHideOnClose()) {
+      event.preventDefault();
+      trayManager.hideToTray();
+    }
+  });
   mainWindow.on("minimize", () => {
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -589,7 +633,14 @@ function createWindow() {
 
   touchBarManager?.setMainWindow(mainWindow);
   overlayManager?.setMainWindow(mainWindow);
-  mainWindow.on("show", () => thumbar?.refresh());
+  mainWindow.on("show", () => {
+    trayManager?.onMainWindowShown();
+    syncResizable();
+    thumbar?.refresh();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("window:restored");
+    }
+  });
   mainWindow.on("restore", () => thumbar?.refresh());
 }
 
@@ -620,9 +671,7 @@ if (!gotTheLock) {
     if (!mainWindow || mainWindow.isDestroyed()) {
       createWindow();
     } else {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
+      showMainWindow();
     }
     if (raw) deliverDeeplink(parseDeeplink(raw));
   });
@@ -654,22 +703,69 @@ if (!gotTheLock) {
     );
     touchBarManager.registerShortcut();
 
+    const sendPlaybackAction = (type: "togglePlay" | "next" | "prev") => {
+      if (mainWindow && !mainWindow.isDestroyed())
+        mainWindow.webContents.send("overlay:action", { type });
+    };
+
     const updateSleepBlocker = createSleepBlocker(powerSaveBlocker);
-    thumbar = new ThumbarController(
-      () => mainWindow,
-      (type) => {
-        if (mainWindow && !mainWindow.isDestroyed())
-          mainWindow.webContents.send("overlay:action", { type });
+    thumbar = new ThumbarController(() => mainWindow, sendPlaybackAction);
+    trayManager = new TrayManager({
+      settingsPath: path.join(app.getPath("userData"), "tray-settings.json"),
+      platform: process.platform,
+      createTray: () => {
+        const icon = resolveTrayIcon();
+        return icon ? new Tray(icon) : null;
       },
-    );
+      buildMenu: (template) =>
+        Menu.buildFromTemplate(
+          template as Electron.MenuItemConstructorOptions[],
+        ),
+      getMainWindow: () => mainWindow,
+      onPlaybackAction: sendPlaybackAction,
+      onQuit: () => shutdown.quit(),
+      onWindowRestored: () => {
+        syncResizable();
+        thumbar?.refresh();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("window:restored");
+        }
+      },
+      onWindowHidden: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("window:minimized");
+        }
+      },
+      onBeforeHideFromTrayMenu: (performHide) => {
+        if (
+          !mainWindow ||
+          mainWindow.isDestroyed() ||
+          !mainWindow.isVisible()
+        ) {
+          performHide();
+          return;
+        }
+        mainWindow.webContents.send("window:before-hide-to-tray");
+        setTimeout(() => {
+          performHide();
+        }, 175);
+      },
+    });
     onTrusted(
       "touchbar:update-state",
-      (_event, state: { status: string; track?: unknown }) => {
+      (
+        _event,
+        state: {
+          status: string;
+          track?: { title?: string; artist?: string } | null;
+        },
+      ) => {
         updateSleepBlocker(state.status);
         poTokenService?.setPlaybackActive(
           state.status === "playing" || state.status === "loading",
         );
         thumbar?.update(state);
+        trayManager?.updatePlaybackState(state);
       },
     );
 
@@ -704,7 +800,60 @@ if (!gotTheLock) {
     handleTrusted("window:minimize", () => {
       // cannot minimize a native fullscreen window or under hyprland tiling wm
       if (!mainWindow || mainWindow.isFullScreen() || isHyprland) return;
+      if (trayManager?.shouldHideOnMinimize()) {
+        trayManager.hideToTray();
+        return;
+      }
       mainWindow.minimize();
+    });
+
+    handleTrusted("tray:get-settings", () => {
+      return (
+        trayManager?.getSettings() ?? {
+          minimizeToTray: false,
+          closeToTray: false,
+        }
+      );
+    });
+
+    handleTrusted("tray:set-settings", (_event, patch: unknown) => {
+      const next: Partial<TraySettings> = {};
+      if (patch && typeof patch === "object") {
+        const record = patch as Record<string, unknown>;
+        if (typeof record.minimizeToTray === "boolean") {
+          next.minimizeToTray = record.minimizeToTray;
+        }
+        if (typeof record.closeToTray === "boolean") {
+          next.closeToTray = record.closeToTray;
+        }
+      }
+      return (
+        trayManager?.setSettings(next) ?? {
+          minimizeToTray: false,
+          closeToTray: false,
+        }
+      );
+    });
+
+    handleTrusted("tray:hide-window", () => {
+      return trayManager?.hideToTray() ?? false;
+    });
+
+    handleTrusted("tray:restore-window", () => {
+      return trayManager?.restoreFromTray() ?? false;
+    });
+
+    handleTrusted("tray:get-state", () => ({
+      isHiddenToTray: trayManager?.isHiddenToTray() ?? false,
+      hasTrayIcon: trayManager?.hasTrayIcon() ?? false,
+      settings: trayManager?.getSettings() ?? {
+        minimizeToTray: false,
+        closeToTray: false,
+      },
+    }));
+
+    handleTrusted("app:quit", () => {
+      shutdown.quit();
     });
 
     handleTrusted("window:toggle-maximize", () => {
@@ -1820,6 +1969,8 @@ if (!gotTheLock) {
         BrowserWindow.getAllWindows().length === 0
       ) {
         createWindow();
+      } else if (!shutdown.isQuitting() && trayManager?.isHiddenToTray()) {
+        showMainWindow();
       }
     });
   });

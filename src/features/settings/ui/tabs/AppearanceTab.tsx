@@ -61,6 +61,8 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
   const [boundsLoaded, setBoundsLoaded] = useState(
     rememberBoundsCache !== null,
   );
+  const [minimizeToTray, setMinimizeToTray] = useState(false);
+  const [closeToTray, setCloseToTray] = useState(false);
   const setRememberWindowBounds = (enabled: boolean) => {
     rememberBoundsCache = enabled;
     setRememberWindowBoundsState(enabled);
@@ -103,6 +105,15 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
         setBoundsLoaded(true);
       })
       .catch(() => setBoundsLoaded(true));
+    electron
+      ?.getTraySettings?.()
+      .then((settings) => {
+        if (!cancelled && settings) {
+          setMinimizeToTray(settings.minimizeToTray);
+          setCloseToTray(settings.closeToTray);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -114,6 +125,32 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
       ?.setRememberWindowBounds?.(enabled)
       .then(setRememberWindowBounds)
       .catch(() => setRememberWindowBounds(!enabled));
+  };
+
+  const changeMinimizeToTray = (enabled: boolean) => {
+    setMinimizeToTray(enabled);
+    electron
+      ?.setTraySettings?.({ minimizeToTray: enabled })
+      .then((saved) => {
+        if (saved) {
+          setMinimizeToTray(saved.minimizeToTray);
+          setCloseToTray(saved.closeToTray);
+        }
+      })
+      .catch(() => setMinimizeToTray(!enabled));
+  };
+
+  const changeCloseToTray = (enabled: boolean) => {
+    setCloseToTray(enabled);
+    electron
+      ?.setTraySettings?.({ closeToTray: enabled })
+      .then((saved) => {
+        if (saved) {
+          setMinimizeToTray(saved.minimizeToTray);
+          setCloseToTray(saved.closeToTray);
+        }
+      })
+      .catch(() => setCloseToTray(!enabled));
   };
 
   return (
@@ -198,6 +235,36 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
         ) : null}
       </SettingSection>
       <SidebarSection searchQuery={searchQuery} />
+      {electron?.setTraySettings ? (
+        <SettingSection label={t("settings.tray.section")}>
+          <SettingRow
+            title={t("settings.tray.minimize_to_tray.title")}
+            description={t("settings.tray.minimize_to_tray.description")}
+            titleKey="settings.tray.minimize_to_tray.title"
+            descKey="settings.tray.minimize_to_tray.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={minimizeToTray}
+                onChange={changeMinimizeToTray}
+              />
+            }
+          />
+          <SettingRow
+            title={t("settings.tray.close_to_tray.title")}
+            description={t("settings.tray.close_to_tray.description")}
+            titleKey="settings.tray.close_to_tray.title"
+            descKey="settings.tray.close_to_tray.description"
+            searchQuery={searchQuery}
+            control={
+              <ToggleSwitch
+                checked={closeToTray}
+                onChange={changeCloseToTray}
+              />
+            }
+          />
+        </SettingSection>
+      ) : null}
     </div>
   );
 }
