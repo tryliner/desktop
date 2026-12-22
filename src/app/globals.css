@@ -663,25 +663,10 @@ html[data-hover-reset] [data-window-controls] button:hover {
   --lyrics-fog-bottom: 0%;
 }
 
-@keyframes output-beat {
-  from {
-    transform: scaleY(0.25);
-  }
-}
-
 @keyframes output-wait {
   to {
     opacity: 0.35;
   }
-}
-
-.output-bar {
-  animation: output-beat 0.8s ease-in-out infinite alternate;
-}
-
-.output-bar-still {
-  animation: none;
-  transform: scaleY(0.25);
 }
 
 .output-moving {
@@ -689,7 +674,6 @@ html[data-hover-reset] [data-window-controls] button:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .output-bar,
   .output-moving {
     animation: none;
   }
