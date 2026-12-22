@@ -1155,6 +1155,11 @@ class PlayerEngine {
     this.seek(positionMs, true);
   }
 
+  public getQueueForPlaylist(): readonly Track[] {
+    this.drawRestOfShuffle();
+    return usePlayerStore.getState().queue;
+  }
+
   public addToQueue(track: Track): void {
     // a track not out yet would only fail when its turn comes
     if (track.unavailable) return;

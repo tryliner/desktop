@@ -200,4 +200,17 @@ describe("shuffle toggled during a playlist (LIN-352)", () => {
       later.currentTrack!.id,
     );
   });
+
+  it("draws the remaining shuffled playlist when exporting the queue for a playlist", async () => {
+    const tracks = playlist(250);
+    await playFrom(tracks, 10, "playlist:big");
+    playerEngine.setShuffle(true);
+
+    expect(usePlayerStore.getState().queue.length).toBeLessThan(250);
+
+    const exported = playerEngine.getQueueForPlaylist();
+    expect(exported).toHaveLength(250);
+    expect(exported[0].id).toBe("11");
+    expect(new Set(ids([...exported])).size).toBe(250);
+  });
 });

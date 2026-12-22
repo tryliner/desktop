@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import type { ImportReview } from "@/shared/api";
+import type { Track } from "@/shared/types/track";
+import { QueuePlaylistSave } from "../services/saveQueuePlaylist";
 
 export interface LibraryItemDetail {
   id: string;
@@ -56,6 +58,11 @@ export interface RemovePlaylistDetail {
 }
 
 interface ModalState {
+  // Save queue as playlist
+  queuePlaylist: QueuePlaylistSave | null;
+  openQueuePlaylist: (queue: readonly Track[]) => void;
+  closeQueuePlaylist: () => void;
+
   // Add to library
   addToLibraryOpen: boolean;
   addToLibraryItem: LibraryItemDetail | null;
@@ -126,6 +133,11 @@ interface ModalState {
 }
 
 export const useModalStore = create<ModalState>((set) => ({
+  queuePlaylist: null,
+  openQueuePlaylist: (queue) =>
+    set({ queuePlaylist: new QueuePlaylistSave(queue) }),
+  closeQueuePlaylist: () => set({ queuePlaylist: null }),
+
   addToLibraryOpen: false,
   addToLibraryItem: null,
   openAddToLibrary: (item) =>
