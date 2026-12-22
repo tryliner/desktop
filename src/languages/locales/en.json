@@ -2050,5 +2050,71 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "extensions": {
+    "title": "Extensions",
+    "description": "Install and configure the Liner feature pack.",
+    "pack": "Liner feature pack",
+    "includes": "Choose the features available in Liner. Apply your selection to restart the app.",
+    "configure_LyricsPopup": "Lyrics & pop-up",
+    "configure_Appearance": "Appearance & tray",
+    "configure_Playback": "Playback",
+    "link": "Package manifest link",
+    "install_description": "Open the Windows terminal to install a pack from its manifest link, restore your previous installation, or open configuration. Install packs from authors you trust.",
+    "open_terminal": "Open installer terminal",
+    "terminal_open": "The installer terminal is open. Follow its instructions to continue.",
+    "desktop_required": "Open this page in the Liner desktop app.",
+    "features": {
+      "myWave": {
+        "title": "My Wave",
+        "description": "Personalized continuous music station."
+      },
+      "charts": {
+        "title": "Top 50 charts",
+        "description": "Global and regional Top 50 song charts."
+      },
+      "moodPlaylists": {
+        "title": "Mood mixes",
+        "description": "Generated playlists for different moods."
+      },
+      "genrePlaylists": {
+        "title": "Genre mixes",
+        "description": "Generated playlists for different genres."
+      },
+      "dailyMixes": {
+        "title": "Daily Mixes",
+        "description": "Personalized daily mixes with expanded track lists."
+      },
+      "lyricsPopup": {
+        "title": "Lyrics overlay",
+        "description": "Floating lyrics, playback controls, effects and audio controls."
+      },
+      "wallpaper": {
+        "title": "Custom wallpaper",
+        "description": "Image, GIF and video backgrounds with blur and framing."
+      },
+      "localMusic": {
+        "title": "Local music",
+        "description": "Local music library and imports."
+      },
+      "discography": {
+        "title": "Artist discography",
+        "description": "Full artist release lists with album and single filters."
+      },
+      "playlistTools": {
+        "title": "Playlist tools",
+        "description": "Bulk track selection and whole-album playlist actions."
+      },
+      "tray": {
+        "title": "Minimize to tray",
+        "description": "Keep Liner in the tray when minimizing or closing."
+      },
+      "sleepTimer": {
+        "title": "Sleep timer",
+        "description": "Stop playback after a duration or the current track."
+      }
+    },
+    "open_feature": "Open",
+    "apply_restart": "Apply selection and restart"
   }
 }

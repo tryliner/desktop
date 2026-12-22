@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { EyeCloseLine, PinFill, PinLine, PlaylistFill } from "@mingcute/react";
+import { useExtensionEnabled } from "@/shared/extensions/store";
 import {
   CoverCollage,
   pinnedFirst,
@@ -252,6 +253,7 @@ function OnlineSidebarLibrary() {
   const cachedInLibrary = useCachedTracksStore((state) => state.visibleOnline);
   const showCached = useSidebarPrefsStore((state) => state.showCached);
   const showLocal = useSidebarPrefsStore((state) => state.showLocal);
+  const localMusicEnabled = useExtensionEnabled("localMusic");
   const pinnedOnly = useSidebarPrefsStore((state) => state.pinnedOnly);
   const menus = useSidebarMenus();
   const { data } = usePlaylistsList();
@@ -321,7 +323,7 @@ function OnlineSidebarLibrary() {
           },
         ]
       : []),
-    ...(showLocal
+    ...(showLocal && localMusicEnabled
       ? [
           {
             key: "local",

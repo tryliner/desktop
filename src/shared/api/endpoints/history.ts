@@ -1,5 +1,6 @@
 import { call } from "../call";
 import { withCatalogTracks } from "../catalogTracks";
+import { isExtensionEnabled } from "@/shared/extensions/store";
 import type {
   DailyMixesResponse,
   MostSavedResponse,
@@ -45,6 +46,9 @@ export const historyApi = {
 
   // the mixes say which tracks; what they are is read from the catalogs, all mixes in one go
   async getDailyMixes(): Promise<DailyMixesResponse> {
+    if (!isExtensionEnabled("dailyMixes")) {
+      return { items: [] };
+    }
     const mixes = await call("GET /v1/me/mixes");
     const tracks = await withCatalogTracks(
       mixes.items.flatMap((mix) => mix.tracks),
