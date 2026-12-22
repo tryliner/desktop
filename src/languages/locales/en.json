@@ -1443,6 +1443,17 @@
         "title": "Only pinned playlists",
         "description": "Show only the playlists you pinned. Liked songs always stay."
       }
+    },
+    "tray": {
+      "section": "System tray",
+      "minimize_to_tray": {
+        "title": "Minimize to tray",
+        "description": "Hide Liner to the system tray when minimized while keeping music playing."
+      },
+      "close_to_tray": {
+        "title": "Close to tray",
+        "description": "Keep Liner running in the system tray when you close the window."
+      }
     }
   },
   "toast": {

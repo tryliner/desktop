@@ -20,6 +20,7 @@ import type {
   LocalLibraryUsage,
   LocalTrackRecord,
 } from "./local-tracks/types";
+import type { TraySettings } from "./tray";
 import type {
   SavedLibraryUsage,
   SavedLyricsState,
@@ -81,9 +82,20 @@ export interface LinerElectronApi {
   isFullScreen: () => Promise<boolean>;
   getRememberWindowBounds: () => Promise<boolean>;
   setRememberWindowBounds: (enabled: boolean) => Promise<boolean>;
+  getTraySettings: () => Promise<TraySettings>;
+  setTraySettings: (patch: Partial<TraySettings>) => Promise<TraySettings>;
+  hideWindowToTray: () => Promise<boolean>;
+  restoreWindowFromTray: () => Promise<boolean>;
+  getTrayState: () => Promise<{
+    isHiddenToTray: boolean;
+    hasTrayIcon: boolean;
+    settings: TraySettings;
+  }>;
+  quitApp: () => Promise<void>;
   onWindowStateChange: (cb: (state: WindowState) => void) => () => void;
   onWindowRestored?: (cb: () => void) => () => void;
   onWindowMinimized?: (cb: () => void) => () => void;
+  onWindowBeforeHideToTray?: (cb: () => void) => () => void;
   notePresence?: () => void;
   warmOverlay?: () => void;
   dragStart: () => void;
@@ -239,6 +251,12 @@ const api: LinerElectronApi = {
     ipcRenderer.invoke("window:get-remember-bounds"),
   setRememberWindowBounds: (enabled) =>
     ipcRenderer.invoke("window:set-remember-bounds", enabled),
+  getTraySettings: () => ipcRenderer.invoke("tray:get-settings"),
+  setTraySettings: (patch) => ipcRenderer.invoke("tray:set-settings", patch),
+  hideWindowToTray: () => ipcRenderer.invoke("tray:hide-window"),
+  restoreWindowFromTray: () => ipcRenderer.invoke("tray:restore-window"),
+  getTrayState: () => ipcRenderer.invoke("tray:get-state"),
+  quitApp: () => ipcRenderer.invoke("app:quit"),
   onWindowStateChange: (cb) => {
     const listener = (_event: unknown, state: WindowState) => cb(state);
     ipcRenderer.on("window:state-changed", listener);
@@ -258,6 +276,13 @@ const api: LinerElectronApi = {
     ipcRenderer.on("window:minimized", listener);
     return () => {
       ipcRenderer.removeListener("window:minimized", listener);
+    };
+  },
+  onWindowBeforeHideToTray: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on("window:before-hide-to-tray", listener);
+    return () => {
+      ipcRenderer.removeListener("window:before-hide-to-tray", listener);
     };
   },
   notePresence: () => ipcRenderer.send("window:presence"),

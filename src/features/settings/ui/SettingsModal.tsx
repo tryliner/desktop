@@ -249,6 +249,16 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     titleKey: "settings.theme.title",
     descKey: "settings.theme.description",
   },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.tray.minimize_to_tray.title",
+    descKey: "settings.tray.minimize_to_tray.description",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.tray.close_to_tray.title",
+    descKey: "settings.tray.close_to_tray.description",
+  },
 
   // Storage
   {
