@@ -20,6 +20,7 @@ export interface PlaylistCardProps {
   badge?: ReactNode;
   className?: string;
   menuItems?: DropdownMenuItem[];
+  allowDrag?: boolean;
 }
 
 export function CoverCollage({
@@ -92,6 +93,7 @@ function PlaylistCard({
   badge,
   className = "",
   menuItems,
+  allowDrag = false,
 }: PlaylistCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{
@@ -186,7 +188,7 @@ function PlaylistCard({
           onPointerDown={onPointerDown}
           className={`group flex flex-col gap-[8px] no-underline ${className}`}
           draggable={false}
-          onDragStart={(e) => e.preventDefault()}
+          onDragStart={allowDrag ? undefined : (e) => e.preventDefault()}
         >
           {cardContent}
         </Link>

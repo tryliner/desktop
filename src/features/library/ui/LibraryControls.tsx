@@ -6,6 +6,7 @@ import {
   GridFill,
   ListCheckLine,
   ListCheckFill,
+  Refresh2Line,
 } from "@mingcute/react";
 import Button from "@/shared/ui/Button";
 import {
@@ -24,6 +25,7 @@ interface LibraryControlsProps {
   onViewModeChange: (mode: LibraryViewMode) => void;
   /** shown only when provided (playlist tabs) */
   onCreatePlaylist?: () => void;
+  onResetPlaylistOrder?: () => void;
 }
 
 export default function LibraryControls({
@@ -33,6 +35,7 @@ export default function LibraryControls({
   viewMode,
   onViewModeChange,
   onCreatePlaylist,
+  onResetPlaylistOrder,
 }: LibraryControlsProps) {
   const { t } = useTranslation();
 
@@ -114,6 +117,17 @@ export default function LibraryControls({
           <ListCheckLine size={16} />
         )}
       </Button>
+      {onResetPlaylistOrder && (
+        <Button
+          variant="secondary"
+          onClick={onResetPlaylistOrder}
+          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[14px] text-text-primary`}
+          title={t("library.reset_playlist_order")}
+        >
+          <Refresh2Line size={16} />
+          <span>{t("library.reset_playlist_order")}</span>
+        </Button>
+      )}
       {onCreatePlaylist && (
         <Button
           variant="primary"
