@@ -275,6 +275,8 @@
     "view_list": "List",
     "find_music": "Search",
     "create_playlist": "Create playlist",
+    "reset_playlist_order": "Reset order",
+    "drag_playlist_hint": "Drag to reorder playlist",
     "no_playlists_title": "No playlists yet",
     "no_playlists_desc": "Create your first playlist or import tracks from external services",
     "no_albums_title": "No saved albums",
