@@ -76,16 +76,15 @@ export function CanvasLyricsView({
   const effectiveLyricsColor = useCustomLyricsColor
     ? (textColor ?? lyricsColor)
     : "#ffffff";
-  const stageFilters = [
-    applyTextShadow && textShadow && shadowSize > 0
-      ? `drop-shadow(0 2px ${Math.round(shadowSize * 0.7)}px rgba(0, 0, 0, 0.85))`
-      : "",
-    textGlow && glowSize > 0
-      ? `drop-shadow(0 0 ${glowSize}px ${effectiveLyricsColor}cc) drop-shadow(0 0 ${glowSize * 1.6}px ${effectiveLyricsColor}70)`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const textEffects = useMemo(
+    () => ({
+      textGlow,
+      glowSize,
+      textShadow: applyTextShadow && textShadow,
+      shadowSize,
+    }),
+    [applyTextShadow, glowSize, shadowSize, textGlow, textShadow],
+  );
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
@@ -96,6 +95,7 @@ export function CanvasLyricsView({
     lyricsStyle,
     useCustomLyricsColor,
     lyricsScale,
+    textEffects,
   );
 
   const clearFreeTimer = () => {
@@ -149,14 +149,13 @@ export function CanvasLyricsView({
         event.preventDefault();
         setMenuAt({ x: event.clientX, y: event.clientY });
       }}
-      className="relative flex flex-col flex-1 w-full h-full min-h-0"
+      className="relative isolate flex flex-col flex-1 w-full h-full min-h-0 overflow-hidden [contain:layout_paint]"
     >
       <div
         ref={stageRef}
         className="absolute top-0 left-0"
         style={{
           opacity: lyricsOpacity,
-          filter: stageFilters || undefined,
         }}
       >
         <canvas
@@ -170,7 +169,10 @@ export function CanvasLyricsView({
         <canvas
           ref={liveRef}
           aria-hidden
-          className="pointer-events-none absolute top-0 left-0 w-full"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 w-full",
+            isStylizedMode && "hidden",
+          )}
         />
       </div>
       {edgeBlur && !isStylizedMode && (

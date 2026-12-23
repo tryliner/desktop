@@ -91,22 +91,6 @@ export function LyricsStylePreviewCanvas({
   const shadowSize = previewOptions?.shadowSize ?? 0;
   const opacity = previewOptions?.opacity ?? 1;
 
-  const previewFilter = useMemo(() => {
-    const glowColor = useCustomColor ? color : "#ffffff";
-    const scaledGlow = Math.max(1, Math.round(glowSize * 0.45));
-    const scaledShadow = Math.max(1, Math.round(shadowSize * 0.32));
-    return [
-      textShadow && shadowSize > 0
-        ? `drop-shadow(0 1px ${scaledShadow}px rgba(0, 0, 0, 0.9))`
-        : "",
-      textGlow && glowSize > 0
-        ? `drop-shadow(0 0 ${scaledGlow}px ${glowColor}cc)`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }, [color, useCustomColor, textGlow, glowSize, textShadow, shadowSize]);
-
   useEffect(() => {
     const el = canvasRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -150,6 +134,10 @@ export function LyricsStylePreviewCanvas({
         useCustomColor,
         scale,
         preview: true,
+        textGlow,
+        glowSize,
+        textShadow,
+        shadowSize,
       });
     };
 
@@ -180,6 +168,10 @@ export function LyricsStylePreviewCanvas({
     color,
     useCustomColor,
     scale,
+    textGlow,
+    glowSize,
+    textShadow,
+    shadowSize,
   ]);
 
   return (
@@ -190,7 +182,6 @@ export function LyricsStylePreviewCanvas({
       onMouseLeave={() => setHovered(false)}
       style={{
         opacity,
-        filter: previewFilter || undefined,
       }}
       className={cn("block h-full w-full", className)}
     />

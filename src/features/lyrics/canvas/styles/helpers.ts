@@ -13,6 +13,10 @@ export interface StylizedFrame {
   useCustomColor: boolean;
   scale?: number;
   preview?: boolean;
+  textGlow?: boolean;
+  glowSize?: number;
+  textShadow?: boolean;
+  shadowSize?: number;
 }
 
 export interface WordSlot {

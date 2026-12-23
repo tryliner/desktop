@@ -10,6 +10,7 @@ import {
 } from "./catalog";
 import {
   resolveActiveLine,
+  rgba,
   type ActiveLineContext,
   type StylizedFrame,
 } from "./helpers";
@@ -106,6 +107,30 @@ const RENDERERS: Record<LyricsStyleId, StyleRenderer> = {
   "minimal-focus": renderMinimalFocus,
 };
 
+let effectsScratchCanvas: HTMLCanvasElement | null = null;
+
+function acquireEffectsScratch(
+  pixelW: number,
+  pixelH: number,
+): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
+  if (typeof document === "undefined") return null;
+  if (!effectsScratchCanvas) {
+    effectsScratchCanvas = document.createElement("canvas");
+  }
+  if (
+    effectsScratchCanvas.width !== pixelW ||
+    effectsScratchCanvas.height !== pixelH
+  ) {
+    effectsScratchCanvas.width = pixelW;
+    effectsScratchCanvas.height = pixelH;
+  }
+  const offCtx = effectsScratchCanvas.getContext("2d");
+  if (!offCtx) return null;
+  offCtx.setTransform(1, 0, 0, 1, 0, 0);
+  offCtx.clearRect(0, 0, pixelW, pixelH);
+  return [effectsScratchCanvas, offCtx];
+}
+
 export function renderStylizedScene(
   style: LyricsStyleId,
   frame: StylizedFrame,
@@ -124,12 +149,65 @@ export function renderStylizedScene(
 
   const renderer = RENDERERS[style] ?? renderSpread;
   const scale = frame.scale ?? 1;
-  if (Math.abs(scale - 1) > 0.005) {
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(scale, scale);
-    ctx.translate(-width / 2, -height / 2);
+  const shadowSize = frame.textShadow ? Math.max(0, frame.shadowSize ?? 0) : 0;
+  const glowSize = frame.textGlow ? Math.max(0, frame.glowSize ?? 0) : 0;
+  const needsEffectsPass =
+    (shadowSize > 0 || glowSize > 0) && width > 0 && height > 0;
+
+  const paintInto = (targetCtx: CanvasRenderingContext2D) => {
+    targetCtx.save();
+    targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    targetCtx.imageSmoothingEnabled = true;
+    if (Math.abs(scale - 1) > 0.005) {
+      targetCtx.translate(width / 2, height / 2);
+      targetCtx.scale(scale, scale);
+      targetCtx.translate(-width / 2, -height / 2);
+    }
+    renderer(targetCtx === ctx ? frame : { ...frame, ctx: targetCtx }, active);
+    targetCtx.restore();
+  };
+
+  if (needsEffectsPass) {
+    const pixelW = Math.max(1, Math.round(width * dpr));
+    const pixelH = Math.max(1, Math.round(height * dpr));
+    const scratch = acquireEffectsScratch(pixelW, pixelH);
+    if (scratch) {
+      const [offCanvas, offCtx] = scratch;
+      paintInto(offCtx);
+      const scaleFactor = frame.preview ? 0.45 : 1;
+      const glowColor = frame.useCustomColor ? frame.color : "#ffffff";
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (shadowSize > 0) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+        ctx.shadowBlur = Math.max(
+          1,
+          Math.round(shadowSize * 0.7 * scaleFactor * dpr),
+        );
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.round(2 * scaleFactor * dpr);
+        ctx.drawImage(offCanvas, 0, 0);
+        ctx.restore();
+      }
+      if (glowSize > 0) {
+        ctx.save();
+        ctx.shadowColor = rgba(glowColor, 0.7);
+        ctx.shadowBlur = Math.max(
+          1,
+          Math.round(glowSize * 1.1 * scaleFactor * dpr),
+        );
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.drawImage(offCanvas, 0, 0);
+        ctx.restore();
+      }
+      ctx.drawImage(offCanvas, 0, 0);
+      ctx.restore();
+      return true;
+    }
   }
-  renderer(frame, active);
+
+  paintInto(ctx);
   ctx.restore();
   return true;
 }

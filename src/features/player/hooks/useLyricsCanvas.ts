@@ -43,6 +43,12 @@ export function useLyricsCanvas(
   lyricsStyle: LyricsStyleId = DEFAULT_LYRICS_STYLE,
   useCustomColor = false,
   lyricsScale = 1,
+  textEffects?: {
+    textGlow: boolean;
+    glowSize: number;
+    textShadow: boolean;
+    shadowSize: number;
+  },
 ): LyricsCanvasHandle {
   const rendererRef = useRef<LyricsCanvasRenderer | null>(null);
   const pinnedRef = useRef(false);
@@ -166,6 +172,20 @@ export function useLyricsCanvas(
   useEffect(() => {
     rendererRef.current?.setLyricsScale(lyricsScale);
   }, [lyricsScale]);
+
+  const textGlow = textEffects?.textGlow ?? false;
+  const glowSize = textEffects?.glowSize ?? 0;
+  const textShadow = textEffects?.textShadow ?? false;
+  const shadowSize = textEffects?.shadowSize ?? 0;
+
+  useEffect(() => {
+    rendererRef.current?.setTextEffects({
+      textGlow,
+      glowSize,
+      textShadow,
+      shadowSize,
+    });
+  }, [textGlow, glowSize, textShadow, shadowSize]);
 
   return { rendererRef, edges, releasePin };
 }

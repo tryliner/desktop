@@ -30,6 +30,10 @@ export class LyricsScene {
   lyricsStyle: LyricsStyleId = DEFAULT_LYRICS_STYLE;
   useCustomColor = false;
   lyricsScale = 1;
+  textGlow = false;
+  glowSize = 0;
+  textShadow = false;
+  shadowSize = 0;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
@@ -83,6 +87,18 @@ export class LyricsScene {
 
   setUseCustomColor(enabled: boolean) {
     this.useCustomColor = enabled;
+  }
+
+  setTextEffects(effects: {
+    textGlow: boolean;
+    glowSize: number;
+    textShadow: boolean;
+    shadowSize: number;
+  }) {
+    this.textGlow = effects.textGlow;
+    this.glowSize = effects.glowSize;
+    this.textShadow = effects.textShadow;
+    this.shadowSize = effects.shadowSize;
   }
 
   setLyricsScale(scale: number) {

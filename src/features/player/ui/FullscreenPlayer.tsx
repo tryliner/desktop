@@ -141,7 +141,7 @@ export function FullscreenPlayer({
 
         <div
           className={cn(
-            "h-full min-h-0 flex flex-col relative overflow-hidden",
+            "h-full min-h-0 flex flex-col relative isolate overflow-hidden [contain:layout_paint]",
             isCompactLayout ? "grow-0 basis-0 px-0" : "grow basis-0 pl-2 pr-6",
           )}
         >

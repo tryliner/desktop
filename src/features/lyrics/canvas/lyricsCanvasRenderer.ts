@@ -120,6 +120,25 @@ export class LyricsCanvasRenderer {
     this.loop.poke();
   }
 
+  setTextEffects(effects: {
+    textGlow: boolean;
+    glowSize: number;
+    textShadow: boolean;
+    shadowSize: number;
+  }) {
+    if (
+      this.scene.textGlow === effects.textGlow &&
+      this.scene.glowSize === effects.glowSize &&
+      this.scene.textShadow === effects.textShadow &&
+      this.scene.shadowSize === effects.shadowSize
+    ) {
+      return;
+    }
+    this.scene.setTextEffects(effects);
+    this.signature = "";
+    this.loop.poke();
+  }
+
   setPinnedTop(pinned: boolean) {
     this.pinnedTop = pinned;
     this.follower.reset();
@@ -208,6 +227,10 @@ export class LyricsCanvasRenderer {
         color: this.scene.typography.color ?? "#ffffff",
         useCustomColor: this.scene.useCustomColor,
         scale: this.scene.lyricsScale,
+        textGlow: this.scene.textGlow,
+        glowSize: this.scene.glowSize,
+        textShadow: this.scene.textShadow,
+        shadowSize: this.scene.shadowSize,
       });
       if (!rendered) return "idle";
       return this.clock.playing() ? "animate" : "idle";
