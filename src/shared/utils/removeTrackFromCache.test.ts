@@ -5,6 +5,13 @@ import { lyricsCache } from "@/features/lyrics";
 import type { LyricsCandidate } from "@/shared/contracts/lyrics";
 import { useCachedTracksStore } from "@/features/library/cached/store/cachedTracksStore";
 import {
+  clearYoutubePlaylistCache,
+  readCachedYoutubePlaylist,
+  writeCachedYoutubePlaylist,
+} from "@/shared/youtube/account/accountPlaylistCache";
+import {
+  clearStorageCategories,
+  getStorageAnalytics,
   removeTrackFromCache,
   subscribeStorageAnalytics,
 } from "./cacheManager";
@@ -108,5 +115,34 @@ describe("removeTrackFromCache", () => {
       useCachedTracksStore.getState().items.map((item) => item.track.id),
     ).toEqual([otherTrack.id]);
     expect(analyticsUpdates).toBe(1);
+  });
+
+  it("includes cached YouTube playlists in metadata analytics and clears them with metadata cache", async () => {
+    await clearYoutubePlaylistCache();
+    await writeCachedYoutubePlaylist("rt_storage_test:", {
+      type: "playlist",
+      id: "LM",
+      title: "Liked Music",
+      trackCount: 1,
+      tracks: [
+        {
+          id: "vid_1",
+          title: "Track 1",
+          artists: [{ id: null, name: "Artist" }],
+          durationMs: 180_000,
+        },
+      ],
+    });
+
+    const analytics = await getStorageAnalytics();
+    const metadata = analytics.categories.find(
+      (category) => category.id === "metadata",
+    );
+    expect(metadata?.bytes ?? 0).toBeGreaterThan(0);
+
+    await clearStorageCategories(["metadata"]);
+    expect(
+      await readCachedYoutubePlaylist("rt_storage_test:", "LM"),
+    ).toBeNull();
   });
 });

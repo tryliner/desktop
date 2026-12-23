@@ -1,4 +1,5 @@
 import { untilAborted } from "@/shared/utils/abort";
+import { clearYoutubePlaylistCache } from "../account/accountPlaylistCache";
 import { getTvOauthClient } from "./tvOauthClient";
 import {
   pollTvDeviceToken,
@@ -124,7 +125,9 @@ export function getYoutubePageId(): string | null {
 
 export function selectYoutubePageId(next: string | null): void {
   if (next === getYoutubePageId()) return;
+  const previousKey = getYoutubeSessionKey();
   storePageId(next);
+  if (previousKey) void clearYoutubePlaylistCache(previousKey);
   notifyChanged();
 }
 
@@ -155,6 +158,7 @@ export async function completeYoutubeTvSignIn(
   code: TvDeviceCode,
   signal?: AbortSignal,
 ): Promise<YoutubeAuthTokens> {
+  const previousKey = getYoutubeSessionKey();
   const tokens = await pollTvDeviceToken(
     await getTvOauthClient(signal),
     code,
@@ -162,6 +166,10 @@ export async function completeYoutubeTvSignIn(
   );
   storePageId(null);
   save(tokens);
+  const nextKey = getYoutubeSessionKey();
+  if (previousKey && previousKey !== nextKey) {
+    void clearYoutubePlaylistCache(previousKey);
+  }
   return tokens;
 }
 
@@ -181,8 +189,10 @@ async function refresh(
     if (
       error instanceof YoutubeAuthError &&
       TERMINAL_REFRESH_ERRORS.has(error.code)
-    )
+    ) {
       save(null);
+      void clearYoutubePlaylistCache();
+    }
     throw error;
   }
 }
@@ -205,6 +215,7 @@ export async function signOutYoutube(): Promise<void> {
   const current = getYoutubeAuthTokens();
   storePageId(null);
   save(null);
+  await clearYoutubePlaylistCache();
   if (!current) return;
   await fetch(
     `${REVOKE_URL}?token=${encodeURIComponent(current.refreshToken)}`,
