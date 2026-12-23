@@ -3533,6 +3533,7 @@ export interface ApiRoutes {
       playedDurationMs: number;
       trackDurationMs?: number;
       completionRate: number;
+      ongoing?: boolean;
       completed?: boolean;
       skipped?: boolean;
       loopCount?: number;

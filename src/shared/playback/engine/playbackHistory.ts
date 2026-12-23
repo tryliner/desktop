@@ -11,6 +11,8 @@ import { log } from "@/shared/utils/logger";
 import { parsePlaybackContext } from "./playbackContext";
 
 const MAX_EVENT_DURATION_MS = 86_400_000;
+const HEARD_MS = 3000;
+const COUNTED_MS = 30000;
 
 const unknownTrackIds = new Set<string>();
 
@@ -27,6 +29,7 @@ export class PlaybackHistoryRecorder {
   private loopCount = 0;
   private hasSeekBackward = false;
   private context?: PlaybackContext;
+  private reports: Promise<void> = Promise.resolve();
   private readonly SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 
   private getOrCreateListeningSession(): string {
@@ -66,6 +69,10 @@ export class PlaybackHistoryRecorder {
     this.getOrCreateListeningSession();
   }
 
+  public isRecording(): boolean {
+    return this.activeTrackId !== null;
+  }
+
   public onPlaying() {
     const now = Date.now();
     this.lastTickTime = now;
@@ -94,7 +101,14 @@ export class PlaybackHistoryRecorder {
       if (this.lastTickTime !== null) {
         const delta = now - this.lastTickTime;
         if (delta > 0 && delta < 5000) {
+          const before = this.playedDurationMs;
           this.playedDurationMs += delta;
+          if (
+            [HEARD_MS, COUNTED_MS].some(
+              (mark) => before < mark && this.playedDurationMs >= mark,
+            )
+          )
+            void this.report(true);
         }
       }
       this.lastTickTime = now;
@@ -120,45 +134,7 @@ export class PlaybackHistoryRecorder {
   public flushCurrentTrack(): Promise<void> {
     if (!this.activeTrackId) return Promise.resolve();
     this.onPausedOrStopped();
-    let reported: Promise<void> = Promise.resolve();
-
-    const durationMs =
-      this.trackDurationMs > 0 ? this.trackDurationMs : this.playedDurationMs;
-    const rawRate =
-      durationMs > 0
-        ? this.playedDurationMs / durationMs
-        : this.completed
-          ? 1.0
-          : 0.0;
-    const completionRate = Math.min(1.0, Math.max(0.0, rawRate));
-    const isSkipped = !this.completed && this.playedDurationMs < 30000;
-
-    if (
-      (this.playedDurationMs >= 3000 || this.completed) &&
-      !isLocalTrackId(this.activeTrackId) &&
-      !unknownTrackIds.has(this.activeTrackId)
-    ) {
-      reported = this.sendEvent({
-        playbackSessionId: this.playbackSessionId,
-        listeningSessionId: this.getOrCreateListeningSession(),
-        trackId: this.activeTrackId,
-        playedDurationMs: Math.min(
-          MAX_EVENT_DURATION_MS,
-          Math.round(this.playedDurationMs),
-        ),
-        trackDurationMs:
-          this.trackDurationMs > 0 &&
-          this.trackDurationMs <= MAX_EVENT_DURATION_MS
-            ? Math.round(this.trackDurationMs)
-            : undefined,
-        completionRate: Number(completionRate.toFixed(4)),
-        completed: this.completed,
-        skipped: isSkipped,
-        loopCount: Math.min(10_000, this.loopCount),
-        hasSeekBackward: this.hasSeekBackward,
-        context: this.context,
-      });
-    }
+    const reported = this.report(false);
 
     this.activeTrackId = null;
     this.activeTrack = null;
@@ -169,6 +145,43 @@ export class PlaybackHistoryRecorder {
     this.loopCount = 0;
     this.hasSeekBackward = false;
     return reported;
+  }
+
+  private report(ongoing: boolean): Promise<void> {
+    if (
+      !this.activeTrackId ||
+      (this.playedDurationMs < HEARD_MS && !this.completed) ||
+      isLocalTrackId(this.activeTrackId) ||
+      unknownTrackIds.has(this.activeTrackId)
+    )
+      return Promise.resolve();
+    const durationMs =
+      this.trackDurationMs > 0 ? this.trackDurationMs : this.playedDurationMs;
+    const rate = durationMs > 0 ? this.playedDurationMs / durationMs : 1;
+    const payload: RecordPlaybackEventRequest = {
+      playbackSessionId: this.playbackSessionId,
+      listeningSessionId: this.getOrCreateListeningSession(),
+      trackId: this.activeTrackId,
+      playedDurationMs: Math.min(
+        MAX_EVENT_DURATION_MS,
+        Math.round(this.playedDurationMs),
+      ),
+      trackDurationMs:
+        this.trackDurationMs > 0 &&
+        this.trackDurationMs <= MAX_EVENT_DURATION_MS
+          ? Math.round(this.trackDurationMs)
+          : undefined,
+      completionRate: Number(Math.min(1, rate).toFixed(4)),
+      ongoing,
+      completed: this.completed,
+      skipped:
+        !ongoing && !this.completed && this.playedDurationMs < COUNTED_MS,
+      loopCount: Math.min(10_000, this.loopCount),
+      hasSeekBackward: this.hasSeekBackward,
+      context: this.context,
+    };
+    this.reports = this.reports.then(() => this.sendEvent(payload));
+    return this.reports;
   }
 
   private sendEvent(payload: RecordPlaybackEventRequest): Promise<void> {

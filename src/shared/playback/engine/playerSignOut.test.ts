@@ -62,11 +62,10 @@ describe("playerEngine.stopAndClear", () => {
     let finishReport: () => void = () => {};
     const report = vi
       .spyOn(api, "recordPlaybackEvent")
-      .mockImplementation(
-        () =>
-          new Promise(
-            (resolve) => (finishReport = () => resolve(undefined as never)),
-          ),
+      .mockImplementation(({ ongoing }) =>
+        ongoing
+          ? Promise.resolve()
+          : new Promise((resolve) => (finishReport = resolve)),
       );
     let now = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -81,10 +80,11 @@ describe("playerEngine.stopAndClear", () => {
     const stopping = playerEngine.stopAndClear().then(() => {
       done = true;
     });
-    await Promise.resolve();
-    expect(report).toHaveBeenCalledWith(
-      expect.objectContaining({ trackId: "d" }),
-    );
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2));
+    expect(report.mock.calls.map(([event]) => event)).toEqual([
+      expect.objectContaining({ trackId: "d", ongoing: true, skipped: false }),
+      expect.objectContaining({ trackId: "d", ongoing: false, skipped: true }),
+    ]);
     expect(done).toBe(false);
     finishReport();
     await stopping;

@@ -144,6 +144,8 @@ class PlayerEngine {
         if (this.remote) return;
 
         if (state.status === "playing") {
+          if (state.currentTrack && !this.history.isRecording())
+            this.history.startTrack(state.currentTrack, state.playbackContext);
           this.history.onTick(true);
         } else {
           this.history.onTick(false);
