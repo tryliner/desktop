@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ImportReview } from "@/shared/api";
+import type { ImportReview, Track } from "@/shared/contracts";
 
 export interface LibraryItemDetail {
   id: string;
@@ -104,17 +104,19 @@ interface ModalState {
   importReviewOpen: boolean;
   importReviewJobId: string | null;
   importReviewPrefetched: ImportReview[] | null;
-  importReviewApprovedTracks: any[] | null;
+  importReviewApprovedTracks: Track[] | null;
   openImportReview: (
     jobId: string,
     prefetchedItems?: ImportReview[],
-    approvedTracks?: any[],
+    approvedTracks?: Track[],
   ) => void;
   closeImportReview: () => void;
 
   // Search modal / panel
   searchOpen: boolean;
-  openSearch: () => void;
+  searchInitialQuery: string | null;
+  openSearch: (initialQuery?: string) => void;
+  consumeSearchInitialQuery: () => void;
   closeSearch: () => void;
   toggleSearch: () => void;
 
@@ -220,9 +222,20 @@ export const useModalStore = create<ModalState>((set) => ({
     }),
 
   searchOpen: false,
-  openSearch: () => set({ searchOpen: true }),
-  closeSearch: () => set({ searchOpen: false }),
-  toggleSearch: () => set((state) => ({ searchOpen: !state.searchOpen })),
+  searchInitialQuery: null,
+  openSearch: (initialQuery) =>
+    set({
+      searchOpen: true,
+      searchInitialQuery:
+        typeof initialQuery === "string" ? initialQuery.trim() || null : null,
+    }),
+  consumeSearchInitialQuery: () => set({ searchInitialQuery: null }),
+  closeSearch: () => set({ searchOpen: false, searchInitialQuery: null }),
+  toggleSearch: () =>
+    set((state) => ({
+      searchOpen: !state.searchOpen,
+      ...(state.searchOpen ? { searchInitialQuery: null } : {}),
+    })),
 
   settingsOpen: false,
   openSettings: () => set({ settingsOpen: true }),
