@@ -20,6 +20,7 @@ import {
   FastForwardLine,
   FastRewindLine,
   ExternalLinkLine,
+  Cursor3Line,
 } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { ConfirmPill, useToast } from "@/shared/ui";
@@ -76,6 +77,7 @@ const OPTIONAL_GLOBAL_ICONS: Record<
   volumeDown: VolumeSmall,
   toggleMute: VolumeCross,
   showMainWindow: ExternalLinkLine,
+  toggleOverlayClickThrough: Cursor3Line,
 };
 
 export function ShortcutsTab({
@@ -251,6 +253,14 @@ export function ShortcutsTab({
         desc:
           t("settings.shortcuts.show_main_window_desc") ||
           "Bring the main Liner window to the front.",
+      },
+      toggleOverlayClickThrough: {
+        title:
+          t("settings.shortcuts.toggle_overlay_click_through") ||
+          "Toggle overlay click-through",
+        desc:
+          t("settings.shortcuts.toggle_overlay_click_through_desc") ||
+          "Switch overlay click-through mode on or off from anywhere without leaving a game.",
       },
     }),
     [t],

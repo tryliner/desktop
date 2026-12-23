@@ -46,6 +46,7 @@ import {
   DEFAULT_ACCENT,
   useAccentStore,
 } from "@/features/settings/store/accentStore";
+import { useOverlaySettingsStore } from "../store/overlaySettingsStore";
 import { useOverlaySync } from "./useOverlaySync";
 
 const TICK_MS = 250;
@@ -70,6 +71,8 @@ describe("useOverlaySync ipc volume", () => {
   let container: HTMLDivElement;
   let root: Root;
   let sent: Array<Record<string, unknown>>;
+  let settingsChanged: ((patch: Record<string, unknown>) => void) | null;
+  let pushedSettings: Array<Record<string, unknown>>;
 
   function mount() {
     window.linerElectron = {
@@ -78,8 +81,18 @@ describe("useOverlaySync ipc volume", () => {
         sent.push(state);
       },
       onOverlayAction: () => () => {},
+      onOverlaySettingsChanged: (
+        cb: (patch: Record<string, unknown>) => void,
+      ) => {
+        settingsChanged = cb;
+        return () => {
+          settingsChanged = null;
+        };
+      },
       setOverlayAuthenticated: () => {},
-      updateOverlaySettings: () => {},
+      updateOverlaySettings: (patch: Record<string, unknown>) => {
+        pushedSettings.push(patch);
+      },
       closeOverlay: () => {},
     } as never;
     act(() => {
@@ -98,6 +111,9 @@ describe("useOverlaySync ipc volume", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sent = [];
+    settingsChanged = null;
+    pushedSettings = [];
+    useOverlaySettingsStore.setState({ clickThrough: false });
     usePlayerStore.setState({
       status: "playing",
       currentTrack: track("a"),
@@ -183,5 +199,17 @@ describe("useOverlaySync ipc volume", () => {
     sent = [];
     for (let t = 2_000; t < 8_000; t += TICK_MS * 1.5) tick(Math.round(t));
     expect(sent).toHaveLength(0);
+  });
+
+  it("syncs clickThrough on mount and mirrors main-process toggles into the store", () => {
+    mount();
+    expect(pushedSettings[0]).toMatchObject({ clickThrough: false });
+    expect(sent.at(-1)).toMatchObject({ clickThrough: false });
+
+    pushedSettings = [];
+    act(() => settingsChanged?.({ clickThrough: true }));
+    expect(useOverlaySettingsStore.getState().clickThrough).toBe(true);
+    expect(pushedSettings).toHaveLength(0);
+    expect(sent.at(-1)).toMatchObject({ clickThrough: true });
   });
 });

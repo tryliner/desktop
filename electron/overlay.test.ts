@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const electron = vi.hoisted(() => {
@@ -17,6 +20,7 @@ const electron = vi.hoisted(() => {
   class FakeWindow extends EventEmitter {
     webContents = new FakeContents();
     visible: boolean;
+    focusable: boolean;
     destroyed = false;
     bounds: { x: number; y: number; width: number; height: number };
     loadFile = vi.fn(async () => {});
@@ -27,9 +31,14 @@ const electron = vi.hoisted(() => {
     hide = vi.fn(() => {
       this.visible = false;
     });
+    setIgnoreMouseEvents = vi.fn();
+    setFocusable = vi.fn((value: boolean) => {
+      this.focusable = value;
+    });
     constructor(
       options: {
         show?: boolean;
+        focusable?: boolean;
         x?: number;
         y?: number;
         width?: number;
@@ -38,6 +47,7 @@ const electron = vi.hoisted(() => {
     ) {
       super();
       this.visible = options.show ?? true;
+      this.focusable = options.focusable ?? true;
       this.bounds = {
         x: options.x ?? 0,
         y: options.y ?? 0,
@@ -78,11 +88,22 @@ const electron = vi.hoisted(() => {
   }
 
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const defaultUserData = () =>
+    require("node:os").tmpdir() + "/liner-overlay-test-missing";
+  let userDataDir = defaultUserData();
+  const globalShortcut = {
+    register: vi.fn((_accelerator: string, _callback: () => void) => true),
+    unregister: vi.fn((_accelerator: string) => {}),
+  };
   return {
     ipcOn,
     handlers,
     windows,
     FakeWindow,
+    globalShortcut,
+    setUserDataDir: (dir?: string) => {
+      userDataDir = dir ?? defaultUserData();
+    },
     module: {
       BrowserWindow: FakeWindow,
       ipcMain: {
@@ -94,11 +115,11 @@ const electron = vi.hoisted(() => {
       screen: {
         getPrimaryDisplay: () => display,
         getDisplayMatching: () => display,
+        getCursorScreenPoint: () => ({ x: 0, y: 0 }),
       },
-      globalShortcut: { register: () => true, unregister: () => {} },
+      globalShortcut,
       app: {
-        getPath: () =>
-          require("node:os").tmpdir() + "/liner-overlay-test-missing",
+        getPath: () => userDataDir,
       },
     },
   };
@@ -142,9 +163,21 @@ function setup(signedIn = true) {
 }
 
 describe("OverlayManager", () => {
+  const tempDirs: string[] = [];
+
+  function useTempUserData() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "liner-overlay-test-"));
+    tempDirs.push(dir);
+    electron.setUserDataDir(dir);
+    return dir;
+  }
+
   beforeEach(() => {
     vi.useFakeTimers();
     electron.windows.length = 0;
+    electron.setUserDataDir();
+    electron.globalShortcut.register.mockClear();
+    electron.globalShortcut.unregister.mockClear();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -152,6 +185,11 @@ describe("OverlayManager", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    electron.setUserDataDir();
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop()!;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("does not build a hidden overlay just for being signed in", async () => {
@@ -526,5 +564,162 @@ describe("OverlayManager", () => {
     manager.showOverlay();
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(overlay.isDestroyed()).toBe(false);
+  });
+
+  it("defaults click-through to false and creates a focusable overlay window", async () => {
+    const { manager, overlays, ready } = setup();
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: false });
+    manager.showOverlay();
+    const [overlay] = overlays();
+    ready(overlay);
+    expect(overlay.focusable).toBe(true);
+    expect(overlay.setIgnoreMouseEvents).not.toHaveBeenCalledWith(
+      true,
+      expect.anything(),
+    );
+  });
+
+  it("applies click-through and non-focusable state when creating and showing the overlay", async () => {
+    const { manager, overlays, ready } = setup();
+    electron.ipcOn.get("overlay:update-settings")?.({}, { clickThrough: true });
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: true });
+
+    manager.showOverlay();
+    const [overlay] = overlays();
+    expect(overlay.focusable).toBe(false);
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenCalledWith(true, {
+      forward: true,
+    });
+    expect(overlay.setFocusable).toHaveBeenCalledWith(false);
+
+    overlay.setIgnoreMouseEvents.mockClear();
+    ready(overlay);
+    expect(overlay.showInactive).toHaveBeenCalledTimes(1);
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenCalledWith(true, {
+      forward: true,
+    });
+  });
+
+  it("toggles mouse ignore and focusable dynamically on an existing overlay", () => {
+    const { manager, main, overlays, ready } = setup();
+    manager.showOverlay();
+    const [overlay] = overlays();
+    ready(overlay);
+
+    main.webContents.send.mockClear();
+    overlay.webContents.send.mockClear();
+
+    electron.ipcOn.get("overlay:update-settings")?.({}, { clickThrough: true });
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, {
+      forward: true,
+    });
+    expect(overlay.setFocusable).toHaveBeenLastCalledWith(false);
+    expect(main.webContents.send).toHaveBeenCalledWith(
+      "overlay:settings-changed",
+      { clickThrough: true },
+    );
+    expect(overlay.webContents.send).toHaveBeenCalledWith(
+      "overlay:settings-changed",
+      { clickThrough: true },
+    );
+
+    electron.ipcOn.get("overlay:update-settings")?.(
+      {},
+      { clickThrough: false },
+    );
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenLastCalledWith(false);
+    expect(overlay.setFocusable).toHaveBeenLastCalledWith(true);
+    expect(main.webContents.send).toHaveBeenCalledWith(
+      "overlay:settings-changed",
+      { clickThrough: false },
+    );
+    expect(overlay.webContents.send).toHaveBeenCalledWith(
+      "overlay:settings-changed",
+      { clickThrough: false },
+    );
+  });
+
+  it("persists click-through in overlay-settings.json and restores it on launch", async () => {
+    const dir = useTempUserData();
+    setup();
+    electron.ipcOn.get("overlay:update-settings")?.({}, { clickThrough: true });
+
+    const saved = JSON.parse(
+      fs.readFileSync(path.join(dir, "overlay-settings.json"), "utf8"),
+    );
+    expect(saved.clickThrough).toBe(true);
+
+    electron.windows.length = 0;
+    const { manager, overlays, ready } = setup();
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: true });
+    manager.showOverlay();
+    const [overlay] = overlays();
+    ready(overlay);
+    expect(overlay.focusable).toBe(false);
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenCalledWith(true, {
+      forward: true,
+    });
+  });
+
+  it("toggles click-through via the global shortcut and persists the state", async () => {
+    const dir = useTempUserData();
+    const { manager, main, overlays, ready } = setup();
+    manager.showOverlay();
+    const [overlay] = overlays();
+    ready(overlay);
+
+    electron.ipcOn.get("overlay:update-settings")?.(
+      {},
+      { mediaShortcuts: { toggleOverlayClickThrough: "Alt+Shift+C" } },
+    );
+    const registration = electron.globalShortcut.register.mock.calls.find(
+      ([accelerator]) => accelerator === "Alt+Shift+C",
+    );
+    expect(registration).toBeDefined();
+    const trigger = registration![1];
+
+    main.webContents.send.mockClear();
+    overlay.webContents.send.mockClear();
+    trigger();
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: true });
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, {
+      forward: true,
+    });
+    expect(overlay.setFocusable).toHaveBeenLastCalledWith(false);
+    expect(main.webContents.send).toHaveBeenCalledWith(
+      "overlay:settings-changed",
+      { clickThrough: true },
+    );
+    expect(
+      JSON.parse(
+        fs.readFileSync(path.join(dir, "overlay-settings.json"), "utf8"),
+      ).clickThrough,
+    ).toBe(true);
+
+    trigger();
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: false });
+    expect(overlay.setIgnoreMouseEvents).toHaveBeenLastCalledWith(false);
+    expect(overlay.setFocusable).toHaveBeenLastCalledWith(true);
+    expect(
+      JSON.parse(
+        fs.readFileSync(path.join(dir, "overlay-settings.json"), "utf8"),
+      ).clickThrough,
+    ).toBe(false);
+
+    electron.ipcOn.get("overlay:update-settings")?.({}, { enabled: false });
+    trigger();
+    expect(
+      await electron.handlers.get("overlay:get-settings")?.(),
+    ).toMatchObject({ clickThrough: false });
   });
 });
