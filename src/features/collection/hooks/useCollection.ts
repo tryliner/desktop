@@ -1,21 +1,23 @@
 import { useEffect, useState } from "react";
 import { api, mediaUrl, toClientTrack } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
-import type { Track } from "@/shared/types";
-import { YOUTUBE_THUMBNAIL_HOST } from "@/shared/youtube";
+import {
+  getYoutubeSessionKey,
+  onYoutubeAuthChanged,
+  YOUTUBE_THUMBNAIL_HOST,
+} from "@/shared/youtube";
 import { getDailyMixArtists } from "@/features/home/hooks/useDailyMixes";
+import {
+  collectionCacheKey,
+  decodeCollectionId,
+  formatPlaylistCollection,
+  hydrateAndRefreshYoutubePlaylist,
+  isYoutubePlaylistCandidate,
+  peekCachedYoutubeCollection,
+  type CollectionPageData,
+} from "../lib/youtubePlaylistSync";
 
-export interface CollectionPageData {
-  type?: "playlist" | "album";
-  title: string;
-  author?: string;
-  artists?: { id: string | null; name: string }[];
-  description?: string;
-  year?: number;
-  coverUrl: string;
-  tracks: Track[];
-  isDailyMix?: boolean;
-}
+export type { CollectionPageData };
 
 const COLLECTION_STALE_MS = 5 * 60 * 1000;
 
@@ -23,7 +25,7 @@ async function loadCollection(
   type: string,
   id: string,
 ): Promise<CollectionPageData> {
-  const decodedId = id ? decodeURIComponent(id) : "";
+  const decodedId = decodeCollectionId(id);
 
   if (type === "playlist" && id.startsWith("daily-mix-")) {
     const mixesRes = await api.getDailyMixes();
@@ -37,7 +39,7 @@ async function loadCollection(
         clientTracks,
         4,
       );
-      const formatted: CollectionPageData = {
+      return {
         type: "playlist",
         title: found.title,
         author:
@@ -46,65 +48,80 @@ async function loadCollection(
         tracks: clientTracks,
         isDailyMix: true,
       };
-      return formatted;
     }
   }
 
-  const collection =
-    type === "playlist" ? await api.getPlaylist(id) : await api.getAlbum(id);
+  if (type === "playlist") {
+    return formatPlaylistCollection(await api.getPlaylist(id));
+  }
 
+  const collection = await api.getAlbum(id);
   const collectionCoverUrl = collection.cover
     ? mediaUrl(collection.cover.url)
     : "";
   const tracks = collection.tracks.map((t) => {
     const clientTrack = toClientTrack(t);
-    let updated = clientTrack;
-    if (collection.type === "album") {
-      const albumData = {
-        id: decodedId,
-        title: collection.title,
-      };
-      updated = {
-        ...updated,
-        album: updated.album?.id ? updated.album : albumData,
-      };
-      if (
-        collectionCoverUrl &&
-        (!updated.coverUrl || updated.coverUrl.includes(YOUTUBE_THUMBNAIL_HOST))
-      ) {
-        updated = { ...updated, coverUrl: collectionCoverUrl };
-      }
+    const albumData = {
+      id: decodedId,
+      title: collection.title,
+    };
+    let updated = {
+      ...clientTrack,
+      album: clientTrack.album?.id ? clientTrack.album : albumData,
+    };
+    if (
+      collectionCoverUrl &&
+      (!updated.coverUrl || updated.coverUrl.includes(YOUTUBE_THUMBNAIL_HOST))
+    ) {
+      updated = { ...updated, coverUrl: collectionCoverUrl };
     }
     return updated;
   });
 
-  const formatted: CollectionPageData = {
+  return {
     type: collection.type,
     title: collection.title,
-    author: collection.type === "playlist" ? collection.author : undefined,
-    artists: collection.type === "album" ? collection.artists : undefined,
-    description:
-      collection.type === "playlist" ? collection.description : undefined,
+    artists: collection.artists,
     year: collection.year,
     coverUrl: collectionCoverUrl,
     tracks,
   };
-  return formatted;
 }
 
 export function fetchCollection(
   type: string,
   id: string,
 ): Promise<CollectionPageData> {
+  const cacheKey = collectionCacheKey(type, id);
   return queryCache
-    .fetchWithSwr(`collection:${type}:${id}`, () => loadCollection(type, id), {
+    .fetchWithSwr(cacheKey, () => loadCollection(type, id), {
       staleTimeMs: COLLECTION_STALE_MS,
     })
     .then(({ data }) => data);
 }
 
 export function prefetchCollection(type: string, id: string): void {
-  const cacheKey = `collection:${type}:${id}`;
+  const accountKey = getYoutubeSessionKey();
+  const cacheKey = collectionCacheKey(type, id, accountKey);
+  if (queryCache.get(cacheKey) && !queryCache.isStale(cacheKey)) return;
+  if (isYoutubePlaylistCandidate(type, id, accountKey)) {
+    void hydrateAndRefreshYoutubePlaylist(
+      accountKey,
+      id,
+      cacheKey,
+      COLLECTION_STALE_MS,
+    )
+      .then((hydrated) => {
+        if (hydrated || queryCache.get(cacheKey)) return;
+        return queryCache.fetchWithSwr(
+          cacheKey,
+          () => loadCollection(type, id),
+          { staleTimeMs: COLLECTION_STALE_MS },
+        );
+      })
+      .catch(() => undefined);
+    return;
+  }
   if (queryCache.get(cacheKey)) return;
   void queryCache
     .fetchWithSwr(cacheKey, () => loadCollection(type, id), {
@@ -114,10 +131,19 @@ export function prefetchCollection(type: string, id: string): void {
 }
 
 export function useCollection(type: string | null, id: string | null) {
-  const cacheKey = type && id ? `collection:${type}:${id}` : null;
-  const cached = cacheKey
-    ? queryCache.get<CollectionPageData>(cacheKey)
-    : undefined;
+  const [youtubeSession, setYoutubeSession] = useState(getYoutubeSessionKey);
+  useEffect(
+    () => onYoutubeAuthChanged(() => setYoutubeSession(getYoutubeSessionKey())),
+    [],
+  );
+
+  const cacheKey =
+    type && id ? collectionCacheKey(type, id, youtubeSession) : null;
+  const cached =
+    cacheKey && type && id
+      ? (queryCache.get<CollectionPageData>(cacheKey) ??
+        peekCachedYoutubeCollection(type, id, youtubeSession))
+      : undefined;
   const [data, setData] = useState<CollectionPageData | null>(cached ?? null);
   const [loading, setLoading] = useState<boolean>(
     !cached && Boolean(type && id),
@@ -130,7 +156,9 @@ export function useCollection(type: string | null, id: string | null) {
       return;
     }
 
-    const initial = queryCache.get<CollectionPageData>(cacheKey);
+    const cachedInQuery = queryCache.get<CollectionPageData>(cacheKey);
+    const initial =
+      cachedInQuery ?? peekCachedYoutubeCollection(type, id, youtubeSession);
     if (initial) {
       setData(initial);
       setLoading(false);
@@ -151,28 +179,60 @@ export function useCollection(type: string | null, id: string | null) {
       },
     );
 
-    void queryCache
-      .fetchWithSwr(cacheKey, () => loadCollection(type, id), {
-        staleTimeMs: COLLECTION_STALE_MS,
-      })
-      .then(({ data: result }) => {
-        if (active) {
-          setData(result);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active && !queryCache.get(cacheKey)) {
-          setData(null);
-          setLoading(false);
-        }
-      });
+    const fetchFromNetwork = () => {
+      void queryCache
+        .fetchWithSwr(cacheKey, () => loadCollection(type, id), {
+          staleTimeMs: COLLECTION_STALE_MS,
+        })
+        .then(({ data: result }) => {
+          if (active) {
+            setData(result);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          if (active && !queryCache.get(cacheKey)) {
+            setData(null);
+            setLoading(false);
+          }
+        });
+    };
+
+    if (cachedInQuery && !queryCache.isStale(cacheKey)) {
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    }
+
+    if (isYoutubePlaylistCandidate(type, id, youtubeSession)) {
+      void hydrateAndRefreshYoutubePlaylist(
+        youtubeSession,
+        id,
+        cacheKey,
+        COLLECTION_STALE_MS,
+      )
+        .then((hydrated) => {
+          if (!active) return;
+          if (hydrated) {
+            setData((prev) => prev ?? hydrated);
+            setLoading(false);
+            return;
+          }
+          fetchFromNetwork();
+        })
+        .catch(() => {
+          if (active) fetchFromNetwork();
+        });
+    } else {
+      fetchFromNetwork();
+    }
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [type, id, cacheKey]);
+  }, [type, id, cacheKey, youtubeSession]);
 
   return { data, loading };
 }

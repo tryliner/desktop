@@ -67,6 +67,8 @@ into the encrypted files above on first launch and then removed.
 
 - **CacheStorage** and the service worker folder hold cover images.
 - **HTTP cache** (`Cache`, `Code Cache`) is Chromium's own.
+- **IndexedDB `liner_youtube_playlists_v1`** holds cached linked YouTube playlists
+  and summaries scoped to the active YouTube account (`src/shared/youtube/account/accountPlaylistCache.ts`).
 - In-memory only: `queryCache` (album and playlist pages, stale after 5 minutes,
   dropped after 30) and the lyrics LRU.
 
@@ -80,7 +82,7 @@ into the encrypted files above on first launch and then removed.
 | Audio    | `audio` and `tracks` stores, then **every** `*.indexeddb.blob` folder and `blob_storage`; with all categories selected, the whole IndexedDB |
 | Covers   | CacheStorage and the service worker folder                                                                                                  |
 | Lyrics   | `lyrics` store, `liner_lyrics_*` keys and the lyrics session                                                                                |
-| Metadata | `artists` store, `queryCache`, search caches and search history                                                                             |
+| Metadata | `artists` store, `queryCache`, linked YouTube playlist cache, search caches and search history                                              |
 | Any      | Chromium's HTTP cache                                                                                                                       |
 
 Never removed: the sign-in sessions, `liner_locale`, `theme`, settings stores and

@@ -7,9 +7,10 @@ import {
   type SearchResult,
   type SearchType,
 } from "@liner/ytmusic";
+import { writeCachedYoutubePlaylist } from "./account/accountPlaylistCache";
 import { fetchYoutubeAccountPlaylist } from "./account/accountPlaylistDetails";
 import { isAccountPlaylistId } from "./account/accountPlaylists";
-import { isYoutubeSignedIn } from "./auth/youtubeAuthSession";
+import { getYoutubeSessionKey } from "./auth/youtubeAuthSession";
 import {
   postInnertube,
   type InnertubeEndpoint,
@@ -20,10 +21,15 @@ const request: InnertubeRequest = (endpoint, body, options) =>
 
 export const innertubeCatalog = createYouTubeMusic({
   request,
-  accountPlaylist: async (playlistId, signal) =>
-    isYoutubeSignedIn() && isAccountPlaylistId(playlistId)
-      ? fetchYoutubeAccountPlaylist(playlistId, signal)
-      : null,
+  accountPlaylist: async (playlistId, signal) => {
+    const accountKey = getYoutubeSessionKey();
+    if (!accountKey || !isAccountPlaylistId(playlistId)) return null;
+    const playlist = await fetchYoutubeAccountPlaylist(playlistId, signal);
+    if (playlist && getYoutubeSessionKey() === accountKey) {
+      void writeCachedYoutubePlaylist(accountKey, playlist);
+    }
+    return playlist;
+  },
 });
 
 export function searchRaw(
