@@ -21,6 +21,8 @@ describe("OverlayPlayer animation loop", () => {
   let rafCalls: number;
   let visibility: ((visible: boolean) => void) | null;
   let pushState: ((state: unknown) => void) | null;
+  let pushSettings: ((patch: Record<string, unknown>) => void) | null;
+  let actions: unknown[];
   let initialState: Record<string, unknown>;
 
   async function mount() {
@@ -31,12 +33,20 @@ describe("OverlayPlayer animation loop", () => {
         pushState = cb;
         return () => {};
       },
+      onOverlaySettingsChanged: (
+        cb: (patch: Record<string, unknown>) => void,
+      ) => {
+        pushSettings = cb;
+        return () => {};
+      },
       onOverlayVisibility: (cb: (visible: boolean) => void) => {
         visibility = cb;
         return () => {};
       },
       overlayReady: () => {},
-      sendOverlayAction: () => {},
+      sendOverlayAction: (action: unknown) => {
+        actions.push(action);
+      },
     } as never;
     await act(async () => {
       root.render(<OverlayPlayer />);
@@ -64,6 +74,8 @@ describe("OverlayPlayer animation loop", () => {
     rafCalls = 0;
     visibility = null;
     pushState = null;
+    pushSettings = null;
+    actions = [];
     initialState = { ...playingState };
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       rafCalls += 1;
@@ -149,5 +161,29 @@ describe("OverlayPlayer animation loop", () => {
     await advance(100);
     expect(progressPercent()).toBeGreaterThan(24.9);
     expect(progressPercent()).toBeLessThan(25.5);
+  });
+
+  it("disables card interactions while click-through mode is enabled", async () => {
+    await mount();
+    const rootEl = () =>
+      container.querySelector<HTMLElement>("[data-click-through]");
+    expect(rootEl()?.dataset.clickThrough).toBe("false");
+
+    await act(async () => pushSettings?.({ clickThrough: true }));
+    expect(rootEl()?.dataset.clickThrough).toBe("true");
+
+    const card = rootEl()!.firstElementChild as HTMLElement;
+    expect(card.className).toContain("pointer-events-none");
+    act(() => {
+      card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(actions).not.toContainEqual({ type: "focusMainWindow" });
+
+    await act(async () => pushSettings?.({ clickThrough: false }));
+    expect(rootEl()?.dataset.clickThrough).toBe("false");
+    act(() => {
+      card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(actions).toContainEqual({ type: "focusMainWindow" });
   });
 });

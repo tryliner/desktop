@@ -122,6 +122,23 @@ describe("shortcutsStore", () => {
         mediaShortcuts: expect.objectContaining({ playPause: "" }),
       }),
     );
+
+    expect(useShortcutsStore.getState().global.toggleOverlayClickThrough).toBe(
+      "",
+    );
+    useShortcutsStore
+      .getState()
+      .setGlobalShortcut("toggleOverlayClickThrough", "Alt+Shift+C");
+    expect(useShortcutsStore.getState().global.toggleOverlayClickThrough).toBe(
+      "Alt+Shift+C",
+    );
+    expect(updateOverlaySettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mediaShortcuts: expect.objectContaining({
+          toggleOverlayClickThrough: "Alt+Shift+C",
+        }),
+      }),
+    );
   });
 
   it("picks up shortcuts another window saved", async () => {

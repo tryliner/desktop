@@ -764,6 +764,8 @@
       "miniplayer_desc": "Active when the desktop overlay miniplayer is focused.",
       "toggle_overlay": "Toggle miniplayer overlay",
       "toggle_overlay_desc": "Show or hide the floating desktop overlay from anywhere in the OS.",
+      "toggle_overlay_click_through": "Toggle overlay click-through",
+      "toggle_overlay_click_through_desc": "Switch overlay click-through mode on or off from anywhere without leaving a game.",
       "quick_like_song": "Quick like current song",
       "quick_like_song_desc": "Like or unlike current playing track system-wide without focusing the player.",
       "show_main_window": "Show Liner",
@@ -872,6 +874,10 @@
       "always_on_top": {
         "title": "Always on top",
         "description": "Keep the overlay floating above other windows."
+      },
+      "click_through": {
+        "title": "Click-through mode",
+        "description": "Let mouse clicks pass through the overlay so it never steals focus over fullscreen games."
       },
       "mascot": {
         "title": "Claude my beloved",

@@ -40,7 +40,7 @@ export type GlobalShortcutStatus = Partial<
 >;
 
 const MEDIA_OVERLAY_ACTIONS: Record<
-  Exclude<MediaShortcutAction, "showMainWindow">,
+  Exclude<MediaShortcutAction, "showMainWindow" | "toggleOverlayClickThrough">,
   { type: string; payload?: Record<string, unknown> }
 > = {
   playPause: { type: "togglePlay" },
@@ -65,6 +65,7 @@ export interface OverlaySettings {
   autoShowOnBlur?: boolean;
   rememberPosition?: boolean;
   customPosition?: { x: number; y: number } | null;
+  clickThrough?: boolean;
 }
 
 const CYRILLIC_TO_QWERTY: Record<string, string> = {
@@ -208,6 +209,7 @@ export class OverlayManager {
   private rememberPosition = false;
   private customPosition: { x: number; y: number } | null = null;
   private alwaysOnTop = true;
+  private clickThrough = false;
   private wasAutoOpened = false;
   private isAuthenticated = false;
   // set once the app is quitting: nothing may create a window or grab a shortcut again
@@ -270,6 +272,10 @@ export class OverlayManager {
     if (!this.isAuthenticated) return;
     if (action === "showMainWindow") {
       this.focusMainWindow();
+      return;
+    }
+    if (action === "toggleOverlayClickThrough") {
+      if (this.enabled) this.toggleClickThrough();
       return;
     }
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
@@ -339,6 +345,9 @@ export class OverlayManager {
   private revealWindow() {
     const win = this.overlayWindow;
     if (!win || win.isDestroyed()) return;
+    if (this.clickThrough) {
+      this.applyClickThrough();
+    }
     const compositor = this.compositor;
     if (!compositor) {
       win.showInactive();
@@ -347,6 +356,9 @@ export class OverlayManager {
     }
     void compositor.captureFocus().finally(() => {
       if (win.isDestroyed()) return;
+      if (this.clickThrough) {
+        this.applyClickThrough();
+      }
       win.showInactive();
       void this.placeWithCompositor().then(() => {
         setTimeout(() => {
@@ -404,6 +416,9 @@ export class OverlayManager {
         if (typeof data.rememberPosition === "boolean") {
           this.rememberPosition = data.rememberPosition;
         }
+        if (typeof data.clickThrough === "boolean") {
+          this.clickThrough = data.clickThrough;
+        }
         const saved = data.customPosition;
         if (
           this.rememberPosition &&
@@ -419,27 +434,70 @@ export class OverlayManager {
     }
   }
 
+  public getSettings(): OverlaySettings {
+    return {
+      enabled: this.enabled,
+      position: this.position,
+      shortcut: this.shortcut,
+      likeShortcut: this.likeShortcut,
+      mediaShortcuts: this.mediaShortcuts.getBindings(),
+      volumeHoldRepeats: this.volumeHoldRepeats,
+      autoShowOnMinimize: this.autoShowOnMinimize,
+      alwaysOnTop: this.alwaysOnTop,
+      autoShowOnBlur: this.autoShowOnBlur,
+      rememberPosition: this.rememberPosition,
+      customPosition: this.customPosition,
+      clickThrough: this.clickThrough,
+    };
+  }
+
   private savePersistedSettings() {
     try {
       const filePath = this.getSettingsFilePath();
       if (!filePath) return;
-      const data: OverlaySettings = {
-        enabled: this.enabled,
-        position: this.position,
-        shortcut: this.shortcut,
-        likeShortcut: this.likeShortcut,
-        mediaShortcuts: this.mediaShortcuts.getBindings(),
-        volumeHoldRepeats: this.volumeHoldRepeats,
-        autoShowOnMinimize: this.autoShowOnMinimize,
-        alwaysOnTop: this.alwaysOnTop,
-        autoShowOnBlur: this.autoShowOnBlur,
-        rememberPosition: this.rememberPosition,
-        customPosition: this.customPosition,
-      };
+      const data = this.getSettings();
       fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
     } catch (e) {
       console.warn("[overlay] Could not write overlay-settings.json:", e);
     }
+  }
+
+  private broadcastOverlaySettings(patch: Partial<OverlaySettings>) {
+    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+      this.mainWindow.webContents.send("overlay:settings-changed", patch);
+    }
+    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
+      this.overlayWindow.webContents.send("overlay:settings-changed", patch);
+    }
+  }
+
+  private applyClickThrough() {
+    const win = this.overlayWindow;
+    if (!win || win.isDestroyed()) return;
+    if (this.clickThrough) {
+      this.stopPointerDrag();
+      try {
+        win.setIgnoreMouseEvents(true, { forward: true });
+      } catch {}
+      try {
+        win.setFocusable(false);
+      } catch {}
+      return;
+    }
+    try {
+      win.setIgnoreMouseEvents(false);
+    } catch {}
+    try {
+      win.setFocusable(true);
+    } catch {}
+  }
+
+  public toggleClickThrough(): boolean {
+    this.clickThrough = !this.clickThrough;
+    this.applyClickThrough();
+    this.savePersistedSettings();
+    this.broadcastOverlaySettings({ clickThrough: this.clickThrough });
+    return this.clickThrough;
   }
 
   public setMainWindow(win: BrowserWindow | null) {
@@ -767,7 +825,8 @@ export class OverlayManager {
    */
   private startPointerDrag() {
     const win = this.overlayWindow;
-    if (!win || win.isDestroyed() || this.compositor) return;
+    if (!win || win.isDestroyed() || this.compositor || this.clickThrough)
+      return;
     this.stopPointerDrag();
     this.stopMoveAnimation();
     this.currentAnimatedX = null;
@@ -1344,6 +1403,7 @@ export class OverlayManager {
       backgroundColor: "#00000000",
       show: false,
       alwaysOnTop: this.alwaysOnTop,
+      focusable: !this.clickThrough,
       resizable: false,
       skipTaskbar: true,
       hasShadow: false,
@@ -1358,6 +1418,9 @@ export class OverlayManager {
     });
 
     const win = this.overlayWindow;
+    if (this.clickThrough) {
+      this.applyClickThrough();
+    }
     confineToApp(win.webContents);
     this.resetContentReady();
     win.webContents.on("render-process-gone", (_event, details) =>
@@ -1492,6 +1555,8 @@ export class OverlayManager {
 
     handleTrusted("shortcuts:get-status", () => this.getShortcutStatus());
 
+    handleTrusted("overlay:get-settings", () => this.getSettings());
+
     onTrusted(
       "overlay:update-settings",
       (_event, settings: Partial<OverlaySettings>) => {
@@ -1589,6 +1654,15 @@ export class OverlayManager {
         if (typeof settings.alwaysOnTop === "boolean") {
           this.alwaysOnTop = settings.alwaysOnTop;
           this.applyAlwaysOnTop();
+        }
+
+        if (typeof settings.clickThrough === "boolean") {
+          const changed = this.clickThrough !== settings.clickThrough;
+          this.clickThrough = settings.clickThrough;
+          this.applyClickThrough();
+          if (changed) {
+            this.broadcastOverlaySettings({ clickThrough: this.clickThrough });
+          }
         }
 
         if (this.compositor) {

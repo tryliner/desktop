@@ -63,6 +63,7 @@ export function useOverlaySync() {
   const openMainOnDoubleClick = useOverlaySettingsStore(
     (s) => s.openMainOnDoubleClick,
   );
+  const clickThrough = useOverlaySettingsStore((s) => s.clickThrough);
   const sentPositionRef = useRef<SentPosition | null>(null);
   const lastUnmutedLevelRef = useRef(DEFAULT_UNMUTE_LEVEL);
   const [seekTick, setSeekTick] = useState(0);
@@ -86,6 +87,19 @@ export function useOverlaySync() {
       alwaysOnTop: s.alwaysOnTop,
       autoShowOnBlur: s.autoShowOnBlur,
       rememberPosition: s.rememberPosition,
+      clickThrough: s.clickThrough,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!window.linerElectron?.onOverlaySettingsChanged) return;
+    return window.linerElectron.onOverlaySettingsChanged((patch) => {
+      if (
+        typeof patch.clickThrough === "boolean" &&
+        useOverlaySettingsStore.getState().clickThrough !== patch.clickThrough
+      ) {
+        useOverlaySettingsStore.setState({ clickThrough: patch.clickThrough });
+      }
     });
   }, []);
 
@@ -258,6 +272,7 @@ export function useOverlaySync() {
       mascot,
       accent,
       openMainOnDoubleClick,
+      clickThrough,
     };
 
     sentPositionRef.current = {
@@ -281,5 +296,6 @@ export function useOverlaySync() {
     mascot,
     accent,
     openMainOnDoubleClick,
+    clickThrough,
   ]);
 }
