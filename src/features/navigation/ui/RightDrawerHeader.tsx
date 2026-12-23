@@ -1,13 +1,18 @@
 import type { ReactNode } from "react";
-import { Repeat, RepeatOne, Shuffle, TrashBin2 } from "@solar-icons/react";
+import { Repeat, RepeatOne, TrashBin2 } from "@solar-icons/react";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
-import type { RepeatMode } from "@/features/player";
+import {
+  ShuffleModeIcon,
+  type RepeatMode,
+  type ShuffleMode,
+} from "@/features/player";
 
 export interface RightDrawerHeaderProps {
   trackCount: number;
   shuffle: boolean;
+  shuffleMode?: ShuffleMode;
   repeat: RepeatMode;
   canClear: boolean;
   onShuffleToggle: () => void;
@@ -55,6 +60,7 @@ function QueueAction({
 export function RightDrawerHeader({
   trackCount,
   shuffle,
+  shuffleMode,
   repeat,
   canClear,
   onShuffleToggle,
@@ -63,6 +69,14 @@ export function RightDrawerHeader({
 }: RightDrawerHeaderProps) {
   const { t } = useTranslation();
   const RepeatIcon = repeat === "one" ? RepeatOne : Repeat;
+  const resolvedShuffleMode: ShuffleMode =
+    shuffleMode ?? (shuffle ? "shuffle" : "off");
+  const shuffleLabel =
+    resolvedShuffleMode === "smart"
+      ? t("player.shuffle_smart")
+      : resolvedShuffleMode === "shuffle"
+        ? t("player.shuffle_on")
+        : t("player.shuffle_off");
 
   return (
     <div className="relative shrink-0 z-20 flex items-center gap-[10px] px-[12px] pt-[12px] pb-[8px] select-none">
@@ -77,11 +91,11 @@ export function RightDrawerHeader({
 
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
         <QueueAction
-          label={shuffle ? t("player.shuffle_on") : t("player.shuffle_off")}
-          active={shuffle}
+          label={shuffleLabel}
+          active={resolvedShuffleMode !== "off"}
           onClick={onShuffleToggle}
         >
-          <Shuffle size={18} weight="Outline" />
+          <ShuffleModeIcon mode={resolvedShuffleMode} size={18} />
         </QueueAction>
         <QueueAction
           label={t(`player.repeat_${repeat}`)}

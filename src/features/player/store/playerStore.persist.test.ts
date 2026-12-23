@@ -195,4 +195,27 @@ describe("player store persistence under playback ticks", () => {
     expect(second.usePlayerStore.getState().currentTrack?.id).toBe("track-3");
     expect(second.usePlayerStore.getState().positionMs).toBe(0);
   });
+
+  it("migrates legacy persisted shuffle boolean and persists shuffleMode", async () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        state: {
+          shuffle: true,
+        },
+        version: 0,
+      }),
+    );
+
+    const legacy = await loadStore();
+    expect(legacy.usePlayerStore.getState().shuffle).toBe(true);
+    expect(legacy.usePlayerStore.getState().shuffleMode).toBe("shuffle");
+
+    legacy.usePlayerStore.getState().setShuffleMode("smart");
+    legacy.flush();
+
+    const reloaded = await loadStore();
+    expect(reloaded.usePlayerStore.getState().shuffle).toBe(true);
+    expect(reloaded.usePlayerStore.getState().shuffleMode).toBe("smart");
+  });
 });

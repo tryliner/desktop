@@ -33,6 +33,7 @@ vi.mock("@/features/player/engine/playerEngine", async () => {
       seek: vi.fn(),
       setVolume: vi.fn(),
       setShuffle: vi.fn(),
+      cycleShuffleMode: vi.fn(),
     },
   };
 });
@@ -225,5 +226,13 @@ describe("useTouchBarSync ipc volume", () => {
     const last = sent.at(-1) as { activeLyricText?: string; status?: string };
     expect(last.status).toBe("playing");
     expect(last.activeLyricText).toBe("line number 1 of the song");
+  });
+
+  it("macos: includes shuffleMode in touch bar state updates", () => {
+    usePlayerStore.getState().setShuffleMode("smart");
+    mount("darwin");
+    const last = sent.at(-1) as { shuffle?: boolean; shuffleMode?: string };
+    expect(last.shuffle).toBe(true);
+    expect(last.shuffleMode).toBe("smart");
   });
 });

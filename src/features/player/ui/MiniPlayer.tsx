@@ -13,7 +13,6 @@ import {
   VolumeLoud,
   Repeat,
   RepeatOne,
-  Shuffle,
 } from "@solar-icons/react";
 import { HeartFill, HeartLine } from "@mingcute/react";
 import { LuActivity } from "react-icons/lu";
@@ -41,6 +40,7 @@ import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { ExplicitBadge, ScrollableText } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { CrossfadeCover, TEXT_SWAP } from "./CrossfadeCover";
+import { ShuffleModeIcon, SmartShuffleBadge } from "./ShuffleModeIcon";
 
 export interface MiniPlayerProps {
   onQueueOpenChange?: (open: boolean) => void;
@@ -440,6 +440,12 @@ function MiniPlayer({
     return <Repeat size={18} weight="Outline" />;
   }, [player.repeat]);
   const repeatLabel = t(`player.repeat_${player.repeat}`);
+  const shuffleLabel =
+    player.shuffleMode === "smart"
+      ? t("player.shuffle_smart")
+      : player.shuffle
+        ? t("player.shuffle_on")
+        : t("player.shuffle_off");
 
   const activeToggleClass =
     "bg-black/[0.06] dark:bg-white/[0.1] !text-text-primary";
@@ -631,6 +637,12 @@ function MiniPlayer({
                     >
                       <ScrollableText text={trackTitle} />
                     </span>
+                    {currentTrack?.isSmartShuffle && (
+                      <SmartShuffleBadge
+                        size={12}
+                        className="pointer-events-auto"
+                      />
+                    )}
                   </p>
                   <p
                     className="m-0 mt-[3px] flex min-w-0 items-center gap-[5px] text-body font-[300] text-text-tertiary pointer-events-none"
@@ -685,19 +697,19 @@ function MiniPlayer({
             >
               <button
                 type="button"
-                aria-label="Shuffle"
-                title={
-                  player.shuffle
-                    ? t("player.shuffle_on")
-                    : t("player.shuffle_off")
-                }
+                aria-label={shuffleLabel}
+                title={shuffleLabel}
                 className={`relative ${iconButtonClass} ${
-                  player.shuffle ? "!text-text-primary" : ""
+                  player.shuffleMode === "smart"
+                    ? "!text-accent-brand-text"
+                    : player.shuffle
+                      ? "!text-text-primary"
+                      : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => playerEngine.setShuffle(!player.shuffle)}
+                onClick={() => playerEngine.cycleShuffleMode()}
               >
-                <Shuffle size={17} weight="Outline" />
+                <ShuffleModeIcon mode={player.shuffleMode} size={17} />
                 {player.shuffle && (
                   <span className="absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full bg-current" />
                 )}
