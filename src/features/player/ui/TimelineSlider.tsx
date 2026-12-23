@@ -14,6 +14,7 @@ export interface TimelineSliderProps {
   fillColor?: string;
   showTime?: boolean;
   onScrub?: (positionMs: number) => void;
+  children?: React.ReactNode;
 }
 
 export function formatPlaybackTime(ms: number): string {
@@ -37,6 +38,7 @@ export const TimelineSlider = memo(function TimelineSlider({
   fillColor,
   showTime = false,
   onScrub,
+  children,
 }: TimelineSliderProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -203,6 +205,7 @@ export const TimelineSlider = memo(function TimelineSlider({
             }}
           />
         </motion.div>
+        {children}
       </div>
 
       {showTime && (

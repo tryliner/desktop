@@ -7,6 +7,7 @@ import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import { RulerControl } from "./speed/RulerControl";
 import { OptionToggle } from "./speed/OptionToggle";
+import { SectionLoopRow } from "./speed/SectionLoopRow";
 import { SpeedPresets } from "./speed/SpeedPresets";
 
 export interface SpeedPitchPickerProps {
@@ -149,6 +150,7 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
           disabled={!currentTrackId}
           onChange={(saved) => playerEngine.setTrackSpeedPitchSaved(saved)}
         />
+        <SectionLoopRow />
       </div>
     </div>
   );
