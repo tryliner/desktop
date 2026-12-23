@@ -11,10 +11,11 @@ export function positionOf(
   queue: PlaybackItem[],
   now: number,
 ): number {
-  const { positionMs, playing, serverTime, rate } = session;
-  const at = playing
-    ? positionMs + Math.max(0, now - serverTime) * rate
-    : positionMs;
+  const { positionMs, playing, waiting, serverTime, rate } = session;
+  const at =
+    playing && !waiting
+      ? positionMs + Math.max(0, now - serverTime) * rate
+      : positionMs;
   const durationMs = queue[session.index]?.track.durationMs;
   return Math.round(durationMs ? Math.min(at, durationMs) : at);
 }
@@ -51,7 +52,7 @@ export function predict(
   const go = (index: number) =>
     index === session.index
       ? with_({})
-      : with_({ index, positionMs: 0, playing: true });
+      : with_({ index, positionMs: 0, playing: true, waiting: true });
   const indexOf = (item: PlaybackItem | undefined, items: PlaybackItem[]) =>
     Math.max(0, item ? items.indexOf(item) : 0);
   const current = queue[session.index];
@@ -60,7 +61,7 @@ export function predict(
     case "play":
       return with_({ playing: true });
     case "pause":
-      return with_({ playing: false });
+      return with_({ playing: false, waiting: false });
     case "seek":
       return with_({ positionMs: command.positionMs });
     case "next":
@@ -99,6 +100,7 @@ export function predict(
       return with_({ index: indexOf(current, items) }, items);
     }
     case "volume":
+    case "sound":
       return { session, queue };
   }
 }

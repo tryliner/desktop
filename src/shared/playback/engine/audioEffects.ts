@@ -59,7 +59,7 @@ export function setEqGains(gains: number[]): void {
   usePlayerStore.getState().setEqGains(gains);
 }
 
-export function saveEqPreset(name: string): void {
+export function saveEqPreset(name: string, gains?: number[]): void {
   const store = usePlayerStore.getState();
   const trimmed = name.trim().slice(0, EQ_PRESET_NAME_MAX);
   if (!trimmed) return;
@@ -69,7 +69,11 @@ export function saveEqPreset(name: string): void {
   if (others.length >= EQ_MAX_CUSTOM_PRESETS) return;
   store.setEqCustomPresets([
     ...others,
-    { id: crypto.randomUUID(), name: trimmed, gains: [...store.eqGains] },
+    {
+      id: crypto.randomUUID(),
+      name: trimmed,
+      gains: [...(gains ?? store.eqGains)],
+    },
   ]);
 }
 

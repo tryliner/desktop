@@ -76,6 +76,21 @@ export interface RequestPayloads {
     instanceId: string;
     name?: string;
     volume?: number;
+    sound?: {
+      rate: number;
+      pitch: number;
+      linked: boolean;
+      reverb: boolean;
+      level: number;
+      keep: boolean;
+      own: boolean;
+      eq: {
+        on: boolean;
+        bands: number[];
+        gains: number[];
+        own: boolean | null;
+      };
+    };
   };
   "playback.detach": Record<string, unknown>;
   "playback.queue": {
@@ -101,6 +116,7 @@ export interface RequestPayloads {
       index: number;
       positionMs: number;
       playing: boolean;
+      waiting?: boolean;
       rate: number;
       shuffle: boolean;
       repeat: "off" | "all" | "one";
@@ -124,6 +140,7 @@ export interface RequestPayloads {
       index: number;
       positionMs: number;
       playing: boolean;
+      waiting?: boolean;
       rate: number;
       shuffle: boolean;
       repeat: "off" | "all" | "one";
@@ -140,6 +157,21 @@ export interface RequestPayloads {
       missing: number[];
     };
     volume?: number;
+    sound?: {
+      rate: number;
+      pitch: number;
+      linked: boolean;
+      reverb: boolean;
+      level: number;
+      keep: boolean;
+      own: boolean;
+      eq: {
+        on: boolean;
+        bands: number[];
+        gains: number[];
+        own: boolean | null;
+      };
+    };
   };
   "playback.load": {
     total: number;
@@ -163,6 +195,7 @@ export interface RequestPayloads {
       index: number;
       positionMs: number;
       playing: boolean;
+      waiting?: boolean;
       rate: number;
       shuffle: boolean;
       repeat: "off" | "all" | "one";
@@ -207,6 +240,24 @@ export interface RequestPayloads {
     } | {
       type: "volume";
       volume: number;
+    } | {
+      type: "sound";
+      trackId: string;
+      sound: {
+        rate: number;
+        pitch: number;
+        linked: boolean;
+        reverb: boolean;
+        level: number;
+        keep: boolean;
+        own: boolean;
+        eq: {
+          on: boolean;
+          bands: number[];
+          gains: number[];
+          own: boolean | null;
+        };
+      };
     } | {
       type: "put";
       item: {
@@ -510,6 +561,7 @@ export interface PlaybackPosition {
   index: number;
   positionMs: number;
   playing: boolean;
+  waiting?: boolean;
   rate: number;
   shuffle: boolean;
   repeat: PlaybackRepeat;
@@ -517,11 +569,23 @@ export interface PlaybackPosition {
   missing: number[];
 }
 
+export interface PlaybackSound {
+  rate: number;
+  pitch: number;
+  linked: boolean;
+  reverb: boolean;
+  level: number;
+  keep: boolean;
+  own: boolean;
+  eq: { on: boolean; bands: number[]; gains: number[]; own: boolean | null };
+}
+
 export interface PlaybackDevice {
   deviceId: string;
   kind: PlaybackDeviceKind;
   name: string | null;
   volume: number | null;
+  sound: PlaybackSound | null;
   online: boolean;
 }
 
@@ -543,6 +607,7 @@ export type PlaybackCommand =
   | { type: 'shuffle'; on: boolean }
   | { type: 'repeat'; mode: PlaybackRepeat }
   | { type: 'volume'; volume: number }
+  | { type: 'sound'; trackId: string; sound: PlaybackSound }
   | { type: 'put'; item: PlaybackItem; next: boolean };
 
 export interface VersionStamp {

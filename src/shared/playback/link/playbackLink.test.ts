@@ -3,6 +3,7 @@ import type {
   PlaybackItem,
   PlaybackPosition,
   PlaybackSession,
+  PlaybackSound,
 } from "@/shared/realtime/protocol";
 import {
   PlaybackLink,
@@ -112,6 +113,7 @@ const local = (over: Partial<PlaybackPosition> = {}): PlayerSnapshot => ({
   items: items("x", "y"),
   state: place(over),
   volume: 0.5,
+  sound: null,
   settling: false,
 });
 
@@ -199,6 +201,91 @@ describe("a device that opens", () => {
     expect(made.of("playback.attach")).toHaveLength(1);
     expect(made.of("playback.queue")).toEqual([]);
     expect(made.link.view.role).toBe("off");
+  });
+});
+
+const plain: PlaybackSound = {
+  rate: 1,
+  pitch: 0,
+  linked: true,
+  reverb: false,
+  level: 0.35,
+  keep: true,
+  own: false,
+  eq: { on: false, bands: [60, 1000], gains: [0, 0], own: null },
+};
+
+describe("the sound of the other device", () => {
+  const at = (sound: PlaybackSound) => [
+    {
+      deviceId: "phone",
+      kind: "ios",
+      name: null,
+      volume: null,
+      sound,
+      online: true,
+    },
+  ];
+
+  it("shows the change at once and runs at the new speed", async () => {
+    const { link, emit, of } = await remote();
+    emit("playback.devices", { devices: at(plain) });
+    await tick(1_000);
+    link.command({
+      type: "sound",
+      trackId: "a",
+      sound: { ...plain, rate: 2 },
+    });
+    expect(link.sound?.rate).toBe(2);
+    emit("playback.devices", { devices: at(plain) });
+    expect(link.sound?.rate).toBe(2);
+    await tick(1_000);
+    expect(link.positionMs()).toBe(3_000);
+    expect(of("playback.command")).toHaveLength(1);
+  });
+
+  it("sends the last of many quick changes", async () => {
+    const { link, emit, of } = await remote();
+    emit("playback.devices", { devices: at(plain) });
+    for (const pitch of [1, 2, 3, 4])
+      link.command({
+        type: "sound",
+        trackId: "a",
+        sound: { ...plain, linked: false, pitch },
+      });
+    await tick(200);
+    expect(
+      of("playback.command").map(
+        ({ command }) => (command as { sound: PlaybackSound }).sound.pitch,
+      ),
+    ).toEqual([1, 4]);
+  });
+
+  it("goes back to the reported one when the change never lands", async () => {
+    const { link, emit } = await remote();
+    emit("playback.devices", { devices: at(plain) });
+    link.command({
+      type: "sound",
+      trackId: "a",
+      sound: { ...plain, rate: 2 },
+    });
+    await tick(1_500);
+    expect(link.sound?.rate).toBe(1);
+    expect(link.rate).toBe(1);
+  });
+});
+
+describe("a song that the other device still loads", () => {
+  it("does not run until it sounds", async () => {
+    const { link, emit } = await remote();
+    link.command({ type: "next", trackId: "a" });
+    await tick(2_400);
+    expect(link.positionMs()).toBe(0);
+    emit("playback.changed", {
+      session: session({ version: 2, index: 1, serverTime: Date.now() }),
+    });
+    await tick(500);
+    expect(link.positionMs()).toBe(500);
   });
 });
 

@@ -25,6 +25,9 @@ import {
   type PlaylistSource,
 } from "./playlistShuffle";
 import * as effects from "./audioEffects";
+import { EQ_BANDS } from "./equalizer";
+import { fitGains } from "./fitGains";
+import { withLink, withPitch, withRate } from "./sound";
 import { PlaybackFailures } from "./playbackFailures";
 import { noteYoutubeTrouble } from "@/shared/connectivity/engine/connectionController";
 import { useConnectionStatusStore } from "@/shared/connectivity/store/connectionStatusStore";
@@ -56,13 +59,17 @@ import { linerDb } from "@/shared/storage";
 import { debouncedStorage } from "@/shared/utils/storage";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
-import type { PlaybackCommand } from "@/shared/realtime/protocol";
+import type {
+  PlaybackCommand,
+  PlaybackSound,
+} from "@/shared/realtime/protocol";
 import { toItem } from "../link/items";
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
 export interface RemotePlayer {
   command(command: PlaybackCommand): void;
+  sound(): PlaybackSound | null;
   load(): void;
 }
 
@@ -243,6 +250,27 @@ class PlayerEngine {
   private startSound(track: Track): void {
     if (this.remote) this.remote.load();
     else void playerRuntime?.loadAndPlay(track);
+  }
+
+  private tune(
+    change: (sound: PlaybackSound) => Partial<PlaybackSound>,
+  ): boolean {
+    if (!this.remote) return false;
+    const sound = this.remote.sound();
+    const trackId = usePlayerStore.getState().currentTrack?.id;
+    if (sound && trackId)
+      this.remote.command({
+        type: "sound",
+        trackId,
+        sound: { ...sound, ...change(sound) },
+      });
+    return true;
+  }
+
+  private tuneEq(
+    change: (eq: PlaybackSound["eq"]) => Partial<PlaybackSound["eq"]>,
+  ): boolean {
+    return this.tune(({ eq }) => ({ eq: { ...eq, ...change(eq) } }));
   }
 
   private ask(command: PlaybackCommand): boolean {
@@ -844,47 +872,58 @@ class PlayerEngine {
   }
 
   public setPlaybackRate(rate: number): void {
+    if (this.tune((sound) => withRate(sound, rate))) return;
     effects.setPlaybackRate(rate);
   }
 
   public setPitchSemitones(semitones: number): void {
+    if (this.tune((sound) => withPitch(sound, semitones))) return;
     effects.setPitchSemitones(semitones);
   }
 
   public setIsPitchLinked(linked: boolean): void {
+    if (this.tune((sound) => withLink(sound, linked))) return;
     effects.setIsPitchLinked(linked);
   }
 
   public setKeepSpeedAcrossTracks(keep: boolean): void {
+    if (this.tune(() => ({ keep }))) return;
     usePlayerStore.getState().setKeepSpeedAcrossTracks(keep);
   }
 
   public setIsReverbEnabled(enabled: boolean): void {
+    if (this.tune(() => ({ reverb: enabled }))) return;
     effects.setIsReverbEnabled(enabled);
   }
 
   public setReverbLevel(level: number): void {
+    if (this.tune(() => ({ level }))) return;
     effects.setReverbLevel(level);
   }
 
   public setIsEqEnabled(enabled: boolean): void {
+    if (this.tuneEq(() => ({ on: enabled }))) return;
     effects.setIsEqEnabled(enabled);
   }
 
   public setEqGains(gains: number[]): void {
+    if (this.tuneEq(() => ({ gains }))) return;
     effects.setEqGains(gains);
   }
 
   public setTrackSpeedPitchSaved(saved: boolean): void {
+    if (this.tune(() => ({ own: saved }))) return;
     usePlayerStore.getState().setTrackSpeedPitchSaved(saved);
   }
 
   public setTrackEqSaved(saved: boolean): void {
+    if (this.tuneEq(() => ({ own: saved }))) return;
     usePlayerStore.getState().setTrackEqSaved(saved);
   }
 
   public saveEqPreset(name: string): void {
-    effects.saveEqPreset(name);
+    const eq = this.remote?.sound()?.eq;
+    effects.saveEqPreset(name, eq && fitGains(eq.bands, eq.gains, EQ_BANDS));
   }
 
   public deleteEqPreset(id: string): void {
@@ -892,6 +931,7 @@ class PlayerEngine {
   }
 
   public resetSpeedAndPitch(): void {
+    if (this.tune(() => ({ rate: 1, pitch: 0 }))) return;
     usePlayerStore.getState().resetSpeedAndPitch();
   }
 

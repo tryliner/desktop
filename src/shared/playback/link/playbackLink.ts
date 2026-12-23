@@ -9,6 +9,7 @@ import type {
   PlaybackItem,
   PlaybackPosition,
   PlaybackSession,
+  PlaybackSound,
   ServerEventMap,
 } from "@/shared/realtime/protocol";
 import { positionOf, predict } from "./predict";
@@ -18,8 +19,8 @@ const COMMAND_TTL_MS = 5_000;
 const LOST_SOCKET_MS = 20_000;
 const REPORT_GAP_MS = 200;
 const RETRY_MS = 3_000;
-const VOLUME_GAP_MS = 120;
-const VOLUME_HOLD_MS = 1_500;
+const TUNE_GAP_MS = 120;
+const TUNE_HOLD_MS = 1_500;
 const NOTICE_MS = 6_000;
 
 export type LinkRole = "off" | "free" | "output" | "remote";
@@ -30,6 +31,7 @@ export interface PlayerSnapshot {
   items: PlaybackItem[];
   state: PlaybackPosition;
   volume: number | null;
+  sound: PlaybackSound | null;
   settling: boolean;
 }
 
@@ -93,6 +95,7 @@ export interface LinkView {
 }
 
 type Buffered = () => void;
+type Tuning = Extract<PlaybackCommand, { type: "volume" | "sound" }>;
 
 const codeOf = (error: unknown): string => {
   const { code, message } = error as { code?: string; message?: string };
@@ -139,16 +142,21 @@ export class PlaybackLink {
   private busy = false;
   private sent: Sent | null = null;
   private told: number | null = null;
+  private toldSound = "";
   private pushing = false;
   private dirty = false;
   private forced = false;
   private preparing: number | null = null;
   private asked: string | null = null;
-  private volume: number | null = null;
+  private readonly tunings = new Map<Tuning["type"], Tuning>();
   private reported: PlaybackDevice[] = [];
-  private held: { deviceId: string; volume: number } | null = null;
+  private held: {
+    deviceId: string;
+    volume?: number;
+    sound?: PlaybackSound;
+  } | null = null;
   private heldTimer: ReturnType<typeof setTimeout> | undefined;
-  private volumeTimer: ReturnType<typeof setTimeout> | undefined;
+  private tuneTimer: ReturnType<typeof setTimeout> | undefined;
   private commandTimer: ReturnType<typeof setTimeout> | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private lostTimer: ReturnType<typeof setTimeout> | undefined;
@@ -252,10 +260,22 @@ export class PlaybackLink {
     this.term = 0;
   }
 
+  get sound(): PlaybackSound | null {
+    const id = this.current.session?.output.deviceId;
+    return (
+      this.current.devices.find(({ deviceId }) => deviceId === id)?.sound ??
+      null
+    );
+  }
+
   positionMs(): number {
     return this.shown
       ? positionOf(this.shown, this.shownQueue, this.transport.serverNow())
       : 0;
+  }
+
+  get waiting(): boolean {
+    return !!this.shown?.playing && !!this.shown.waiting;
   }
 
   get rate(): number {
@@ -272,7 +292,8 @@ export class PlaybackLink {
 
   command(command: PlaybackCommand): void {
     if (!this.remote || !this.shown) return;
-    if (command.type === "volume") return this.setVolume(command.volume);
+    if (command.type === "volume" || command.type === "sound")
+      return this.tune(command);
     if (command.type === "jump" && this.onPhone())
       return this.expect(
         this.transport.request("playback.command", { command }),
@@ -294,6 +315,7 @@ export class PlaybackLink {
     this.shown = {
       ...this.shown,
       ...state,
+      waiting: state.playing,
       rate: this.shown.rate,
       serverTime: this.transport.serverNow(),
     };
@@ -340,13 +362,14 @@ export class PlaybackLink {
     const epoch = ++this.epoch;
     clearTimeout(this.retryTimer);
     this.buffer = [];
-    const volume = this.player.snapshot()?.volume ?? null;
+    const { volume = null, sound = null } = this.player.snapshot() ?? {};
     try {
       const { session, queue, devices } = await this.transport.request(
         "playback.attach",
         {
           ...self,
           volume: volume ?? undefined,
+          sound: sound ?? undefined,
         },
       );
       if (epoch !== this.epoch) return;
@@ -356,6 +379,7 @@ export class PlaybackLink {
       this.claiming = false;
       this.sent = null;
       this.told = volume;
+      this.toldSound = JSON.stringify(sound);
       this.report(devices);
       this.show({ session });
       this.settle(true);
@@ -436,7 +460,11 @@ export class PlaybackLink {
   }
 
   private adopt(remote: boolean): void {
-    this.shown = this.current.session;
+    const { session } = this.current;
+    this.shown = session && {
+      ...session,
+      rate: this.held?.sound?.rate ?? session.rate,
+    };
     this.shownQueue = this.queue;
     this.mirror(remote);
   }
@@ -483,12 +511,14 @@ export class PlaybackLink {
     const taken = this.player.snapshot();
     const snapshot = taken ?? (this.sent && this.ended(this.sent));
     if (!snapshot) return false;
-    const { items, state, volume, settling } = snapshot;
+    const { items, state, volume, sound, settling } = snapshot;
     const at = this.transport.serverNow();
     const signature = taken ? signatureOf(items) : this.sent!.signature;
-    const next: Sent = { signature, items, state, volume, settling, at };
+    const next: Sent = { signature, items, state, volume, sound, settling, at };
     const { sent } = this;
     const louder = volume !== null && volume !== this.told;
+    const soundNow = JSON.stringify(sound);
+    const tuned = sound !== null && soundNow !== this.toldSound;
     const { forced } = this;
     this.forced = false;
     if (this.claiming || sent?.signature !== signature) {
@@ -501,16 +531,18 @@ export class PlaybackLink {
         });
       if (this.claiming && result.term !== undefined) this.term = result.term;
       this.claiming = false;
-      this.dirty ||= louder;
+      this.dirty ||= louder || tuned;
       if (this.superseded()) this.settle(false);
-    } else if (forced || louder || differs(sent, next)) {
+    } else if (forced || louder || tuned || differs(sent, next)) {
       await this.transport.request("playback.report", {
         term: this.term,
         trackId: items[state.index]!.track.id,
         state,
         ...(louder ? { volume } : {}),
+        ...(tuned ? { sound } : {}),
       });
       this.told = volume;
+      this.toldSound = soundNow;
     } else return false;
     this.sent = next;
     return true;
@@ -646,9 +678,7 @@ export class PlaybackLink {
     this.show({
       devices: held
         ? devices.map((device) =>
-            device.deviceId === held.deviceId
-              ? { ...device, volume: held.volume }
-              : device,
+            device.deviceId === held.deviceId ? { ...device, ...held } : device,
           )
         : devices,
     });
@@ -659,27 +689,56 @@ export class PlaybackLink {
     this.held = null;
   }
 
-  private setVolume(volume: number): void {
+  private tune(command: Tuning): void {
     const deviceId = this.current.session?.output.deviceId;
     if (!deviceId) return;
+    const before = this.held?.deviceId === deviceId ? this.held : { deviceId };
     this.letGo();
-    this.held = { deviceId, volume };
+    this.held =
+      command.type === "volume"
+        ? { ...before, volume: command.volume }
+        : { ...before, sound: command.sound };
     this.heldTimer = setTimeout(() => {
       this.letGo();
       this.report(this.reported);
-    }, VOLUME_HOLD_MS);
+      this.pace(this.current.session?.rate);
+    }, TUNE_HOLD_MS);
     this.report(this.reported);
-    this.volume = volume;
-    if (this.volumeTimer) return;
+    this.pace(this.held.sound?.rate);
+    this.tunings.set(command.type, command);
+    if (this.tuneTimer) return;
     const send = () => {
-      this.volumeTimer = undefined;
-      if (this.volume === null || !this.remote) return;
-      const command = { type: "volume" as const, volume: this.volume };
-      this.volume = null;
-      this.volumeTimer = setTimeout(send, VOLUME_GAP_MS);
-      this.expect(this.transport.request("playback.command", { command }));
+      this.tuneTimer = undefined;
+      if (!this.tunings.size || !this.remote) return this.tunings.clear();
+      const commands = [...this.tunings.values()];
+      this.tunings.clear();
+      this.tuneTimer = setTimeout(send, TUNE_GAP_MS);
+      this.expect(
+        Promise.all(
+          commands.map((next) =>
+            this.transport.request("playback.command", { command: next }),
+          ),
+        ),
+      );
     };
     send();
+  }
+
+  private pace(rate: number | undefined): void {
+    if (
+      !this.remote ||
+      !this.shown ||
+      rate === undefined ||
+      rate === this.shown.rate
+    )
+      return;
+    this.shown = {
+      ...this.shown,
+      positionMs: this.positionMs(),
+      serverTime: this.transport.serverNow(),
+      rate,
+    };
+    this.mirror();
   }
 
   private expect(work: Promise<unknown>): void {
@@ -723,11 +782,11 @@ export class PlaybackLink {
       this.lostTimer,
       this.commandTimer,
       this.noticeTimer,
-      this.volumeTimer,
+      this.tuneTimer,
     ])
       clearTimeout(timer);
-    this.volumeTimer = undefined;
-    this.volume = null;
+    this.tuneTimer = undefined;
+    this.tunings.clear();
     this.letGo();
     this.reported = [];
     this.preparing = null;

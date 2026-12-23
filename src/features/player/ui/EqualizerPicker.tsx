@@ -13,13 +13,13 @@ import {
   EQ_PRESETS,
   EQ_PRESET_CATEGORIES,
   EQ_PRESET_NAME_MAX,
-  FLAT_EQ,
   clampEqGain,
-  findEqCustomPreset,
-  findEqPreset,
   formatEqFrequency,
+  sameEqGains,
   type EqPresetCategory,
 } from "@/shared/playback/engine/equalizer";
+import { fitGains } from "@/shared/playback/engine/fitGains";
+import { useSound } from "@/shared/playback/link/useSound";
 import { OptionToggle } from "./speed/OptionToggle";
 
 export interface EqualizerPickerProps {
@@ -147,17 +147,20 @@ export const EqualizerPicker = memo(function EqualizerPicker({
   className,
 }: EqualizerPickerProps) {
   const { t } = useTranslation();
-  const isEqEnabled = usePlayerStore((s) => s.isEqEnabled) ?? false;
-  const eqGains = usePlayerStore((s) => s.eqGains) ?? FLAT_EQ;
+  const {
+    sound: {
+      eq: { on: isEqEnabled, gains: eqGains, bands, own: savedForSong },
+    },
+  } = useSound();
   const customPresets = usePlayerStore((s) => s.eqCustomPresets);
   const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
-  const isSavedForSong = usePlayerStore((s) =>
-    Boolean(currentTrackId && s.trackAudioOverrides?.[currentTrackId]?.eq),
-  );
-  const activePreset = findEqPreset(eqGains);
+  const fit = (preset: number[]) => fitGains(EQ_BANDS, preset, bands);
+  const activePreset =
+    EQ_PRESETS.find((preset) => sameEqGains(fit(preset.gains), eqGains)) ??
+    null;
   const activeCustom = activePreset
     ? null
-    : findEqCustomPreset(customPresets, eqGains);
+    : customPresets.find((preset) => sameEqGains(fit(preset.gains), eqGains));
 
   const [tab, setTab] = useState<EqTab>(() =>
     activeCustom ? "custom" : (activePreset?.category ?? "enhance"),
@@ -257,7 +260,7 @@ export const EqualizerPicker = memo(function EqualizerPicker({
                       <button
                         key={preset.id}
                         type="button"
-                        onClick={() => applyGains(preset.gains)}
+                        onClick={() => applyGains(fit(preset.gains))}
                         className={cn(
                           chipClass,
                           active ? "text-bg-primary" : idleChipClass,
@@ -293,7 +296,7 @@ export const EqualizerPicker = memo(function EqualizerPicker({
                         <div key={preset.id} className="group relative min-w-0">
                           <button
                             type="button"
-                            onClick={() => applyGains(preset.gains)}
+                            onClick={() => applyGains(fit(preset.gains))}
                             className={cn(
                               chipClass,
                               "w-full",
@@ -388,8 +391,8 @@ export const EqualizerPicker = memo(function EqualizerPicker({
         </motion.div>
       </div>
 
-      <div className="grid grid-cols-10">
-        {EQ_BANDS.map((frequency, i) => (
+      <div className="grid auto-cols-fr grid-flow-col">
+        {bands.map((frequency, i) => (
           <BandSlider
             key={frequency}
             frequency={frequency}
@@ -400,20 +403,22 @@ export const EqualizerPicker = memo(function EqualizerPicker({
         ))}
       </div>
 
-      <div className="pt-[12px]">
-        <OptionToggle
-          title={t("player.save_for_this_song")}
-          hint={
-            currentTrackId
-              ? t("player.save_eq_for_song_hint")
-              : t("player.save_for_song_no_track")
-          }
-          checked={isSavedForSong}
-          ariaLabel={t("player.save_for_this_song")}
-          disabled={!currentTrackId}
-          onChange={(saved) => playerEngine.setTrackEqSaved(saved)}
-        />
-      </div>
+      {savedForSong !== null && (
+        <div className="pt-[12px]">
+          <OptionToggle
+            title={t("player.save_for_this_song")}
+            hint={
+              currentTrackId
+                ? t("player.save_eq_for_song_hint")
+                : t("player.save_for_song_no_track")
+            }
+            checked={savedForSong}
+            ariaLabel={t("player.save_for_this_song")}
+            disabled={!currentTrackId}
+            onChange={(saved) => playerEngine.setTrackEqSaved(saved)}
+          />
+        </div>
+      )}
     </div>
   );
 });

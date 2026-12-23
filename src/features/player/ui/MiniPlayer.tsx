@@ -23,6 +23,7 @@ import {
 } from "@/shared/ui/morphPlayerIcons";
 
 import { useOutputNear, usePlaybackLink } from "@/shared/playback/link";
+import { useSound } from "@/shared/playback/link/useSound";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
@@ -105,6 +106,9 @@ function MiniPlayer({
     useState<PopupPlacement>(NO_PLACEMENT);
   const outputNear = useOutputNear();
   const remote = usePlaybackLink().role === "remote";
+  const { sound, ready: soundReady } = useSound();
+  const speedActive =
+    Math.abs(sound.rate - 1) > 0.001 || Math.abs(sound.pitch) > 0.001;
   const [outputOpen, setOutputOpen] = useState(false);
   const [outputPopupPlacement, setOutputPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
@@ -114,10 +118,10 @@ function MiniPlayer({
     if (!outputNear) setOutputOpen(false);
   }, [outputNear]);
   useEffect(() => {
-    if (!remote) return;
+    if (soundReady) return;
     setEqOpen(false);
     setSpeedOpen(false);
-  }, [remote]);
+  }, [soundReady]);
   const miniPlayerRootRef = useRef<HTMLDivElement>(null);
   const speedPopupRef = useRef<HTMLDivElement>(null);
   const speedToggleRef = useRef<HTMLButtonElement>(null);
@@ -128,12 +132,7 @@ function MiniPlayer({
   const volumeLevel = toVolumeLevel(player.volume);
   const isLocal = isLocalTrackId(currentTrack?.id);
   const isLiked = useIsTrackLiked(currentTrack?.id);
-  const eqActive = isEqActive(player.isEqEnabled, player.eqGains);
-  const activeTrackOverride = player.currentTrack?.id
-    ? player.trackAudioOverrides?.[player.currentTrack.id]
-    : undefined;
-  const hasTrackEqOverride = Boolean(activeTrackOverride?.eq);
-  const hasTrackSpeedOverride = Boolean(activeTrackOverride?.speedPitch);
+  const eqActive = isEqActive(sound.eq.on, sound.eq.gains);
   const toggleLike = useToggleTrackLike();
 
   const handleLikeToggle = useCallback(() => {
@@ -588,7 +587,7 @@ function MiniPlayer({
                 type="button"
                 aria-label={t("player.equalizer")}
                 title={t("player.equalizer")}
-                disabled={remote}
+                disabled={!soundReady}
                 className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   eqOpen || eqActive ? activeToggleClass : ""
                 }`}
@@ -600,13 +599,13 @@ function MiniPlayer({
                     setEqPopupPlacement(popupPlacementFor(eqToggleRef.current));
                   setEqOpen((prev) => !prev);
                 }}
-                style={{ cursor: remote ? "not-allowed" : "pointer" }}
+                style={{ cursor: soundReady ? "pointer" : "not-allowed" }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
                 >
                   <Tuning2 size={18} weight={eqActive ? "Bold" : "Outline"} />
-                  {hasTrackEqOverride && (
+                  {sound.eq.own && (
                     <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
                   )}
                 </span>
@@ -615,18 +614,14 @@ function MiniPlayer({
                 ref={speedToggleRef}
                 type="button"
                 aria-label={t("player.speed_pitch")}
-                disabled={speedLocked || remote}
+                disabled={speedLocked || !soundReady}
                 title={
                   speedLocked
                     ? t("player.room.control_forbidden")
-                    : `${t("player.speed_pitch")}: x${(player.playbackRate ?? 1).toFixed(2)}`
+                    : `${t("player.speed_pitch")}: x${sound.rate.toFixed(2)}`
                 }
                 className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
-                  speedOpen ||
-                  Math.abs((player.playbackRate ?? 1) - 1) > 0.001 ||
-                  Math.abs(player.pitchSemitones ?? 0) > 0.001
-                    ? activeToggleClass
-                    : ""
+                  speedOpen || speedActive ? activeToggleClass : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => {
@@ -639,7 +634,8 @@ function MiniPlayer({
                   setSpeedOpen((prev) => !prev);
                 }}
                 style={{
-                  cursor: speedLocked || remote ? "not-allowed" : "pointer",
+                  cursor:
+                    speedLocked || !soundReady ? "not-allowed" : "pointer",
                 }}
               >
                 <span
@@ -647,14 +643,9 @@ function MiniPlayer({
                 >
                   <PlaybackSpeed
                     size={18}
-                    weight={
-                      Math.abs((player.playbackRate ?? 1) - 1) > 0.001 ||
-                      Math.abs(player.pitchSemitones ?? 0) > 0.001
-                        ? "Bold"
-                        : "Outline"
-                    }
+                    weight={speedActive ? "Bold" : "Outline"}
                   />
-                  {hasTrackSpeedOverride && (
+                  {sound.own && (
                     <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
                   )}
                 </span>

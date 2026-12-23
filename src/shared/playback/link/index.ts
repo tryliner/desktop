@@ -32,6 +32,7 @@ export const playbackLink = new PlaybackLink(
 
 const remotePlayer = {
   command: (command: PlaybackCommand) => playbackLink.command(command),
+  sound: () => playbackLink.sound,
   load: () => {
     const snapshot = player.snapshot();
     if (snapshot) playbackLink.load(snapshot);
@@ -70,8 +71,11 @@ const watchNear = (listener: () => void) => {
   return () => nearListeners.delete(listener);
 };
 
-export const useOutputNear = (): boolean =>
-  useSyncExternalStore(watchNear, () => near);
+export function useOutputNear(): boolean {
+  const { role } = usePlaybackLink();
+  const others = useSyncExternalStore(watchNear, () => near);
+  return others || role === "remote";
+}
 
 export function startPlaybackLink(): () => void {
   let stopped = false;

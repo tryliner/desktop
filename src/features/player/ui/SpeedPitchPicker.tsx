@@ -5,6 +5,7 @@ import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { useSound } from "@/shared/playback/link/useSound";
 import { RulerControl } from "./speed/RulerControl";
 import { OptionToggle } from "./speed/OptionToggle";
 import { SpeedPresets } from "./speed/SpeedPresets";
@@ -27,19 +28,18 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
 }: SpeedPitchPickerProps) {
   const { t } = useTranslation();
   const roomSpeedLocked = usePlayerStore((s) => s.roomSpeedLocked);
-  const playbackRate = usePlayerStore((s) => s.playbackRate) ?? 1;
-  const pitchSemitones = usePlayerStore((s) => s.pitchSemitones) ?? 0;
-  const isPitchLinked = usePlayerStore((s) => s.isPitchLinked) ?? true;
-  const keepSpeedAcrossTracks =
-    usePlayerStore((s) => s.keepSpeedAcrossTracks) ?? true;
-  const isReverbEnabled = usePlayerStore((s) => s.isReverbEnabled) ?? false;
-  const reverbLevel = usePlayerStore((s) => s.reverbLevel) ?? 0.35;
+  const {
+    sound: {
+      rate: playbackRate,
+      pitch: pitchSemitones,
+      linked: isPitchLinked,
+      keep: keepSpeedAcrossTracks,
+      reverb: isReverbEnabled,
+      level: reverbLevel,
+      own: isSavedForSong,
+    },
+  } = useSound();
   const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
-  const isSavedForSong = usePlayerStore((s) =>
-    Boolean(
-      currentTrackId && s.trackAudioOverrides?.[currentTrackId]?.speedPitch,
-    ),
-  );
 
   if (roomSpeedLocked) return null;
 

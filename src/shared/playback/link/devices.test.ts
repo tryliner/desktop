@@ -8,6 +8,7 @@ const device = (deviceId: string, over: Partial<PlaybackDevice> = {}) => ({
   kind: "desktop" as const,
   name: null,
   volume: null,
+  sound: null,
   online: true,
   ...over,
 });

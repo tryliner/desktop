@@ -7,6 +7,7 @@ import { isLocalTrackId } from "@/shared/media/local";
 import type { Track } from "@/shared/types";
 import { playerEngine } from "../engine/playerEngine";
 import { playerRuntime } from "../engine/playerRuntime";
+import { applySound, soundOf } from "../engine/sound";
 import { toVolumeGain, toVolumeLevel } from "../engine/volume";
 import { usePlayerStore } from "../store/playerStore";
 import {
@@ -58,11 +59,13 @@ export class DesktopPlayer implements LinkedPlayer {
     return {
       items: this.made!.items,
       volume: toVolumeLevel(store.volume),
+      sound: soundOf(store),
       settling: store.status === "loading",
       state: {
         index: currentIndex - offset,
         positionMs: Math.max(0, Math.round(live ?? store.positionMs)),
         playing: store.status === "playing" || store.status === "loading",
+        waiting: store.status === "loading",
         rate: Math.min(4, Math.max(0.25, store.playbackRate)),
         shuffle: store.shuffle,
         repeat: store.repeat,
@@ -137,6 +140,9 @@ export class DesktopPlayer implements LinkedPlayer {
         return playerEngine.setRepeat(command.mode);
       case "volume":
         return playerEngine.setVolume(toVolumeGain(command.volume));
+      case "sound":
+        if (currentTrack?.id === command.trackId) applySound(command.sound);
+        return;
       case "put": {
         const track = toTrack(command.item);
         if (command.next) playerEngine.playNext(track);
