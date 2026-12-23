@@ -16,6 +16,7 @@ import {
   showToast,
 } from "@/shared/ui";
 import { useListReorder } from "@/shared/hooks";
+import { useQueueTimeLeft } from "../hooks/useQueueTimeLeft";
 import RightDrawerHeader from "./RightDrawerHeader";
 import { useAuthStore } from "@/features/auth";
 import { useFriendsStore } from "@/features/friends";
@@ -322,6 +323,7 @@ const QueueList = memo(function QueueList({
 
 function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
   const player = usePlayerState();
+  const timeLeft = useQueueTimeLeft();
   const { t } = useTranslation();
   const queueScrollRef = useRef<HTMLDivElement>(null);
   const [queueLimit, setQueueLimit] = useState(() =>
@@ -433,6 +435,7 @@ function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
     <div className="relative flex flex-col h-full w-full overflow-hidden rounded-[14px] select-none">
       <RightDrawerHeader
         trackCount={player.queue.length}
+        timeLeft={timeLeft}
         shuffle={player.shuffle}
         repeat={player.repeat}
         canClear={player.queue.length > 1}
