@@ -25,6 +25,7 @@ export interface Track {
   unavailableReason?: "premium";
   releaseDate?: string;
   addedAt?: string;
+  isSmartShuffle?: boolean;
   album?: {
     id: string;
     title: string;

@@ -3,18 +3,28 @@ import {
   type PlayerCommand,
   type PlayerStatus,
   type RepeatMode,
+  type ShuffleMode,
   type PlayerState,
 } from "../store/playerStore";
 import { playerRuntime } from "./playerRuntime";
 import {
   isDailyMixContext,
   RADIO_QUEUE_SIZE,
+  RADIO_REFILL_SIZE,
   WAVE_CONTEXT_PREFIX,
   isRadioContext,
   isWaveContext,
   shouldRefillRadio,
   similarBatchSize,
 } from "./radioMode";
+import {
+  SMART_SHUFFLE_INTERVAL,
+  interleaveSmartTracks,
+  mergeRecommendationBatches,
+  nextShuffleMode,
+  pickSmartShuffleSeeds,
+  stripUpcomingSmartTracks,
+} from "./smartShuffle";
 import {
   LazyShuffle,
   SHUFFLE_REFILL_AT,
@@ -73,7 +83,13 @@ import {
 
 const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
-export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
+export {
+  usePlayerStore,
+  type PlayerStatus,
+  type RepeatMode,
+  type ShuffleMode,
+  type PlayerState,
+};
 
 function shuffleArray<T>(array: T[]): T[] {
   const result = [...array];
@@ -396,6 +412,7 @@ class PlayerEngine {
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
+  private smartShuffleToken = 0;
   private consecutiveAutoSkips = 0;
   private lastPreloadKey: string | null = null;
   private inFlightLyricsPrefetches = new Map<string, Promise<void>>();
@@ -584,6 +601,7 @@ class PlayerEngine {
         store.queue[queueIndex]?.id === track.id);
 
     if (!isSelectingFromCurrentQueue) {
+      this.smartShuffleToken += 1;
       this.masterPlaylist = [...nextQueue];
       this.playlistSource = isPlaylistContext(context)
         ? { context, tracks: nextQueue, shuffle: null }
@@ -640,6 +658,16 @@ class PlayerEngine {
       finalIndex,
       finalQueue.length,
     );
+
+    const activeState = usePlayerStore.getState();
+    if (
+      !isSelectingFromCurrentQueue &&
+      this.currentShuffleMode(activeState) === "smart" &&
+      !isRadioContext(activeState.playbackContext) &&
+      finalQueue.length > 1
+    ) {
+      void this.fillSmartShuffleTracks();
+    }
   }
 
   public async playShuffled(
@@ -685,6 +713,7 @@ class PlayerEngine {
       finalQueue = [seedTrack, ...shuffleArray(remaining)];
     }
 
+    this.smartShuffleToken += 1;
     store.setShuffle(true);
     if (context !== undefined) {
       store.setPlaybackContext(context);
@@ -735,6 +764,7 @@ class PlayerEngine {
     if (!first) return { ok: false };
 
     this.waveOptions = options;
+    this.smartShuffleToken += 1;
     store.setPlaybackContext(`${WAVE_CONTEXT_PREFIX}${crypto.randomUUID()}`);
     if (store.repeat === "all") store.setRepeat("off");
     if (store.shuffle) store.setShuffle(false);
@@ -757,6 +787,7 @@ class PlayerEngine {
     this.sessionId += 1;
     const mySession = this.sessionId;
 
+    this.smartShuffleToken += 1;
     store.setPlaybackContext(`radio:${track.id}`);
     // a station never loops back to its first track
     if (store.repeat === "all") store.setRepeat("off");
@@ -808,21 +839,29 @@ class PlayerEngine {
 
   public dropHidden(): void {
     const store = usePlayerStore.getState();
-    if (
-      !isRadioContext(store.playbackContext) &&
-      !isDailyMixContext(store.playbackContext)
-    ) {
+    const radioOrMix =
+      isRadioContext(store.playbackContext) ||
+      isDailyMixContext(store.playbackContext);
+    const isSmart = this.currentShuffleMode(store) === "smart";
+    if (!radioOrMix && !isSmart) {
       return;
     }
     const queue = store.queue.filter(
-      (track, index) => index <= store.currentIndex || !isHiddenTrack(track),
+      (track, index) =>
+        index <= store.currentIndex ||
+        !isHiddenTrack(track) ||
+        (!radioOrMix && !track.isSmartShuffle),
     );
     if (queue.length !== store.queue.length) {
       store.setQueue(queue);
       this.preloadNextTrack(usePlayerStore.getState());
     }
     const current = store.currentTrack;
-    if (current && isHiddenTrack(current)) {
+    if (
+      current &&
+      isHiddenTrack(current) &&
+      (radioOrMix || current.isSmartShuffle)
+    ) {
       void this.skipNext();
       return;
     }
@@ -1083,23 +1122,44 @@ class PlayerEngine {
     usePlayerStore.getState().setRepeat(mode);
   }
 
-  public setShuffle(enabled: boolean): void {
+  private currentShuffleMode(state: PlayerState): ShuffleMode {
+    if (!state.shuffle) return "off";
+    return state.shuffleMode === "smart" ? "smart" : "shuffle";
+  }
+
+  public cycleShuffleMode(): void {
     const store = usePlayerStore.getState();
-    if (store.shuffle === enabled) return;
-    store.setShuffle(enabled);
-    if (this.reshufflePlaylist(enabled)) return;
+    const current = this.currentShuffleMode(store);
+    const next = nextShuffleMode(
+      current,
+      isRadioContext(store.playbackContext),
+    );
+    this.setShuffleMode(next);
+  }
 
-    const { queue, currentIndex } = store;
-    if (queue.length > 0 && currentIndex >= 0) {
-      const played = queue.slice(0, currentIndex);
-      const current = queue[currentIndex];
-      const upcoming = queue.slice(currentIndex + 1);
+  public setShuffle(enabled: boolean): void {
+    this.setShuffleMode(enabled ? "shuffle" : "off");
+  }
 
-      if (enabled) {
-        this.originalUpcomingQueue = [...upcoming];
-        const shuffledUpcoming = shuffleArray(upcoming);
-        store.setQueue([...played, current, ...shuffledUpcoming]);
-      } else {
+  public setShuffleMode(mode: ShuffleMode): void {
+    const store = usePlayerStore.getState();
+    const isRadio = isRadioContext(store.playbackContext);
+    const targetMode: ShuffleMode =
+      isRadio && mode === "smart" ? "shuffle" : mode;
+    const prevMode = this.currentShuffleMode(store);
+    if (prevMode === targetMode && store.shuffleMode === targetMode) return;
+
+    this.smartShuffleToken += 1;
+    store.setShuffleMode(targetMode);
+
+    if (targetMode === "off") {
+      if (this.reshufflePlaylist(false)) return;
+      const { queue, currentIndex } = store;
+      if (queue.length > 0 && currentIndex >= 0) {
+        const cleaned = stripUpcomingSmartTracks(queue, currentIndex);
+        const played = cleaned.slice(0, currentIndex);
+        const current = cleaned[currentIndex];
+        const upcoming = cleaned.slice(currentIndex + 1);
         const referenceList =
           this.masterPlaylist.length > 0
             ? this.masterPlaylist
@@ -1110,8 +1170,125 @@ class PlayerEngine {
         );
         store.setQueue([...played, current, ...unshuffledUpcoming]);
         this.originalUpcomingQueue = [];
+        this.preloadNextTrack(usePlayerStore.getState());
+      }
+      return;
+    }
+
+    if (prevMode === "off") {
+      if (!this.reshufflePlaylist(true)) {
+        const { queue, currentIndex } = store;
+        if (queue.length > 0 && currentIndex >= 0) {
+          const played = queue.slice(0, currentIndex);
+          const current = queue[currentIndex];
+          const upcoming = queue.slice(currentIndex + 1);
+          this.originalUpcomingQueue = [...upcoming];
+          const shuffledUpcoming = shuffleArray(upcoming);
+          store.setQueue([...played, current, ...shuffledUpcoming]);
+          this.preloadNextTrack(usePlayerStore.getState());
+        }
+      }
+    } else if (prevMode === "smart" && targetMode === "shuffle") {
+      const stripped = stripUpcomingSmartTracks(
+        store.queue,
+        store.currentIndex,
+      );
+      if (stripped.length !== store.queue.length) {
+        store.setQueue(stripped);
+        this.preloadNextTrack(usePlayerStore.getState());
       }
     }
+
+    if (targetMode === "smart" && !isRadio) {
+      void this.fillSmartShuffleTracks();
+    }
+  }
+
+  private async fillSmartShuffleTracks(): Promise<void> {
+    const startState = usePlayerStore.getState();
+    if (this.currentShuffleMode(startState) !== "smart") return;
+    if (isRadioContext(startState.playbackContext)) return;
+    if (startState.currentIndex < 0 || startState.queue.length <= 1) return;
+
+    const upcomingUserCount = startState.queue
+      .slice(startState.currentIndex + 1)
+      .filter((track) => !track.isSmartShuffle).length;
+    if (upcomingUserCount === 0) return;
+
+    const seedCount =
+      upcomingUserCount > 15 ? 3 : upcomingUserCount > 6 ? 2 : 1;
+    const seeds = pickSmartShuffleSeeds(
+      startState.queue,
+      startState.currentIndex,
+      seedCount,
+    );
+    if (seeds.length === 0) return;
+
+    const token = ++this.smartShuffleToken;
+    const historyIds = startState.queue
+      .map((track) => track.id)
+      .filter((id) => !isLocalTrackId(id))
+      .slice(0, 20);
+    const needed = Math.max(
+      1,
+      Math.ceil(upcomingUserCount / SMART_SHUFFLE_INTERVAL),
+    );
+    const perSeedK = Math.min(
+      RADIO_REFILL_SIZE,
+      Math.max(6, Math.ceil((needed * 2) / seeds.length)),
+    );
+
+    const settled = await Promise.allSettled(
+      seeds.map((seed) =>
+        api.getRadio(seed.id, { history: historyIds, k: perSeedK }),
+      ),
+    );
+    if (token !== this.smartShuffleToken) return;
+
+    const latest = usePlayerStore.getState();
+    if (
+      this.currentShuffleMode(latest) !== "smart" ||
+      isRadioContext(latest.playbackContext) ||
+      latest.currentIndex < 0 ||
+      latest.queue.length === 0
+    ) {
+      return;
+    }
+
+    const batches: Track[][] = [];
+    for (const result of settled) {
+      if (result.status === "fulfilled") {
+        const tracks = result.value.items
+          .map(toClientTrack)
+          .filter((track) => !isHiddenTrack(track) && !track.unavailable);
+        if (tracks.length > 0) batches.push(tracks);
+      } else {
+        log(
+          "yellow",
+          "radio",
+          `smart shuffle fetch failed: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+        );
+      }
+    }
+
+    const recommendations = mergeRecommendationBatches(batches);
+    if (recommendations.length === 0) return;
+
+    const nextQueue = interleaveSmartTracks(
+      latest.queue,
+      latest.currentIndex,
+      recommendations,
+      SMART_SHUFFLE_INTERVAL,
+    );
+    if (nextQueue.length === latest.queue.length) return;
+
+    latest.setQueue(nextQueue);
+    this.preloadNextTrack(usePlayerStore.getState());
+    log(
+      "green",
+      "radio",
+      `smart shuffle mixed ${nextQueue.length - latest.queue.length} recommended tracks into queue`,
+    );
   }
 
   public seek(positionMs: number, autoPlay: boolean = false): void {
@@ -1212,6 +1389,7 @@ class PlayerEngine {
       this.radioAppendTimeout = null;
     }
     this.radioFetchInFlight = null;
+    this.smartShuffleToken += 1;
     this.lyricsAbort?.abort();
     this.lyricsAbort = null;
     this.lyricsLoadToken += 1;
@@ -1229,6 +1407,7 @@ class PlayerEngine {
   }
 
   public clearQueue(): void {
+    this.smartShuffleToken += 1;
     usePlayerStore.getState().clearQueue();
     this.masterPlaylist = [];
     this.originalUpcomingQueue = [];
@@ -1257,31 +1436,54 @@ class PlayerEngine {
     const current = store.currentTrack;
     if (!source || !current || store.currentIndex < 0) return false;
     const at = sourceIndexOf(source, current);
-    if (at < 0) return false;
+    if (at < 0 && !current.isSmartShuffle) return false;
 
     const sourceIds = new Set(source.tracks.map((track) => track.id));
     const extras = store.queue
       .slice(store.currentIndex + 1)
-      .filter((track) => !sourceIds.has(track.id));
+      .filter((track) => !track.isSmartShuffle && !sourceIds.has(track.id));
 
     this.originalUpcomingQueue = [];
     if (enabled) {
-      source.shuffle = new LazyShuffle(source.tracks.length, at);
+      source.shuffle = new LazyShuffle(
+        source.tracks.length,
+        at >= 0 ? at : undefined,
+      );
       usePlayerStore.setState({
         queue: [current, ...extras, ...drawShuffled(source, SHUFFLE_WINDOW)],
         currentIndex: 0,
       });
     } else {
       source.shuffle = null;
-      usePlayerStore.setState({
-        queue: [
-          ...source.tracks.slice(0, at),
-          current,
-          ...extras,
-          ...source.tracks.slice(at + 1),
-        ],
-        currentIndex: at,
-      });
+      if (at >= 0) {
+        usePlayerStore.setState({
+          queue: [
+            ...source.tracks.slice(0, at),
+            current,
+            ...extras,
+            ...source.tracks.slice(at + 1),
+          ],
+          currentIndex: at,
+        });
+      } else {
+        let anchor = -1;
+        for (let i = store.currentIndex - 1; i >= 0; i--) {
+          const idx = sourceIndexOf(source, store.queue[i]);
+          if (idx >= 0) {
+            anchor = idx;
+            break;
+          }
+        }
+        usePlayerStore.setState({
+          queue: [
+            ...source.tracks.slice(0, anchor + 1),
+            current,
+            ...extras,
+            ...source.tracks.slice(anchor + 1),
+          ],
+          currentIndex: anchor + 1,
+        });
+      }
     }
     const after = usePlayerStore.getState();
     this.preloadNextTrack(after);
@@ -1301,10 +1503,15 @@ class PlayerEngine {
     if (store.currentIndex < 0) return;
     const ahead = store.queue.length - 1 - store.currentIndex;
     if (ahead > SHUFFLE_REFILL_AT) return;
-    store.setQueue([
-      ...store.queue,
-      ...drawShuffled(source, SHUFFLE_REFILL_CHUNK),
-    ]);
+    const drawn = drawShuffled(source, SHUFFLE_REFILL_CHUNK);
+    if (drawn.length === 0) return;
+    store.setQueue([...store.queue, ...drawn]);
+    if (
+      this.currentShuffleMode(usePlayerStore.getState()) === "smart" &&
+      !isRadioContext(store.playbackContext)
+    ) {
+      void this.fillSmartShuffleTracks();
+    }
   }
 
   private drawRestOfShuffle(): void {

@@ -17,6 +17,7 @@ export {
   isWaveContext,
   nextRepeatMode,
 } from "./engine/radioMode";
+export { nextShuffleMode } from "./engine/smartShuffle";
 export {
   usePlayerStore,
   type AccentVariant,
@@ -25,6 +26,7 @@ export {
   type TrackDoubleClickBehavior,
   type DefaultPlaybackContext,
   type RepeatMode,
+  type ShuffleMode,
 } from "./store/playerStore";
 export { useHiddenStore } from "./store/hiddenStore";
 export { usePlayerState } from "./hooks/usePlayerState";
@@ -47,6 +49,12 @@ export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
+export {
+  ShuffleModeIcon,
+  SmartShuffleBadge,
+  type ShuffleModeIconProps,
+  type SmartShuffleBadgeProps,
+} from "./ui/ShuffleModeIcon";
 export { VolumePicker, type VolumePickerProps } from "./ui/VolumePicker";
 export {
   SpeedPitchPicker,

@@ -51,4 +51,23 @@ describe("SongCard source badge", () => {
   it("never marks a YouTube track, even where it is asked for", () => {
     expect(badgeShown({ id: "gt_Oe2yGE4o", showSource: true })).toBe(false);
   });
+
+  it("shows the Smart Shuffle indicator only for recommended tracks", () => {
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SongCard
+          title="Rec Track"
+          artists="Artist"
+          coverUrl=""
+          isSmartShuffle
+        />,
+      ),
+    );
+    expect(
+      host.querySelector('[aria-label="player.smart_shuffle_track"]'),
+    ).not.toBeNull();
+  });
 });

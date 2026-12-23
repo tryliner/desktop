@@ -29,6 +29,7 @@ export interface TouchBarStatePayload {
   volume: number;
   isLiked: boolean;
   shuffle: boolean;
+  shuffleMode?: "off" | "shuffle" | "smart";
   repeat: "off" | "all" | "one";
   activeLine: TouchBarActiveLine | null;
   activeLyricText?: string;
