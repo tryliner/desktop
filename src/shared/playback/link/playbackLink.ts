@@ -16,6 +16,7 @@ import { positionOf, predict } from "./predict";
 import { differs, queueParts, signatureOf, type Sent } from "./report";
 
 const COMMAND_TTL_MS = 5_000;
+const LATE_MS = 10_000;
 const LOST_SOCKET_MS = 20_000;
 const REPORT_GAP_MS = 200;
 const RETRY_MS = 3_000;
@@ -97,6 +98,14 @@ export interface LinkView {
 type Buffered = () => void;
 type Tuning = Extract<PlaybackCommand, { type: "volume" | "sound" }>;
 
+const REPLACED_BY: Partial<
+  Record<PlaybackCommand["type"], PlaybackCommand["type"][]>
+> = {
+  play: ["play", "pause"],
+  pause: ["play", "pause"],
+  seek: ["seek"],
+};
+
 const codeOf = (error: unknown): string => {
   const { code, message } = error as { code?: string; message?: string };
   return code ?? message ?? "";
@@ -148,6 +157,7 @@ export class PlaybackLink {
   private forced = false;
   private preparing: number | null = null;
   private asked: string | null = null;
+  private late: { command: PlaybackCommand; at: number }[] = [];
   private readonly tunings = new Map<Tuning["type"], Tuning>();
   private reported: PlaybackDevice[] = [];
   private held: {
@@ -307,7 +317,15 @@ export class PlaybackLink {
     this.shown = next.session;
     this.shownQueue = next.queue;
     this.mirror();
-    this.expect(this.transport.request("playback.command", { command }));
+    if (this.open && !this.buffer)
+      return this.expect(
+        this.transport.request("playback.command", { command }),
+      );
+    const replaced = REPLACED_BY[command.type] ?? [];
+    this.late = [
+      ...this.late.filter((late) => !replaced.includes(late.command.type)),
+      { command, at: Date.now() },
+    ];
   }
 
   load({ items, state }: Pick<PlayerSnapshot, "items" | "state">): void {
@@ -360,6 +378,7 @@ export class PlaybackLink {
     const { self } = this;
     if (!self || this.suspended || !this.supported) return;
     const epoch = ++this.epoch;
+    let known = false;
     clearTimeout(this.retryTimer);
     this.buffer = [];
     const { volume = null, sound = null } = this.player.snapshot() ?? {};
@@ -383,6 +402,7 @@ export class PlaybackLink {
       this.report(devices);
       this.show({ session });
       this.settle(true);
+      known = true;
     } catch (error) {
       if (epoch !== this.epoch) return;
       if (codeOf(error) === "unknown_type") this.supported = false;
@@ -393,6 +413,15 @@ export class PlaybackLink {
     this.buffer = null;
     for (const run of waiting) run();
     this.changed();
+    if (known) this.catchUp();
+  }
+
+  private catchUp(): void {
+    if (!this.open || this.buffer) return;
+    const { late } = this;
+    this.late = [];
+    for (const { command, at } of late)
+      if (Date.now() - at < LATE_MS) this.command(command);
   }
 
   private receive(run: Buffered): void {
@@ -787,6 +816,7 @@ export class PlaybackLink {
       clearTimeout(timer);
     this.tuneTimer = undefined;
     this.tunings.clear();
+    this.late = [];
     this.letGo();
     this.reported = [];
     this.preparing = null;

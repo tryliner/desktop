@@ -391,6 +391,30 @@ describe("a remote", () => {
     expect(link.view.notice).toEqual({ deviceId: "phone", reason: "failed" });
   });
 
+  it("sends what was pressed while the socket was down once it is back", async () => {
+    const { link, player, close, open, of } = await remote();
+    close();
+    link.command({ type: "pause" });
+    link.command({ type: "play" });
+    link.command({ type: "pause" });
+    expect(player.mirror.mock.lastCall![0].playing).toBe(false);
+    expect(of("playback.command")).toEqual([]);
+    await tick(3_000);
+    await open();
+    expect(of("playback.command")).toEqual([{ command: { type: "pause" } }]);
+    expect(player.mirror.mock.lastCall![0].playing).toBe(false);
+  });
+
+  it("forgets what was pressed long before the socket came back", async () => {
+    const { link, player, close, open, of } = await remote();
+    close();
+    link.command({ type: "pause" });
+    await tick(12_000);
+    await open();
+    expect(of("playback.command")).toEqual([]);
+    expect(player.mirror.mock.lastCall![0].playing).toBe(true);
+  });
+
   it("keeps the track on pause when the device that played is closed", async () => {
     const { link, player, emit } = await remote();
     emit("playback.changed", {
