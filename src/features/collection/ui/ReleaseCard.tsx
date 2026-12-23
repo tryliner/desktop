@@ -11,6 +11,7 @@ import { openRelease } from "../lib/openRelease";
 export interface ReleaseCardProps {
   id: string;
   title: string;
+  artist?: string;
   coverUrl: string;
   releaseType: "single" | "ep";
   year?: string;
@@ -21,6 +22,7 @@ export interface ReleaseCardProps {
 export default function ReleaseCard({
   id,
   title,
+  artist,
   coverUrl,
   releaseType,
   year,
@@ -34,7 +36,7 @@ export default function ReleaseCard({
   const menuItems = useSongMenuItems({
     id,
     title,
-    artists: "",
+    artists: artist ?? "",
     coverUrl,
     searchType: "album",
   });

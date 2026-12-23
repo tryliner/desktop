@@ -326,6 +326,8 @@
     "sidebar": {
       "pin": "Pin to sidebar",
       "unpin": "Unpin from sidebar",
+      "move_up": "Move up",
+      "move_down": "Move down",
       "hide": "Hide from sidebar",
       "show": "Show in sidebar"
     }

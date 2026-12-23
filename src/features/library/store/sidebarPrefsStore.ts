@@ -1,9 +1,25 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { debouncedStorage } from "@/shared/utils/storage";
+import {
+  normalizePinnedItem,
+  pinnedSidebarItemKey,
+  sanitizePinnedItems,
+  type PinnedSidebarInput,
+  type PinnedSidebarItem,
+  type PinnedSidebarKind,
+} from "./pinnedSidebarItem";
+
+export {
+  pinnedSidebarItemKey,
+  type PinnedSidebarInput,
+  type PinnedSidebarItem,
+  type PinnedSidebarKind,
+};
 
 interface SidebarPrefs {
   pinnedPlaylistIds: string[];
+  pinnedItems: PinnedSidebarItem[];
   showCached: boolean;
   showLocal: boolean;
   pinnedOnly: boolean;
@@ -11,6 +27,10 @@ interface SidebarPrefs {
 
 interface SidebarPrefsState extends SidebarPrefs {
   togglePin: (playlistId: string) => void;
+  togglePinItem: (item: PinnedSidebarInput) => void;
+  unpinItem: (key: string) => void;
+  movePinnedItem: (key: string, direction: "up" | "down") => void;
+  isItemPinned: (kind: PinnedSidebarKind, id: string) => boolean;
   setShowCached: (show: boolean) => void;
   setShowLocal: (show: boolean) => void;
   setPinnedOnly: (pinnedOnly: boolean) => void;
@@ -18,6 +38,7 @@ interface SidebarPrefsState extends SidebarPrefs {
 
 const DEFAULTS: SidebarPrefs = {
   pinnedPlaylistIds: [],
+  pinnedItems: [],
   showCached: true,
   showLocal: true,
   pinnedOnly: false,
@@ -25,7 +46,7 @@ const DEFAULTS: SidebarPrefs = {
 
 export const useSidebarPrefsStore = create<SidebarPrefsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...DEFAULTS,
       togglePin: (playlistId) =>
         set((state) => ({
@@ -33,6 +54,39 @@ export const useSidebarPrefsStore = create<SidebarPrefsState>()(
             ? state.pinnedPlaylistIds.filter((id) => id !== playlistId)
             : [...state.pinnedPlaylistIds, playlistId],
         })),
+      togglePinItem: (input) => {
+        if (!input.id) return;
+        const key = pinnedSidebarItemKey(input.kind, input.id);
+        set((state) => ({
+          pinnedItems: state.pinnedItems.some((item) => item.key === key)
+            ? state.pinnedItems.filter((item) => item.key !== key)
+            : [...state.pinnedItems, normalizePinnedItem(input)],
+        }));
+      },
+      unpinItem: (key) =>
+        set((state) =>
+          state.pinnedItems.some((item) => item.key === key)
+            ? {
+                pinnedItems: state.pinnedItems.filter(
+                  (item) => item.key !== key,
+                ),
+              }
+            : state,
+        ),
+      movePinnedItem: (key, direction) =>
+        set((state) => {
+          const index = state.pinnedItems.findIndex((item) => item.key === key);
+          if (index === -1) return state;
+          const target = direction === "up" ? index - 1 : index + 1;
+          if (target < 0 || target >= state.pinnedItems.length) return state;
+          const next = [...state.pinnedItems];
+          [next[index], next[target]] = [next[target], next[index]];
+          return { pinnedItems: next };
+        }),
+      isItemPinned: (kind, id) =>
+        get().pinnedItems.some(
+          (item) => item.key === pinnedSidebarItemKey(kind, id),
+        ),
       setShowCached: (showCached) => set({ showCached }),
       setShowLocal: (showLocal) => set({ showLocal }),
       setPinnedOnly: (pinnedOnly) => set({ pinnedOnly }),
@@ -42,6 +96,7 @@ export const useSidebarPrefsStore = create<SidebarPrefsState>()(
       storage: createJSONStorage(() => debouncedStorage),
       partialize: (state): SidebarPrefs => ({
         pinnedPlaylistIds: state.pinnedPlaylistIds,
+        pinnedItems: state.pinnedItems,
         showCached: state.showCached,
         showLocal: state.showLocal,
         pinnedOnly: state.pinnedOnly,
@@ -55,6 +110,7 @@ export const useSidebarPrefsStore = create<SidebarPrefsState>()(
                 (id): id is string => typeof id === "string",
               )
             : DEFAULTS.pinnedPlaylistIds,
+          pinnedItems: sanitizePinnedItems(saved.pinnedItems),
           showCached:
             typeof saved.showCached === "boolean"
               ? saved.showCached

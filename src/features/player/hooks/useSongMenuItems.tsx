@@ -11,7 +11,7 @@ import {
   LuEyeOff,
   LuUserX,
 } from "react-icons/lu";
-import { ShareForwardLine } from "@mingcute/react";
+import { PinFill, PinLine, ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
 import type { TrackArtist } from "@/shared/types";
@@ -21,6 +21,8 @@ import {
   useToggleTrackLike,
   useIsTrackLiked,
   useModalStore,
+  useSidebarPrefsStore,
+  type PinnedSidebarKind,
 } from "@/features/library";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
@@ -92,6 +94,17 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   const liked = useIsTrackLiked(id);
 
   const isTrack = searchType === "track" || !searchType;
+  const pinKind: PinnedSidebarKind | null = !id
+    ? null
+    : isTrack
+      ? "track"
+      : searchType === "album" || searchType === "artist"
+        ? searchType
+        : null;
+  const isPinned = useSidebarPrefsStore((state) =>
+    pinKind && id ? state.isItemPinned(pinKind, id) : false,
+  );
+  const togglePinItem = useSidebarPrefsStore((state) => state.togglePinItem);
   const audioCached = useIsTrackCached(isTrack ? id : undefined);
   const [lyricsStored, setLyricsStored] = useState(false);
   useEffect(() => {
@@ -223,6 +236,39 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     });
   }, [id, searchType, title, artists, coverUrl]);
 
+  const pinItem = useCallback((): DropdownMenuItem[] => {
+    if (!id || !pinKind) return [];
+    return [
+      {
+        id: isPinned ? "unpin-from-sidebar" : "pin-to-sidebar",
+        label: t(isPinned ? "library.sidebar.unpin" : "library.sidebar.pin"),
+        icon: isPinned ? <PinLine size={15} /> : <PinFill size={15} />,
+        onClick: () => {
+          togglePinItem({
+            kind: pinKind,
+            id,
+            title,
+            subtitle: artists || undefined,
+            coverUrl: coverUrl || undefined,
+            artistId: pinKind === "track" ? artistId : undefined,
+            durationMs: pinKind === "track" ? durationMs : undefined,
+          });
+        },
+      },
+    ];
+  }, [
+    id,
+    pinKind,
+    isPinned,
+    title,
+    artists,
+    coverUrl,
+    artistId,
+    durationMs,
+    togglePinItem,
+    t,
+  ]);
+
   const buildMenu = useCallback((): DropdownMenuItem[] => {
     const isTrack = searchType === "track" || !searchType;
 
@@ -317,6 +363,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               });
             },
           },
+          ...pinItem(),
           {
             id: "share",
             label: t("common.share"),
@@ -434,6 +481,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
             });
           },
         },
+        ...pinItem(),
         {
           id: "share",
           label: t("common.share"),
@@ -472,6 +520,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
           });
         },
       },
+      ...pinItem(),
       {
         id: "share",
         label: t("common.share"),
@@ -497,6 +546,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     liked,
     handleLike,
     handleShare,
+    pinItem,
     hideItems,
     playlistsData,
     t,
