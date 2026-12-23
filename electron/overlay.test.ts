@@ -56,16 +56,52 @@ const electron = vi.hoisted(() => {
     isVisible() {
       return this.visible;
     }
+    minimized = false;
+    isMinimized() {
+      return this.minimized;
+    }
+    maximized = false;
+    isMaximized() {
+      return this.maximized;
+    }
+    fullScreen = false;
+    isFullScreen() {
+      return this.fullScreen;
+    }
     focused = false;
     isFocused() {
       return this.focused;
     }
+    restore = vi.fn(() => {
+      this.minimized = false;
+      this.emit("restore");
+    });
+    show = vi.fn(() => {
+      this.visible = true;
+      this.emit("show");
+    });
+    focus = vi.fn(() => {
+      this.focused = true;
+      this.emit("focus");
+    });
+    minSize: [number, number] = [1100, 705];
+    getMinimumSize() {
+      return this.minSize;
+    }
+    setMinimumSize = vi.fn((width: number, height: number) => {
+      this.minSize = [width, height];
+    });
     getBounds() {
       return this.bounds;
     }
-    setBounds(b: { x: number; y: number; width: number; height: number }) {
-      this.bounds = b;
+    getNormalBounds() {
+      return this.bounds;
     }
+    setBounds = vi.fn(
+      (b: { x: number; y: number; width: number; height: number }) => {
+        this.bounds = b;
+      },
+    );
     opacity = 1;
     setOpacity = vi.fn((value: number) => {
       this.opacity = value;
@@ -77,7 +113,10 @@ const electron = vi.hoisted(() => {
     setVisibleOnAllWorkspaces() {}
   }
 
-  const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const display = {
+    id: 1,
+    workArea: { x: 0, y: 0, width: 1920, height: 1080 },
+  };
   return {
     ipcOn,
     handlers,
@@ -94,6 +133,7 @@ const electron = vi.hoisted(() => {
       screen: {
         getPrimaryDisplay: () => display,
         getDisplayMatching: () => display,
+        getAllDisplays: () => [display],
       },
       globalShortcut: { register: () => true, unregister: () => {} },
       app: {
@@ -526,5 +566,72 @@ describe("OverlayManager", () => {
     manager.showOverlay();
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(overlay.isDestroyed()).toBe(false);
+  });
+
+  it("restores a minimized main window from Windows (-32000, -32000) sentinel bounds on screen at full opacity", () => {
+    const { main } = setup();
+    main.minimized = true;
+    main.visible = false;
+    main.opacity = 0;
+    main.bounds = { x: -32000, y: -32000, width: 160, height: 28 };
+
+    electron.ipcOn.get("overlay:send-action")?.(
+      {},
+      { type: "focusMainWindow" },
+    );
+
+    expect(main.restore).toHaveBeenCalledTimes(1);
+    expect(main.isMinimized()).toBe(false);
+    expect(main.opacity).toBe(1);
+    expect(main.setOpacity).toHaveBeenCalledWith(1);
+    expect(main.bounds).toEqual({ x: 410, y: 188, width: 1100, height: 705 });
+    expect(main.show).toHaveBeenCalledTimes(1);
+    expect(main.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("pulls a main window from a disconnected display back onto the primary display", () => {
+    const { main } = setup();
+    main.minimized = true;
+    main.bounds = { x: 2400, y: 120, width: 1200, height: 780 };
+
+    electron.ipcOn.get("overlay:send-action")?.(
+      {},
+      { type: "focusMainWindow" },
+    );
+
+    expect(main.bounds).toEqual({ x: 720, y: 120, width: 1200, height: 780 });
+    expect(main.opacity).toBe(1);
+    expect(main.show).toHaveBeenCalledTimes(1);
+    expect(main.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves already-visible or maximized main window bounds untouched on focus", () => {
+    const { main } = setup();
+    main.minimized = true;
+    main.bounds = { x: 180, y: 90, width: 1240, height: 800 };
+    main.setBounds.mockClear();
+
+    electron.ipcOn.get("overlay:send-action")?.(
+      {},
+      { type: "focusMainWindow" },
+    );
+
+    expect(main.setBounds).not.toHaveBeenCalled();
+    expect(main.bounds).toEqual({ x: 180, y: 90, width: 1240, height: 800 });
+    expect(main.opacity).toBe(1);
+    expect(main.show).toHaveBeenCalledTimes(1);
+    expect(main.focus).toHaveBeenCalledTimes(1);
+
+    main.minimized = true;
+    main.maximized = true;
+    main.bounds = { x: -8, y: -8, width: 1936, height: 1096 };
+    main.setBounds.mockClear();
+
+    electron.ipcOn.get("overlay:send-action")?.(
+      {},
+      { type: "focusMainWindow" },
+    );
+
+    expect(main.setBounds).not.toHaveBeenCalled();
   });
 });

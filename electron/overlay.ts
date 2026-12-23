@@ -21,6 +21,7 @@ import {
   type MediaShortcutBindings,
   type ShortcutRegistrationState,
 } from "./mediaShortcuts.js";
+import { ensureVisibleBounds, isSentinelBounds } from "./window-state.js";
 
 export type OverlayPosition = "top-left" | "top-center" | "top-right";
 
@@ -297,6 +298,43 @@ export class OverlayManager {
     }
   }
 
+  private getDisplayWorkAreas() {
+    const primary = screen.getPrimaryDisplay();
+    const all = screen.getAllDisplays?.() ?? [primary];
+    const others = all.filter(
+      (display) =>
+        display !== primary &&
+        (primary.id === undefined || display.id !== primary.id),
+    );
+    return [primary.workArea, ...others.map((display) => display.workArea)];
+  }
+
+  private ensureMainWindowVisible(win: BrowserWindow) {
+    if (win.isDestroyed() || win.isMinimized?.()) return;
+    if (win.isMaximized?.() || win.isFullScreen?.()) return;
+    const min = win.getMinimumSize?.();
+    const minimum =
+      min && min[0] > 0 && min[1] > 0
+        ? { width: min[0], height: min[1] }
+        : { width: 1100, height: 705 };
+    const next = ensureVisibleBounds(
+      win.getBounds(),
+      this.getDisplayWorkAreas(),
+      minimum,
+    );
+    if (!next) return;
+    if (
+      win.setMinimumSize &&
+      (next.width < minimum.width || next.height < minimum.height)
+    ) {
+      win.setMinimumSize(
+        Math.min(minimum.width, next.width),
+        Math.min(minimum.height, next.height),
+      );
+    }
+    win.setBounds(next);
+  }
+
   private focusMainWindow() {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
     const win = this.mainWindow;
@@ -305,6 +343,8 @@ export class OverlayManager {
       if (win.isMinimized()) {
         win.restore();
       }
+      this.ensureMainWindowVisible(win);
+      win.setOpacity(1);
       win.show();
       win.focus();
     };
@@ -701,7 +741,13 @@ export class OverlayManager {
           this.overlayWindow.getBounds(),
         );
       } else if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        targetDisplay = screen.getDisplayMatching(this.mainWindow.getBounds());
+        const mainBounds =
+          this.mainWindow.isMinimized?.() && this.mainWindow.getNormalBounds
+            ? this.mainWindow.getNormalBounds()
+            : this.mainWindow.getBounds();
+        if (!isSentinelBounds(mainBounds)) {
+          targetDisplay = screen.getDisplayMatching(mainBounds);
+        }
       }
     } catch {
       targetDisplay = screen.getPrimaryDisplay();
