@@ -499,6 +499,12 @@
     "repeat_off": "Repeat: off",
     "repeat_all": "Repeat: all",
     "repeat_one": "Repeat: track",
+    "section_loop": "Loop a part",
+    "section_loop_hint": "Repeats one part of the song",
+    "section_loop_started": "Starts at {time}, now set the end",
+    "section_loop_set_start": "Set start",
+    "section_loop_set_end": "Set end",
+    "section_loop_clear": "Clear",
     "nothing_playing": "Nothing playing",
     "stats_for_nerds": "Stats for nerds",
     "stats": {
