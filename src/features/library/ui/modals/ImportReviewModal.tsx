@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -33,6 +33,34 @@ import {
 import { useTweenedNumber } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
 import { notifyLibraryChanged } from "../../hooks/usePlaylists";
+import {
+  buildMissingTrackSearchQuery,
+  filterReviewItems,
+  formatMissingTrackLabel,
+  formatMissingTracksText,
+  partitionReviewItems,
+  type ImportReviewFilter,
+} from "../../lib/importMissingTracks";
+import {
+  ImportReviewFilterBar,
+  MissingTrackRowFooter,
+} from "./ImportReviewToolbar";
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  if (
+    !text ||
+    typeof navigator === "undefined" ||
+    !navigator.clipboard?.writeText
+  ) {
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function formatDuration(ms?: number): string {
   if (!ms || ms <= 0) return "";
@@ -115,20 +143,71 @@ export default function ImportReviewModal() {
   const [decisions, setDecisions] = useState<
     Record<string, "approve" | "deny">
   >({});
+  const [filter, setFilter] = useState<ImportReviewFilter>("all");
 
   const listRef = useRef<HTMLDivElement>(null);
 
+  const { needsReview, missing } = useMemo(
+    () => partitionReviewItems(items),
+    [items],
+  );
+  const activeFilter: ImportReviewFilter =
+    needsReview.length > 0 && missing.length > 0 ? filter : "all";
+  const visibleItems = useMemo(
+    () => filterReviewItems(items, activeFilter),
+    [items, activeFilter],
+  );
+
   // estimate size with 10px gap matches card height + spacing
   const rowVirtualizer = useVirtualizer({
-    count: items.length,
+    count: visibleItems.length,
     getScrollElement: () => listRef.current,
     estimateSize: () => 124,
-    getItemKey: (index) => items[index]?.id || index,
+    getItemKey: (index) => visibleItems[index]?.id || index,
     gap: 10,
     overscan: 5,
   });
 
-  const handleTogglePlay = (proposedTrack: any) => {
+  const handleFilterChange = (next: ImportReviewFilter) => {
+    setFilter(next);
+    if (listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+    rowVirtualizer.scrollToOffset(0);
+  };
+
+  const handleCopyMissing = async () => {
+    const text = formatMissingTracksText(missing);
+    if (!text) return;
+    const copied = await copyToClipboard(text);
+    if (copied) {
+      toast(t("import.copied_missing", { count: missing.length }), "checkmark");
+    } else {
+      toast(t("import.copy_failed"), "error");
+    }
+  };
+
+  const handleCopyTrackName = async (item: ImportReview) => {
+    const text = formatMissingTrackLabel(item);
+    if (!text) return;
+    const copied = await copyToClipboard(text);
+    if (copied) {
+      toast(t("import.copied_track_name"), "checkmark");
+    } else {
+      toast(t("import.copy_failed"), "error");
+    }
+  };
+
+  const handleSearchMissing = (item: ImportReview) => {
+    const query = buildMissingTrackSearchQuery(item);
+    if (!query) return;
+    close();
+    useModalStore.getState().openSearch(query);
+  };
+
+  const handleTogglePlay = (
+    proposedTrack: NonNullable<ImportReview["proposedTrack"]>,
+  ) => {
     const isThisCurrent = currentTrack?.id === proposedTrack.id;
     if (isThisCurrent) {
       playerEngine.togglePlayPause();
@@ -148,13 +227,17 @@ export default function ImportReviewModal() {
     if (!open || !jobId) {
       setItems([]);
       setDecisions({});
+      setFilter("all");
       return;
     }
 
+    setFilter("all");
     const modalState = useModalStore.getState();
     const importState = useImportStore.getState();
     const prefetched =
-      modalState.importReviewPrefetched ||
+      (modalState.importReviewJobId === jobId
+        ? modalState.importReviewPrefetched
+        : null) ||
       (importState.job?.id === jobId ? importState.reviewItems : null);
 
     if (prefetched && prefetched.length > 0) {
@@ -219,6 +302,10 @@ export default function ImportReviewModal() {
             reviewItems: null,
             approvedTracks: null,
           });
+          useModalStore.setState({
+            importReviewPrefetched: null,
+            importReviewApprovedTracks: null,
+          });
           notifyLibraryChanged();
           close();
         }
@@ -281,6 +368,10 @@ export default function ImportReviewModal() {
         reviewItems: null,
         approvedTracks: null,
       });
+      useModalStore.setState({
+        importReviewPrefetched: null,
+        importReviewApprovedTracks: null,
+      });
       if (res.finalized) notifyLibraryChanged();
       close();
     } catch (err) {
@@ -316,6 +407,10 @@ export default function ImportReviewModal() {
         isPolling: false,
         reviewItems: null,
         approvedTracks: null,
+      });
+      useModalStore.setState({
+        importReviewPrefetched: null,
+        importReviewApprovedTracks: null,
       });
       if (res.finalized) notifyLibraryChanged();
       close();
@@ -358,7 +453,9 @@ export default function ImportReviewModal() {
   );
   const matchedCount = autoMatchedCount ?? storeMatchedCount;
   const skippedCount = items.length - approvedCount;
-  const addCount = Math.round(useTweenedNumber(matchedCount + approvedCount));
+  const totalImportableCount = matchedCount + approvedCount;
+  const hasCandidatesToReview = needsReview.length > 0;
+  const addCount = Math.round(useTweenedNumber(totalImportableCount));
 
   return (
     <Dialog
@@ -383,7 +480,7 @@ export default function ImportReviewModal() {
             </p>
           </div>
 
-          {items.length > 0 && !loading && (
+          {hasCandidatesToReview && !loading && (
             <div className="flex items-center gap-[6px] shrink-0 pt-[2px]">
               <button
                 type="button"
@@ -436,12 +533,23 @@ export default function ImportReviewModal() {
           />
         )}
 
+        {!loading && items.length > 0 && (
+          <ImportReviewFilterBar
+            filter={activeFilter}
+            onFilterChange={handleFilterChange}
+            totalCount={items.length}
+            needsReviewCount={needsReview.length}
+            missingCount={missing.length}
+            onCopyMissing={() => void handleCopyMissing()}
+          />
+        )}
+
         {/* Content list */}
         <div
           ref={listRef}
           className="flex-1 min-h-[140px] max-h-[460px] overflow-y-auto overscroll-contain -mx-[8px] px-[8px]"
         >
-          {!loading && items.length === 0 ? (
+          {!loading && visibleItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-[48px] gap-[10px] text-text-tertiary">
               <PlaylistFill size={28} className="opacity-70" />
               <span className="text-body">{t("common.no_results")}</span>
@@ -458,7 +566,7 @@ export default function ImportReviewModal() {
               }}
             >
               {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                const item = items[virtualRow.index];
+                const item = visibleItems[virtualRow.index];
                 if (!item) return null;
 
                 const currentDecision = decisions[item.id] || "deny";
@@ -485,7 +593,7 @@ export default function ImportReviewModal() {
                     }}
                     className={cn(
                       "flex flex-col gap-[10px] p-[12px] rounded-item bg-fill transition-opacity duration-300",
-                      !isApproved && "opacity-60 hover:opacity-100",
+                      proposed && !isApproved && "opacity-60 hover:opacity-100",
                     )}
                   >
                     {/* Original track row */}
@@ -584,7 +692,7 @@ export default function ImportReviewModal() {
                                 <div className="flex items-center gap-[6px] text-[11px] text-text-tertiary truncate">
                                   <span className="truncate">
                                     {proposed.artists
-                                      .map((a: any) => a.name)
+                                      .map((a) => a.name)
                                       .join(", ")}
                                   </span>
                                   {proposed.durationMs ? (
@@ -663,12 +771,12 @@ export default function ImportReviewModal() {
                         );
                       })()
                     ) : (
-                      <div className="flex items-center justify-between gap-[12px] p-[8px] rounded-control bg-fill-subtle text-text-tertiary text-caption">
-                        <span>{t("import.no_candidate_found")}</span>
-                        <span className="text-[11px] px-[8px] py-[3px] rounded-full bg-fill text-text-tertiary font-[500]">
-                          {t("import.skipped")}
-                        </span>
-                      </div>
+                      <MissingTrackRowFooter
+                        canCopy={Boolean(formatMissingTrackLabel(item))}
+                        canSearch={Boolean(buildMissingTrackSearchQuery(item))}
+                        onCopy={() => void handleCopyTrackName(item)}
+                        onSearch={() => handleSearchMissing(item)}
+                      />
                     )}
                   </div>
                 );
@@ -682,23 +790,34 @@ export default function ImportReviewModal() {
           <DialogButton type="button" onClick={close} disabled={submitting}>
             {t("common.close")}
           </DialogButton>
-          <DialogButton
-            type="button"
-            onClick={() => void handleSkipAll()}
-            disabled={submitting || loading || items.length === 0}
-          >
-            {t("import.skip_all")}
-          </DialogButton>
+          {hasCandidatesToReview ? (
+            <DialogButton
+              type="button"
+              onClick={() => void handleSkipAll()}
+              disabled={
+                submitting ||
+                loading ||
+                items.length === 0 ||
+                matchedCount === 0
+              }
+            >
+              {t("import.skip_all")}
+            </DialogButton>
+          ) : null}
           <DialogButton
             type="button"
             variant="primary"
             onClick={() => void handleApply()}
-            disabled={loading || items.length === 0}
+            disabled={
+              loading || items.length === 0 || totalImportableCount === 0
+            }
             loading={submitting}
           >
             {submitting
               ? t("import.applying")
-              : `${t("import.apply_decisions")} (${approvedCount})`}
+              : hasCandidatesToReview
+                ? `${t("import.apply_decisions")} (${approvedCount})`
+                : `${t("import.import_matched")} (${matchedCount})`}
           </DialogButton>
         </DialogActions>
       </div>
