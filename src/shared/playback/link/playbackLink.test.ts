@@ -169,6 +169,26 @@ describe("a device that opens", () => {
     expect(made.of("playback.queue")).toMatchObject([{ term: null }]);
   });
 
+  it("keeps its own place when the server gave it its last run back", async () => {
+    const mine = local({ positionMs: 42_000, playing: false });
+    const made = setup(mine);
+    made.answers["playback.attach"] = {
+      session: session({
+        playing: false,
+        positionMs: 47_000,
+        output: { deviceId: "pc", instanceId: "me", online: true },
+      }),
+      queue: items("x", "y"),
+      devices: [],
+    };
+    await made.open();
+    expect(made.link.view.role).toBe("output");
+    expect(made.player.mirror).not.toHaveBeenCalled();
+    expect(made.of("playback.queue").at(-1)).toMatchObject({
+      state: { positionMs: 42_000 },
+    });
+  });
+
   it("does nothing on an api that has no shared player", async () => {
     const made = setup(local());
     made.answers["playback.attach"] = Object.assign(new Error("no"), {

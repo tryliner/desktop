@@ -405,7 +405,7 @@ export class PlaybackLink {
     if (session.output.instanceId === this.self?.instanceId) {
       const known = this.term === session.term;
       this.term = session.term;
-      if (!known && !playing) this.adopt(false);
+      if (!known && !playing && !this.holds(session)) this.adopt(false);
       this.show({ role: "output" });
       if (session.playing !== playing) void this.push(true);
       else if (fresh || !known) void this.push();
@@ -425,6 +425,14 @@ export class PlaybackLink {
       if (fresh && this.player.resumes()) this.adopt(false);
       this.show({ role: "free" });
     }
+  }
+
+  private holds(session: PlaybackSession): boolean {
+    const own = this.player.snapshot();
+    const playing = this.queue[session.index]?.track.id;
+    return (
+      !!own && !!playing && own.items[own.state.index]?.track.id === playing
+    );
   }
 
   private adopt(remote: boolean): void {
