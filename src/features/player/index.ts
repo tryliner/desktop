@@ -13,6 +13,12 @@ export {
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
 export { OutputIcon, OutputPicker } from "./ui/OutputPicker";
+export {
+  NO_PLACEMENT,
+  PlayerPopup,
+  POPUP_WIDTH,
+  type PopupPlacement,
+} from "./ui/PlayerPopup";
 export { VolumePicker, type VolumePickerProps } from "./ui/VolumePicker";
 export {
   SpeedPitchPicker,

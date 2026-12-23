@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { OutputIcon, OutputPicker } from "@/features/player";
+import {
+  NO_PLACEMENT,
+  OutputIcon,
+  OutputPicker,
+  PlayerPopup,
+  POPUP_WIDTH,
+  type PopupPlacement,
+} from "@/features/player";
 import { useTranslation } from "@/languages";
 import { useOutputNear, usePlaybackLink } from "@/shared/playback/link";
 import { cn } from "@/shared/lib";
@@ -12,11 +19,31 @@ const SPRING = {
   mass: 0.8,
 } as const;
 
+const OVERHANG = 20;
+const GAP = 8;
+
+function placementOver(anchor: HTMLElement): PopupPlacement {
+  const { left, right, top, bottom, width, height } =
+    anchor.getBoundingClientRect();
+  const popupRight = Math.round(right + OVERHANG);
+  const popupBottom = Math.round(top - GAP);
+  return {
+    style: { right: right - popupRight, bottom: bottom - popupBottom },
+    from: {
+      left: left - (popupRight - POPUP_WIDTH),
+      bottom: popupBottom - bottom,
+      width,
+      height,
+    },
+  };
+}
+
 export function FullscreenOutput() {
   const { t } = useTranslation();
   const near = useOutputNear();
   const remote = usePlaybackLink().role === "remote";
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState(NO_PLACEMENT);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,15 +72,9 @@ export function FullscreenOutput() {
     >
       <AnimatePresence>
         {open && near && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={SPRING}
-            className="absolute bottom-[44px] right-[-20px] z-10 w-[280px] origin-bottom-right rounded-[18px] bg-bg-panel p-[16px]"
-          >
+          <PlayerPopup placement={placement}>
             <OutputPicker />
-          </motion.div>
+          </PlayerPopup>
         )}
       </AnimatePresence>
       <AnimatePresence>
@@ -67,7 +88,11 @@ export function FullscreenOutput() {
             aria-label={t("player.output.title")}
             title={t("player.output.title")}
             aria-expanded={open}
-            onClick={() => setOpen((shown) => !shown)}
+            onClick={() => {
+              if (!open && root.current)
+                setPlacement(placementOver(root.current));
+              setOpen(!open);
+            }}
             className={cn(
               "flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-none bg-transparent transition-colors duration-200",
               remote ? "text-accent-brand" : "text-white/80 hover:text-white",

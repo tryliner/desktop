@@ -28,7 +28,7 @@ export function PlayerPopup({
   children,
 }: {
   placement: PopupPlacement;
-  popupRef: React.Ref<HTMLDivElement>;
+  popupRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   const reduceMotion = useReducedMotion();

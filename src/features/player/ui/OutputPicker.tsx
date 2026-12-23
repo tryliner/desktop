@@ -51,7 +51,7 @@ export const OutputPicker = memo(function OutputPicker() {
               weight="Outline"
               className={cn("shrink-0", status === "moving" && "output-moving")}
             />
-            <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
+            <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
               <span className="truncate text-[14px] font-[500] leading-[18px]">
                 {name || t(`player.output.${device.kind}`)}
               </span>
