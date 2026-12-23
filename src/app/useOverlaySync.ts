@@ -33,6 +33,7 @@ interface SentPosition {
   at: number;
   rate: number;
   playing: boolean;
+  trackId?: string;
 }
 
 export function useOverlaySync() {
@@ -223,9 +224,22 @@ export function useOverlaySync() {
 
     const artistName = trackArtistNames(currentTrack);
 
-    const positionMs = usePlayerStore.getState().positionMs;
-    const positionAt = Date.now();
     const rate = playbackRate > 0 ? playbackRate : 1;
+    const playing = status === "playing";
+    const sent = sentPositionRef.current;
+    const position =
+      playing &&
+      sent?.playing &&
+      sent.rate === rate &&
+      sent.trackId === currentTrack?.id
+        ? sent
+        : {
+            positionMs: usePlayerStore.getState().positionMs,
+            at: Date.now(),
+            rate,
+            playing,
+            trackId: currentTrack?.id,
+          };
 
     const payload: OverlayStatePayload = {
       status,
@@ -244,8 +258,8 @@ export function useOverlaySync() {
             durationMs: currentTrack.durationMs || durationMs,
           }
         : null,
-      positionMs,
-      positionAt,
+      positionMs: position.positionMs,
+      positionAt: position.at,
       playbackRate: rate,
       durationMs,
       volume,
@@ -256,12 +270,7 @@ export function useOverlaySync() {
       openMainOnDoubleClick,
     };
 
-    sentPositionRef.current = {
-      positionMs,
-      at: positionAt,
-      rate,
-      playing: status === "playing",
-    };
+    sentPositionRef.current = position;
     window.linerElectron.overlayUpdateState(payload);
   }, [
     isAuthenticated,

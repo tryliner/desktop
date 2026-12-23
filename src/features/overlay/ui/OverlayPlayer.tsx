@@ -15,6 +15,7 @@ import type {
   OverlayStatePayload,
 } from "@/shared/contracts/overlay";
 import {
+  keepLyrics,
   lyricCursor,
   sameCursor,
   type LyricCursor,
@@ -81,6 +82,13 @@ export function OverlayPlayer() {
   const [interpolatedPosMs, setInterpolatedPosMs] = useState(state.positionMs);
   const lastTrackIdRef = useRef<string | null>(null);
 
+  const receiveState = useCallback((next: OverlayStatePayload) => {
+    setState((prev) => ({
+      ...next,
+      lyrics: keepLyrics(prev.lyrics, next.lyrics),
+    }));
+  }, []);
+
   const pullLatestState = useCallback(() => {
     window.linerElectron?.getOverlayInitialState?.().then((initial) => {
       if (initial) {
@@ -88,7 +96,7 @@ export function OverlayPlayer() {
         anchorPosRef.current = pos;
         anchorTimeRef.current = performance.now();
         setInterpolatedPosMs(pos);
-        setState(initial);
+        receiveState(initial);
         // the window may have been revealed before this page listened for it (a slow first
         // load): without this the timeline would stay still until the next show
         if (typeof initial.visible === "boolean") {
@@ -97,18 +105,15 @@ export function OverlayPlayer() {
         }
       }
     });
-  }, []);
+  }, [receiveState]);
 
   useEffect(() => {
     pullLatestState();
 
     if (window.linerElectron?.onOverlayState) {
-      const cleanupState = window.linerElectron.onOverlayState((newState) => {
-        setState(newState);
-      });
-      return cleanupState;
+      return window.linerElectron.onOverlayState(receiveState);
     }
-  }, [pullLatestState]);
+  }, [pullLatestState, receiveState]);
 
   useEffect(() => {
     const signal = setTimeout(() => window.linerElectron?.overlayReady?.(), 0);

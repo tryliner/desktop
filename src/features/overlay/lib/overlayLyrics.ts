@@ -74,6 +74,15 @@ export function wordGroups(pieces: readonly { text: string }[]): number[] {
   return groups;
 }
 
+export function keepLyrics(
+  before: OverlayLyrics | null | undefined,
+  next: OverlayLyrics | null | undefined,
+): OverlayLyrics | null | undefined {
+  return before && next && JSON.stringify(before) === JSON.stringify(next)
+    ? before
+    : next;
+}
+
 export interface LyricCursor {
   /** the line being sung, -1 before the first */
   line: number;

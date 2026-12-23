@@ -176,6 +176,22 @@ describe("useOverlaySync ipc volume", () => {
     act(() => useAccentStore.getState().setAccent(DEFAULT_ACCENT));
   });
 
+  it("leaves the clock alone when only the volume changes", () => {
+    mount();
+    const start = sent.at(-1)!;
+    for (let t = 0; t <= 2_000; t += TICK_MS) tick(t);
+    act(() => void vi.advanceTimersByTime(200));
+    sent = [];
+    act(() => usePlayerStore.getState().setVolume(0.31));
+    act(() => usePlayerStore.getState().setVolume(0.32));
+    expect(sent).toHaveLength(2);
+    for (const state of sent)
+      expect(state).toMatchObject({
+        positionMs: start.positionMs,
+        positionAt: start.positionAt,
+      });
+  });
+
   it("treats a speed change as a resync point", () => {
     mount();
     sent = [];

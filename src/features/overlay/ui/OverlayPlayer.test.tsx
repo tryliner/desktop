@@ -141,6 +141,65 @@ describe("OverlayPlayer animation loop", () => {
     expect(heart()?.style.color).toBe("rgb(141, 118, 255)");
   });
 
+  it("sings on without a jump through volume changes and likes", async () => {
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const state = () => ({
+      ...playingState,
+      positionAt: Date.parse("2026-01-01T00:00:00Z"),
+      lyrics: {
+        trackId: "a",
+        wordLevel: true,
+        lines: [
+          {
+            t: 30_000,
+            text: "one two three",
+            words: [
+              { t: 30_000, e: 31_000, text: "one " },
+              { t: 31_000, e: 32_000, text: "two " },
+              { t: 32_000, e: 40_000, text: "three" },
+            ],
+          },
+        ],
+      },
+    });
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(100);
+    const left = vi
+      .spyOn(HTMLElement.prototype, "offsetLeft", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return [...this.parentElement!.children].indexOf(this) * 100;
+      });
+    initialState = { ...state(), visible: true };
+    await mount();
+    await advance(2_400);
+    const row = () =>
+      Array.from(container.querySelectorAll<HTMLElement>("span")).find(
+        (el) => el.textContent === "three" && !el.children.length,
+      )!.parentElement!;
+    const shift = () => parseFloat(row().style.transform.split("(")[1]!);
+    const fill = () =>
+      parseFloat(
+        (row().lastElementChild as HTMLElement).style.backgroundPosition,
+      );
+    const moves: number[] = [];
+    const fills: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const before = [shift(), fill()] as const;
+      await act(async () =>
+        pushState?.({ ...state(), volume: i / 20, isLiked: i % 2 === 0 }),
+      );
+      await advance(16);
+      moves.push(Math.abs(shift() - before[0]));
+      fills.push(before[1] - fill());
+    }
+    width.mockRestore();
+    left.mockRestore();
+    expect(Math.max(...moves)).toBeLessThan(10);
+    expect(Math.min(...fills)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...fills)).toBeLessThan(1);
+  });
+
   it("ticks when the window was revealed before the page listened for it", async () => {
     initialState = { ...playingState, visible: true };
     await mount();
