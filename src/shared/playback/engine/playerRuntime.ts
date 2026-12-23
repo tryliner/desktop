@@ -77,6 +77,7 @@ export class PlayerRuntime {
   }
 
   public onEnded?: () => void;
+  public onOutputLost?: () => boolean;
   public onError?: (info: { trackId: string; message: string }) => void;
 
   constructor() {
@@ -102,7 +103,9 @@ export class PlayerRuntime {
       win.__liner_audio = audio;
     }
     this.audio = audio;
-    this.output = new OutputDeviceRouter(audio, () => this.pause());
+    this.output = new OutputDeviceRouter(audio, () => {
+      if (!this.onOutputLost?.()) this.pause();
+    });
     this.setupAudioListeners(this.audio);
 
     const initialVolume = usePlayerStore.getState().volume;
@@ -112,6 +115,13 @@ export class PlayerRuntime {
     log("cyan", "boot", `volume ${initialVolume}`);
 
     usePlayerStore.subscribe((state, prevState) => {
+      if (state.room?.muted !== prevState.room?.muted)
+        this.audio.muted = !!state.room?.muted;
+      if (
+        state.status !== prevState.status ||
+        state.room?.muted !== prevState.room?.muted
+      )
+        syncMediaSessionState(state.status, state.room?.muted);
       if (
         state.status !== "playing" ||
         state.currentTrack?.id !== prevState.currentTrack?.id ||
@@ -119,7 +129,6 @@ export class PlayerRuntime {
       )
         this.setRoomRateCorrection(1);
       if (state.status !== prevState.status) {
-        syncMediaSessionState(state.status);
       }
       if (state.volume !== prevState.volume) {
         this.cancelFade();

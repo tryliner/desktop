@@ -19,7 +19,7 @@ export interface RoomInvite {
 
 export interface RoomLobbyProps {
   invites: RoomInvite[];
-  onStart: () => Promise<void>;
+  onStart?: () => Promise<void>;
   onAccept: (roomId: string) => void;
   onDecline: (roomId: string) => void;
 }
@@ -27,12 +27,13 @@ export interface RoomLobbyProps {
 type RoomInvitesListProps = Pick<
   RoomLobbyProps,
   "invites" | "onAccept" | "onDecline"
->;
+> & { inRoom: boolean };
 
 export function RoomInvitesList({
   invites,
   onAccept,
   onDecline,
+  inRoom,
 }: RoomInvitesListProps) {
   const { t } = useTranslation();
 
@@ -66,7 +67,7 @@ export function RoomInvitesList({
                   className={ACTION_CLASS}
                   onClick={() => onAccept(invite.roomId)}
                 >
-                  {t("player.room.join")}
+                  {t(inRoom ? "player.room.switch" : "player.room.join")}
                 </DialogButton>
               </DialogActions>
             </div>

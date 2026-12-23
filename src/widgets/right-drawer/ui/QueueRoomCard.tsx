@@ -1,39 +1,29 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { LinkLine } from "@mingcute/react";
+import PlusIcon from "~icons/ph/plus-bold";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
+import { UserAvatar, type UserAvatarProps } from "@/shared/ui";
 import {
-  DialogActions,
-  DialogButton,
-  Tooltip,
-  showToast,
-  UserAvatar,
-  type UserAvatarProps,
-} from "@/shared/ui";
+  ICON_VOLUME_HIGH,
+  ICON_VOLUME_MUTE,
+  PlayerMorphIcon,
+} from "@/shared/ui/morphPlayerIcons";
+import { ROOM_POP_MOTION } from "../lib/roomMotion";
 import { RoomControlMorphIcon } from "./RoomControlMorphIcon";
 import { RoomMembersModal } from "./RoomMembersModal";
+import { RoomLinkTile, RoomTile } from "./RoomTile";
 
-const MAX_STACKED_AVATARS = 3;
-const STACK_AVATAR_SIZE = 16;
-const STACK_OVERLAP = 5;
-const STACK_GAP = 2;
-const STACK_CUTOUT_RADIUS = STACK_AVATAR_SIZE / 2 + STACK_GAP;
-const STACK_CUTOUT_MASK = `radial-gradient(circle ${STACK_CUTOUT_RADIUS}px at ${
-  STACK_AVATAR_SIZE * 1.5 - STACK_OVERLAP
-}px 50%, transparent ${STACK_CUTOUT_RADIUS - 0.5}px, #000 ${STACK_CUTOUT_RADIUS}px)`;
-const ACTION_CLASS = "!h-[34px] !rounded-control !text-body";
-const AVATAR_FADE = {
-  initial: { opacity: 0, scale: 0.85 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.85 },
-  transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
-};
+const MAX_FACES = 5;
+const FACE_SIZE = 34;
 
 type RoomUser = NonNullable<UserAvatarProps["user"]> & { id: string };
 
 export interface QueueRoomCardProps {
   isHost: boolean;
+  controls: boolean;
+  muted: boolean;
+  coverUrl?: string;
   host: RoomUser;
   name: string;
   participants: RoomUser[];
@@ -41,18 +31,22 @@ export interface QueueRoomCardProps {
   participantCount: number;
   allowControl: boolean;
   onAllowControlChange: (allow: boolean) => void;
+  onMutedChange: (muted: boolean) => void;
   onCopyLink: () => Promise<void>;
   onInvite: () => void;
   onCancelInvite: (userId: string) => void;
   onEnd: () => void;
   onRemoveParticipant: (userId: string) => void;
   controllerIds: ReadonlySet<string>;
-  forbiddenIds: ReadonlySet<string>;
+  mutedIds: ReadonlySet<string>;
+  awayIds: ReadonlySet<string>;
   onToggleParticipantControl: (userId: string) => void;
-  onToggleParticipantForbid: (userId: string) => void;
 }
 
-export type QueueRoomProps = Omit<QueueRoomCardProps, "onInvite"> & {
+export type QueueRoomProps = Omit<
+  QueueRoomCardProps,
+  "onInvite" | "coverUrl"
+> & {
   inviteMember: (userId: string) => Promise<void>;
   cancelInvite: (userId: string) => Promise<void>;
   findBusy: (userIds: string[]) => Promise<string[]>;
@@ -60,6 +54,9 @@ export type QueueRoomProps = Omit<QueueRoomCardProps, "onInvite"> & {
 
 export function QueueRoomCard({
   isHost,
+  controls,
+  muted,
+  coverUrl,
   host,
   name,
   participants,
@@ -67,139 +64,148 @@ export function QueueRoomCard({
   participantCount,
   allowControl,
   onAllowControlChange,
+  onMutedChange,
   onCopyLink,
   onInvite,
   onCancelInvite,
   onEnd,
   onRemoveParticipant,
   controllerIds,
-  forbiddenIds,
+  mutedIds,
+  awayIds,
   onToggleParticipantControl,
-  onToggleParticipantForbid,
 }: QueueRoomCardProps) {
   const { t } = useTranslation();
   const [membersOpen, setMembersOpen] = useState(false);
-  const copyLink = () =>
-    onCopyLink().then(
-      () => showToast(t("common.link_copied"), "checkmark"),
-      () => showToast(t("friends.action_failed"), "error"),
-    );
-  const stacked = [
-    ...participants.map((user) => ({ user, waiting: false })),
-    ...pending.map((user) => ({ user, waiting: true })),
-  ].slice(0, MAX_STACKED_AVATARS);
-  const stackedCount = stacked.length;
-  const pendingCount = pending.length;
-  const controlLabel = t(
-    allowControl
-      ? "player.room.control_shared"
-      : isHost
-        ? "player.room.control_host_only"
-        : "player.room.control_host_only_member",
-  );
+  const everyone = [host, ...participants, ...pending];
+  const crowded = everyone.length > MAX_FACES;
+  const faces = everyone.slice(0, crowded ? MAX_FACES - 1 : MAX_FACES);
+  const waiting = new Set(pending.map((person) => person.id));
+  const listeners = isHost ? participantCount : participantCount - 1;
+  const summary = [
+    isHost
+      ? null
+      : t(controls ? "player.room.you_control" : "player.room.you_listen"),
+    listeners > 0
+      ? t("player.room.listening", { count: listeners })
+      : isHost && pending.length === 0
+        ? t("player.room.no_listeners")
+        : null,
+    isHost && pending.length > 0
+      ? t("player.room.invited_count", { count: pending.length })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="flex flex-col gap-[8px] rounded-item bg-fill-subtle p-[10px] select-none">
-      <div className="flex min-w-0 items-center gap-[10px]">
-        <UserAvatar user={host} size={40} />
-        <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <span className="truncate text-label font-[600] leading-[18px] text-text-primary">
+    <div className="relative isolate flex flex-col gap-[12px] overflow-hidden rounded-[16px] bg-fill-subtle p-[12px] select-none">
+      {coverUrl ? (
+        <img
+          src={coverUrl}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-150 object-cover opacity-25 blur-[36px] saturate-150"
+        />
+      ) : null}
+      <div className="flex min-w-0 items-start gap-[10px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
+          <span className="truncate text-[15px] font-[600] leading-[19px] text-text-primary">
             {t("player.room.title", { name })}
           </span>
-          <button
-            type="button"
-            onClick={() => setMembersOpen(true)}
-            aria-label={t("player.room.members")}
-            className={cn(
-              "flex h-[16px] max-w-full min-w-0 cursor-pointer items-center self-start border-0 bg-transparent p-0 transition-opacity duration-150 hover:opacity-80",
-              stackedCount > 0 && "gap-[5px]",
-            )}
-          >
-            <div className="flex shrink-0 items-center">
-              <AnimatePresence initial={false}>
-                {stacked.map(({ user, waiting }, i) => (
-                  <motion.div
-                    key={user.id}
-                    {...AVATAR_FADE}
-                    className={cn(
-                      "shrink-0 rounded-full transition-[opacity,filter] duration-300",
-                      waiting && "opacity-45 saturate-50",
-                    )}
-                    style={{
-                      marginLeft: i > 0 ? -STACK_OVERLAP : 0,
-                      maskImage:
-                        i < stackedCount - 1 ? STACK_CUTOUT_MASK : undefined,
-                    }}
-                  >
-                    <UserAvatar
-                      user={user}
-                      size={STACK_AVATAR_SIZE}
-                      className="rounded-full border-0"
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-            <AnimatePresence mode="popLayout" initial={false}>
-              {participantCount + pendingCount > 0 ? (
-                <motion.span
-                  key="counts"
-                  {...AVATAR_FADE}
-                  className="truncate text-caption leading-[16px] tabular-nums text-text-tertiary"
-                >
-                  {[
-                    participantCount > 0
-                      ? t("player.room.listening", { count: participantCount })
-                      : null,
-                    pendingCount > 0
-                      ? t("player.room.invited_count", { count: pendingCount })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="empty"
-                  {...AVATAR_FADE}
-                  className="truncate text-caption leading-[16px] text-text-tertiary"
-                >
-                  {t("player.room.no_listeners")}
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
+          <span className="truncate text-caption leading-[16px] tabular-nums text-text-secondary">
+            {summary}
+          </span>
         </div>
-        <Tooltip content={controlLabel} side="bottom" sideOffset={8}>
-          <button
-            type="button"
-            disabled={!isHost}
-            onClick={() => onAllowControlChange(!allowControl)}
-            aria-label={controlLabel}
-            aria-pressed={allowControl}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-[4px] text-text-secondary transition-[color,transform] duration-150 hover:text-text-primary active:scale-[0.9] disabled:cursor-default disabled:hover:text-text-secondary disabled:active:scale-100"
-          >
-            <RoomControlMorphIcon shared={allowControl} size={20} />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          onClick={onEnd}
+          className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-body font-[600] leading-[19px] text-accent-secondary transition-opacity duration-150 hover:opacity-75"
+        >
+          {t(isHost ? "player.room.end" : "player.room.leave")}
+        </button>
       </div>
 
-      <DialogActions>
+      <div className="flex items-center gap-[6px]">
+        <button
+          type="button"
+          onClick={() => setMembersOpen(true)}
+          aria-label={t("player.room.members")}
+          className="flex min-w-0 cursor-pointer items-center gap-[6px] border-0 bg-transparent p-0"
+        >
+          <AnimatePresence initial={false} mode="popLayout">
+            {faces.map((user) => (
+              <motion.span
+                key={user.id}
+                layout="position"
+                {...ROOM_POP_MOTION}
+                className="shrink-0"
+              >
+                <UserAvatar
+                  user={user}
+                  size={FACE_SIZE}
+                  className={cn(
+                    "rounded-full border-0 transition-[opacity,filter] duration-300",
+                    (waiting.has(user.id) || awayIds.has(user.id)) &&
+                      "opacity-40 saturate-50",
+                  )}
+                />
+              </motion.span>
+            ))}
+          </AnimatePresence>
+          {crowded ? (
+            <span className="grid h-[34px] min-w-[34px] shrink-0 place-items-center rounded-full bg-fill px-[6px] text-caption font-[600] tabular-nums text-text-secondary">
+              +{everyone.length - faces.length}
+            </span>
+          ) : null}
+        </button>
+        {isHost ? (
+          <motion.button
+            type="button"
+            layout="position"
+            whileTap={{ scale: 0.92 }}
+            onClick={onInvite}
+            aria-label={t("player.room.invite")}
+            title={t("player.room.invite")}
+            className="grid h-[34px] w-[34px] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-fill p-0 text-text-primary transition-colors duration-150 hover:bg-fill-hover"
+          >
+            <PlusIcon width={15} height={15} />
+          </motion.button>
+        ) : null}
+      </div>
+
+      <div className="flex gap-[8px]">
         {isHost ? (
           <>
-            <DialogButton className={ACTION_CLASS} onClick={copyLink}>
-              <LinkLine size={14} />
-              {t("player.room.copy_link")}
-            </DialogButton>
-            <DialogButton className={ACTION_CLASS} onClick={onInvite}>
-              {t("player.room.invite")}
-            </DialogButton>
+            <RoomTile
+              icon={<RoomControlMorphIcon shared={allowControl} size={18} />}
+              label={t(
+                allowControl
+                  ? "player.room.everyone_controls"
+                  : "player.room.host_controls",
+              )}
+              face={allowControl ? "all" : "host"}
+              on={allowControl}
+              onClick={() => onAllowControlChange(!allowControl)}
+            />
+            <RoomLinkTile onCopy={onCopyLink} />
           </>
-        ) : null}
-        <DialogButton variant="danger" className={ACTION_CLASS} onClick={onEnd}>
-          {t(isHost ? "player.room.end" : "player.room.leave")}
-        </DialogButton>
-      </DialogActions>
+        ) : (
+          <RoomTile
+            icon={
+              <PlayerMorphIcon
+                icon={muted ? ICON_VOLUME_MUTE : ICON_VOLUME_HIGH}
+                size={18}
+              />
+            }
+            label={t(muted ? "player.room.unmute" : "player.room.mute")}
+            face={muted ? "muted" : "sound"}
+            on={muted}
+            onClick={() => onMutedChange(!muted)}
+          />
+        )}
+      </div>
 
       <RoomMembersModal
         open={membersOpen}
@@ -209,14 +215,15 @@ export function QueueRoomCard({
         pending={pending}
         memberCount={participantCount}
         controllerIds={controllerIds}
-        forbiddenIds={forbiddenIds}
+        mutedIds={mutedIds}
+        awayIds={awayIds}
         allowControl={allowControl}
         isHost={isHost}
+        onAllowControlChange={onAllowControlChange}
         onToggleControl={onToggleParticipantControl}
-        onToggleForbid={onToggleParticipantForbid}
         onRemove={onRemoveParticipant}
         onCancelInvite={onCancelInvite}
-        onCopyLink={copyLink}
+        onCopyLink={onCopyLink}
         onInvite={() => {
           setMembersOpen(false);
           onInvite();

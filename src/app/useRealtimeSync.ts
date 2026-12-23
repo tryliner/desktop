@@ -7,7 +7,7 @@ import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
 import { useRoomsStore } from "@/features/rooms";
-import { bindRoomSpeedPitch } from "./roomSpeedPitch";
+import { bindRoomSound } from "./roomSound";
 import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share";
 import { playbackLink, startPlaybackLink } from "@/shared/playback/link";
@@ -18,7 +18,7 @@ import { bindSyncAdapters } from "./syncAdapters";
 export function useRealtimeSync(): void {
   useEffect(
     () =>
-      bindRoomSpeedPitch(
+      bindRoomSound(
         useRoomsStore,
         realtimeClient,
         () => getAuthSession()?.user.id ?? null,
@@ -28,13 +28,6 @@ export function useRealtimeSync(): void {
   useRoomPlayback();
   useEffect(() => bindSyncAdapters(sync), []);
   useEffect(() => startPlaybackLink(), []);
-  useEffect(() => {
-    const follow = () =>
-      playbackLink.suspend(useRoomsStore.getState().room !== null);
-    follow();
-    return useRoomsStore.subscribe(follow);
-  }, []);
-
   useEffect(() => {
     let userId = getAuthSession()?.user.id ?? null;
     realtimeClient.start();

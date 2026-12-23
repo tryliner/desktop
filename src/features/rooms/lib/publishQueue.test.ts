@@ -40,7 +40,7 @@ describe("queue publication", () => {
         request as unknown as Parameters<typeof publishQueue>[0],
         room,
         tracks,
-        false,
+        undefined,
         () => true,
       );
       await vi.runAllTimersAsync();
@@ -68,7 +68,7 @@ describe("queue publication", () => {
       request as unknown as Parameters<typeof publishQueue>[0],
       room,
       [large, track],
-      true,
+      { positionMs: 0, playing: true },
       () => true,
     );
     const payload = request.mock.calls[0]![1];
@@ -87,7 +87,7 @@ describe("queue publication", () => {
         request as unknown as Parameters<typeof publishQueue>[0],
         room,
         Array.from({ length: 500 }, () => track),
-        false,
+        undefined,
         () => active,
       );
       active = false;

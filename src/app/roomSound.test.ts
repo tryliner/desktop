@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "zustand";
 import type { RoomView } from "@/shared/realtime/protocol";
+import { EQ_BANDS, FLAT_EQ } from "@/shared/playback/engine/equalizer";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
-import { bindRoomSpeedPitch } from "./roomSpeedPitch";
+import { bindRoomSound } from "./roomSound";
 
 const speedPitch = {
   playbackRate: 1.5,
@@ -27,11 +28,17 @@ function room(control: "none" | "forbidden" | "granted" = "none"): RoomView {
         joinedAt: 0,
         online: true,
         control,
+        muted: false,
       },
     ],
     invites: [],
     current: null,
     queue: [],
+    sound: {
+      reverb: false,
+      level: 0.35,
+      eq: { on: false, bands: EQ_BANDS, gains: FLAT_EQ },
+    },
     playback: {
       itemId: null,
       positionMs: 0,
@@ -59,12 +66,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("room speed and pitch", () => {
+describe("room sound", () => {
   it("applies snapshots without echo, ignores local commands and restores personal audio on leave", () => {
     playerEngine.setPlaybackRate(1.25);
     const personal = usePlayerStore.getState().globalSpeedPitch;
     rooms.setState({ room: room() });
-    stop = bindRoomSpeedPitch(rooms, { request }, () => "listener");
+    stop = bindRoomSound(rooms, { request }, () => "listener");
     playerEngine.setPlaybackRate(2);
     playerEngine.setIsPitchLinked(true);
     playerEngine.setPitchSemitones(10);
@@ -88,7 +95,7 @@ describe("room speed and pitch", () => {
   });
 
   it("coalesces linked edits for the host without overwriting local settings", () => {
-    stop = bindRoomSpeedPitch(rooms, { request }, () => "host");
+    stop = bindRoomSound(rooms, { request }, () => "host");
     rooms.setState({ room: room() });
     playerEngine.setIsPitchLinked(true);
     playerEngine.setPlaybackRate(1.25);
@@ -104,8 +111,42 @@ describe("room speed and pitch", () => {
     );
   });
 
+  it("shares the equalizer and the reverb and gives the personal ones back", () => {
+    playerEngine.setIsEqEnabled(true);
+    playerEngine.setEqGains(EQ_BANDS.map(() => 3));
+    stop = bindRoomSound(rooms, { request }, () => "host");
+    rooms.setState({ room: room() });
+    expect(usePlayerStore.getState()).toMatchObject({
+      isEqEnabled: false,
+      eqGains: FLAT_EQ,
+    });
+    const gains = EQ_BANDS.map(() => 6);
+    playerEngine.setIsEqEnabled(true);
+    playerEngine.setEqGains(gains);
+    playerEngine.setIsReverbEnabled(true);
+    vi.advanceTimersByTime(200);
+    const sound = {
+      reverb: true,
+      level: 0.35,
+      eq: { on: true, bands: EQ_BANDS, gains },
+    };
+    expect(request.mock.calls).toEqual([["room.sound", sound]]);
+    usePlayerStore.getState().applyTrackAudioSettings("next", true);
+    rooms.setState({ room: { ...room(), version: 2 } });
+    expect(usePlayerStore.getState().eqGains).toEqual(gains);
+    rooms.setState({ room: { ...room(), version: 3, sound } });
+    vi.advanceTimersByTime(1000);
+    expect(usePlayerStore.getState().eqGains).toEqual(gains);
+    rooms.setState({ room: null });
+    expect(usePlayerStore.getState()).toMatchObject({
+      isEqEnabled: true,
+      eqGains: EQ_BANDS.map(() => 3),
+      isReverbEnabled: false,
+    });
+  });
+
   it("cancels a queued edit on permission loss and rolls back rejected changes", async () => {
-    stop = bindRoomSpeedPitch(rooms, { request }, () => "listener");
+    stop = bindRoomSound(rooms, { request }, () => "listener");
     rooms.setState({ room: room("granted") });
     playerEngine.setPitchSemitones(4);
     rooms.setState({ room: room("forbidden") });

@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { sharedStart } from "../lib/sharedSound";
+import { enterOrAsk } from "../store/roomSwitch";
 import { useRoomsStore } from "../store/useRoomsStore";
 import { useRoomFailure } from "./useRoomFailure";
 import { useRoomJoinOutcome } from "./useRoomJoinOutcome";
@@ -7,13 +9,13 @@ import { useSignedInUserId } from "./useSignedInUserId";
 export function useRoomLobby() {
   const failed = useRoomFailure();
   const report = useRoomJoinOutcome();
-  const signedIn = useSignedInUserId() !== null;
+  const userId = useSignedInUserId();
   const inRoom = useRoomsStore((state) => state.room !== null);
   const invites = useRoomsStore((state) => state.invites);
   const store = useRoomsStore.getState;
 
   return useMemo(() => {
-    if (!signedIn || inRoom) return null;
+    if (!userId) return null;
     return {
       invites: invites.map((invite) => ({
         roomId: invite.roomId,
@@ -23,13 +25,15 @@ export function useRoomLobby() {
           avatarUrl: invite.host.avatarUrl,
         },
       })),
-      onStart: () => store().create().catch(failed),
+      onStart: inRoom
+        ? undefined
+        : () => store().create(sharedStart()).catch(failed),
       onAccept: (roomId: string) => {
-        report(store().acceptInvite(roomId));
+        enterOrAsk(roomId, userId, () => report(store().acceptInvite(roomId)));
       },
       onDecline: (roomId: string) => {
         store().declineInvite(roomId).catch(failed);
       },
     };
-  }, [signedIn, inRoom, invites, store, failed, report]);
+  }, [userId, inRoom, invites, store, failed, report]);
 }

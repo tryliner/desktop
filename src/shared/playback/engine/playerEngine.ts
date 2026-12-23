@@ -46,6 +46,8 @@ import {
 } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
 import { isHiddenTrack } from "../store/hiddenStore";
+import { createTranslatorSync, getStoredLocale } from "@/languages";
+import { showToast } from "@/shared/ui";
 import { log } from "@/shared/utils/logger";
 import { useLyricsStore } from "@/shared/lyrics/store/lyricsStore";
 import { lyricsCache } from "@/shared/lyrics/store/lyricsCache";
@@ -67,16 +69,39 @@ import { toItem } from "../link/items";
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
+export interface OwnQueue {
+  queue: Track[];
+  index: number;
+  positionMs: number;
+  context: string | null;
+  cover: string | null;
+  repeat: RepeatMode;
+  shuffle: boolean;
+}
+
+const OWN_QUEUE = 500;
+const OWN_BEFORE = 50;
+
 export interface RemotePlayer {
   command(command: PlaybackCommand): void;
   sound(): PlaybackSound | null;
   load(): void;
 }
 
+export interface RoomBridge {
+  toggle(): boolean;
+  pause(): boolean;
+  resume(): boolean;
+  silence(): boolean;
+  chosen(): void;
+  acted(): void;
+}
+
 class PlayerEngine {
+  private room: RoomBridge | null = null;
   private remote: RemotePlayer | null = null;
   private sessionId = 0;
-  private localSeek = 0;
+  private intents = { play: 0, track: 0, seek: 0 };
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
@@ -105,7 +130,11 @@ class PlayerEngine {
         const isRepeatOne = usePlayerStore.getState().repeat === "one";
         this.history.onTrackCompleted(isRepeatOne);
       };
-      playerRuntime.onError = (info) => this.failures.handle(info);
+      playerRuntime.onError = (info) => {
+        if (usePlayerStore.getState().room) this.waitForRoom(info.trackId);
+        else this.failures.handle(info);
+      };
+      playerRuntime.onOutputLost = () => this.room?.silence() ?? false;
     }
 
     if (typeof window !== "undefined") {
@@ -199,6 +228,122 @@ class PlayerEngine {
       this.history.startTrack(currentTrack, playbackContext);
   }
 
+  public setRoom(room: RoomBridge | null): void {
+    this.room = room;
+  }
+
+  private intend(kind: keyof PlayerEngine["intents"]): void {
+    this.intents = { ...this.intents, [kind]: this.intents[kind] + 1 };
+    if (!this.room) return;
+    if (kind === "track") this.room.chosen();
+    queueMicrotask(() => this.room?.acted());
+  }
+
+  private waitForRoom(trackId: string): void {
+    const { currentTrack } = usePlayerStore.getState();
+    if (currentTrack?.id !== trackId) return;
+    const t = createTranslatorSync(getStoredLocale());
+    showToast(t("player.room.waiting_next"), "info", {
+      id: "room-waiting",
+      description: currentTrack.artists
+        ? `${currentTrack.title} — ${currentTrack.artists}`
+        : currentTrack.title,
+    });
+  }
+
+  public followRoom(
+    track: Track,
+    upcoming: Track[],
+    positionMs: number,
+    controls: boolean,
+  ): void {
+    const store = usePlayerStore.getState();
+    const index = store.queue.findIndex(
+      ({ id }, at) => at > store.currentIndex && id === track.id,
+    );
+    if (controls && index >= 0) {
+      void this.loadTrack(
+        store.queue[index]!,
+        store.queue,
+        undefined,
+        undefined,
+        index,
+        true,
+        positionMs,
+      );
+      return;
+    }
+    const played = store.queueLocked
+      ? store.queue.slice(0, store.currentIndex + 1)
+      : [];
+    this.forgetQueueSources();
+    void this.loadTrack(
+      track,
+      [...played, track, ...upcoming],
+      null,
+      null,
+      played.length,
+      true,
+      positionMs,
+    );
+  }
+
+  public showRoom(track: Track, upcoming: Track[], positionMs: number): void {
+    const store = usePlayerStore.getState();
+    if (store.status === "playing" || store.status === "loading")
+      playerRuntime?.stop();
+    this.adoptQueue([track, ...upcoming], [track, ...upcoming]);
+    store.setPlaybackContext(null);
+    store.setPlaybackContextCover(null);
+    usePlayerStore.setState({
+      currentTrack: track,
+      currentIndex: 0,
+      durationMs: track.durationMs ?? 0,
+      positionMs,
+      status: "paused",
+      error: null,
+    });
+    if (this.room && store.room?.live) void playerRuntime?.preloadTrack(track);
+  }
+
+  public takeQueue(): OwnQueue | null {
+    const store = usePlayerStore.getState();
+    const { currentTrack, repeat, shuffle } = store;
+    if (!currentTrack || store.currentIndex < 0) return null;
+    const from = Math.max(0, store.currentIndex - OWN_BEFORE);
+    return {
+      queue: store.queue.slice(from, from + OWN_QUEUE),
+      index: store.currentIndex - from,
+      positionMs: this.getRoomClock().positionMs,
+      context: store.playbackContext,
+      cover: store.playbackContextCover,
+      repeat,
+      shuffle,
+    };
+  }
+
+  public restoreQueue(own: OwnQueue): void {
+    const track = own.queue[own.index];
+    if (!track) return;
+    const store = usePlayerStore.getState();
+    if (!this.remote) playerRuntime?.stop();
+    this.adoptQueue(own.queue, own.queue);
+    store.setQueueLocked(false);
+    usePlayerStore.setState({
+      currentTrack: track,
+      currentIndex: own.index,
+      durationMs: track.durationMs ?? 0,
+      positionMs: own.positionMs,
+      playbackContext: own.context,
+      playbackContextCover: own.cover,
+      repeat: own.repeat,
+      shuffle: own.shuffle,
+      status: "paused",
+      error: null,
+    });
+    this.remote?.load();
+  }
+
   public originalOrder(): Track[] | null {
     const list = this.playlistSource?.tracks ?? this.masterPlaylist;
     return list.length > 0 ? list : null;
@@ -249,9 +394,9 @@ class PlayerEngine {
       void this.playTrack(track, queue, undefined, undefined, index, true);
   }
 
-  private startSound(track: Track): void {
+  private startSound(track: Track, positionMs = 0): void {
     if (this.remote) this.remote.load();
-    else void playerRuntime?.loadAndPlay(track);
+    else void playerRuntime?.loadAndPlay(track, positionMs);
   }
 
   private tune(
@@ -301,7 +446,7 @@ class PlayerEngine {
       status === "playing" && currentTrack
         ? playerRuntime?.positionFor(currentTrack.id)
         : null;
-    return { positionMs: live ?? positionMs, localSeek: this.localSeek };
+    return { positionMs: live ?? positionMs, intents: this.intents };
   }
 
   public setRoomRateCorrection(factor: number): void {
@@ -361,6 +506,7 @@ class PlayerEngine {
     ...args: Parameters<PlayerEngine["loadTrack"]>
   ): Promise<void> {
     if (usePlayerStore.getState().transportLocked) return;
+    this.intend("track");
     return this.loadTrack(...args);
   }
 
@@ -371,6 +517,7 @@ class PlayerEngine {
     contextCover?: string | null,
     queueIndex?: number,
     preserveQueue?: boolean,
+    startAt = 0,
   ): Promise<void> {
     const store = usePlayerStore.getState();
     if (
@@ -469,39 +616,17 @@ class PlayerEngine {
 
     const selectedTrack = finalQueue[finalIndex] ?? track;
     store.setCurrentTrack(selectedTrack, finalIndex);
-    store.setPosition(0);
+    store.setPosition(startAt);
     store.setDuration(selectedTrack.durationMs ?? 0);
     store.setStatus("loading", null);
 
-    this.startSound(selectedTrack);
+    this.startSound(selectedTrack, startAt);
 
     this.maybeExtendQueue(
       mySession,
       selectedTrack.id,
       finalIndex,
       finalQueue.length,
-    );
-  }
-
-  public playInOrder(
-    track: Track,
-    upcoming: Track[],
-    locked: boolean,
-  ): Promise<void> {
-    const store = usePlayerStore.getState();
-    const played =
-      locked && store.queueLocked
-        ? store.queue.slice(0, store.currentIndex + 1)
-        : [];
-    this.forgetQueueSources();
-    store.setQueueLocked(locked);
-    return this.loadTrack(
-      track,
-      [...played, track, ...upcoming],
-      null,
-      null,
-      played.length,
-      true,
     );
   }
 
@@ -562,6 +687,7 @@ class PlayerEngine {
       finalQueue = [seedTrack, ...shuffleArray(remaining)];
     }
 
+    this.intend("track");
     store.setShuffle(true);
     if (context !== undefined) {
       store.setPlaybackContext(context);
@@ -610,6 +736,7 @@ class PlayerEngine {
     const first = queue[0];
     if (!first) return { ok: false };
 
+    this.intend("track");
     this.radio.setWaveOptions(options);
     store.setPlaybackContext(`${WAVE_CONTEXT_PREFIX}${crypto.randomUUID()}`);
     if (store.repeat === "all") store.setRepeat("off");
@@ -654,6 +781,7 @@ class PlayerEngine {
       this.remote?.load();
       if (store.status === "paused") this.resume();
     } else {
+      this.intend("track");
       store.setCurrentTrack(track, 0);
       store.setPosition(0);
       store.setDuration(track.durationMs ?? 0);
@@ -727,8 +855,10 @@ class PlayerEngine {
 
   public pause(source: "local" | "room" = "local"): void {
     const store = usePlayerStore.getState();
+    if (source === "local" && this.room?.pause()) return;
     if (store.transportLocked && source !== "room") return;
     if (this.ask({ type: "pause" })) return;
+    if (source === "local") this.intend("play");
     const wasLoading = store.status === "loading";
     if (wasLoading) {
       playerRuntime?.cancelPendingLoad();
@@ -747,9 +877,11 @@ class PlayerEngine {
 
   public resume(source: "local" | "room" = "local"): void {
     const store = usePlayerStore.getState();
+    if (source === "local" && this.room?.resume()) return;
     if (store.transportLocked && source !== "room") return;
     if (!store.currentTrack) return;
     if (this.ask({ type: "play" })) return;
+    if (source === "local") this.intend("play");
     if (playerRuntime) {
       if (
         store.currentTrack &&
@@ -764,6 +896,7 @@ class PlayerEngine {
   }
 
   public togglePlayPause(): void {
+    if (this.room?.toggle()) return;
     const store = usePlayerStore.getState();
     if (store.status === "playing" || store.status === "loading") {
       this.pause();
@@ -776,6 +909,7 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     if (store.transportLocked && !isAutoEnd) return;
     if (this.askSkip("next")) return;
+    if (!isAutoEnd) this.intend("track");
     const nextIndex = this.computeNextIndex(isAutoEnd);
 
     if (
@@ -837,6 +971,7 @@ class PlayerEngine {
       return;
     }
 
+    this.intend("track");
     const prevIndex =
       store.currentIndex > 0
         ? store.currentIndex - 1
@@ -939,7 +1074,12 @@ class PlayerEngine {
 
   public setRepeat(mode: RepeatMode): void {
     const store = usePlayerStore.getState();
-    if (store.transportLocked || this.ask({ type: "repeat", mode })) return;
+    if (
+      store.room ||
+      store.transportLocked ||
+      this.ask({ type: "repeat", mode })
+    )
+      return;
     store.setRepeat(mode);
   }
 
@@ -983,7 +1123,7 @@ class PlayerEngine {
   ): void {
     const store = usePlayerStore.getState();
     if (store.transportLocked && source !== "room") return;
-    if (source === "local") this.localSeek++;
+    if (source === "local") this.intend("seek");
     const currentMs = store.positionMs;
     const durationMs = store.durationMs || store.currentTrack?.durationMs || 0;
     const nextMs = Math.round(

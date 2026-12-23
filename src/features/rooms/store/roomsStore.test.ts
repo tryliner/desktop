@@ -13,6 +13,7 @@ const member = (userId: string, control: "none" | "granted" = "none") => ({
   joinedAt: 1,
   online: true,
   control,
+  muted: false,
 });
 
 const roomAt = (
@@ -29,6 +30,7 @@ const roomAt = (
   invites: [],
   current: null,
   queue: [],
+  sound: { reverb: false, level: 0, eq: { on: false, bands: [1], gains: [0] } },
   playback: { itemId: null, positionMs: 0, serverTime: 1, playing: false },
   ...overrides,
 });

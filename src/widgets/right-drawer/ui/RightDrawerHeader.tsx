@@ -19,6 +19,7 @@ export interface RightDrawerHeaderProps {
   repeat: RepeatMode;
   canClear: boolean;
   transportLocked: boolean;
+  repeatLocked: boolean;
   onShuffleToggle: () => void;
   onRepeatCycle: () => void;
   onClear: () => void;
@@ -68,6 +69,7 @@ export function RightDrawerHeader({
   repeat,
   canClear,
   transportLocked,
+  repeatLocked,
   onShuffleToggle,
   onRepeatCycle,
   onClear,
@@ -126,7 +128,7 @@ export function RightDrawerHeader({
         <QueueAction
           label={t(`player.repeat_${repeat}`)}
           active={repeat !== "off"}
-          disabled={transportLocked}
+          disabled={repeatLocked}
           onClick={onRepeatCycle}
         >
           <RepeatIcon size={18} weight="Outline" />

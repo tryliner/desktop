@@ -1,729 +1,525 @@
-import { describe, expect, it, vi } from "vitest";
-import { RealtimeError } from "@/shared/realtime/realtimeClient";
-import type { RoomView } from "@/shared/realtime/protocol";
-import type { Track } from "@/shared/types/track";
-import {
-  createRoomSync,
-  QUEUE_QUIET_MS,
-  trackOfRef,
-  trackRefOf,
-  type LocalPlayback,
-} from "./roomSync";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RoomView, TrackRef } from "@/shared/realtime/protocol";
+import { createRoomSync, type LocalPlayback, type RoomMode } from "./roomSync";
 
-const track: Track = {
-  id: "abcdefghijk",
-  title: "Song",
-  artists: "Artist",
-  coverUrl: "https://covers.example/1.jpg",
-  durationMs: 200_000,
-  playCount: 0,
-};
-
-const item = {
-  itemId: "item-1",
-  track: trackRefOf(track)!,
-  addedBy: "host",
-  addedAt: 0,
-};
-
-const roomWith = (patch: Partial<RoomView> = {}): RoomView => ({
-  id: "room",
-  version: 1,
-  hostId: "host",
-  hostOnline: true,
-  createdAt: 0,
-  settings: { controlMode: "host", maxMembers: 50 },
-  members: [],
-  invites: [],
-  current: null,
-  queue: [],
-  playback: { itemId: null, positionMs: 0, serverTime: 0, playing: false },
-  ...patch,
-});
-
-const playingRoom = (positionMs = 10_000) =>
-  roomWith({
-    current: item,
-    playback: {
-      itemId: "item-1",
-      positionMs,
-      serverTime: 100_000,
-      playing: true,
-    },
-  });
-
-const silent: LocalPlayback = {
-  localSeek: 0,
-  track: null,
-  playing: false,
-  loading: false,
-  positionMs: 0,
-  upcoming: [],
-};
-
-function setup(userId: string, room: RoomView, local: LocalPlayback) {
-  const state = { room, local, now: 100_000 };
-  const deps = {
-    room: (): RoomView | null => state.room,
-    userId: () => userId,
-    local: () => state.local,
-    localTime: (serverTime: number) => serverTime,
-    now: () => state.now,
-    request: vi.fn(async () => ({ itemId: "item-2", version: 2 })),
-    load: vi.fn(),
-    cue: vi.fn(),
-    lock: vi.fn(),
-    setUpcoming: vi.fn(),
-    resume: vi.fn(),
-    pause: vi.fn(),
-    seek: vi.fn(),
-    correctRate: vi.fn(),
-    onError: vi.fn(),
-  };
-  const tick = createRoomSync(
-    deps as unknown as Parameters<typeof createRoomSync>[0],
-  );
-  return { state, deps, tick };
+interface Song {
+  id: string;
+  local?: boolean;
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+const LENGTH = 200_000;
+const ref = (id: string): TrackRef => ({
+  id,
+  title: id,
+  artists: [{ name: "Artist" }],
+  durationMs: LENGTH,
+});
+const songs = (...ids: string[]): Song[] => ids.map((id) => ({ id }));
 
-describe("room sync as the host", () => {
-  const playing = { ...silent, track, playing: true, positionMs: 10_000 };
+let now = 0;
+let item = 0;
 
-  it("puts the track it is playing into the room, once", async () => {
-    const { deps, tick } = setup("host", roomWith(), playing);
+class Room {
+  view: RoomView = {
+    id: "room",
+    version: 1,
+    hostId: "host",
+    hostOnline: true,
+    createdAt: 0,
+    settings: { controlMode: "host", maxMembers: 50 },
+    members: [],
+    invites: [],
+    current: null,
+    queue: [],
+    playback: { itemId: null, positionMs: 0, serverTime: 0, playing: false },
+    sound: {
+      reverb: false,
+      level: 0,
+      eq: { on: false, bands: [1], gains: [0] },
+    },
+  };
+  refuse: string | null = null;
+  log: string[] = [];
 
-    tick();
-    await settle();
-    tick();
+  private change(patch: Partial<RoomView>) {
+    this.view = { ...this.view, ...patch, version: this.view.version + 1 };
+    return { version: this.view.version };
+  }
 
-    expect(deps.request.mock.calls).toEqual([
-      ["room.queue.add", { track: item.track, afterItemId: null }],
-      ["room.jump", { itemId: "item-2" }],
-    ]);
-  });
+  private entry(track: TrackRef) {
+    return { itemId: `i${++item}`, track, addedBy: "host", addedAt: now };
+  }
 
-  it("keeps the host’s position when starting a room mid-track", async () => {
-    const { state, deps, tick } = setup("host", roomWith(), playing);
-    tick();
-    await settle();
-    state.room = { ...playingRoom(0), version: 2 };
-    tick();
-    expect(deps.request).toHaveBeenLastCalledWith("room.seek", {
-      positionMs: 10_000,
+  position() {
+    const { playing, positionMs, serverTime } = this.view.playback;
+    return playing ? positionMs + Math.max(0, now - serverTime) : positionMs;
+  }
+
+  private begin(
+    current: RoomView["current"],
+    queue: RoomView["queue"],
+    positionMs: number,
+    playing: boolean,
+    lead = 0,
+  ) {
+    return this.change({
+      current,
+      queue,
+      playback: {
+        itemId: current?.itemId ?? null,
+        positionMs,
+        playing,
+        serverTime: now + lead,
+      },
     });
-    expect(deps.seek).not.toHaveBeenCalled();
-  });
+  }
 
-  it("projects at the room rate without mistaking faster playback for a seek", () => {
-    const room = playingRoom();
-    room.playback.speedPitch = {
-      playbackRate: 1.5,
-      pitchSemitones: -2,
-      isPitchLinked: false,
+  control(userId: string, control: "none" | "granted") {
+    this.change({
+      members: [
+        ...this.view.members.filter((member) => member.userId !== userId),
+        {
+          userId,
+          displayName: userId,
+          avatarUrl: null,
+          joinedAt: 0,
+          online: true,
+          control,
+          muted: false,
+        },
+      ],
+    });
+  }
+
+  advance() {
+    const [next = null, ...rest] = this.view.queue;
+    return this.begin(next, rest, 0, !!next, next ? 1500 : 0);
+  }
+
+  request = async (type: string, payload: Record<string, never>) => {
+    this.log.push(type);
+    if (this.refuse) throw Object.assign(new Error(), { code: this.refuse });
+    const { view } = this;
+    if (type === "room.play" || type === "room.pause")
+      return this.begin(
+        view.current,
+        view.queue,
+        this.position(),
+        type === "room.play",
+        250,
+      );
+    if (type === "room.seek")
+      return this.begin(
+        view.current,
+        view.queue,
+        payload.positionMs,
+        view.playback.playing,
+        250,
+      );
+    if (type === "room.skip") return this.advance();
+    if (type === "room.jump") {
+      const at = view.queue.findIndex(
+        ({ itemId }) => itemId === payload.itemId,
+      );
+      return this.begin(
+        view.queue[at]!,
+        view.queue.slice(at + 1),
+        payload.positionMs,
+        true,
+      );
+    }
+    if (type === "room.queue.replace") {
+      if (payload.version !== view.version)
+        throw Object.assign(new Error(), { code: "bad_request" });
+      const items = (payload.tracks as TrackRef[]).map((track) =>
+        this.entry(track),
+      );
+      if (!payload.playFirst) return this.change({ queue: items });
+      return this.begin(
+        items[0]!,
+        items.slice(1),
+        payload.positionMs,
+        payload.playing,
+      );
+    }
+    throw new Error(type);
+  };
+}
+
+class Player {
+  track: Song | null = null;
+  upcoming: Song[] = [];
+  playing = false;
+  failed = false;
+  locked = false;
+  mode: RoomMode = "live";
+  offline = false;
+  seeks = 0;
+  loads = 0;
+  base = 0;
+  at = now;
+  rate = 1;
+  intents = { play: 0, track: 0, seek: 0 };
+  errors = vi.fn();
+  alone = vi.fn();
+  tick: () => void;
+
+  constructor(
+    readonly room: Room,
+    readonly id: string,
+    ...queue: string[]
+  ) {
+    [this.track = null, ...this.upcoming] = songs(...queue);
+    this.tick = createRoomSync<Song>({
+      room: () => room.view,
+      userId: () => id,
+      mode: () => this.mode,
+      local: () => this.local(),
+      refOf: (track) => (track.local ? null : ref(track.id)),
+      trackOf: ({ id: trackId }) => ({ id: trackId }),
+      localTime: (time) => time,
+      now: () => now,
+      request: ((type: string, payload: never) =>
+        this.offline
+          ? Promise.reject(Object.assign(new Error(), { code: "closed" }))
+          : room.request(type, payload)) as never,
+      load: (track, upcoming, positionMs) => {
+        this.loads++;
+        this.put(track, upcoming, positionMs, true);
+      },
+      show: (track, upcoming, positionMs) =>
+        this.put(track, upcoming, positionMs, false),
+      lock: (locked) => (this.locked = locked),
+      setUpcoming: (tracks) => (this.upcoming = tracks),
+      resume: () => this.set(true),
+      pause: () => this.set(false),
+      seek: (positionMs) => {
+        this.seeks++;
+        this.base = positionMs;
+        this.at = now;
+      },
+      correctRate: (factor) => {
+        this.base = this.position();
+        this.at = now;
+        this.rate = factor;
+      },
+      later: () => undefined,
+      alone: this.alone,
+      onError: this.errors,
+    });
+  }
+
+  position() {
+    return this.playing ? this.base + (now - this.at) * this.rate : this.base;
+  }
+
+  set(playing: boolean) {
+    this.base = this.position();
+    this.at = now;
+    this.playing = playing;
+  }
+
+  put(track: Song | null, upcoming: Song[], position: number, playing = true) {
+    this.track = track;
+    this.upcoming = upcoming;
+    this.base = position;
+    this.at = now;
+    this.playing = playing;
+    this.failed = false;
+  }
+
+  toggle() {
+    this.set(!this.playing);
+    this.intents = { ...this.intents, play: this.intents.play + 1 };
+  }
+
+  choose(...ids: string[]) {
+    const [first, ...rest] = songs(...ids);
+    this.put(first ?? null, rest, 0, !!first);
+    this.intents = { ...this.intents, track: this.intents.track + 1 };
+  }
+
+  next() {
+    this.choose(...this.upcoming.map(({ id }) => id));
+  }
+
+  scrub(position: number) {
+    this.base = position;
+    this.at = now;
+    this.intents = { ...this.intents, seek: this.intents.seek + 1 };
+  }
+
+  end() {
+    const [next, ...rest] = this.upcoming;
+    this.put(next ?? null, rest, 0, !!next);
+  }
+
+  ids() {
+    return this.upcoming.map(({ id }) => id);
+  }
+
+  local(): LocalPlayback<Song> {
+    return {
+      track: this.track,
+      durationMs: LENGTH,
+      playing: this.playing,
+      loading: false,
+      failed: this.failed,
+      positionMs: this.position(),
+      upcoming: this.upcoming,
+      intents: this.intents,
     };
-    const { state, deps, tick } = setup("host", room, {
-      ...playing,
-      positionMs: 25_000,
-    });
-    state.now += 10_000;
-    tick();
-    expect(deps.request).not.toHaveBeenCalled();
-    const listener = setup("guest", room, { ...playing });
-    listener.state.now += 10_000;
-    listener.tick();
-    expect(listener.deps.seek).toHaveBeenCalledWith(25_000);
+  }
+}
+
+async function run(ms: number, ...players: Player[]) {
+  for (let spent = 0; spent < ms; spent += 500) {
+    for (const player of players) player.tick();
+    await new Promise((resolve) => setImmediate(resolve));
+    now += 500;
+  }
+}
+
+let room: Room;
+let host: Player;
+let guest: Player;
+
+beforeEach(async () => {
+  now = 1_000_000;
+  room = new Room();
+  host = new Player(room, "host", "a", "b", "c", "d");
+  host.put(host.track, host.upcoming, 40_000);
+  room.control("guest", "none");
+  guest = new Player(room, "guest", "mine", "also-mine");
+  await run(3000, host, guest);
+});
+
+const together = () =>
+  expect(Math.abs(host.position() - guest.position())).toBeLessThan(300);
+
+describe("a room", () => {
+  it("starts from where the host already is, without a restart", () => {
+    expect(host.seeks).toBe(0);
+    expect(guest.track?.id).toBe("a");
+    expect(guest.ids()).toEqual(["b", "c", "d"]);
+    expect(host.position()).toBeGreaterThan(42_000);
+    together();
+    expect(guest.locked).toBe(true);
+    expect(host.locked).toBe(false);
   });
 
-  it("pauses the room when the host pauses", () => {
-    const { deps, tick } = setup("host", playingRoom(), {
-      ...playing,
+  it("starts paused when the host was paused", async () => {
+    room = new Room();
+    host = new Player(room, "host", "a", "b");
+    host.put(host.track, host.upcoming, 40_000, false);
+    await run(1000, host);
+    expect(room.view.playback).toMatchObject({
+      positionMs: 40_000,
       playing: false,
     });
-
-    tick();
-
-    expect(deps.request).toHaveBeenCalledWith("room.pause", {});
   });
 
-  it("moves the room to the host's position after a seek", () => {
-    const { deps, tick } = setup("host", playingRoom(), {
-      ...playing,
-      positionMs: 90_000,
-    });
-
-    tick();
-
-    expect(deps.request).toHaveBeenCalledWith("room.seek", {
-      positionMs: 90_000,
-    });
+  it("pauses, resumes and seeks for everybody", async () => {
+    host.toggle();
+    await run(1000, host, guest);
+    expect(guest.playing).toBe(false);
+    expect(guest.position()).toBeCloseTo(host.position(), -3);
+    host.toggle();
+    await run(1000, host, guest);
+    expect(guest.playing).toBe(true);
+    host.scrub(120_000);
+    await run(1500, host, guest);
+    expect(guest.position()).toBeGreaterThan(120_000);
+    together();
   });
 
-  it("does not restart a track that is about to end", () => {
-    const { deps, tick } = setup("host", roomWith(), {
-      ...playing,
-      positionMs: 199_500,
-    });
-
-    tick();
-
-    expect(deps.request).not.toHaveBeenCalled();
+  it("moves everybody to the next track with one small command", async () => {
+    room.log = [];
+    host.next();
+    await run(1500, host, guest);
+    expect(room.log).toEqual(["room.jump"]);
+    expect(guest.track?.id).toBe("b");
+    expect(guest.ids()).toEqual(["c", "d"]);
+    together();
   });
 
-  it("sends nothing while the room already matches", () => {
-    const { deps, tick } = setup("host", playingRoom(), playing);
-
-    tick();
-
-    expect(deps.request).not.toHaveBeenCalled();
-  });
-});
-
-describe("room sync as a listener", () => {
-  it("starts the room's track, then jumps to the room's position", () => {
-    const { state, deps, tick } = setup("guest", playingRoom(), silent);
-
-    tick();
-    expect(deps.load).toHaveBeenCalledWith(trackOfRef(item.track), [], true);
-
-    state.local = { ...silent, track, playing: true };
-    tick();
-    expect(deps.seek).toHaveBeenCalledWith(10_000);
-    expect(deps.request).not.toHaveBeenCalled();
+  it("goes back and starts another list for everybody", async () => {
+    host.choose("z", "a", "b");
+    await run(1500, host, guest);
+    expect([guest.track?.id, ...guest.ids()]).toEqual(["z", "a", "b"]);
   });
 
-  it("pauses with the host and resumes with the host", () => {
-    const local = { ...silent, track, playing: true, positionMs: 10_000 };
-    const { state, deps, tick } = setup("guest", playingRoom(), local);
-    tick();
-
-    state.room = roomWith({
-      current: item,
-      playback: {
-        itemId: "item-1",
-        positionMs: 12_000,
-        serverTime: 102_000,
-        playing: false,
-      },
-    });
-    tick();
-    expect(deps.pause).toHaveBeenCalledTimes(1);
-
-    state.local = { ...local, playing: false, positionMs: 12_000 };
-    state.room = playingRoom(12_000);
-    tick();
-    expect(deps.resume).toHaveBeenCalledTimes(1);
+  it("stops for everybody when nothing is left", async () => {
+    host.choose();
+    host.track = null;
+    room.view.queue = [];
+    await run(1000, host, guest);
+    expect(room.view.current).toBeNull();
+    expect(guest.playing).toBe(false);
   });
 
-  it("leaves a listener paused when they pause on their own", () => {
-    const local = { ...silent, track, playing: true, positionMs: 10_000 };
-    const { state, deps, tick } = setup("guest", playingRoom(), local);
-    tick();
+  it("runs through a natural track change without commands", async () => {
+    room.log = [];
+    host.end();
+    guest.end();
+    room.advance();
+    await run(4000, host, guest);
+    expect(room.log).toEqual([]);
+    expect([host.track?.id, guest.track?.id]).toEqual(["b", "b"]);
+    expect(host.seeks).toBe(0);
+    together();
+  });
 
-    state.local = { ...local, playing: false };
-    state.now += 5000;
-    tick();
-
-    expect(deps.resume).not.toHaveBeenCalled();
-    expect(deps.load).not.toHaveBeenCalled();
+  it("does not publish the queue when a player is ahead of the room", async () => {
+    room.log = [];
+    host.end();
+    await run(1000, host);
+    expect(room.log).toEqual([]);
+    room.advance();
+    await run(1000, host, guest);
+    expect(host.ids()).toEqual(["c", "d"]);
   });
 });
 
-describe("room track conversion", () => {
-  it("keeps local files out of rooms", () => {
-    expect(trackRefOf({ ...track, id: "local:abc" })).toBeNull();
+describe("a member with the controls", () => {
+  beforeEach(async () => {
+    room.control("guest", "granted");
+    await run(1000, host, guest);
+  });
+
+  it("does everything the host does, and the host follows", async () => {
+    expect(guest.locked).toBe(false);
+    guest.toggle();
+    await run(1000, host, guest);
+    expect(host.playing).toBe(false);
+    guest.toggle();
+    await run(1000, host, guest);
+    expect(host.playing).toBe(true);
+    guest.next();
+    await run(1500, host, guest);
+    expect(host.track?.id).toBe("b");
+    guest.choose("x", "y");
+    await run(1500, host, guest);
+    expect([host.track?.id, ...host.ids()]).toEqual(["x", "y"]);
+    together();
+  });
+
+  it("keeps additions of two people made at the same moment", async () => {
+    host.upcoming = songs("b", "h", "c", "d");
+    guest.upcoming = songs("b", "c", "d", "g");
+    await run(4000, host, guest);
+    expect(host.ids()).toEqual(["b", "h", "c", "d", "g"]);
+    expect(guest.ids()).toEqual(host.ids());
+  });
+
+  it("removes and reorders for everybody", async () => {
+    guest.upcoming = songs("d", "b");
+    await run(2000, host, guest);
+    expect(host.ids()).toEqual(["d", "b"]);
+  });
+
+  it("loses the controls at once", async () => {
+    room.control("guest", "none");
+    guest.toggle();
+    await run(1000, host, guest);
+    expect(host.playing).toBe(true);
+    expect(guest.locked).toBe(true);
+  });
+
+  it("goes back to the room when the server refuses", async () => {
+    room.refuse = "not_host";
+    guest.choose("x");
+    await run(2000, host, guest);
+    room.refuse = null;
+    expect(guest.track?.id).toBe("a");
+    expect(host.track?.id).toBe("a");
   });
 });
 
-describe("room clock correction", () => {
-  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
-
-  it.each([-3000, -800, 800, 3000])(
-    "converges from %i ms without a seek or a room write",
-    (delta) => {
-      const { state, tick, deps } = setup("listener", playingRoom(), {
-        ...listening,
-        positionMs: 10_000 - delta,
-      });
-      for (let i = 0; i < 160; i++) {
-        tick();
-        const factor = deps.correctRate.mock.lastCall![0];
-        if (i === 0) expect(factor).toBeCloseTo(1 + Math.sign(delta) * 0.02);
-        expect(Math.abs(factor - 1)).toBeLessThanOrEqual(0.06001);
-        state.local.positionMs += factor * 500;
-        state.now += 500;
-      }
-      expect(Math.abs(state.local.positionMs - 90_000)).toBeLessThanOrEqual(50);
-      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
-      expect(deps.seek).not.toHaveBeenCalled();
-      expect(deps.request).not.toHaveBeenCalled();
-    },
-  );
-
-  it("ignores clock noise and tapers relative to the room rate without compounding", () => {
-    const room = playingRoom();
-    room.playback.speedPitch = {
-      playbackRate: 1.5,
-      pitchSemitones: -2,
-      isPitchLinked: false,
-    };
-    const { state, deps, tick } = setup("listener", room, {
-      ...listening,
-      positionMs: 9900,
-    });
-    tick();
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
-    state.now += 1000;
-    state.local.positionMs = 11_200;
-    tick();
-    tick();
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
-    state.now += 500;
-    state.local.positionMs = 12_100;
-    tick();
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1.01);
-    state.now += 500;
-    state.local.positionMs = 12_970;
-    tick();
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
-    expect(deps.seek).not.toHaveBeenCalled();
+describe("accidents stay personal", () => {
+  it("does not pause the room when one device goes silent by itself", async () => {
+    host.set(false);
+    await run(2000, host, guest);
+    expect(host.playing).toBe(false);
+    expect(guest.playing).toBe(true);
   });
 
-  it("uses the projected server position and the existing cooldown beyond 3 s", () => {
-    const { state, tick, deps } = setup("listener", playingRoom(), {
-      ...listening,
-      positionMs: 6999,
-    });
-    tick();
-    state.now += 500;
-    tick();
-    expect(deps.seek.mock.calls).toEqual([[10_000]]);
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+  it("waits for the next track when this one does not play here", async () => {
+    room.log = [];
+    guest.set(false);
+    guest.failed = true;
+    await run(3000, host, guest);
+    expect(room.log).toEqual([]);
+    expect(guest.loads).toBe(1);
+    host.next();
+    await run(1000, host, guest);
+    expect(guest.track?.id).toBe("b");
+    expect(guest.playing).toBe(true);
   });
 
-  it("distinguishes a continuous speed change from a short remote seek", () => {
-    const { state, tick, deps } = setup("listener", playingRoom(), {
-      ...listening,
-    });
-    tick();
-    state.now += 1000;
-    state.room = {
-      ...state.room,
-      playback: {
-        ...state.room.playback,
-        serverTime: state.now,
-        positionMs: 11_000,
-        speedPitch: {
-          playbackRate: 1.5,
-          pitchSemitones: 0,
-          isPitchLinked: false,
-        },
-      },
-    };
-    tick();
-    expect(deps.seek).not.toHaveBeenCalled();
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
-    state.room = {
-      ...state.room,
-      playback: { ...state.room.playback, positionMs: 12_000 },
-    };
-    tick();
-    expect(deps.seek).toHaveBeenCalledWith(12_000);
-    expect(deps.correctRate).toHaveBeenLastCalledWith(1);
+  it("carries out a pause made while the connection was gone", async () => {
+    host.offline = true;
+    host.toggle();
+    await run(3000, host, guest);
+    expect(host.playing).toBe(false);
+    host.offline = false;
+    await run(1500, host, guest);
+    expect(guest.playing).toBe(false);
   });
 
-  it.each(["guest", "host"])(
-    "does not publish a %s's stall as a seek, but does publish a manual seek",
-    (id) => {
-      const room = playingRoom();
-      room.members = [
-        {
-          userId: "guest",
-          displayName: "Guest",
-          avatarUrl: null,
-          joinedAt: 1,
-          online: true,
-          control: "granted",
-        },
-      ];
-      const { state, tick, deps } = setup(id, room, { ...listening });
-      tick();
-      state.now += 2700;
-      tick();
-      expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
-      expect(deps.request).not.toHaveBeenCalled();
-      expect(deps.seek).not.toHaveBeenCalled();
-      state.local = { ...listening, positionMs: 12_000, localSeek: 1 };
-      tick();
-      expect(deps.request).toHaveBeenCalledWith("room.seek", {
-        positionMs: 12_000,
-      });
-      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
-    },
-  );
-
-  it.each(["paused", "loading", "leaving", "switching", "ending"])(
-    "resets correction when %s",
-    (reason) => {
-      const { state, tick, deps } = setup("listener", playingRoom(), {
-        ...listening,
-        positionMs: 9000,
-      });
-      tick();
-      expect(deps.correctRate).toHaveBeenLastCalledWith(1.02);
-      if (reason === "paused")
-        state.room = {
-          ...state.room,
-          playback: { ...state.room.playback, playing: false },
-        };
-      if (reason === "loading") state.local.loading = true;
-      if (reason === "leaving") deps.room = () => null;
-      if (reason === "switching") state.local.track = { ...track, id: "other" };
-      if (reason === "ending") state.now += 189_000;
-      tick();
-      expect(deps.correctRate).toHaveBeenLastCalledWith(1);
-    },
-  );
-});
-
-describe("room queue", () => {
-  const next: Track = { ...track, id: "nextnextnex", title: "Next" };
-  const nextItem = { ...item, itemId: "item-next", track: trackRefOf(next)! };
-  const hosting = {
-    ...silent,
-    track,
-    playing: true,
-    positionMs: 10_000,
-    upcoming: [next],
-  };
-
-  it("sends the host's upcoming tracks, and waits for the room to catch up", async () => {
-    const { deps, tick } = setup("host", playingRoom(), hosting);
-
-    tick();
-    await settle();
-    tick();
-
-    expect(deps.request.mock.calls).toEqual([
-      [
-        "room.queue.replace",
-        {
-          roomId: "room",
-          version: 1,
-          playFirst: false,
-          total: 1,
-          offset: 0,
-          tracks: [nextItem.track],
-        },
-      ],
-    ]);
-  });
-
-  it("drops tracks the host no longer has coming up", () => {
-    const room = { ...playingRoom(), queue: [nextItem] };
-    const { deps, tick } = setup("host", room, { ...hosting, upcoming: [] });
-
-    tick();
-
-    expect(deps.request).toHaveBeenCalledWith("room.queue.replace", {
-      roomId: "room",
-      version: 1,
-      playFirst: false,
-      total: 0,
-      offset: 0,
-      tracks: [],
-    });
-  });
-
-  it("starts with the whole playlist, skipping local files without losing duplicate tracks", async () => {
-    const upcoming = Array.from({ length: 35 }, (_, i) => ({
-      ...next,
-      id: "next-" + i,
-    }));
-    const { deps, tick } = setup("host", roomWith(), {
-      ...hosting,
-      upcoming: [next, { ...next, id: "local:1" }, ...upcoming, next],
-    });
-    tick();
-    await settle();
-    expect(deps.request.mock.calls).toEqual([
-      [
-        "room.queue.replace",
-        {
-          roomId: "room",
-          version: 1,
-          playFirst: true,
-          offset: 0,
-          total: 38,
-          tracks: [track, next, ...upcoming, next].map(trackRefOf),
-        },
-      ],
-    ]);
-  });
-
-  it("falls back to add on old servers only, never on a failed upload", async () => {
-    for (const code of ["unknown_type", "timeout"] as const) {
-      const { deps, tick } = setup("host", playingRoom(), hosting);
-      deps.request.mockRejectedValueOnce(new RealtimeError(code, "failed"));
-      tick();
-      await settle();
-      tick();
-      if (code === "unknown_type") {
-        expect(deps.request).toHaveBeenLastCalledWith("room.queue.add", {
-          track: nextItem.track,
-          afterItemId: null,
-        });
-      } else {
-        expect(deps.request).toHaveBeenLastCalledWith(
-          "room.queue.replace",
-          expect.anything(),
-        );
-        expect(deps.onError).toHaveBeenCalledTimes(1);
-      }
-    }
-  });
-
-  it("ignores an old upload acknowledgement after switching rooms", async () => {
-    const { state, deps, tick } = setup("host", playingRoom(), hosting);
-    let finish!: () => void;
-    deps.request.mockReturnValueOnce(
-      new Promise((resolve) => {
-        finish = () => resolve({ version: 99, itemId: "old" });
-      }),
-    );
-    tick();
-    state.room = { ...playingRoom(), id: "other", queue: [nextItem] };
-    tick();
-    finish();
-    await settle();
-    state.room = { ...state.room, version: 2, queue: [] };
-    tick();
-    expect(deps.request).toHaveBeenLastCalledWith(
-      "room.queue.replace",
-      expect.objectContaining({ roomId: "other" }),
-    );
-  });
-
-  it("jumps to a queued track instead of adding it again", async () => {
-    const room = { ...playingRoom(), queue: [nextItem] };
-    const { deps, tick } = setup("host", room, {
-      ...hosting,
-      track: next,
-      upcoming: [],
-    });
-
-    tick();
-    await settle();
-
-    expect(deps.request.mock.calls).toEqual([
-      ["room.jump", { itemId: "item-next" }],
-    ]);
-  });
-
-  it("shows the host's upcoming tracks to a listener", () => {
-    const room = { ...playingRoom(), queue: [nextItem] };
-    const { deps, tick } = setup("guest", room, {
-      ...silent,
-      track,
-      playing: true,
-      positionMs: 10_000,
-    });
-
-    tick();
-
-    expect(deps.setUpcoming).toHaveBeenCalledWith([trackOfRef(nextItem.track)]);
-  });
-
-  it("loads the track paused for someone who joins a paused room", () => {
-    const room = roomWith({
-      current: item,
-      queue: [nextItem],
-      playback: {
-        itemId: "item-1",
-        positionMs: 30_000,
-        serverTime: 100_000,
-        playing: false,
-      },
-    });
-    const { deps, tick } = setup("guest", room, silent);
-
-    tick();
-
-    expect(deps.cue).toHaveBeenCalledWith(
-      trackOfRef(item.track),
-      [trackOfRef(nextItem.track)],
-      30_000,
-      true,
-    );
+  it("keeps a local file of the host out of the room", async () => {
+    host.choose("file");
+    host.track = { id: "file", local: true };
+    await run(1500, host, guest);
+    expect(guest.playing).toBe(false);
+    expect(host.track.id).toBe("file");
+    expect(host.playing).toBe(true);
+    expect(host.alone).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("room control for guests", () => {
-  const member = {
-    userId: "guest",
-    displayName: "Guest",
-    avatarUrl: null,
-    joinedAt: 0,
-    online: true,
-    control: "granted" as const,
-  };
-  const controlled = (patch: Partial<RoomView> = {}) => ({
-    ...playingRoom(),
-    members: [member],
-    ...patch,
-  });
-  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
-
-  it("sends a granted guest's pause to the room", () => {
-    const { state, deps, tick } = setup("guest", controlled(), listening);
-    tick();
-
-    state.local = { ...listening, playing: false };
-    tick();
-
-    expect(deps.request).toHaveBeenCalledWith("room.pause", {});
-    expect(deps.resume).not.toHaveBeenCalled();
+describe("where the sound is", () => {
+  it("shows the room without playing until the person joins the sound", async () => {
+    const second = new Player(room, "guest", "mine");
+    second.mode = "shown";
+    second.put(second.track, [], 0, false);
+    await run(1000, host, second);
+    expect(second.track?.id).toBe("a");
+    expect(second.playing).toBe(false);
+    second.mode = "live";
+    await run(1500, host, second);
+    expect(second.playing).toBe(true);
+    expect(Math.abs(second.position() - host.position())).toBeLessThan(300);
   });
 
-  it("sends a seek from a guest when everyone may control", () => {
-    const room = controlled({
-      settings: { controlMode: "members", maxMembers: 50 },
-      members: [{ ...member, control: "none" as const }] as never,
-    });
-    const { state, deps, tick } = setup("guest", room, listening);
-    tick();
-
-    state.local = { ...listening, positionMs: 90_000, localSeek: 1 };
-    tick();
-
-    expect(deps.request).toHaveBeenCalledWith("room.seek", {
-      positionMs: 90_000,
-    });
+  it("stays out of the way on a remote", async () => {
+    const remote = new Player(room, "host", "whatever");
+    remote.mode = "away";
+    room.log = [];
+    remote.toggle();
+    await run(1500, host, remote);
+    expect(room.log).toEqual([]);
+    expect(remote.track?.id).toBe("whatever");
   });
 
-  it("keeps a guest without controls from changing the room", () => {
-    const room = controlled({
-      members: [{ ...member, control: "forbidden" as const }] as never,
-    });
-    const { state, deps, tick } = setup("guest", room, listening);
-    tick();
-
-    state.local = { ...listening, playing: false };
-    tick();
-
-    expect(deps.request).not.toHaveBeenCalled();
+  it("adopts the room after the sound moves to another device of the host", async () => {
+    const phone = new Player(room, "host", "a", "b", "c", "d");
+    phone.put(phone.track, phone.upcoming, 30_000);
+    host.mode = "away";
+    room.log = [];
+    await run(2000, phone, guest);
+    expect(room.log).toEqual([]);
+    expect(Math.abs(phone.position() - guest.position())).toBeLessThan(300);
   });
 
-  it("makes the host follow a guest's pause instead of undoing it", () => {
-    const { state, deps, tick } = setup("host", playingRoom(), listening);
-    tick();
-
-    state.room = {
-      ...playingRoom(),
-      version: 2,
-      playback: {
-        itemId: "item-1",
-        positionMs: 10_000,
-        serverTime: 101_000,
-        playing: false,
-      },
-    };
-    tick();
-
-    expect(deps.pause).toHaveBeenCalledTimes(1);
-    expect(deps.request).not.toHaveBeenCalled();
-  });
-});
-
-describe("room queue for a member", () => {
-  const itemOf = (id: string) => ({
-    ...item,
-    itemId: `item-${id}`,
-    track: { ...item.track, id },
-  });
-  const [a, b, c] = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"].map(itemOf);
-  const listening = { ...silent, track, playing: true, positionMs: 10_000 };
-  const mirrored = (queue: RoomView["queue"]) =>
-    queue.map((entry) => trackOfRef(entry.track));
-  const roomQueue = (queue: RoomView["queue"], version: number) => ({
-    ...playingRoom(),
-    version,
-    queue,
-  });
-
-  it("applies a complete host update immediately and restores it on a new listener", () => {
-    const { state, deps, tick } = setup("guest", roomQueue([], 1), listening);
-    tick();
-    const full = [a!, b!, c!];
-    state.room = { ...roomQueue(full, 2), queueComplete: true };
-    tick();
-    expect(deps.setUpcoming).toHaveBeenCalledWith(mirrored(full));
-    const restarted = setup("guest", state.room, silent);
-    restarted.tick();
-    expect(restarted.deps.load).toHaveBeenCalledWith(
-      trackOfRef(item.track),
-      mirrored(full),
-      true,
-    );
-  });
-
-  it("applies a queue the host sends piece by piece once, whole", () => {
-    const before = [a!, b!, c!];
-    const { state, deps, tick } = setup("guest", roomQueue(before, 1), {
-      ...listening,
-      upcoming: mirrored(before),
-    });
-    tick();
-
-    const steps = [[c!], [c!, a!], [c!, a!, b!]];
-    for (const [index, queue] of steps.entries()) {
-      state.room = roomQueue(queue, index + 2);
-      state.now += 200;
-      tick();
-    }
-    expect(deps.setUpcoming).not.toHaveBeenCalled();
-
-    state.now += QUEUE_QUIET_MS;
-    tick();
-
-    expect(deps.setUpcoming.mock.calls).toEqual([[mirrored([c!, a!, b!])]]);
-  });
-
-  it("moves to the next track without waiting for the queue to settle", () => {
-    const { state, deps, tick } = setup("guest", roomQueue([a!, b!], 1), {
-      ...listening,
-      upcoming: mirrored([a!, b!]),
-    });
-    tick();
-
-    state.now += 100;
-    state.room = {
-      ...roomQueue([b!], 2),
-      current: a!,
-      playback: {
-        itemId: a!.itemId,
-        positionMs: 0,
-        serverTime: state.now,
-        playing: true,
-      },
-    };
-    tick();
-
-    expect(deps.load).toHaveBeenCalledWith(
-      trackOfRef(a!.track),
-      mirrored([b!]),
-      true,
-    );
-  });
-
-  it("locks the queue while following and releases it outside", () => {
-    const { state, deps, tick } = setup("guest", playingRoom(), listening);
-    tick();
-    expect(deps.lock).toHaveBeenLastCalledWith(true);
-
-    state.local = { ...listening, track: { ...track, id: "ownownownow" } };
-    tick();
-    expect(deps.lock).toHaveBeenLastCalledWith(false);
+  it("plays what the person picked on a device that was not in the room yet", async () => {
+    const second = new Player(room, "host", "mine");
+    second.mode = "shown";
+    second.put(second.track, [], 0, false);
+    await run(500, second);
+    second.choose("x", "y");
+    second.mode = "live";
+    await run(1500, second, guest);
+    expect(guest.track?.id).toBe("x");
   });
 });
