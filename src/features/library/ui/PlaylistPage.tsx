@@ -127,6 +127,8 @@ const TrackItem = memo(function TrackItem({
         artists={track.artists}
         artistId={track.artistId}
         artistList={track.artistList}
+        albumId={track.album?.id}
+        albumTitle={track.album?.title}
         coverUrl={track.coverUrl || playlistCoverUrl}
         playlistId={editable ? playlistId : undefined}
         playlistItemId={editable ? track.playlistItemId : undefined}
@@ -1184,6 +1186,8 @@ function LibraryPlaylistContent() {
                       artists={draggedItem.artists}
                       artistId={draggedItem.artistId}
                       artistList={draggedItem.artistList}
+                      albumId={draggedItem.album?.id}
+                      albumTitle={draggedItem.album?.title}
                       coverUrl={draggedItem.coverUrl || viewData.coverUrl}
                       playlistId={
                         canEdit ? (decodedId ?? undefined) : undefined

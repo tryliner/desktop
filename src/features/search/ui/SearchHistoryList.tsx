@@ -90,6 +90,16 @@ export const SearchHistoryList = memo(function SearchHistoryList({
               title={item.title}
               artistId={data?.artistId ?? data?.artist_id}
               artistList={data?.artistList}
+              albumId={
+                item.type === "track"
+                  ? (data?.album?.id ?? data?.albumId)
+                  : undefined
+              }
+              albumTitle={
+                item.type === "track"
+                  ? (data?.album?.title ?? data?.albumTitle)
+                  : undefined
+              }
               artists={item.subtitle || ""}
               coverUrl={item.coverUrl || ""}
               explicit={item.explicit}

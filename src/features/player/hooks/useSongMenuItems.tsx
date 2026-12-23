@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
+import {
+  UNSAFE_LocationContext,
+  UNSAFE_NavigationContext,
+} from "react-router-dom";
 import {
   LuRadio,
   LuStepForward,
@@ -10,12 +14,18 @@ import {
   LuEraser,
   LuEyeOff,
   LuUserX,
+  LuDisc3,
 } from "react-icons/lu";
 import { ShareForwardLine } from "@mingcute/react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { HiddenKind } from "@/shared/api";
 import type { TrackArtist } from "@/shared/types";
 import { playerEngine } from "../engine/playerEngine";
+import { usePlayerStore } from "../store/playerStore";
+import {
+  collectionPath,
+  collectionPreviewState,
+} from "@/features/collection/lib/collectionPreview";
 import {
   usePlaylistsList,
   useToggleTrackLike,
@@ -40,11 +50,22 @@ const CLOUD_ONLY_ITEMS = new Set([
   "like-track",
   "unlike-track",
   "add-to-playlist",
+  "go-to-album",
   "remove-from-playlist",
   "share",
   "hide-song",
   "hide-artist",
 ]);
+
+function readCurrentAlbumId(
+  location: { pathname: string; search: string } | undefined,
+): string | null {
+  if (!location || location.pathname !== "/collection") return null;
+  const params = new URLSearchParams(location.search);
+  if (params.get("type") === "playlist") return null;
+  const rawId = params.get("id");
+  return rawId ? decodeURIComponent(rawId) : null;
+}
 
 export interface SongMenuContext {
   id?: string;
@@ -52,6 +73,8 @@ export interface SongMenuContext {
   artists: string;
   artistId?: string;
   artistList?: TrackArtist[];
+  albumId?: string;
+  albumTitle?: string;
   coverUrl: string;
   duration?: string;
   durationMs?: number;
@@ -63,16 +86,22 @@ export interface SongMenuContext {
   /** play queue rows: adds "Remove from queue" (the queue animates the row out) */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
+  onBeforeNavigate?: () => void;
 }
 
 export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
   const { t } = useTranslation();
+  const navigationContext = useContext(UNSAFE_NavigationContext);
+  const navigator = navigationContext?.navigator;
+  const locationContext = useContext(UNSAFE_LocationContext);
   const {
     id,
     title,
     artists,
     artistId,
     artistList,
+    albumId,
+    albumTitle,
     coverUrl,
     duration,
     durationMs,
@@ -83,6 +112,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     playlistTitle,
     onRemoveFromQueue,
     onRemoveFromDevice,
+    onBeforeNavigate,
   } = ctx;
 
   const { data: playlistsData } = usePlaylistsList();
@@ -223,10 +253,55 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     });
   }, [id, searchType, title, artists, coverUrl]);
 
+  const normalizedAlbumId = albumId?.trim() || undefined;
+  const currentAlbumId = readCurrentAlbumId(locationContext?.location);
+  const canGoToAlbum =
+    Boolean(normalizedAlbumId) &&
+    !isLocalTrackId(id) &&
+    normalizedAlbumId !== currentAlbumId;
+
+  const handleGoToAlbum = useCallback(() => {
+    if (!normalizedAlbumId) return;
+    onBeforeNavigate?.();
+    useModalStore.getState().closeSearch?.();
+    if (usePlayerStore.getState().fullscreen) {
+      usePlayerStore.getState().setFullscreen(false);
+    }
+    navigator?.push(
+      collectionPath("album", normalizedAlbumId),
+      collectionPreviewState({
+        coverUrl,
+        title: albumTitle,
+        subtitle: artists,
+      }),
+    );
+  }, [
+    normalizedAlbumId,
+    onBeforeNavigate,
+    navigator,
+    coverUrl,
+    albumTitle,
+    artists,
+  ]);
+
   const buildMenu = useCallback((): DropdownMenuItem[] => {
     const isTrack = searchType === "track" || !searchType;
 
     if (isTrack) {
+      const albumPayload = normalizedAlbumId
+        ? { album: { id: normalizedAlbumId, title: albumTitle ?? "" } }
+        : undefined;
+      const goToAlbumItems: DropdownMenuItem[] = canGoToAlbum
+        ? [
+            {
+              id: "go-to-album",
+              label: t("common.go_to_album"),
+              icon: <LuDisc3 size={15} />,
+              onClick: handleGoToAlbum,
+            },
+          ]
+        : [];
+
       if (playlistId) {
         return [
           {
@@ -244,6 +319,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
+                ...albumPayload,
               });
             },
           },
@@ -262,6 +338,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
+                ...albumPayload,
               });
             },
           },
@@ -280,6 +357,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
                 coverUrl,
                 durationMs: durationMs ?? 0,
                 playCount: 0,
+                ...albumPayload,
               });
               showToast(t("common.added_to_queue"), "checkmark", {
                 description: artists ? `${title} — ${artists}` : title,
@@ -317,6 +395,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               });
             },
           },
+          ...goToAlbumItems,
           {
             id: "share",
             label: t("common.share"),
@@ -361,6 +440,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
+              ...albumPayload,
             });
           },
         },
@@ -379,6 +459,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
+              ...albumPayload,
             });
           },
         },
@@ -397,6 +478,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
               coverUrl,
               durationMs: durationMs ?? 0,
               playCount: 0,
+              ...albumPayload,
             });
             showToast(t("common.added_to_queue"), "checkmark", {
               description: artists ? `${title} — ${artists}` : title,
@@ -434,6 +516,7 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
             });
           },
         },
+        ...goToAlbumItems,
         {
           id: "share",
           label: t("common.share"),
@@ -485,6 +568,10 @@ export function useSongMenuItems(ctx: SongMenuContext): DropdownMenuItem[] {
     artists,
     artistId,
     artistList,
+    normalizedAlbumId,
+    albumTitle,
+    canGoToAlbum,
+    handleGoToAlbum,
     coverUrl,
     duration,
     durationMs,
