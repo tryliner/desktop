@@ -11,10 +11,13 @@ import {
 import {
   NewFolderLine,
   FolderCheckFill,
+  PinFill,
+  PinLine,
   ShareForwardLine,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
+import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import AlbumCard, {
   type AlbumCardProps,
@@ -33,7 +36,7 @@ import {
   overlayScrollbar,
 } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "@/features/library";
+import { useModalStore, useSidebarPrefsStore } from "@/features/library";
 import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistAboutText from "./ArtistAboutText";
@@ -126,6 +129,15 @@ function ArtistContent() {
   const decodedId = id ? decodeURIComponent(id) : "";
   const { data: savedArtists } = useExternalItems("artist");
   const inLibrary = savedArtists.some((artist) => artist.id === decodedId);
+  const isPinned = useSidebarPrefsStore((state) =>
+    decodedId ? state.isItemPinned("artist", decodedId) : false,
+  );
+  const togglePinItem = useSidebarPrefsStore((state) => state.togglePinItem);
+  const [heroMenuOpen, setHeroMenuOpen] = useState(false);
+  const [heroMenuPos, setHeroMenuPos] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
   const urlsToPreload = useMemo(() => {
     if (!data) return [];
@@ -232,6 +244,16 @@ function ArtistContent() {
     }
   };
 
+  const handleTogglePin = () => {
+    if (!data || !decodedId) return;
+    togglePinItem({
+      kind: "artist",
+      id: decodedId,
+      title: data.title,
+      coverUrl: data.coverUrl || undefined,
+    });
+  };
+
   const handleShare = () => {
     if (!decodedId) return;
     openShare({
@@ -240,6 +262,45 @@ function ArtistContent() {
       title: data?.title ?? "",
       artworkUrl: data?.coverUrl,
     });
+  };
+
+  const heroMenuItems: DropdownMenuItem[] =
+    data && decodedId
+      ? [
+          {
+            id: isPinned ? "unpin-from-sidebar" : "pin-to-sidebar",
+            label: t(
+              isPinned ? "library.sidebar.unpin" : "library.sidebar.pin",
+            ),
+            icon: isPinned ? <PinLine size={15} /> : <PinFill size={15} />,
+            onClick: handleTogglePin,
+          },
+          {
+            id: "library",
+            label: inLibrary
+              ? t("artist.remove_from_library")
+              : t("artist.save_to_library"),
+            icon: inLibrary ? (
+              <FolderCheckFill size={15} />
+            ) : (
+              <NewFolderLine size={15} />
+            ),
+            onClick: handleSaveToLibrary,
+          },
+          {
+            id: "share",
+            label: t("artist.share"),
+            icon: <ShareForwardLine size={15} />,
+            onClick: handleShare,
+          },
+        ]
+      : [];
+
+  const handleHeroContextMenu = (event: React.MouseEvent) => {
+    if (heroMenuItems.length === 0) return;
+    event.preventDefault();
+    setHeroMenuPos({ x: event.clientX, y: event.clientY });
+    setHeroMenuOpen(true);
   };
 
   if (!loading && !data) {
@@ -339,7 +400,7 @@ function ArtistContent() {
               className="relative z-10 h-full w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain box-border pb-(--page-inset-bottom)"
               style={{ willChange: "scroll-position" }}
             >
-              <div>
+              <div onContextMenu={handleHeroContextMenu}>
                 <ArtistBanner
                   scrollRef={scrollRef}
                   imageUrl={data.coverUrl}
@@ -419,6 +480,48 @@ function ArtistContent() {
                               className="flex"
                             >
                               <NewFolderLine size={18} />
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={handleTogglePin}
+                        className={iconButtonClass}
+                        title={t(
+                          isPinned
+                            ? "library.sidebar.unpin"
+                            : "library.sidebar.pin",
+                        )}
+                        aria-label={t(
+                          isPinned
+                            ? "library.sidebar.unpin"
+                            : "library.sidebar.pin",
+                        )}
+                        aria-pressed={isPinned}
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          {isPinned ? (
+                            <motion.span
+                              key="pinned"
+                              initial={{ scale: 0.5, rotate: -20 }}
+                              animate={{ scale: 1, rotate: 0 }}
+                              exit={{ scale: 0.5, rotate: 20 }}
+                              transition={{ duration: 0.12 }}
+                              className="flex"
+                            >
+                              <PinFill size={18} />
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="unpinned"
+                              initial={{ scale: 0.5, rotate: -20 }}
+                              animate={{ scale: 1, rotate: 0 }}
+                              exit={{ scale: 0.5, rotate: 20 }}
+                              transition={{ duration: 0.12 }}
+                              className="flex"
+                            >
+                              <PinLine size={18} />
                             </motion.span>
                           )}
                         </AnimatePresence>
@@ -538,6 +641,7 @@ function ArtistContent() {
                             key={single.id}
                             id={single.id}
                             title={single.title}
+                            artist={data.title}
                             coverUrl={single.coverUrl}
                             releaseType={single.releaseType}
                             year={single.releaseDate}
@@ -567,6 +671,19 @@ function ArtistContent() {
           </div>
         )}
       </div>
+
+      {heroMenuItems.length > 0 && (
+        <DropdownMenu
+          trigger={<span />}
+          items={heroMenuItems}
+          open={heroMenuOpen}
+          onOpenChange={(open) => {
+            setHeroMenuOpen(open);
+            if (!open) setHeroMenuPos(null);
+          }}
+          position={heroMenuPos}
+        />
+      )}
 
       {data && (
         <ArtistProfileModal

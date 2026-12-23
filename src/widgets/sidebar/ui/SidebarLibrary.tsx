@@ -19,11 +19,20 @@ import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { cn } from "@/shared/lib";
+import {
+  PinnedItemCover,
+  buildPinnedItemMenu,
+  pinnedItemHref,
+  pinnedItemTooltip,
+  playPinnedTrack,
+} from "./pinnedSidebarItems";
 
 interface SidebarLibraryItem {
   key: string;
   title: string;
-  href: string;
+  href?: string;
+  onClick?: () => void;
+  circle?: boolean;
   cover: ReactNode;
   menu?: DropdownMenuItem[];
   pinned?: boolean;
@@ -149,47 +158,67 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
         className="min-h-0 overflow-y-auto px-[6px] pt-[12px] pb-[6px]"
       >
         <div className="flex flex-col items-center gap-[6px]">
-          {items.map((item) => (
-            <Tooltip
-              key={item.key}
-              content={item.title}
-              side="right"
-              sideOffset={12}
-              disabled={menu !== null}
-            >
-              <div
-                className={cn(
-                  "relative h-[40px] w-[40px] shrink-0",
-                  entering.has(item.key) && "sidebar-item-enter",
-                )}
+          {items.map((item) => {
+            const tileClass = cn(
+              "group relative h-[40px] w-[40px] shrink-0 overflow-hidden bg-border-alpha-14 flex items-center justify-center active:scale-[0.96] transition-transform duration-100",
+              item.circle ? "rounded-full" : "rounded-control",
+            );
+            const handleContextMenu = (event: React.MouseEvent) => {
+              if (!item.menu?.length) return;
+              event.preventDefault();
+              setMenu({
+                key: item.key,
+                items: item.menu,
+                position: { x: event.clientX, y: event.clientY },
+              });
+            };
+            return (
+              <Tooltip
+                key={item.key}
+                content={item.title}
+                side="right"
+                sideOffset={12}
+                disabled={menu !== null}
               >
-                <Link
-                  to={item.href}
-                  aria-label={item.title}
-                  aria-current={item.href === current ? "page" : undefined}
-                  draggable={false}
-                  onContextMenu={(event) => {
-                    if (!item.menu?.length) return;
-                    event.preventDefault();
-                    setMenu({
-                      key: item.key,
-                      items: item.menu,
-                      position: { x: event.clientX, y: event.clientY },
-                    });
-                  }}
-                  style={item.pinned ? PINNED_CUTOUT : undefined}
-                  className="group relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control bg-border-alpha-14 flex items-center justify-center active:scale-[0.96] transition-transform duration-100"
+                <div
+                  className={cn(
+                    "relative h-[40px] w-[40px] shrink-0",
+                    entering.has(item.key) && "sidebar-item-enter",
+                  )}
                 >
-                  {item.cover}
-                </Link>
-                {item.pinned ? (
-                  <span className="pointer-events-none absolute -right-[4px] -bottom-[4px] flex h-[16px] w-[16px] items-center justify-center rounded-full bg-text-primary text-bg-primary">
-                    <PinFill size={10} />
-                  </span>
-                ) : null}
-              </div>
-            </Tooltip>
-          ))}
+                  {item.href ? (
+                    <Link
+                      to={item.href}
+                      aria-label={item.title}
+                      aria-current={item.href === current ? "page" : undefined}
+                      draggable={false}
+                      onContextMenu={handleContextMenu}
+                      style={item.pinned ? PINNED_CUTOUT : undefined}
+                      className={tileClass}
+                    >
+                      {item.cover}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={item.onClick}
+                      aria-label={item.title}
+                      onContextMenu={handleContextMenu}
+                      style={item.pinned ? PINNED_CUTOUT : undefined}
+                      className={cn(tileClass, "cursor-pointer border-0 p-0")}
+                    >
+                      {item.cover}
+                    </button>
+                  )}
+                  {item.pinned ? (
+                    <span className="pointer-events-none absolute -right-[4px] -bottom-[4px] flex h-[16px] w-[16px] items-center justify-center rounded-full bg-text-primary text-bg-primary">
+                      <PinFill size={10} />
+                    </span>
+                  ) : null}
+                </div>
+              </Tooltip>
+            );
+          })}
         </div>
       </div>
       <DropdownMenu
@@ -253,6 +282,9 @@ function OnlineSidebarLibrary() {
   const showCached = useSidebarPrefsStore((state) => state.showCached);
   const showLocal = useSidebarPrefsStore((state) => state.showLocal);
   const pinnedOnly = useSidebarPrefsStore((state) => state.pinnedOnly);
+  const pinnedItems = useSidebarPrefsStore((state) => state.pinnedItems);
+  const unpinItem = useSidebarPrefsStore((state) => state.unpinItem);
+  const movePinnedItem = useSidebarPrefsStore((state) => state.movePinnedItem);
   const menus = useSidebarMenus();
   const { data } = usePlaylistsList();
   const { data: savedPlaylists } = useExternalItems("playlist");
@@ -303,6 +335,26 @@ function OnlineSidebarLibrary() {
     (item) => item.key.slice("playlist:".length),
   ).filter((item) => !pinnedOnly || item.pinned);
 
+  const pinnedPlaylists = playlists.filter((item) => item.pinned);
+  const unpinnedPlaylists = playlists.filter((item) => !item.pinned);
+
+  const pinnedSidebarEntries: SidebarLibraryItem[] = pinnedItems.map(
+    (item, index) => ({
+      key: item.key,
+      title: pinnedItemTooltip(item),
+      href: pinnedItemHref(item),
+      onClick: item.kind === "track" ? () => playPinnedTrack(item) : undefined,
+      circle: item.kind === "artist",
+      pinned: true,
+      cover: <PinnedItemCover item={item} />,
+      menu: buildPinnedItemMenu(item, index, pinnedItems.length, {
+        t,
+        unpinItem,
+        movePinnedItem,
+      }),
+    }),
+  );
+
   const items: SidebarLibraryItem[] = [
     {
       key: "likes",
@@ -332,7 +384,9 @@ function OnlineSidebarLibrary() {
           },
         ]
       : []),
-    ...playlists,
+    ...pinnedPlaylists,
+    ...pinnedSidebarEntries,
+    ...unpinnedPlaylists,
   ];
 
   return <SidebarLibraryList items={items} />;
