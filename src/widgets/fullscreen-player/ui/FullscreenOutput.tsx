@@ -72,8 +72,8 @@ export function FullscreenOutput() {
     >
       <AnimatePresence>
         {open && near && (
-          <PlayerPopup placement={placement}>
-            <OutputPicker />
+          <PlayerPopup glass placement={placement}>
+            <OutputPicker glass />
           </PlayerPopup>
         )}
       </AnimatePresence>

@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { cn } from "@/shared/lib";
 import { useMotionPrefsStore } from "@/shared/preferences/motionPrefsStore";
 
 const POPUP_SPRING = {
@@ -25,10 +26,12 @@ export const NO_PLACEMENT: PopupPlacement = {
 export function PlayerPopup({
   placement,
   popupRef,
+  glass = false,
   children,
 }: {
   placement: PopupPlacement;
   popupRef?: React.Ref<HTMLDivElement>;
+  glass?: boolean;
   children: React.ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
@@ -74,7 +77,12 @@ export function PlayerPopup({
             : undefined
         }
         transition={{ ...POPUP_SPRING, opacity: { duration: 0.08 } }}
-        className="absolute bg-bg-panel border border-border-primary/50"
+        className={cn(
+          "absolute",
+          glass
+            ? "bg-white/[0.14] backdrop-blur-[40px] backdrop-brightness-[0.75] backdrop-saturate-[1.8]"
+            : "border border-border-primary/50 bg-bg-panel",
+        )}
       />
       <motion.div
         initial={morph ? { opacity: 0, filter: "blur(6px)" } : false}
