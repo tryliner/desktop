@@ -17,6 +17,7 @@ import { differs, queueParts, signatureOf, type Sent } from "./report";
 
 const COMMAND_TTL_MS = 5_000;
 const LATE_MS = 10_000;
+const STARTS: PlaybackCommand["type"][] = ["play", "next", "previous", "jump"];
 const LOST_SOCKET_MS = 20_000;
 const REPORT_GAP_MS = 200;
 const RETRY_MS = 3_000;
@@ -322,6 +323,9 @@ export class PlaybackLink {
     if (this.open && !this.buffer)
       return this.expect(
         this.transport.request("playback.command", { command }),
+        STARTS.includes(command.type) && next.session.playing
+          ? { items: next.queue, state: next.session }
+          : undefined,
       );
     const replaced = REPLACED_BY[command.type] ?? [];
     this.late = [
@@ -345,6 +349,7 @@ export class PlaybackLink {
         for (const part of queueParts(items, state))
           await this.transport.request("playback.load", part);
       })(),
+      state.playing ? { items, state } : undefined,
     );
   }
 
@@ -787,18 +792,40 @@ export class PlaybackLink {
     this.mirror();
   }
 
-  private expect(work: Promise<unknown>): void {
+  private expect(
+    work: Promise<unknown>,
+    wanted?: Pick<PlayerSnapshot, "items" | "state">,
+  ): void {
     clearTimeout(this.commandTimer);
     const { session } = this.current;
     const fail = () => {
       clearTimeout(this.commandTimer);
       if (!this.remote || !session || this.current.session !== session) return;
+      if (wanted && this.open && !this.buffer) return this.takeOver(wanted);
       this.warn({ deviceId: session.output.deviceId, reason: "failed" });
       this.adopt(true);
       if (this.open) void this.attach();
     };
     this.commandTimer = setTimeout(fail, COMMAND_TTL_MS);
     work.catch(fail);
+  }
+
+  private takeOver({
+    items,
+    state,
+  }: Pick<PlayerSnapshot, "items" | "state">): void {
+    const session = this.current.session!;
+    this.claiming = true;
+    this.sent = null;
+    this.show({ role: "output", moving: null });
+    this.act(() =>
+      this.player.start(
+        { ...session, ...state, playing: true },
+        items,
+        state.positionMs,
+      ),
+    );
+    void this.push();
   }
 
   private closed(): void {

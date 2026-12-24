@@ -391,6 +391,25 @@ describe("a remote", () => {
     expect(link.view.notice).toEqual({ deviceId: "phone", reason: "failed" });
   });
 
+  it("plays here what was started when the other device stays silent", async () => {
+    const { link, player, of } = await remote();
+    link.load({ items: items("d", "e"), state: place({ positionMs: 3_000 }) });
+    await tick(5_000);
+    expect(player.start.mock.lastCall?.[1]).toEqual(items("d", "e"));
+    expect(player.start.mock.lastCall?.[2]).toBe(3_000);
+    expect(link.view.role).toBe("output");
+    expect(of("playback.attach")).toHaveLength(1);
+    expect(link.view.notice).toBeNull();
+  });
+
+  it("starts here when play gets no answer", async () => {
+    const { link, player } = await remote({ playing: false });
+    link.command({ type: "play" });
+    await tick(5_000);
+    expect(player.start.mock.lastCall?.[0].playing).toBe(true);
+    expect(link.view.role).toBe("output");
+  });
+
   it("sends what was pressed while the socket was down once it is back", async () => {
     const { link, player, close, open, of } = await remote();
     close();
