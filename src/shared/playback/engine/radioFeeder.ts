@@ -7,7 +7,7 @@ import {
   isWaveContext,
   similarBatchSize,
 } from "./radioMode";
-import { api, type ApiRadioTrack, type WaveOptions } from "@/shared/api";
+import { api, type ApiRadioTrack, type WaveChoice } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
 import type { RadioSource } from "@/shared/api/endpoints/catalog";
 import { isLocalTrackId } from "@/shared/media/local";
@@ -35,11 +35,11 @@ export interface RadioFeederHost {
 export class RadioFeeder {
   private appendTimeout: ReturnType<typeof setTimeout> | null = null;
   private fetchInFlight: Promise<void> | null = null;
-  private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
+  private waveOptions: WaveChoice = {};
 
   constructor(private readonly host: RadioFeederHost) {}
 
-  setWaveOptions(options: Pick<WaveOptions, "style" | "discovery">): void {
+  setWaveOptions(options: WaveChoice): void {
     this.waveOptions = options;
   }
 

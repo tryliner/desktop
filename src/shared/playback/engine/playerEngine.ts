@@ -39,7 +39,7 @@ import {
   api,
   ApiError,
   type ApiRadioTrack,
-  type WaveOptions,
+  type WaveChoice,
 } from "@/shared/api";
 import { toClientTrack } from "@/shared/api/track";
 import { isHiddenTrack } from "../store/hiddenStore";
@@ -436,7 +436,7 @@ class PlayerEngine {
   }
 
   public async startWave(
-    options: Pick<WaveOptions, "style" | "discovery"> = {},
+    options: WaveChoice = {},
   ): Promise<{ ok: true } | { ok: false; code?: string }> {
     const store = usePlayerStore.getState();
     if (store.transportLocked) return { ok: false };

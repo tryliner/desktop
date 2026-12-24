@@ -11,7 +11,9 @@ export type {
   HiddenItem,
   HiddenKind,
   WaveBatch,
+  WaveChoice,
   WaveDiscovery,
+  WaveLanguage,
   WaveOptions,
   WaveStyle,
 } from "./api";

@@ -975,9 +975,26 @@ export type UsernameAvailability = {
   available: boolean;
 };
 
+export type WaveApplied = {
+  source: "taste" | "style" | "artists";
+  discovery: WaveDiscovery;
+  style: string | null;
+  artists: {
+    id: string;
+    found: boolean;
+    tracks: number;
+  }[];
+  language: {
+    requested: string | null;
+    used: string | null;
+  };
+  fallbacks: ("artists_unsupported" | "artists_unknown" | "picked_exhausted" | "language_unavailable" | "language_post_filtered" | "language_padded" | "short_batch")[];
+};
+
 export type WaveBatch = {
   batchId: string;
   items: Track[];
+  applied?: WaveApplied;
 };
 
 export type WaveDiscovery = "familiar" | "balanced" | "fresh";
@@ -2565,6 +2582,8 @@ export interface ApiRoutes {
       exclude?: string;
       style?: string;
       discovery?: WaveDiscovery;
+      artists?: string;
+      language?: string;
     };
     body: never;
     responses: {

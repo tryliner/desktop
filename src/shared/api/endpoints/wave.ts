@@ -10,12 +10,18 @@ export type WaveDiscovery = NonNullable<
 >["discovery"] &
   string;
 
+export type WaveLanguage = "en" | "ru" | "es" | "fr";
+
 export interface WaveOptions {
   k?: number;
   exclude?: string[];
   style?: string | null;
   discovery?: WaveDiscovery;
+  artists?: string[];
+  language?: WaveLanguage | "auto";
 }
+
+export type WaveChoice = Omit<WaveOptions, "k" | "exclude">;
 
 export const waveApi = {
   getWaveStyles(): Promise<WaveStyle[]> {
@@ -30,6 +36,9 @@ export const waveApi = {
     };
     if (options?.exclude?.length) query.exclude = options.exclude.join(",");
     if (options?.style) query.style = options.style;
+    if (options?.artists?.length) query.artists = options.artists.join(",");
+    if (options?.language && !options.artists?.length)
+      query.language = options.language;
     if (options?.discovery && options.discovery !== "balanced") {
       query.discovery = options.discovery;
     }

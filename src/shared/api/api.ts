@@ -41,7 +41,9 @@ export type {
 export type { HiddenItem, HiddenKind } from "./endpoints/hidden";
 export type {
   WaveBatch,
+  WaveChoice,
   WaveDiscovery,
+  WaveLanguage,
   WaveOptions,
   WaveStyle,
 } from "./endpoints/wave";
