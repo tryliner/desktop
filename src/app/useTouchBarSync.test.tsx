@@ -8,6 +8,10 @@ vi.mock("react-router-dom", () => ({
   useLocation: () => ({ pathname: "/" }),
 }));
 
+vi.mock("@/shared/playback/link", () => ({
+  playbackLink: { remote: false, positionMs: () => 0 },
+}));
+
 vi.mock("@/features/library/hooks", () => ({
   useIsTrackLiked: () => false,
   useToggleTrackLike: () => vi.fn(),
