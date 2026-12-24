@@ -127,4 +127,24 @@ describe("CanvasLyricsView clicks", () => {
     press(canvas, "click", 60);
     expect(seek).not.toHaveBeenCalled();
   });
+
+  it("copies the right-clicked line or the whole lyrics", async () => {
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText } });
+    const choose = async (index: number) => {
+      act(() => press(lyricsCanvas(container), "contextmenu", 60));
+      const items = document.querySelectorAll<HTMLButtonElement>(
+        "[data-dropdown-menu] button",
+      );
+      await act(async () => items[index]!.click());
+    };
+
+    await choose(0);
+    expect(writeText.mock.lastCall?.[0]).toMatch(/^line number \d+$/);
+    await choose(1);
+    expect(writeText.mock.lastCall?.[0]).toBe(
+      Array.from({ length: 12 }, (_, i) => `line number ${i + 1}`).join("\n"),
+    );
+    expect(seek).not.toHaveBeenCalled();
+  });
 });
