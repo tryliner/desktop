@@ -240,8 +240,7 @@ export class DesktopPlayer implements LinkedPlayer {
       store.setPlaybackContext(contextOf(state.endless));
       store.setPlaybackContextCover(null);
     }
-    if (state.endless?.kind === "wave")
-      playerEngine.adoptWave(state.endless.style, state.endless.discovery);
+    if (state.endless?.kind === "wave") playerEngine.adoptWave(state.endless);
     const track = usePlayerStore.getState().queue[state.index] ?? null;
     usePlayerStore.setState({
       currentTrack: track,

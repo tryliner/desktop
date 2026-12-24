@@ -353,10 +353,17 @@ class PlayerEngine {
     return this.radio.settings();
   }
 
-  public adoptWave(style: string | null, discovery: string): void {
+  public adoptWave(wave: {
+    style: string | null;
+    discovery: string;
+    artists?: string[];
+    language?: string;
+  }): void {
     this.radio.setWaveOptions({
-      style: style ?? undefined,
-      discovery: discovery as WaveChoice["discovery"],
+      style: wave.style ?? undefined,
+      discovery: wave.discovery as WaveChoice["discovery"],
+      artists: wave.artists,
+      language: wave.language as WaveChoice["language"],
     });
   }
 

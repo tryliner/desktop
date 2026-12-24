@@ -57,4 +57,18 @@ describe("what goes over the wire", () => {
     expect(endlessOf(contextOf(station), {})).toEqual(station);
     expect(endlessOf("playlist:abc", {})).toBeNull();
   });
+
+  it("keeps the artists and language of a wave", () => {
+    const wave = { discovery: "fresh", artists: ["a1", "a2"], language: "ru" };
+    expect(
+      endlessOf(
+        contextOf({ kind: "wave", style: null, discovery: "fresh" }),
+        wave,
+      ),
+    ).toEqual({
+      kind: "wave",
+      style: null,
+      ...wave,
+    });
+  });
 });

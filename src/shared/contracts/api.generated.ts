@@ -3621,7 +3621,9 @@ export interface ApiRoutes {
       /** youtube video id or sc:<soundcloud id> */
       trackId: string;
     };
-    query: never;
+    query: {
+      purpose?: "download";
+    };
     body: never;
     responses: {
       200: PlaybackPlan;
@@ -3752,7 +3754,9 @@ export interface ApiRoutes {
       ref: string;
       moduleId: string;
     };
-    query: never;
+    query: {
+      range?: "week" | "month" | "all";
+    };
     body: never;
     responses: {
       200: ProfileModule;

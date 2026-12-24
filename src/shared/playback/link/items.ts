@@ -15,6 +15,8 @@ const MAX_COVER_URL = 2_048;
 export interface WaveSettings {
   style?: string | null;
   discovery?: string;
+  artists?: string[];
+  language?: string;
 }
 
 export function toItem(track: Track, key: number): PlaybackItem {
@@ -73,6 +75,8 @@ export function endlessOf(
       kind: "wave",
       style: wave.style ?? null,
       discovery: wave.discovery ?? "balanced",
+      ...(wave.artists?.length ? { artists: wave.artists } : {}),
+      ...(wave.language ? { language: wave.language } : {}),
     };
   if (context?.startsWith(RADIO_CONTEXT_PREFIX))
     return { kind: "station", id: context.slice(RADIO_CONTEXT_PREFIX.length) };

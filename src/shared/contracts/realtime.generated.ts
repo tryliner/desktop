@@ -124,6 +124,8 @@ export interface RequestPayloads {
         kind: "wave";
         style: string | null;
         discovery: string;
+        artists?: string[];
+        language?: string;
       } | {
         kind: "station";
         id: string;
@@ -148,6 +150,8 @@ export interface RequestPayloads {
         kind: "wave";
         style: string | null;
         discovery: string;
+        artists?: string[];
+        language?: string;
       } | {
         kind: "station";
         id: string;
@@ -203,6 +207,8 @@ export interface RequestPayloads {
         kind: "wave";
         style: string | null;
         discovery: string;
+        artists?: string[];
+        language?: string;
       } | {
         kind: "station";
         id: string;
