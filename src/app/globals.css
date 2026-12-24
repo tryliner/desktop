@@ -3,6 +3,7 @@
 @import "@fontsource-variable/inter/opsz-italic.css";
 @import "@fontsource-variable/pixelify-sans";
 @import "@fontsource-variable/playfair/wght-italic.css";
+@import "@fontsource-variable/roboto-flex/full.css";
 @import "@fontsource/libre-barcode-128-text";
 @import "@fontsource/rubik-broken-fax";
 @import "@fontsource/comic-neue/400.css";
@@ -291,6 +292,73 @@
   --font-barcode: "Libre Barcode 128 Text", monospace;
   --font-broken-fax: "Rubik Broken Fax", sans-serif;
   --font-comic: "Comic Sans MS", "Comic Neue", cursive;
+}
+
+@theme static {
+  --color-wave-surface: #0f0f0f;
+  --color-wave-text: rgba(255, 255, 255, 0.95);
+  --color-wave-muted: rgba(255, 255, 255, 0.7);
+  --color-wave-subtle: rgba(255, 255, 255, 0.55);
+  --color-wave-fill: rgba(255, 255, 255, 0.045);
+  --color-wave-fill-raised: rgba(255, 255, 255, 0.055);
+  --color-wave-fill-hover: rgba(255, 255, 255, 0.09);
+  --color-wave-placeholder: #2c2c2e;
+  --color-chip-selected: var(--btn-primary-bg);
+  --color-chip-selected-text: var(--btn-primary-text);
+
+  --radius-wave: 22.5px;
+
+  --text-micro: 11px;
+  --text-wave-title: 19.5px;
+  --text-wave-share: 37.5px;
+
+  --font-wave: var(--font-inter, "Inter Variable"), sans-serif;
+  --font-wave-headline:
+    "Roboto Flex Variable", var(--font-inter, "Inter Variable"), sans-serif;
+}
+
+@utility wave-headline-axes {
+  font-variation-settings:
+    "wght" 620,
+    "XOPQ" 100,
+    "YTAS" 739,
+    "YTDE" -224,
+    "YTLC" 494,
+    "YTUC" 667,
+    "wdth" 151,
+    "opsz" 144;
+}
+
+@utility wave-share-axes {
+  font-variation-settings:
+    "wght" 748,
+    "XOPQ" 100,
+    "YTAS" 739,
+    "YTDE" -224,
+    "YTLC" 494,
+    "YTUC" 667,
+    "wdth" 151,
+    "opsz" 144;
+}
+
+@utility wave-tune-glow {
+  box-shadow: inset 0 -9px 10px -6px
+    color-mix(in srgb, var(--accent-brand) 24%, transparent);
+
+  &:hover {
+    box-shadow: inset 0 -12px 13px -6px
+      color-mix(in srgb, var(--accent-brand) 40%, transparent);
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 -10px 11px -6px
+      color-mix(in srgb, var(--accent-brand) 60%, transparent);
+  }
+
+  &[aria-pressed="true"]:hover {
+    box-shadow: inset 0 -13px 14px -6px
+      color-mix(in srgb, var(--accent-brand) 70%, transparent);
+  }
 }
 
 .font-roboto-flex-heading {
@@ -676,5 +744,27 @@ html[data-hover-reset] [data-window-controls] button:hover {
 @media (prefers-reduced-motion: reduce) {
   .output-moving {
     animation: none;
+  }
+}
+
+@keyframes wave-float {
+  from {
+    translate: calc(var(--float-x) * -0.5) calc(var(--float-y) * -0.5);
+  }
+
+  to {
+    translate: var(--float-x) var(--float-y);
+  }
+}
+
+@utility wave-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wave-float var(--float-period) ease-in-out var(--float-phase)
+      infinite alternate;
+  }
+
+  &:hover,
+  &:focus-visible {
+    animation-play-state: paused;
   }
 }

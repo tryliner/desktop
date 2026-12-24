@@ -8,6 +8,7 @@ import {
   ApiError,
   api,
   type WaveDiscovery,
+  type WaveLanguage,
   type WaveStyle,
 } from "@/shared/api";
 import {
@@ -17,7 +18,9 @@ import {
   showToast,
 } from "@/shared/ui";
 import waveBackdropImg from "@/assets/my-wave-backdrop.png";
+import { useTopWaveArtists } from "../hooks/useTopWaveArtists";
 import { useWavePrefsStore } from "../store/wavePrefsStore";
+import type { WaveArtist } from "./wave/WaveArtistAvatar";
 import WaveGlyph from "./WaveGlyph";
 import WaveSettingsModal, {
   type WaveDiscoveryMode,
@@ -107,6 +110,10 @@ function MyWaveHero() {
   const styleId = mine ? prefs.styleId : null;
   const discovery: WaveDiscovery = mine ? prefs.discovery : "balanced";
 
+  const artists = mine ? prefs.artists : undefined;
+  const language = mine ? prefs.language : null;
+
+  const topArtists = useTopWaveArtists();
   const [starting, setStarting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [styles, setStyles] = useState<WaveStyle[]>([]);
@@ -127,7 +134,9 @@ function MyWaveHero() {
   useEffect(() => {
     if (!settingsOpen || !userId) return;
     let active = true;
-    setStylesStatus((prev) => (prev === "ready" ? "ready" : "loading"));
+    setStylesStatus((prev) =>
+      prev === "ready" || prev === "no_taste" ? prev : "loading",
+    );
 
     void api
       .getWaveStyles()
@@ -155,24 +164,23 @@ function MyWaveHero() {
     async (
       nextStyleId: string | null,
       nextDiscovery: WaveDiscoveryMode,
+      nextArtists: WaveArtist[] = [],
+      nextLanguage: WaveLanguage | null = null,
     ): Promise<boolean> => {
       if (starting) return false;
       setStarting(true);
       const result = await playerEngine.startWave({
         style: nextStyleId,
         discovery: nextDiscovery,
+        artists: nextArtists.map((artist) => artist.id),
+        language: nextLanguage ?? "auto",
       });
       setStarting(false);
       if (result.ok) return true;
 
       if (result.code === "WAVE_NO_TASTE") {
-        showToast(
-          isRu
-            ? "Послушайте ещё несколько треков, чтобы запустить Мою волну"
-            : isUk
-              ? "Послухайте ще кілька треків, щоб запустити Мою хвилю"
-              : "Listen to a few more tracks to unlock My Wave",
-        );
+        setStylesStatus("no_taste");
+        setSettingsOpen(true);
       } else {
         showToast(
           isRu
@@ -197,7 +205,7 @@ function MyWaveHero() {
       playerEngine.resume();
       return;
     }
-    void startWave(styleId, discovery);
+    void startWave(styleId, discovery, artists, language);
   };
 
   const handleGlyphClick = () => {
@@ -211,13 +219,22 @@ function MyWaveHero() {
   const handleApplySettings = async (
     nextStyleId: string | null,
     nextDiscovery: WaveDiscoveryMode,
+    nextArtists: WaveArtist[],
+    nextLanguage: WaveLanguage | null,
   ) => {
-    if (userId) setPrefs(userId, nextStyleId, nextDiscovery);
+    if (userId) {
+      setPrefs(userId, nextStyleId, nextDiscovery, nextArtists, nextLanguage);
+    }
     if (transportLocked) {
       setSettingsOpen(false);
       return;
     }
-    const ok = await startWave(nextStyleId, nextDiscovery);
+    const ok = await startWave(
+      nextStyleId,
+      nextDiscovery,
+      nextArtists,
+      nextLanguage,
+    );
     if (ok) setSettingsOpen(false);
   };
 
@@ -417,9 +434,10 @@ function MyWaveHero() {
         styles={styles}
         stylesStatus={stylesStatus}
         starting={starting}
-        onApply={(nextStyleId, nextDiscovery) =>
-          void handleApplySettings(nextStyleId, nextDiscovery)
-        }
+        topArtists={topArtists}
+        selectedArtists={artists}
+        selectedLanguage={language}
+        onApply={(...choice) => void handleApplySettings(...choice)}
       />
     </section>
   );

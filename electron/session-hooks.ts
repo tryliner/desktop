@@ -56,13 +56,18 @@ export function installSessionHooks() {
     },
   );
 
+  const localApi = app.isPackaged ? undefined : process.env.VITE_API_URL;
+
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const needsOrigin =
+      isEdgeUrl(details.url) ||
+      Boolean(localApi && details.url.startsWith(localApi));
     const cors = needsOpenCors(details.url, !app.isPackaged)
       ? withOpenCors(
           details.responseHeaders,
           details.method,
           keepsOwnCors(details.url, !app.isPackaged),
-          isEdgeUrl(details.url)
+          needsOrigin
             ? takeOrigin(
                 details.id,
                 details.referrer || details.webContents?.getURL(),

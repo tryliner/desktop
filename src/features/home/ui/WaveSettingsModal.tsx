@@ -1,13 +1,21 @@
-import { memo, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckFill, CloseLine, PlayFill } from "@mingcute/react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { CloseLine, LeftLine, PlayFill } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { Dialog, DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
+import { useGlideHeight } from "@/shared/hooks/useGlideHeight";
 import { cn } from "@/shared/lib";
-import { useGlideHeight } from "@/features/profile/ui/modules/useGlideHeight";
+import { Dialog } from "@/shared/ui";
 import IconSwap from "./IconSwap";
-
-const MODAL_EASE = [0.22, 1, 0.36, 1] as const;
+import SwapText from "./wave/SwapText";
+import type { WaveArtist } from "./wave/WaveArtistAvatar";
+import WaveArtistPicker from "./wave/WaveArtistPicker";
+import WaveArtistsPill from "./wave/WaveArtistsPill";
+import WaveBackdrop from "./wave/WaveBackdrop";
+import { WaveChip } from "./wave/WaveChip";
+import WaveLanguagePicker, {
+  type WaveLanguageId,
+} from "./wave/WaveLanguagePicker";
+import { WAVE_EASE, WAVE_PRESS } from "./wave/motion";
 
 export type WaveDiscoveryMode = "familiar" | "balanced" | "fresh";
 
@@ -28,83 +36,81 @@ export interface WaveSettingsModalProps {
   styles: WaveStyleOption[];
   stylesStatus?: WaveStylesStatus;
   starting?: boolean;
-  onApply: (styleId: string | null, discovery: WaveDiscoveryMode) => void;
+  topArtists?: WaveArtist[];
+  selectedArtists?: WaveArtist[];
+  selectedLanguage?: WaveLanguageId | null;
+  onApply: (
+    styleId: string | null,
+    discovery: WaveDiscoveryMode,
+    artists: WaveArtist[],
+    language: WaveLanguageId | null,
+  ) => void;
 }
 
-const BRAND_ACCENT = "var(--accent-brand-text)";
-const SELECTED_TILE_CLASS =
-  "bg-accent-brand/35 dark:bg-accent-brand/18 text-text-primary";
-const IDLE_TILE_CLASS =
-  "bg-fill text-text-secondary hover:bg-fill-hover hover:text-text-primary";
+const MAX_PICKED_ARTISTS = 5;
 
-function StyleChip({
-  selected,
-  title,
-  meta,
-  onSelect,
-}: {
-  selected: boolean;
-  title: string;
-  hint?: string;
-  meta?: string;
-  onSelect: () => void;
-}) {
+const DISCOVERY_MODES: readonly WaveDiscoveryMode[] = [
+  "familiar",
+  "balanced",
+  "fresh",
+];
+
+const NEW_MUSIC_SHARE: Record<WaveDiscoveryMode, number> = {
+  familiar: 10,
+  balanced: 50,
+  fresh: 85,
+};
+
+function TuneGlyph() {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={cn(
-        "inline-flex max-w-full items-center rounded-full border-0 py-[7px] pl-[14px] pr-[14px] text-label font-[500] transition-[background-color,color,transform] duration-200 ease-out cursor-pointer active:scale-[0.96]",
-        selected ? SELECTED_TILE_CLASS : IDLE_TILE_CLASS,
-      )}
+    <svg
+      aria-hidden
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
     >
-      <span
-        aria-hidden
-        className={cn(
-          "flex shrink-0 items-center justify-center overflow-hidden transition-[width,margin,opacity,transform] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]",
-          selected
-            ? "mr-[6px] w-[14px] scale-100 opacity-100"
-            : "mr-0 w-0 scale-50 opacity-0",
-        )}
-        style={{ color: BRAND_ACCENT }}
-      >
-        <CheckFill size={14} className="shrink-0" />
-      </span>
-      <span className="truncate text-text-primary">{title}</span>
-      {meta && (
-        <span className="ml-[6px] shrink-0 text-caption font-[400] text-text-tertiary">
-          {meta}
-        </span>
-      )}
-    </button>
+      <path d="M4 3v3M4 10v7M2 7.5h4M10 3v1M10 8v9M8 5.5h4M16 3v8M16 15v2M14 13h4" />
+    </svg>
   );
 }
 
-function WaveSettingsModal({
-  open,
+type WaveView = "main" | "artists";
+
+function WaveSettingsContent({
+  view,
+  onViewChange,
   onClose,
   styleId,
   discovery,
   styles,
   stylesStatus = "ready",
   starting = false,
+  topArtists,
+  selectedArtists,
+  selectedLanguage = null,
   onApply,
-}: WaveSettingsModalProps) {
-  const { locale, t } = useTranslation();
-  const isRu = locale === "ru";
-  const isUk = locale === "uk";
+}: Omit<WaveSettingsModalProps, "open"> & {
+  view: WaveView;
+  onViewChange: (view: WaveView) => void;
+}) {
+  const { t } = useTranslation();
+  const pillId = useId();
   const stylesStageRef = useGlideHeight<HTMLDivElement>();
 
   const [draftStyleId, setDraftStyleId] = useState<string | null>(styleId);
-  const [draftDiscovery, setDraftDiscovery] =
-    useState<WaveDiscoveryMode>(discovery);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraftStyleId(styleId);
-    setDraftDiscovery(discovery);
-  }, [open, styleId, discovery]);
+  const [draftDiscovery, setDraftDiscovery] = useState(discovery);
+  const [language, setLanguage] = useState(selectedLanguage);
+  const [chosen, setChosen] = useState<WaveArtist[] | null>(
+    selectedArtists?.length ? selectedArtists : null,
+  );
+  const [artistsSelected, setArtistsSelected] = useState(
+    !!selectedArtists?.length,
+  );
+  const [tuned, setTuned] = useState(false);
 
   useEffect(() => {
     if (stylesStatus !== "ready" || draftStyleId === null) return;
@@ -113,222 +119,354 @@ function WaveSettingsModal({
     }
   }, [stylesStatus, styles, draftStyleId]);
 
-  const discoveryOptions: {
-    value: WaveDiscoveryMode;
-    label: string;
-    caption: string;
-  }[] = isRu
-    ? [
-        { value: "familiar", label: "Знакомое", caption: "~10% нового" },
-        { value: "balanced", label: "Баланс", caption: "Ваш ритм" },
-        { value: "fresh", label: "Свежее", caption: "~70% нового" },
-      ]
-    : isUk
-      ? [
-          { value: "familiar", label: "Знайоме", caption: "~10% нового" },
-          { value: "balanced", label: "Баланс", caption: "Ваш темп" },
-          { value: "fresh", label: "Свіже", caption: "~70% нового" },
-        ]
-      : [
-          { value: "familiar", label: "Familiar", caption: "~10% new" },
-          { value: "balanced", label: "Balanced", caption: "Your pace" },
-          { value: "fresh", label: "Fresh", caption: "~70% new" },
-        ];
+  const artists = useMemo(() => {
+    const unique = new Map<string, WaveArtist>();
+    for (const item of styles) {
+      const { id, name } = item.artist;
+      if (id) unique.set(id, { id, name });
+    }
+    return [...unique.values()].slice(0, 4);
+  }, [styles]);
+
+  const newListener = stylesStatus === "no_taste";
+  const suggested = topArtists?.length ? topArtists.slice(0, 4) : artists;
+  const picked = chosen ?? (newListener ? [] : suggested);
+  const artistMode = (newListener || artistsSelected) && picked.length > 0;
+  const needsArtists = newListener && !artistMode;
+  const activeStyleId = artistMode ? null : draftStyleId;
+  const picking = view === "artists";
+
+  const toggleArtist = (artist: WaveArtist) => {
+    setArtistsSelected(true);
+    setChosen(
+      picked.some((item) => item.id === artist.id)
+        ? picked.filter((item) => item.id !== artist.id)
+        : [artist, ...picked].slice(0, MAX_PICKED_ARTISTS),
+    );
+  };
+
+  const selectStyle = (id: string | null) => {
+    setArtistsSelected(false);
+    setDraftStyleId(id);
+  };
+
+  const newShare = NEW_MUSIC_SHARE[draftDiscovery];
+  const share = artistMode ? 100 - newShare : newShare;
+  const notice =
+    stylesStatus === "failed" ? t("wave_config.styles_failed") : null;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => (!next && !starting ? onClose() : undefined)}
-      maxWidth={440}
-      className="pt-[20px]"
-    >
-      <button
-        type="button"
-        aria-label={t("common.close")}
-        onClick={onClose}
-        disabled={starting}
-        className="absolute top-[12px] right-[12px] z-10 inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[9px] border-0 bg-transparent p-0 text-text-tertiary transition-colors hover:bg-fill hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-      >
-        <CloseLine size={17} />
-      </button>
+    <div className="relative isolate min-h-0 overflow-y-auto font-wave text-white [font-optical-sizing:none]">
+      <WaveBackdrop />
 
-      <div className="flex flex-col gap-[18px] px-[20px] pb-[20px]">
-        <DialogHeader
-          className="pr-[28px]"
-          title={
-            isRu
-              ? "Настроить волну"
-              : isUk
-                ? "Налаштувати хвилю"
-                : "Configure My Wave"
-          }
-          description={
-            isRu
-              ? "Выберите стиль из вашего вкуса и долю новых треков"
-              : isUk
-                ? "Оберіть стиль із вашого смаку та частку нових треків"
-                : "Choose a corner of your taste and how fresh the mix feels"
-          }
-        />
-
-        <div className="flex flex-col gap-[10px]">
-          <span className="text-label font-[500] text-text-primary">
-            {isRu ? "Стиль" : isUk ? "Стиль" : "Style"}
-          </span>
-
-          <div ref={stylesStageRef} className="relative overflow-hidden">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {stylesStatus === "loading" ? (
-                <motion.div
-                  key="styles-loading"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: MODAL_EASE }}
-                  className="flex flex-wrap gap-[8px]"
-                  role="group"
-                >
-                  <StyleChip
-                    selected={draftStyleId === null}
-                    onSelect={() => setDraftStyleId(null)}
-                    title={isRu || isUk ? "Авто" : "Auto"}
+      <div className={cn("relative", newListener && "overflow-hidden")}>
+        <motion.div
+          inert={picking}
+          animate={{ opacity: picking ? 0 : 1 }}
+          initial={false}
+          transition={WAVE_EASE}
+          className={cn(
+            "px-[17px] pb-[24px] transition-[height] duration-300 ease-in-out [interpolate-size:allow-keywords]",
+            newListener ? "pt-[96px]" : "pt-[72px]",
+            newListener && (picking ? "h-[312px]" : "h-auto"),
+            picking && "pointer-events-none",
+          )}
+        >
+          {needsArtists ? (
+            <div className="flex min-h-[57px] flex-col justify-end">
+              <div className="wave-headline-axes font-wave-headline text-[28px] leading-[32px]">
+                {t("wave_config.pick_artists")}
+              </div>
+              <p className="m-0 mt-[8px] text-body leading-[19px] text-wave-text">
+                {t("wave_config.styles_no_taste")}
+              </p>
+            </div>
+          ) : (
+            <>
+              <motion.div>
+                <div className="wave-share-axes relative flex h-[34px] items-center overflow-hidden font-wave-headline text-wave-share proportional-nums leading-none tracking-[-0.005em]">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={share}
+                      initial={{ y: 8, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -8, opacity: 0 }}
+                      transition={WAVE_EASE}
+                    >
+                      {share}
+                      <span className="ml-[3px]">%</span>
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+                <div className="mt-[6px] pl-[1.5px] text-title font-[500] leading-[19px]">
+                  <SwapText
+                    text={t(
+                      artistMode
+                        ? "wave_config.from_artists"
+                        : "wave_config.new_music",
+                    )}
                   />
-                  {[92, 74, 84, 78, 98].map((w, idx) => (
+                </div>
+              </motion.div>
+
+              <motion.div className="relative z-[3] mt-[18px] flex flex-wrap items-center gap-[5px]">
+                {DISCOVERY_MODES.map((mode) => (
+                  <WaveChip
+                    key={mode}
+                    selected={draftDiscovery === mode}
+                    pillId={`${pillId}-discovery`}
+                    onClick={() => setDraftDiscovery(mode)}
+                    className="min-w-[81.5px] px-[9.5px]"
+                  >
+                    <SwapText
+                      text={t(
+                        artistMode
+                          ? `wave_config.artists_${mode}`
+                          : `wave_config.${mode}`,
+                      )}
+                      variants={[
+                        t(`wave_config.${mode}`),
+                        t(`wave_config.artists_${mode}`),
+                      ]}
+                    />
+                  </WaveChip>
+                ))}
+                {newListener ? null : (
+                  <>
                     <span
-                      key={idx}
                       aria-hidden
-                      className="h-[34px] animate-pulse rounded-full bg-fill"
-                      style={{ width: w }}
+                      className="mx-[4.5px] h-[26px] w-px shrink-0 bg-wave-fill-hover"
                     />
-                  ))}
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={`styles-${stylesStatus}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.26, ease: MODAL_EASE }}
-                  className="flex flex-col gap-[10px]"
+                    <WaveLanguagePicker
+                      value={language}
+                      pillId={`${pillId}-language`}
+                      locked={artistMode}
+                      onChange={setLanguage}
+                    />
+                  </>
+                )}
+              </motion.div>
+            </>
+          )}
+
+          {newListener ? null : (
+            <motion.div className="relative z-[2]">
+              <div className="mt-[13px] pl-[2.5px] text-body font-[400] leading-[16px] text-wave-text">
+                {t("wave_config.style")}
+              </div>
+              <div ref={stylesStageRef} className="relative mt-[10px]">
+                <div
+                  role="group"
+                  className="flex max-w-[400px] flex-wrap gap-x-[6px] gap-y-[10px]"
                 >
-                  <div className="flex flex-wrap gap-[8px]" role="group">
-                    <StyleChip
-                      selected={draftStyleId === null}
-                      onSelect={() => setDraftStyleId(null)}
-                      title={isRu || isUk ? "Авто" : "Auto"}
-                    />
-                    {styles.map((item) => {
-                      const pct = Math.max(1, Math.round(item.share * 100));
-                      return (
-                        <StyleChip
-                          key={item.id}
-                          selected={draftStyleId === item.id}
-                          onSelect={() => setDraftStyleId(item.id)}
-                          title={item.label || item.artist.name}
-                          hint={item.label ? item.artist.name : undefined}
-                          meta={`${pct}%`}
-                        />
-                      );
-                    })}
-                  </div>
-                  {stylesStatus === "no_taste" ? (
-                    <p className="m-0 text-caption text-text-tertiary">
-                      {isRu
-                        ? "Послушайте ещё немного треков — стили появятся автоматически."
-                        : isUk
-                          ? "Послухайте ще трохи треків — стилі з'являться автоматично."
-                          : "Listen to a few more tracks and your styles will appear here."}
-                    </p>
-                  ) : stylesStatus === "failed" ? (
-                    <p className="m-0 text-caption text-text-tertiary">
-                      {isRu
-                        ? "Не удалось загрузить стили — Авто всё равно работает."
-                        : isUk
-                          ? "Не вдалося завантажити стилі — Авто все одно працює."
-                          : "Couldn't load styles right now — Auto still works."}
-                    </p>
-                  ) : stylesStatus === "ready" && styles.length === 0 ? (
-                    <p className="m-0 text-caption text-text-tertiary">
-                      {isRu
-                        ? "Пока ваш вкус складывается в один стиль."
-                        : isUk
-                          ? "Поки ваш смак складається в один стиль."
-                          : "Your listening sits in one style for now."}
-                    </p>
-                  ) : null}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+                  <WaveChip
+                    selected={!artistMode && draftStyleId === null}
+                    pillId={`${pillId}-style`}
+                    onClick={() => selectStyle(null)}
+                    className="px-[17.5px]"
+                  >
+                    {t("wave_config.auto")}
+                  </WaveChip>
+                  <AnimatePresence mode="popLayout">
+                    {stylesStatus === "loading"
+                      ? [83, 109, 87, 132, 61].map((width) => (
+                          <motion.span
+                            key={`skeleton-${width}`}
+                            aria-hidden
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="h-[32px] animate-pulse rounded-full bg-wave-fill"
+                            style={{ width }}
+                          />
+                        ))
+                      : styles.map((item) => (
+                          <motion.span
+                            key={item.id}
+                            className={cn(
+                              "relative inline-flex",
+                              activeStyleId === item.id ? "z-0" : "z-[1]",
+                            )}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={WAVE_EASE}
+                          >
+                            <WaveChip
+                              selected={!artistMode && draftStyleId === item.id}
+                              pillId={`${pillId}-style`}
+                              onClick={() => selectStyle(item.id)}
+                              meta={`${Math.max(1, Math.round(item.share * 100))}%`}
+                            >
+                              {item.label || item.artist.name}
+                            </WaveChip>
+                          </motion.span>
+                        ))}
+                  </AnimatePresence>
+                </div>
+                {notice ? (
+                  <p className="m-0 mt-[8px] pl-[2.5px] text-micro leading-[15px] text-wave-subtle">
+                    {notice}
+                  </p>
+                ) : null}
+              </div>
+            </motion.div>
+          )}
 
-        <div className="flex flex-col gap-[10px]">
-          <span className="text-label font-[500] text-text-primary">
-            {isRu ? "Новизна" : isUk ? "Новизна" : "Discovery"}
-          </span>
-
-          <div
-            role="radiogroup"
-            className="relative grid grid-cols-3 gap-[2px] rounded-item bg-fill/60 p-[2px]"
+          <motion.div
+            className={cn(
+              "relative z-[1] flex items-center gap-[6.5px] pl-[2.5px]",
+              newListener ? "mt-[18px]" : "mt-[10px]",
+            )}
           >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[10px] bg-accent-brand/20 dark:bg-accent-brand/12 transition-transform duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
-              style={{
-                width: "calc((100% - 8px) / 3)",
-                transform: `translateX(calc(${Math.max(
-                  0,
-                  discoveryOptions.findIndex((o) => o.value === draftDiscovery),
-                )} * (100% + 2px)))`,
-              }}
+            <WaveArtistsPill
+              artists={picked}
+              selected={artistMode}
+              prominent={needsArtists}
+              pillId={`${pillId}-style`}
+              onSelect={() => setArtistsSelected(true)}
+              onOpen={() => onViewChange("artists")}
             />
-            {discoveryOptions.map((option) => {
-              const selected = draftDiscovery === option.value;
-              return (
-                <button
-                  key={option.value}
+            <motion.button
+              type="button"
+              whileTap={WAVE_PRESS}
+              transition={WAVE_EASE}
+              aria-pressed={tuned}
+              disabled={newListener}
+              aria-label={t("wave_config.tune")}
+              onClick={() => setTuned((value) => !value)}
+              className={cn(
+                "inline-flex h-[32px] w-[47px] cursor-pointer items-center justify-center rounded-full border-0 bg-wave-fill p-0 text-wave-text transition-[background-color,box-shadow] duration-200 wave-tune-glow hover:bg-wave-fill-hover disabled:pointer-events-none disabled:opacity-40",
+              )}
+            >
+              <TuneGlyph />
+            </motion.button>
+          </motion.div>
+        </motion.div>
+
+        <AnimatePresence>
+          {picking ? (
+            <WaveArtistPicker
+              picked={picked}
+              top={topArtists}
+              onToggle={toggleArtist}
+            />
+          ) : null}
+        </AnimatePresence>
+      </div>
+
+      <motion.div className="relative flex min-h-[73px] items-start px-[17px] pb-[24px]">
+        <AnimatePresence initial={false}>
+          {picking ? (
+            <motion.div
+              key="back"
+              initial={{ width: 0, marginRight: 0, opacity: 0, scale: 0.85 }}
+              animate={{ width: 47, marginRight: 11.5, opacity: 1, scale: 1 }}
+              exit={{ width: 0, marginRight: 0, opacity: 0, scale: 0.85 }}
+              transition={WAVE_EASE}
+              className="flex h-[49px] shrink-0 items-center"
+            >
+              <motion.button
+                type="button"
+                whileTap={WAVE_PRESS}
+                transition={WAVE_EASE}
+                aria-label={t("wave_config.back")}
+                onClick={() => onViewChange("main")}
+                className="inline-flex h-[47px] w-[47px] shrink-0 cursor-pointer items-center justify-center rounded-item border-0 bg-wave-fill-raised p-0 text-white transition-colors duration-200 hover:bg-wave-fill-hover"
+              >
+                <LeftLine size={21.5} />
+              </motion.button>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        <div className="flex min-h-[49px] min-w-0 flex-1 flex-col justify-center">
+          <h2 className="wave-headline-axes m-0 font-wave-headline text-wave-title leading-[24px]">
+            {t("wave_config.title")}
+          </h2>
+          <p className="m-0 mt-[8px] text-caption font-[400] leading-[16px] text-wave-muted">
+            {t("wave_config.description")}
+          </p>
+        </div>
+        <div className="ml-[13px] flex h-[49px] shrink-0 items-center">
+          <motion.button
+            type="button"
+            whileTap={WAVE_PRESS}
+            transition={WAVE_EASE}
+            aria-label={t("common.close")}
+            disabled={starting}
+            onClick={onClose}
+            className="inline-flex h-[47px] w-[62px] shrink-0 cursor-pointer items-center justify-center rounded-item border-0 bg-wave-fill-raised p-0 text-white transition-colors duration-200 hover:bg-wave-fill-hover disabled:pointer-events-none disabled:opacity-40"
+          >
+            <CloseLine size={23} />
+          </motion.button>
+          <AnimatePresence initial={false}>
+            {picking ? null : (
+              <motion.div
+                key="play"
+                initial={{ width: 0, marginLeft: 0, opacity: 0, scale: 0.85 }}
+                animate={{ width: 62, marginLeft: 8, opacity: 1, scale: 1 }}
+                exit={{ width: 0, marginLeft: 0, opacity: 0, scale: 0.85 }}
+                transition={WAVE_EASE}
+                className="flex shrink-0"
+              >
+                <motion.button
                   type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setDraftDiscovery(option.value)}
+                  whileTap={WAVE_PRESS}
+                  transition={WAVE_EASE}
+                  aria-label={t("wave_config.play")}
+                  aria-busy={starting}
+                  disabled={needsArtists}
+                  onClick={() => {
+                    if (starting || needsArtists) return;
+                    onApply(
+                      newListener ? null : activeStyleId,
+                      draftDiscovery,
+                      artistMode ? picked : [],
+                      language,
+                    );
+                  }}
                   className={cn(
-                    "relative z-10 cursor-pointer rounded-[10px] border-0 bg-transparent px-[10px] py-[6px] text-label font-[400] leading-[1.25] transition-colors duration-150",
-                    selected
-                      ? "text-text-primary"
-                      : "text-text-secondary hover:text-text-primary",
+                    "inline-flex h-[47px] w-[62px] shrink-0 cursor-pointer items-center justify-center rounded-item border-0 bg-btn-primary-bg p-0 text-btn-primary-text transition-[background-color,filter] duration-200 hover:brightness-110 disabled:pointer-events-none disabled:opacity-40",
+                    starting && "pointer-events-none",
                   )}
                 >
-                  <span className="block">{option.label}</span>
-                  <span className="block text-caption font-[400] text-text-tertiary">
-                    {option.caption}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  <IconSwap loading={starting} size={24}>
+                    <PlayFill size={24} />
+                  </IconSwap>
+                </motion.button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
+      </motion.div>
+    </div>
+  );
+}
 
-        <DialogActions className="flex-nowrap pt-[2px]">
-          <DialogButton onClick={onClose} disabled={starting}>
-            {t("common.cancel") ||
-              (isRu ? "Отмена" : isUk ? "Скасувати" : "Cancel")}
-          </DialogButton>
-          <DialogButton
-            variant="primary"
-            aria-busy={starting}
-            className={starting ? "pointer-events-none" : undefined}
-            onClick={() => {
-              if (!starting) onApply(draftStyleId, draftDiscovery);
-            }}
-          >
-            <IconSwap loading={starting}>
-              <PlayFill size={16} />
-            </IconSwap>
-            <span>{isRu ? "Слушать" : isUk ? "Слухати" : "Play"}</span>
-          </DialogButton>
-        </DialogActions>
-      </div>
-    </Dialog>
+function WaveSettingsModal({ open, ...props }: WaveSettingsModalProps) {
+  const [view, setView] = useState<WaveView>("main");
+
+  useEffect(() => {
+    if (open) setView("main");
+  }, [open]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (next || props.starting) return;
+          if (view === "artists") setView("main");
+          else props.onClose();
+        }}
+        maxWidth={526}
+        zoom={false}
+        backdropClassName="!bg-black/30 !backdrop-blur-[6.5px]"
+        className="!max-h-[calc(100vh-32px)] !rounded-wave !bg-wave-surface"
+      >
+        <WaveSettingsContent {...props} view={view} onViewChange={setView} />
+      </Dialog>
+    </MotionConfig>
   );
 }
 

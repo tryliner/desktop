@@ -2112,5 +2112,32 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "wave_config": {
+    "title": "Configure my wave",
+    "description": "Choose a corner of your taste and how fresh the mix feels",
+    "new_music": "New music",
+    "from_artists": "By selected artists",
+    "artists_familiar": "Selected",
+    "artists_balanced": "Half & half",
+    "artists_fresh": "Similar",
+    "familiar": "Familiar",
+    "balanced": "Balanced",
+    "fresh": "Fresh",
+    "all_languages": "Auto",
+    "style": "Style",
+    "auto": "Auto",
+    "artists": "{count} artists",
+    "artists_one": "{count} artist",
+    "tune": "Fine tuning",
+    "play": "Play",
+    "pick_artists": "Pick a few artists",
+    "styles_no_taste": "Keep listening to unlock Auto and styles",
+    "styles_failed": "Couldn't load styles right now, Auto still works.",
+    "add_artist": "Add artist",
+    "search_artists": "Search any artists",
+    "no_artists": "No artists found",
+    "search_failed": "Search is unavailable right now",
+    "back": "Back"
   }
 }

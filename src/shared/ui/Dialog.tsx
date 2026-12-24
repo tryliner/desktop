@@ -15,6 +15,7 @@ export interface DialogProps {
   maxHeight?: number | string;
   /** Smoothly animates height changes (e.g. skeleton -> loaded data, tab switches). */
   animateHeight?: boolean;
+  zoom?: boolean;
   className?: string;
   backdropClassName?: string;
   zIndex?: number;
@@ -30,6 +31,7 @@ export default function Dialog({
   minHeight,
   maxHeight,
   animateHeight = false,
+  zoom = true,
   className = "",
   backdropClassName,
   zIndex,
@@ -152,9 +154,9 @@ export default function Dialog({
           style={zIndex ? { zIndex } : undefined}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 10 }}
+            initial={{ opacity: 0, scale: zoom ? 0.97 : 1, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            exit={{ opacity: 0, scale: zoom ? 0.97 : 1, y: 10 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={`pointer-events-auto w-full mx-[16px] max-h-[85vh] flex flex-col ${PANEL_GLASS_CLASS} border-0 shadow-[0_24px_80px_rgba(0,0,0,0.35)] overflow-hidden relative ${
               className || "pt-[20px]"
