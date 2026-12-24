@@ -4,6 +4,7 @@ export {
   type ParsedLyrics,
   type WordData,
 } from "./engine/lyricsParser";
+export { lineText } from "./engine/lyricsText";
 export {
   useLyricsStore,
   hasSyncedLyricsSources,

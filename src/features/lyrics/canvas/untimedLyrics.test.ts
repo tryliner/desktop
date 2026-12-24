@@ -90,6 +90,13 @@ describe("untimed lyrics", () => {
     renderer.dispose();
   });
 
+  it("still finds the plain line under the pointer", () => {
+    const renderer = mountRenderer(1_500);
+    renderer.setLyrics(parse(PLAIN));
+    expect(renderer.lineIndexAt(60)).not.toBeNull();
+    renderer.dispose();
+  });
+
   it("starts plain text at the top after a synced track scrolled down", () => {
     const renderer = mountRenderer(100_000);
     renderer.setLyrics(parse(LRC));

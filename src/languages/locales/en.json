@@ -519,6 +519,12 @@
     "open_player": "Open player",
     "next": "Next",
     "repeat": "Repeat",
+    "copy_lyrics": {
+      "line": "Copy line",
+      "line_copied": "Line copied",
+      "all": "Copy lyrics",
+      "all_copied": "Lyrics copied"
+    },
     "report_lyrics": {
       "title": "Report lyrics",
       "wrong_song": "Wrong song",
