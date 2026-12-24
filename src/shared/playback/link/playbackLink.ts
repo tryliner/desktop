@@ -139,6 +139,8 @@ export class PlaybackLink {
   private self: LinkSelf | null = null;
   private open = false;
   private suspended = false;
+  private discord: boolean | null = null;
+  private attached = false;
   private supported = true;
   private epoch = 0;
   private buffer: Buffered[] | null = null;
@@ -374,6 +376,19 @@ export class PlaybackLink {
     }
   }
 
+  showsDiscord(active: boolean): void {
+    if (this.discord === active) return;
+    this.discord = active;
+    this.tellDiscord();
+  }
+
+  private tellDiscord(): void {
+    if (this.discord === null || !this.attached || !this.open) return;
+    void this.transport
+      .request("playback.discord", { active: this.discord })
+      .catch(() => {});
+  }
+
   private async attach(): Promise<void> {
     const { self } = this;
     if (!self || this.suspended || !this.supported) return;
@@ -403,6 +418,8 @@ export class PlaybackLink {
       this.show({ session });
       this.settle(true);
       known = true;
+      this.attached = true;
+      this.tellDiscord();
     } catch (error) {
       if (epoch !== this.epoch) return;
       if (codeOf(error) === "unknown_type") this.supported = false;
@@ -786,6 +803,7 @@ export class PlaybackLink {
 
   private closed(): void {
     this.open = false;
+    this.attached = false;
     this.epoch += 1;
     this.buffer = null;
     this.preparing = null;
@@ -804,6 +822,7 @@ export class PlaybackLink {
 
   private forget(): void {
     this.epoch += 1;
+    this.attached = false;
     this.buffer = null;
     if (this.remote) this.mirror(false);
     for (const timer of [

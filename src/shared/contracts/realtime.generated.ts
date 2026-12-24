@@ -93,6 +93,9 @@ export interface RequestPayloads {
     };
   };
   "playback.detach": Record<string, unknown>;
+  "playback.discord": {
+    active: boolean;
+  };
   "playback.queue": {
     term: number | null;
     total: number;
@@ -659,6 +662,7 @@ export interface ClientResultMap {
   'watch.remove': Empty;
   'playback.attach': { session: PlaybackSession | null; queue: PlaybackItem[]; devices: PlaybackDevice[] };
   'playback.detach': Empty;
+  'playback.discord': Empty;
   'playback.queue': PlaybackResult | Empty;
   'playback.report': PlaybackResult;
   'playback.load': Empty;
