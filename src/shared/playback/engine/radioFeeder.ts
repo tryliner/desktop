@@ -43,7 +43,7 @@ export class RadioFeeder {
     this.waveOptions = options;
   }
 
-  settings(): Pick<WaveOptions, "style" | "discovery"> {
+  settings(): WaveChoice {
     return this.waveOptions;
   }
 

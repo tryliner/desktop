@@ -356,7 +356,7 @@ class PlayerEngine {
   public adoptWave(style: string | null, discovery: string): void {
     this.radio.setWaveOptions({
       style: style ?? undefined,
-      discovery: discovery as WaveOptions["discovery"],
+      discovery: discovery as WaveChoice["discovery"],
     });
   }
 
