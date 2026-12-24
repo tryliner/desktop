@@ -33,7 +33,7 @@ import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
 import { detectCompositor } from "./compositor/index.js";
 import { createSleepBlocker } from "./sleep-blocker.js";
-import { useChannelData } from "./channel.js";
+import { devProfileArgs, useChannelData } from "./channel.js";
 import {
   applyStorageLocation,
   setupStorageLocation,
@@ -559,6 +559,7 @@ if (!gotTheLock) {
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
         path.resolve(process.argv[1]!),
+        ...devProfileArgs(),
       ]);
     } else {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
