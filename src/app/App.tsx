@@ -21,7 +21,11 @@ import { NotificationToastBridge } from "@/widgets/notifications";
 import { ShareModal, ShareToastBridge } from "@/widgets/share";
 import { useTouchBarSync } from "./useTouchBarSync";
 import { useOverlaySync } from "./useOverlaySync";
-import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
+import {
+  useDiscordLinkWarmup,
+  useDiscordPresenceReport,
+  useDiscordSync,
+} from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
@@ -77,6 +81,7 @@ function OverlaySync() {
 function DiscordSync() {
   useDiscordSync();
   useDiscordLinkWarmup();
+  useDiscordPresenceReport();
   return null;
 }
 
