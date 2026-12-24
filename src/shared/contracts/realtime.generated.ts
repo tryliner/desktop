@@ -290,6 +290,20 @@ export interface RequestPayloads {
   };
   "room.create": {
     controlMode?: "host" | "members";
+    speedPitch?: {
+      playbackRate: number;
+      pitchSemitones: number;
+      isPitchLinked: boolean;
+    };
+    sound?: {
+      reverb: boolean;
+      level: number;
+      eq: {
+        on: boolean;
+        bands: number[];
+        gains: number[];
+      };
+    };
   };
   "room.leave": Record<string, unknown>;
   "room.end": Record<string, unknown>;
@@ -306,9 +320,11 @@ export interface RequestPayloads {
   };
   "room.invite.accept": {
     roomId: string;
+    switch?: boolean;
   };
   "room.join": {
     roomId: string;
+    switch?: boolean;
   };
   "room.invite.decline": {
     roomId: string;
@@ -327,12 +343,26 @@ export interface RequestPayloads {
     pitchSemitones: number;
     isPitchLinked: boolean;
   };
+  "room.sound": {
+    reverb: boolean;
+    level: number;
+    eq: {
+      on: boolean;
+      bands: number[];
+      gains: number[];
+    };
+  };
+  "room.mute": {
+    muted: boolean;
+  };
   "room.seek": {
     positionMs: number;
   };
   "room.skip": Record<string, unknown>;
   "room.jump": {
     itemId: string;
+    dropSkipped?: boolean;
+    positionMs?: number;
   };
   "room.queue.replace": {
     roomId: string;
@@ -351,6 +381,8 @@ export interface RequestPayloads {
       coverUrl?: string;
       explicit?: boolean;
     }[];
+    positionMs?: number;
+    playing?: boolean;
   };
   "room.queue.add": {
     track: {
@@ -452,6 +484,12 @@ export interface RoomSpeedPitch {
   isPitchLinked: boolean;
 }
 
+export interface RoomSound {
+  reverb: boolean;
+  level: number;
+  eq: { on: boolean; bands: number[]; gains: number[] };
+}
+
 export interface PlaybackState {
   speedPitch: RoomSpeedPitch;
   itemId: string | null;
@@ -476,6 +514,7 @@ export interface RoomMember {
   joinedAt: number;
   online: boolean;
   control: MemberControl;
+  muted: boolean;
 }
 
 export type ControlMode = 'host' | 'members';
@@ -513,6 +552,7 @@ export interface RoomView {
   current: QueueItem | null;
   queue: QueueItem[];
   playback: PlaybackState;
+  sound: RoomSound;
 }
 
 export type RoomEndReason = 'host_left' | 'host_disconnected' | 'removed';
@@ -682,6 +722,8 @@ export interface ClientResultMap {
   'room.play': VersionResult;
   'room.pause': VersionResult;
   'room.speedPitch': VersionResult;
+  'room.sound': VersionResult;
+  'room.mute': VersionResult;
   'room.seek': VersionResult;
   'room.skip': VersionResult;
   'room.jump': VersionResult;
@@ -702,7 +744,13 @@ export type ClientPayload<T extends ClientRequestType> = RequestPayloads[T];
 export type ClientResult<T extends ClientRequestType> = ClientResultMap[T];
 
 export interface ServerEventMap {
-  'room.playback': { roomId: string; version: number; current: QueueItem | null; playback: PlaybackState };
+  'room.playback': {
+    roomId: string;
+    version: number;
+    current: QueueItem | null;
+    playback: PlaybackState;
+    sound: RoomSound;
+  };
   'room.queue': { roomId: string; version: number; queue: QueueItem[]; complete?: boolean };
   'room.members': {
     roomId: string;
@@ -713,6 +761,8 @@ export interface ServerEventMap {
     invites: RoomInvitee[];
   };
   'room.settings': { roomId: string; version: number; settings: RoomSettings };
+  'room.joined': { room: RoomView };
+  'room.left': { roomId: string };
   'room.ended': { roomId: string; reason: RoomEndReason };
   'room.invited': PendingRoomInvite;
   'room.invite.revoked': { roomId: string; reason: 'cancelled' | 'ended' };

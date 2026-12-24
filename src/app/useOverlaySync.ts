@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { playFace } from "@/shared/playback/playFace";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import {
   stepVolumeGain,
@@ -42,6 +43,7 @@ export function useOverlaySync() {
     authStatus === "authenticated" || Boolean(getAuthSession());
   const status = usePlayerStore((s) => s.status);
   const transportLocked = usePlayerStore((s) => s.transportLocked);
+  const face = usePlayerStore((s) => playFace(s.status, s.room));
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const durationMs = usePlayerStore((s) => s.durationMs);
   const volume = usePlayerStore((s) => s.volume);
@@ -244,6 +246,7 @@ export function useOverlaySync() {
     const payload: OverlayStatePayload = {
       status,
       transportLocked,
+      face,
       track: currentTrack
         ? {
             id: currentTrack.id,
@@ -276,6 +279,7 @@ export function useOverlaySync() {
     isAuthenticated,
     status,
     transportLocked,
+    face,
     durationMs,
     volume,
     playbackRate,

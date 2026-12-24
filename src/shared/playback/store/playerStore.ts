@@ -46,10 +46,33 @@ export function personalSpeedPitch(state: PlayerStore) {
   );
 }
 
-function persistedSpeedPitch(state: PlayerStore) {
-  const { playbackRate, pitchSemitones, isPitchLinked } =
-    state.roomSpeedLocked === null ? state : personalSpeedPitch(state);
-  return { playbackRate, pitchSemitones, isPitchLinked };
+export function personalSound(state: PlayerStore) {
+  const id = state.currentTrack?.id;
+  return {
+    ...personalSpeedPitch(state),
+    ...((id && state.trackAudioOverrides[id]?.eq) || state.globalEq),
+  };
+}
+
+function persistedSound(state: PlayerStore) {
+  const {
+    playbackRate,
+    pitchSemitones,
+    isPitchLinked,
+    isReverbEnabled,
+    reverbLevel,
+    isEqEnabled,
+    eqGains,
+  } = state.roomSpeedLocked === null ? state : personalSound(state);
+  return {
+    playbackRate,
+    pitchSemitones,
+    isPitchLinked,
+    isReverbEnabled,
+    reverbLevel,
+    isEqEnabled,
+    eqGains,
+  };
 }
 
 export const usePlayerStore = create<PlayerStore>()(
@@ -87,6 +110,7 @@ export const usePlayerStore = create<PlayerStore>()(
       defaultPlaybackContext: "resume",
       fullscreen: false,
       roomSpeedLocked: null,
+      room: null,
       playbackRate: 1,
       pitchSemitones: 0,
       isPitchLinked: true,
@@ -221,10 +245,13 @@ export const usePlayerStore = create<PlayerStore>()(
         ),
       setIsReverbEnabled: (isReverbEnabled: boolean) =>
         set((state) => {
-          if (state.roomSpeedLocked) return state;
+          if (state.roomSpeedLocked !== null)
+            return state.roomSpeedLocked ? state : { isReverbEnabled };
           const trackId = state.currentTrack?.id;
           const next: TrackSpeedPitchOverride = {
-            ...persistedSpeedPitch(state),
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
             isReverbEnabled,
             reverbLevel: state.reverbLevel,
           };
@@ -241,11 +268,14 @@ export const usePlayerStore = create<PlayerStore>()(
         }),
       setReverbLevel: (rawLevel: number) =>
         set((state) => {
-          if (state.roomSpeedLocked) return state;
           const reverbLevel = Math.max(0, Math.min(1, rawLevel));
+          if (state.roomSpeedLocked !== null)
+            return state.roomSpeedLocked ? state : { reverbLevel };
           const trackId = state.currentTrack?.id;
           const next: TrackSpeedPitchOverride = {
-            ...persistedSpeedPitch(state),
+            playbackRate: state.playbackRate,
+            pitchSemitones: state.pitchSemitones,
+            isPitchLinked: state.isPitchLinked,
             isReverbEnabled: state.isReverbEnabled,
             reverbLevel,
           };
@@ -262,6 +292,8 @@ export const usePlayerStore = create<PlayerStore>()(
         }),
       setIsEqEnabled: (isEqEnabled: boolean) =>
         set((state) => {
+          if (state.roomSpeedLocked !== null)
+            return state.roomSpeedLocked ? state : { isEqEnabled };
           const trackId = state.currentTrack?.id;
           const next: TrackEqOverride = {
             isEqEnabled,
@@ -281,6 +313,8 @@ export const usePlayerStore = create<PlayerStore>()(
       setEqGains: (rawGains: number[]) =>
         set((state) => {
           const eqGains = normalizeEqGains(rawGains);
+          if (state.roomSpeedLocked !== null)
+            return state.roomSpeedLocked ? state : { eqGains };
           const trackId = state.currentTrack?.id;
           const next: TrackEqOverride = {
             isEqEnabled: state.isEqEnabled,
@@ -330,6 +364,7 @@ export const usePlayerStore = create<PlayerStore>()(
         }),
       setTrackEqSaved: (saved: boolean) =>
         set((state) => {
+          if (state.roomSpeedLocked !== null) return state;
           const trackId = state.currentTrack?.id;
           if (!trackId) return {};
           const current: TrackEqOverride = {
@@ -355,14 +390,11 @@ export const usePlayerStore = create<PlayerStore>()(
         }),
       applyTrackAudioSettings: (trackId: string, isNewTrack: boolean) =>
         set((state) => {
+          if (state.roomSpeedLocked !== null) return state;
           const override = state.trackAudioOverrides[trackId];
           const patch: Partial<PlayerState> = {};
 
-          if (state.roomSpeedLocked !== null) {
-            const local = override?.speedPitch ?? state.globalSpeedPitch;
-            patch.isReverbEnabled = local.isReverbEnabled;
-            patch.reverbLevel = local.reverbLevel;
-          } else if (override?.speedPitch) {
+          if (override?.speedPitch) {
             Object.assign(patch, override.speedPitch);
           } else if (isNewTrack) {
             if (state.keepSpeedAcrossTracks) {
@@ -565,12 +597,8 @@ export const usePlayerStore = create<PlayerStore>()(
         autoplaySimilar: state.autoplaySimilar,
         trackDoubleClickBehavior: state.trackDoubleClickBehavior,
         defaultPlaybackContext: state.defaultPlaybackContext,
-        ...persistedSpeedPitch(state),
+        ...persistedSound(state),
         keepSpeedAcrossTracks: state.keepSpeedAcrossTracks,
-        isReverbEnabled: state.isReverbEnabled,
-        reverbLevel: state.reverbLevel,
-        isEqEnabled: state.isEqEnabled,
-        eqGains: state.eqGains,
         eqCustomPresets: state.eqCustomPresets,
         globalSpeedPitch: state.globalSpeedPitch,
         globalEq: state.globalEq,

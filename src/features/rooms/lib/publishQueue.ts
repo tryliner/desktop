@@ -11,7 +11,13 @@ type QueuePart = ClientPayload<"room.queue.replace">;
 const TRACK_BYTES = 15 * 1024;
 const BURST = 12;
 
-function partsFor(room: RoomView, tracks: TrackRef[], playFirst: boolean) {
+interface FirstTrack {
+  positionMs: number;
+  playing: boolean;
+}
+
+function partsFor(room: RoomView, tracks: TrackRef[], first?: FirstTrack) {
+  const playFirst = first !== undefined;
   const parts: QueuePart[] = [];
   const encoder = new TextEncoder();
   let bytes = 0;
@@ -35,6 +41,7 @@ function partsFor(room: RoomView, tracks: TrackRef[], playFirst: boolean) {
         offset,
         total: tracks.length,
         playFirst,
+        ...first,
         tracks: [],
       };
       parts.push(part);
@@ -61,10 +68,10 @@ export async function publishQueue(
   request: RealtimeClient["request"],
   room: RoomView,
   tracks: TrackRef[],
-  playFirst: boolean,
+  first: FirstTrack | undefined,
   active: () => boolean,
 ): Promise<{ version: number }> {
-  const parts = partsFor(room, tracks, playFirst);
+  const parts = partsFor(room, tracks, first);
   let result = { version: room.version };
   // Stay below the realtime request budget even for artwork-heavy queues.
   for (let offset = 0; offset < parts.length; offset += BURST) {

@@ -1,11 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SkipNext, SkipPrevious } from "@solar-icons/react";
-import {
-  PlayerMorphIcon,
-  ICON_PLAY,
-  ICON_PAUSE,
-} from "@/shared/ui/morphPlayerIcons";
+import { PlayerMorphIcon, PLAY_FACE_ICON } from "@/shared/ui/morphPlayerIcons";
 import { HeartFill, HeartLine } from "@mingcute/react";
 import { CrossfadeCover, TEXT_SWAP, TRACK_SWAP_EASE } from "@/entities/cover";
 import { ScrollableText } from "@/shared/ui/ScrollableText";
@@ -41,6 +37,12 @@ function sampledPositionMs({
   return positionMs + Math.max(0, Date.now() - positionAt) * rate;
 }
 
+const FACE_NAME = {
+  play: "Play",
+  pause: "Pause",
+  sound: "Mute",
+  muted: "Unmute",
+};
 const OVERLAY_CARD_TRANSITION = {
   duration: 0.08,
   ease: [0.16, 1, 0.3, 1],
@@ -137,6 +139,7 @@ export function OverlayPlayer() {
   }, []);
 
   const isPlaying = state.status === "playing";
+  const face = state.face ?? (isPlaying ? "pause" : "play");
   const rate =
     state.playbackRate && state.playbackRate > 0 ? state.playbackRate : 1;
   const durationMs = Math.max(
@@ -602,7 +605,6 @@ export function OverlayPlayer() {
 
             <button
               type="button"
-              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -613,15 +615,15 @@ export function OverlayPlayer() {
                 sendAction({ type: "togglePlay" });
               }}
               className={`${CONTROL_CLASS} text-white`}
-              aria-label={isPlaying ? "Pause" : "Play"}
+              aria-label={FACE_NAME[face]}
             >
               <span
                 className={`flex items-center justify-center transition-transform ${
-                  isPlaying ? "" : "translate-x-[1px]"
+                  face === "play" ? "translate-x-[1px]" : ""
                 }`}
               >
                 <PlayerMorphIcon
-                  icon={isPlaying ? ICON_PAUSE : ICON_PLAY}
+                  icon={PLAY_FACE_ICON[face]}
                   size={CONTROL_ICON + 2}
                 />
               </span>

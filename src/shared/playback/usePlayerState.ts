@@ -7,6 +7,7 @@ import { DEFAULT_EQ, DEFAULT_SPEED_PITCH } from "./engine/trackAudioOverrides";
 const EMPTY_STATE: PlayerState = {
   status: "idle",
   transportLocked: false,
+  room: null,
   queue: [],
   currentIndex: -1,
   currentTrack: null,

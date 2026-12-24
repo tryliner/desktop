@@ -5,11 +5,12 @@ import {
   RepeatOne,
   Shuffle,
 } from "@solar-icons/react";
+import { PLAY_FACE_ICON, PlayerMorphIcon } from "@/shared/ui/morphPlayerIcons";
 import {
-  PlayerMorphIcon,
-  ICON_PLAY,
-  ICON_PAUSE,
-} from "@/shared/ui/morphPlayerIcons";
+  playFace,
+  playFaceLabel,
+  type PlayFace,
+} from "@/shared/playback/playFace";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
@@ -20,25 +21,24 @@ import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 
 const iconButtonClass =
-  "inline-flex h-[36px] w-[36px] items-center justify-center text-white opacity-80 transition-all duration-150 ease-out hover:opacity-100 active:scale-[0.94] shrink-0 border-none bg-transparent cursor-pointer";
+  "inline-flex h-[36px] w-[36px] items-center justify-center text-white opacity-80 transition-all duration-150 ease-out hover:opacity-100 active:scale-[0.94] shrink-0 border-none bg-transparent cursor-pointer disabled:pointer-events-none disabled:!opacity-30";
 
 interface PlayPauseIconProps {
-  status: string;
+  face: PlayFace;
+  loading: boolean;
 }
 
-function PlayPauseIcon({ status }: PlayPauseIconProps) {
-  const loading = status === "loading";
-  const playing = status === "playing";
+function PlayPauseIcon({ face, loading }: PlayPauseIconProps) {
   return (
     <span className="relative flex h-[30px] w-[30px] items-center justify-center">
       <span
         className={cn(
           "absolute inset-0 flex items-center justify-center transition-transform",
           loading && "opacity-0",
-          !playing && "translate-x-[2px]",
+          face === "play" && "translate-x-[2px]",
         )}
       >
-        <PlayerMorphIcon icon={playing ? ICON_PAUSE : ICON_PLAY} size={30} />
+        <PlayerMorphIcon icon={PLAY_FACE_ICON[face]} size={30} />
       </span>
       {loading && (
         <span
@@ -53,17 +53,16 @@ function PlayPauseIcon({ status }: PlayPauseIconProps) {
 export function FullscreenTransportControls() {
   const player = usePlayerState();
   const { t } = useTranslation();
+  const face = playFace(player.status, player.room);
 
   return (
-    <fieldset
-      disabled={player.transportLocked}
-      className="m-0 flex w-full min-w-0 items-center justify-center gap-[18px] border-0 p-0 disabled:opacity-35 disabled:[&>button]:pointer-events-none"
-    >
+    <div className="flex w-full min-w-0 items-center justify-center gap-[18px]">
       <button
         type="button"
         aria-label={
           player.shuffle ? t("player.shuffle_on") : t("player.shuffle_off")
         }
+        disabled={player.transportLocked}
         onClick={() => playerEngine.setShuffle(!player.shuffle)}
         className={cn(
           iconButtonClass,
@@ -76,6 +75,7 @@ export function FullscreenTransportControls() {
       <button
         type="button"
         aria-label="Previous track"
+        disabled={player.transportLocked}
         onClick={() => void playerEngine.skipPrevious()}
         className={iconButtonClass}
       >
@@ -84,16 +84,18 @@ export function FullscreenTransportControls() {
 
       <button
         type="button"
-        aria-label={player.status === "playing" ? "Pause" : "Play"}
+        aria-label={playFaceLabel(face, t)}
+        title={player.room ? playFaceLabel(face, t) : undefined}
         onClick={() => void playerEngine.togglePlayPause()}
         className={cn(iconButtonClass, "h-[44px] w-[44px] opacity-95")}
       >
-        <PlayPauseIcon status={player.status} />
+        <PlayPauseIcon face={face} loading={player.status === "loading"} />
       </button>
 
       <button
         type="button"
         aria-label="Next track"
+        disabled={player.transportLocked}
         onClick={() => void playerEngine.skipNext()}
         className={iconButtonClass}
       >
@@ -103,6 +105,7 @@ export function FullscreenTransportControls() {
       <button
         type="button"
         aria-label="Repeat"
+        disabled={player.transportLocked || !!player.room}
         onClick={() =>
           playerEngine.setRepeat(
             nextRepeatMode(
@@ -122,6 +125,6 @@ export function FullscreenTransportControls() {
           <Repeat size={24} />
         )}
       </button>
-    </fieldset>
+    </div>
   );
 }

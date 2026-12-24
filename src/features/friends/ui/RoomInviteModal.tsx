@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "@/languages";
-import { RealtimeError } from "@/shared/realtime/realtimeClient";
 import { showToast } from "@/shared/ui";
 import { useOnlineFirstFriends } from "../hooks/useOnlineFirstFriends";
 import { openPersonProfile } from "../lib/openPersonProfile";
@@ -8,7 +7,7 @@ import type { FriendEntry } from "../model/types";
 import { useFriendsStore } from "../store/useFriendsStore";
 import { FriendsModalShell } from "./FriendsModalShell";
 import { PersonList } from "./PersonList";
-import { personName, SendRow, type SendState } from "./PersonRows";
+import { SendRow, type SendState } from "./PersonRows";
 
 interface RoomInviteModalProps {
   open: boolean;
@@ -74,28 +73,13 @@ export function RoomInviteModal({
       mark(userId, "sending");
       action(userId).then(
         () => mark(userId, "idle"),
-        (error: unknown) => {
+        () => {
           mark(userId, "idle");
-          const friend = entries.find((entry) => entry.user.id === userId);
-          if (
-            friend &&
-            error instanceof RealtimeError &&
-            error.code === "already_in_room"
-          ) {
-            setBusyIds((current) => new Set(current).add(userId));
-            showToast(
-              t("player.room.friend_in_other_room", {
-                name: personName(friend.user),
-              }),
-              "error",
-            );
-            return;
-          }
           showToast(t("friends.action_failed"), "error");
         },
       );
     },
-    [mark, t, entries],
+    [mark, t],
   );
 
   const hasFriends = entries.length > 0;
@@ -119,7 +103,7 @@ export function RoomInviteModal({
             key={entry.user.id}
             entry={entry}
             state={stateOf(entry.user.id)}
-            unavailableLabel={
+            note={
               busyIds.has(entry.user.id)
                 ? t("player.room.in_other_room")
                 : undefined

@@ -418,6 +418,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
         shuffle={player.shuffle}
         repeat={player.repeat}
         transportLocked={player.transportLocked}
+        repeatLocked={player.transportLocked || !!player.room}
         canClear={
           !player.transportLocked &&
           !player.queueLocked &&
@@ -444,7 +445,11 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
             className="relative z-20 shrink-0 overflow-hidden"
           >
             <div className="px-[10px] pb-[6px]">
-              <QueueRoomCard {...room} onInvite={() => setInviteOpen(true)} />
+              <QueueRoomCard
+                {...room}
+                coverUrl={player.currentTrack?.coverUrl}
+                onInvite={() => setInviteOpen(true)}
+              />
             </div>
           </motion.div>
         ) : null}
@@ -453,6 +458,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
       <div className="relative z-20 shrink-0 px-[10px]">
         <RoomInvitesList
           invites={lobby?.invites ?? []}
+          inRoom={!!room}
           onAccept={lobby?.onAccept ?? noop}
           onDecline={lobby?.onDecline ?? noop}
         />

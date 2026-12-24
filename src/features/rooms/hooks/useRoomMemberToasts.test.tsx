@@ -33,6 +33,7 @@ const member = (userId: string) => ({
   avatarUrl: null,
   joinedAt: 1,
   online: true,
+  muted: false,
   control: "none" as const,
 });
 
@@ -47,6 +48,7 @@ const roomWith = (...ids: string[]): RoomView => ({
   invites: [],
   current: null,
   queue: [],
+  sound: { reverb: false, level: 0, eq: { on: false, bands: [1], gains: [0] } },
   playback: { itemId: null, positionMs: 0, serverTime: 1, playing: false },
 });
 

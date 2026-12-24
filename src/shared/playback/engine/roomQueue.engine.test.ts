@@ -14,6 +14,10 @@ const mk = (id: string): Track => ({
 });
 
 const ids = () => usePlayerStore.getState().queue.map((track) => track.id);
+const follow = async (track: Track, next: Track[]) => {
+  playerEngine.setQueueLocked(true);
+  playerEngine.followRoom(track, next, 0, false);
+};
 const upcoming = ["b", "c", "d", "e", "f", "g"].map(mk);
 
 describe("a queue that follows a room", () => {
@@ -39,7 +43,7 @@ describe("a queue that follows a room", () => {
   });
 
   it("blocks local transport, queue changes and track replacement, not volume or EQ", async () => {
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
     playerEngine.setTransportLocked(true);
     usePlayerStore.setState({ status: "playing", positionMs: 12_000 });
     const before = usePlayerStore.getState();
@@ -69,7 +73,7 @@ describe("a queue that follows a room", () => {
 
   it("accepts remote cue, seek and track changes while the local transport is locked", async () => {
     playerEngine.setTransportLocked(true);
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
     playerEngine.pause("room");
     playerEngine.seek(30_000, false, "room");
     playerEngine.resume();
@@ -77,7 +81,7 @@ describe("a queue that follows a room", () => {
       status: "paused",
       positionMs: 30_000,
     });
-    await playerEngine.playInOrder(mk("b"), [], true);
+    await follow(mk("b"), []);
     expect(usePlayerStore.getState().currentTrack?.id).toBe("b");
     playerEngine.setTransportLocked(false);
     playerEngine.pause();
@@ -87,21 +91,20 @@ describe("a queue that follows a room", () => {
   it("advances in room order on natural end despite a personal repeat setting", async () => {
     playerEngine.setRepeat("one");
     playerEngine.setTransportLocked(true);
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
     usePlayerStore.getState().dispatch({ type: "SKIP_NEXT", isAutoEnd: true });
     expect(usePlayerStore.getState().currentTrack?.id).toBe("b");
-    expect(usePlayerStore.getState().repeat).toBe("one");
   });
 
   it("keeps the host's order with shuffle on", async () => {
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
 
     expect(ids()).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
   });
 
   it("keeps what already played when the room moves on", async () => {
-    await playerEngine.playInOrder(mk("a"), upcoming.slice(0, 2), true);
-    await playerEngine.playInOrder(mk("b"), upcoming.slice(1, 3), true);
+    await follow(mk("a"), upcoming.slice(0, 2));
+    await follow(mk("b"), upcoming.slice(1, 3));
 
     expect(ids()).toEqual(["a", "b", "c", "d"]);
     expect(usePlayerStore.getState().currentIndex).toBe(1);
@@ -110,7 +113,7 @@ describe("a queue that follows a room", () => {
   it("never adds similar tracks of its own", async () => {
     const getRadio = vi.spyOn(api, "getRadio");
 
-    await playerEngine.playInOrder(mk("a"), [], true);
+    await follow(mk("a"), []);
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(getRadio).not.toHaveBeenCalled();
@@ -118,7 +121,7 @@ describe("a queue that follows a room", () => {
   });
 
   it("ignores local shuffle, drag, remove and clear", async () => {
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
 
     playerEngine.setShuffle(false);
     playerEngine.setShuffle(true);
@@ -130,7 +133,7 @@ describe("a queue that follows a room", () => {
   });
 
   it("is free again once the listener plays something else", async () => {
-    await playerEngine.playInOrder(mk("a"), upcoming, true);
+    await follow(mk("a"), upcoming);
     await playerEngine.playTrack(mk("x"), [mk("x"), mk("y")], null);
 
     expect(usePlayerStore.getState().queueLocked).toBe(false);

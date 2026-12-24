@@ -13,7 +13,13 @@ vi.mock(
 );
 vi.mock("@/features/rooms", async () => ({
   ...(await import("@/features/rooms/lib/roomSync")),
-  useRoomsStore: (await import("zustand")).create(() => ({ room: null })),
+  ...(await import("@/features/rooms/lib/roomRights")),
+  ...(await import("@/features/rooms/lib/roomTrack")),
+  useRoomsStore: (await import("zustand")).create(() => ({
+    room: null,
+    enteredHere: null,
+    setMuted: async () => undefined,
+  })),
 }));
 vi.mock("@/shared/api/auth-session", async (original) => ({
   ...(await original<typeof import("@/shared/api/auth-session")>()),
@@ -47,17 +53,25 @@ it("updates transport controls immediately when permissions change, even in an e
           joinedAt: 1,
           online: true,
           control,
+          muted: false,
         },
       ],
       current: null,
       invites: [],
       queue: [],
+      sound: {
+        reverb: false,
+        level: 0,
+        eq: { on: false, bands: [1], gains: [0] },
+      },
       playback: { itemId: null, positionMs: 0, serverTime: 1, playing: false },
     };
     act(() => useRoomsStore.setState({ room }));
   };
   const locked = () =>
-    container.querySelector('button[aria-label="Play"]')!.matches(":disabled");
+    container
+      .querySelector('button[aria-label="Next track"]')!
+      .matches(":disabled");
   try {
     act(() => root.render(<Player />));
     expect(locked()).toBe(false);

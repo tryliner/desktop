@@ -27,7 +27,18 @@ export type AccentVariant =
   | "scanlines"
   | "vhs";
 
+export interface RoomSeat {
+  host: boolean;
+  control: boolean;
+  muted: boolean;
+  live: boolean;
+  playing: boolean;
+  name: string;
+  others: number;
+}
+
 export interface TransportState {
+  room: RoomSeat | null;
   transportLocked: boolean;
   status: PlayerStatus;
   playbackMode: "hls" | "mp3" | null;
