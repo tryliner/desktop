@@ -141,13 +141,6 @@ export const ICON_VOLUME_HIGH: IconNode = [
  *  morph overlaps the source and target subpaths mid-flight, and under
  *  evenodd the overlap becomes a hole, so the paused bars flash transparent
  *  while filling. Only uniformly fill-drawn pairs can morph this way. */
-export const PLAY_FACE_ICON = {
-  play: ICON_PLAY,
-  pause: ICON_PAUSE,
-  sound: ICON_VOLUME_HIGH,
-  muted: ICON_VOLUME_MUTE,
-};
-
 const NONZERO_FILL_RULE = new WeakSet<IconNode>([ICON_PLAY, ICON_PAUSE]);
 
 export function PlayerMorphIcon({

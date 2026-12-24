@@ -16,9 +16,11 @@ import { HeartFill, HeartLine } from "@mingcute/react";
 import { LuActivity } from "react-icons/lu";
 import StatsForNerdsModal from "./StatsForNerdsModal";
 
-import { PLAY_FACE_ICON, PlayerMorphIcon } from "@/shared/ui/morphPlayerIcons";
-import { playFace, playFaceLabel } from "@/shared/playback/playFace";
-import { RoomMark } from "./RoomMark";
+import {
+  PlayerMorphIcon,
+  ICON_PLAY,
+  ICON_PAUSE,
+} from "@/shared/ui/morphPlayerIcons";
 
 import { useOutputNear, usePlaybackLink } from "@/shared/playback/link";
 import { useSound } from "@/shared/playback/link/useSound";
@@ -95,9 +97,7 @@ function MiniPlayer({
   const [speedOpen, setSpeedOpen] = useState(false);
   const speedLocked = usePlayerStore((s) => s.roomSpeedLocked === true);
   useEffect(() => {
-    if (!speedLocked) return;
-    setSpeedOpen(false);
-    setEqOpen(false);
+    if (speedLocked) setSpeedOpen(false);
   }, [speedLocked]);
   const [speedPopupPlacement, setSpeedPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
@@ -145,8 +145,7 @@ function MiniPlayer({
       ? player.durationMs
       : (player.currentTrack?.durationMs ?? 0);
 
-  const face = playFace(player.status, player.room);
-  const playLabel = playFaceLabel(face, t);
+  const isPlaying = player.status === "playing";
   const isLoading = player.status === "loading";
   const trackTitle = player.currentTrack?.title ?? t("player.nothing_playing");
   const trackArtists = player.currentTrack?.artists ?? t("player.choose_track");
@@ -193,8 +192,6 @@ function MiniPlayer({
     return <Repeat size={18} weight="Outline" />;
   }, [player.repeat]);
   const repeatLabel = t(`player.repeat_${player.repeat}`);
-
-  const lockedClass = "disabled:pointer-events-none disabled:opacity-35";
 
   const activeToggleClass =
     "bg-black/[0.06] dark:bg-white/[0.1] !text-text-primary";
@@ -433,7 +430,6 @@ function MiniPlayer({
                   </p>
                 </motion.div>
               </AnimatePresence>
-              <RoomMark onOpen={() => onQueueOpenChange?.(true)} />
             </div>
             {!isLocal && (
               <button
@@ -454,20 +450,20 @@ function MiniPlayer({
           </div>
 
           <div className="col-start-2 flex h-full flex-col items-center justify-center gap-[2px] px-[16px] pointer-events-none">
-            <div
-              className="pointer-events-auto m-0 flex items-center gap-[8px] border-0 p-0 prevent-seek cursor-default"
+            <fieldset
+              disabled={player.transportLocked}
+              className="pointer-events-auto m-0 flex items-center gap-[8px] border-0 p-0 prevent-seek cursor-default disabled:opacity-35 disabled:[&>button]:pointer-events-none"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <button
                 type="button"
                 aria-label="Shuffle"
-                disabled={player.transportLocked}
                 title={
                   player.shuffle
                     ? t("player.shuffle_on")
                     : t("player.shuffle_off")
                 }
-                className={`relative ${iconButtonClass} ${lockedClass} ${
+                className={`relative ${iconButtonClass} ${
                   player.shuffle ? "!text-text-primary" : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -481,19 +477,18 @@ function MiniPlayer({
               <button
                 type="button"
                 aria-label="Previous track"
-                disabled={player.transportLocked}
-                className={`${iconButtonClass} ${lockedClass} !h-[32px] !w-[32px] text-text-secondary hover:text-text-primary`}
+                className={`${iconButtonClass} !h-[32px] !w-[32px] text-text-secondary hover:text-text-primary`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => {
                   void playerEngine.skipPrevious();
                 }}
+                style={{ cursor: "pointer" }}
               >
                 <SkipPrevious size={20} weight="Bold" />
               </button>
               <button
                 type="button"
-                aria-label={playLabel}
-                title={player.room ? playLabel : undefined}
+                aria-label={isPlaying ? "Pause" : "Play"}
                 className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-text transition-all duration-150 ease-out hover:scale-105 active:scale-[0.96] border-none cursor-pointer shadow-sm"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => {
@@ -506,10 +501,13 @@ function MiniPlayer({
                     className={`absolute inset-0 flex items-center justify-center ${
                       isLoading ? "opacity-0" : ""
                     } transition-transform ${
-                      face === "play" ? "translate-x-[0.5px]" : ""
+                      isPlaying ? "" : "translate-x-[0.5px]"
                     }`}
                   >
-                    <PlayerMorphIcon icon={PLAY_FACE_ICON[face]} size={16} />
+                    <PlayerMorphIcon
+                      icon={isPlaying ? ICON_PAUSE : ICON_PLAY}
+                      size={16}
+                    />
                   </span>
                   {isLoading && (
                     <span
@@ -522,21 +520,20 @@ function MiniPlayer({
               <button
                 type="button"
                 aria-label="Next track"
-                disabled={player.transportLocked}
-                className={`${iconButtonClass} ${lockedClass} !h-[32px] !w-[32px] text-text-secondary hover:text-text-primary`}
+                className={`${iconButtonClass} !h-[32px] !w-[32px] text-text-secondary hover:text-text-primary`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => {
                   void playerEngine.skipNext();
                 }}
+                style={{ cursor: "pointer" }}
               >
                 <SkipNext size={20} weight="Bold" />
               </button>
               <button
                 type="button"
                 aria-label={repeatLabel}
-                disabled={player.transportLocked || !!player.room}
                 title={repeatLabel}
-                className={`relative ${iconButtonClass} ${lockedClass} ${
+                className={`relative ${iconButtonClass} ${
                   player.repeat !== "off" ? "!text-text-primary" : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -554,7 +551,7 @@ function MiniPlayer({
                   <span className="absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full bg-current" />
                 )}
               </button>
-            </div>
+            </fieldset>
             <div
               className="pointer-events-auto w-full max-w-[460px] prevent-seek"
               onPointerDown={(e) => e.stopPropagation()}
@@ -589,12 +586,8 @@ function MiniPlayer({
                 ref={eqToggleRef}
                 type="button"
                 aria-label={t("player.equalizer")}
-                title={t(
-                  speedLocked
-                    ? "player.room.control_forbidden"
-                    : "player.equalizer",
-                )}
-                disabled={speedLocked || !soundReady}
+                title={t("player.equalizer")}
+                disabled={!soundReady}
                 className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   eqOpen || eqActive ? activeToggleClass : ""
                 }`}
@@ -606,10 +599,7 @@ function MiniPlayer({
                     setEqPopupPlacement(popupPlacementFor(eqToggleRef.current));
                   setEqOpen((prev) => !prev);
                 }}
-                style={{
-                  cursor:
-                    speedLocked || !soundReady ? "not-allowed" : "pointer",
-                }}
+                style={{ cursor: soundReady ? "pointer" : "not-allowed" }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import UserPlusIcon from "~icons/ph/user-plus-bold";
+import { LinkLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
+import { DialogActions, DialogButton } from "@/shared/ui";
 import {
   FriendsModalShell,
   PendingInviteRow,
@@ -9,8 +10,6 @@ import {
   openPersonProfile,
   type FriendPerson,
 } from "@/features/friends";
-import { RoomControlMorphIcon } from "./RoomControlMorphIcon";
-import { RoomLinkTile, RoomTile } from "./RoomTile";
 
 interface RoomMembersModalProps {
   open: boolean;
@@ -20,15 +19,14 @@ interface RoomMembersModalProps {
   pending: FriendPerson[];
   memberCount: number;
   controllerIds: ReadonlySet<string>;
-  mutedIds: ReadonlySet<string>;
-  awayIds: ReadonlySet<string>;
+  forbiddenIds: ReadonlySet<string>;
   allowControl: boolean;
   isHost: boolean;
-  onAllowControlChange: (allow: boolean) => void;
   onToggleControl: (userId: string) => void;
+  onToggleForbid: (userId: string) => void;
   onRemove: (userId: string) => void;
   onCancelInvite: (userId: string) => void;
-  onCopyLink: () => Promise<void>;
+  onCopyLink: () => void;
   onInvite: () => void;
 }
 
@@ -42,12 +40,11 @@ export function RoomMembersModal({
   pending,
   memberCount,
   controllerIds,
-  mutedIds,
-  awayIds,
+  forbiddenIds,
   allowControl,
   isHost,
-  onAllowControlChange,
   onToggleControl,
+  onToggleForbid,
   onRemove,
   onCancelInvite,
   onCopyLink,
@@ -75,29 +72,15 @@ export function RoomMembersModal({
       title={t("player.room.members")}
       count={memberCount + 1}
     >
-      {isHost ? (
-        <div className="mt-4 flex gap-[8px]">
-          <RoomTile
-            tall
-            icon={<UserPlusIcon width={18} height={18} />}
-            label={t("player.room.call")}
-            onClick={onInvite}
-          />
-          <RoomLinkTile tall onCopy={onCopyLink} />
-          <RoomTile
-            tall
-            icon={<RoomControlMorphIcon shared={allowControl} size={18} />}
-            label={t(
-              allowControl
-                ? "player.room.everyone_controls"
-                : "player.room.host_controls",
-            )}
-            face={allowControl ? "all" : "host"}
-            on={allowControl}
-            onClick={() => onAllowControlChange(!allowControl)}
-          />
-        </div>
-      ) : null}
+      <p className="m-0 mt-1.5 truncate text-body font-[500] text-text-tertiary">
+        {t(
+          allowControl
+            ? "player.room.control_shared"
+            : isHost
+              ? "player.room.control_host_only"
+              : "player.room.control_host_only_member",
+        )}
+      </p>
       <div className="-mx-2 -mb-2 overflow-hidden px-2 pb-2">
         <PersonList
           items={people}
@@ -117,9 +100,9 @@ export function RoomMembersModal({
                 isHost={person.id === host.id}
                 manageable={isHost}
                 hasControl={controllerIds.has(person.id)}
-                muted={mutedIds.has(person.id)}
-                away={awayIds.has(person.id)}
+                forbidden={forbiddenIds.has(person.id)}
                 onToggleControl={onToggleControl}
+                onToggleForbid={onToggleForbid}
                 onRemove={onRemove}
                 onOpen={openProfile}
               />
@@ -134,6 +117,17 @@ export function RoomMembersModal({
           searchPlaceholder={t("player.room.search")}
         />
       </div>
+      {isHost ? (
+        <DialogActions className="mt-4">
+          <DialogButton onClick={onCopyLink}>
+            <LinkLine size={15} />
+            {t("player.room.copy_link")}
+          </DialogButton>
+          <DialogButton variant="primary" onClick={onInvite}>
+            {t("player.room.invite")}
+          </DialogButton>
+        </DialogActions>
+      ) : null}
     </FriendsModalShell>
   );
 }

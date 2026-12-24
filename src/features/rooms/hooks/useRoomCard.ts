@@ -3,7 +3,6 @@ import { useTranslation } from "@/languages";
 import type { RoomMember } from "@/shared/realtime/protocol";
 import { showToast } from "@/shared/ui";
 import { buildRoomUrl } from "@/shared/utils/share";
-import { isMuted, mayControl } from "../lib/roomRights";
 import { useRoomsStore } from "../store/useRoomsStore";
 import { useRoomFailure } from "./useRoomFailure";
 import { useSignedInUserId } from "./useSignedInUserId";
@@ -53,19 +52,17 @@ export function useRoomCard() {
     const members = room.members.filter(
       (member) => member.userId !== room.hostId,
     );
-    const ids = (pick: (member: RoomMember) => boolean) =>
+    const ids = (control: RoomMember["control"]) =>
       new Set(
-        room.members.filter(pick).map((member) => member.userId),
-      ) as ReadonlySet<string>;
-    const shared = room.settings.controlMode === "members";
+        members
+          .filter((member) => member.control === control)
+          .map((member) => member.userId),
+      );
+    const controlOf = (id: string) =>
+      room.members.find((member) => member.userId === id)?.control ?? "none";
 
     return {
       isHost,
-      controls: !!userId && mayControl(room, userId),
-      muted: !!userId && isMuted(room, userId),
-      onMutedChange: (muted: boolean) => {
-        if (userId) guard(store().setMuted(userId, muted));
-      },
       host: personOf(hostMember),
       name: hostMember.displayName,
       participants: members.map(personOf),
@@ -75,7 +72,7 @@ export function useRoomCard() {
         displayName: invitee.displayName,
         avatarUrl: invitee.avatarUrl,
       })),
-      allowControl: shared,
+      allowControl: room.settings.controlMode === "members",
       onAllowControlChange: (allow: boolean) =>
         guard(store().setControlMode(allow ? "members" : "host")),
       onCopyLink: () => navigator.clipboard.writeText(buildRoomUrl(room.id)),
@@ -85,20 +82,20 @@ export function useRoomCard() {
       onCancelInvite: (id: string) => guard(store().cancelInvite(id)),
       onEnd: () => guard(isHost ? store().end() : store().leave()),
       onRemoveParticipant: (id: string) => guard(store().kick(id)),
-      controllerIds: ids((member) => mayControl(room, member.userId)),
-      mutedIds: ids((member) => member.muted),
-      awayIds: ids((member) => !member.online),
+      controllerIds: ids("granted") as ReadonlySet<string>,
+      forbiddenIds: ids("forbidden") as ReadonlySet<string>,
       onToggleParticipantControl: (id: string) =>
         guard(
           store().setMemberControl(
             id,
-            mayControl(room, id)
-              ? shared
-                ? "forbidden"
-                : "none"
-              : shared
-                ? "none"
-                : "granted",
+            controlOf(id) === "granted" ? "none" : "granted",
+          ),
+        ),
+      onToggleParticipantForbid: (id: string) =>
+        guard(
+          store().setMemberControl(
+            id,
+            controlOf(id) === "forbidden" ? "none" : "forbidden",
           ),
         ),
     };

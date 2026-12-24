@@ -6,7 +6,6 @@ export { useRoomsStore } from "./store/useRoomsStore";
 export { createRoomSync } from "./lib/roomSync";
 export { isMuted, mayControl } from "./lib/roomRights";
 export { sharedSound, sharedSpeed, type SharedAudio } from "./lib/sharedSound";
-export { useRoomSwitch } from "./store/roomSwitch";
 export { trackOfRef, trackRefOf } from "./lib/roomTrack";
 export { useRoomJoinLink } from "./hooks/useRoomJoinLink";
 export { useRoomJoined } from "./hooks/useRoomJoined";

@@ -620,7 +620,14 @@
       "alone": "Only you hear this file, the room is paused",
       "switch_title": "Go to another room?",
       "switch_text": "Your room will close for everyone in it.",
-      "switch": "Go"
+      "switch": "Go",
+      "copy_link": "Copy link",
+      "control_shared": "Listeners can control playback",
+      "control_host_only": "Only you control playback",
+      "control_host_only_member": "Only the host controls playback",
+      "forbid_control": "Forbid control",
+      "allow_control": "Allow control",
+      "friend_in_other_room": "{name} is listening in another room"
     },
     "instrumental": "♪ instrumental",
     "no_lyrics_found": "Looks like we don't have lyrics for this one yet.",

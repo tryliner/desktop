@@ -20,7 +20,7 @@ import Sidebar from "@/widgets/sidebar";
 import { ProfileModalTestButton } from "@/widgets/profile";
 import { cn } from "@/shared/lib";
 import { WindowControlsNotch } from "@/features/navigation";
-import { RightDrawer, RoomSwitchDialog } from "@/widgets/right-drawer";
+import { RightDrawer } from "@/widgets/right-drawer";
 import { FullscreenRouteContext } from "@/features/navigation";
 import { DynamicBlurBackground } from "@/features/navigation";
 import { useGlobalShortcuts } from "@/app/useGlobalShortcuts";
@@ -430,8 +430,6 @@ export default function AppFrame({ children }: AppFrameProps) {
           )}
         </div>
       </div>
-
-      <RoomSwitchDialog />
 
       <AnimatePresence initial={false}>
         {fullscreenPlayerOpen ? (

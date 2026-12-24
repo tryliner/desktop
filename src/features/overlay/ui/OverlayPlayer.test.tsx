@@ -90,9 +90,8 @@ describe("OverlayPlayer animation loop", () => {
       container.querySelector<HTMLButtonElement>(
         'button[aria-label="' + name + '"]',
       )!;
-    for (const name of ["Previous", "Next"])
+    for (const name of ["Previous", "Pause", "Next"])
       expect(button(name).disabled).toBe(true);
-    expect(button("Pause").disabled).toBe(false);
     expect(button("Like").disabled).toBe(false);
     await act(async () =>
       pushState?.({ ...playingState, transportLocked: false }),

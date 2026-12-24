@@ -17,6 +17,13 @@ export const ROW_MOTION = {
   transition: ROW_TRANSITION,
 };
 
+export const BADGE_MOTION = {
+  initial: { opacity: 0, scale: 0.9 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.9 },
+  transition: ROW_TRANSITION,
+};
+
 export const FADE_MOTION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },

@@ -5,8 +5,7 @@ import UserCheckIcon from "~icons/ph/user-check-bold";
 import UserPlusIcon from "~icons/ph/user-plus-bold";
 import UserMinusIcon from "~icons/ph/user-minus-bold";
 import GameControllerIcon from "~icons/ph/game-controller-bold";
-import HeadphonesIcon from "~icons/ph/headphones-bold";
-import SpeakerSlashIcon from "~icons/ph/speaker-slash-bold";
+import ProhibitIcon from "~icons/ph/prohibit-bold";
 import ClockIcon from "~icons/ph/clock-bold";
 import CheckIcon from "~icons/ph/check-bold";
 import XIcon from "~icons/ph/x-bold";
@@ -17,7 +16,7 @@ import { cn } from "@/shared/lib";
 import { ScrollableText, UserAvatar } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { formatAgo, formatSinceMonth } from "../lib/format";
-import { EASE, ROW_MOTION, ROW_TRANSITION } from "../lib/motion";
+import { BADGE_MOTION, EASE, ROW_MOTION, ROW_TRANSITION } from "../lib/motion";
 import type {
   FriendEntry,
   FriendPerson,
@@ -204,7 +203,7 @@ interface SendRowProps {
   onCancel?: (userId: string) => void;
   sendLabel?: string;
   sentLabel?: string;
-  note?: string;
+  unavailableLabel?: string;
   onOpen?: (person: FriendPerson) => void;
 }
 
@@ -215,20 +214,24 @@ export function SendRow({
   onCancel,
   sendLabel,
   sentLabel,
-  note,
+  unavailableLabel,
   onOpen,
 }: SendRowProps) {
   const { t } = useTranslation();
   const sent = state === "sent";
   const cancellable = sent && onCancel !== undefined;
   const pressable = state === "idle" || cancellable;
+  if (unavailableLabel) {
+    return (
+      <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
+        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
+          {unavailableLabel}
+        </span>
+      </RowFrame>
+    );
+  }
   return (
     <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
-      {note && !sent ? (
-        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
-          {note}
-        </span>
-      ) : null}
       <motion.button
         type="button"
         layout
@@ -324,9 +327,9 @@ interface RoomMemberRowProps {
   isHost: boolean;
   manageable: boolean;
   hasControl: boolean;
-  muted: boolean;
-  away: boolean;
+  forbidden: boolean;
   onToggleControl: (userId: string) => void;
+  onToggleForbid: (userId: string) => void;
   onRemove: (userId: string) => void;
   onOpen?: (person: FriendPerson) => void;
 }
@@ -336,100 +339,85 @@ export function RoomMemberRow({
   isHost,
   manageable,
   hasControl,
-  muted,
-  away,
+  forbidden,
   onToggleControl,
+  onToggleForbid,
   onRemove,
   onOpen,
 }: RoomMemberRowProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const editable = manageable && !isHost;
-  const RoleIcon = hasControl ? GameControllerIcon : HeadphonesIcon;
-  const role = t(
-    isHost
-      ? "player.room.host"
-      : hasControl
-        ? "player.room.has_control"
-        : "player.room.listens",
-  );
+  const items = [
+    ...(forbidden
+      ? []
+      : [
+          {
+            id: "control",
+            label: t(
+              hasControl
+                ? "player.room.revoke_control"
+                : "player.room.give_control",
+            ),
+            icon: <GameControllerIcon width={15} height={15} />,
+            onClick: () => onToggleControl(person.id),
+          },
+        ]),
+    {
+      id: "forbid",
+      label: t(
+        forbidden ? "player.room.allow_control" : "player.room.forbid_control",
+      ),
+      icon: <ProhibitIcon width={15} height={15} />,
+      onClick: () => onToggleForbid(person.id),
+    },
+    {
+      id: "remove",
+      label: t("player.room.remove_member"),
+      icon: <UserMinusIcon width={15} height={15} />,
+      danger: true,
+      onClick: () => onRemove(person.id),
+    },
+  ];
   return (
-    <RowFrame
-      person={person}
-      onOpen={onOpen}
-      highlighted={menuOpen}
-      dimmed={away}
-    >
-      {muted ? (
-        <span
-          role="img"
-          aria-label={t("player.room.muted")}
-          title={t("player.room.muted")}
-          className="inline-flex shrink-0 text-text-tertiary"
-        >
-          <SpeakerSlashIcon width={14} height={14} />
-        </span>
-      ) : null}
-      {editable ? (
-        <motion.button
-          type="button"
-          role="switch"
-          aria-checked={hasControl}
-          aria-label={t("player.room.give_control")}
-          title={t(
-            hasControl
-              ? "player.room.revoke_control"
-              : "player.room.give_control",
-          )}
-          layout
-          whileTap={{ scale: 0.95 }}
-          transition={{
-            layout: { duration: 0.24, ease: EASE },
-            scale: { duration: 0.14, ease: EASE },
-          }}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleControl(person.id);
-          }}
-          className={cn(
-            VISITOR_PILL_CLASS,
-            "cursor-pointer",
-            hasControl
-              ? "bg-text-primary text-bg-primary"
-              : "bg-fill text-text-primary hover:bg-fill-strong",
-          )}
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={hasControl ? "controls" : "listens"}
-              {...VISITOR_CONTENT_MOTION}
-              className="inline-flex items-center gap-[6px] whitespace-nowrap"
-            >
-              <RoleIcon width={14} height={14} className="shrink-0" />
-              {role}
-            </motion.span>
-          </AnimatePresence>
-        </motion.button>
-      ) : (
-        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
-          {role}
-        </span>
-      )}
-      {editable ? (
+    <RowFrame person={person} onOpen={onOpen} highlighted={menuOpen}>
+      <AnimatePresence initial={false} mode="popLayout">
+        {isHost ? (
+          <motion.span
+            key="host"
+            {...BADGE_MOTION}
+            className="shrink-0 text-caption font-[500] text-text-tertiary"
+          >
+            {t("player.room.host")}
+          </motion.span>
+        ) : null}
+        {!isHost && hasControl && !forbidden ? (
+          <motion.span
+            key="control"
+            {...BADGE_MOTION}
+            className="inline-flex shrink-0 items-center gap-[5px] text-caption font-[500] text-text-secondary"
+          >
+            <GameControllerIcon width={13} height={13} />
+            {t("player.room.has_control")}
+          </motion.span>
+        ) : null}
+        {!isHost && forbidden ? (
+          <motion.span
+            key="forbidden"
+            {...BADGE_MOTION}
+            className="inline-flex shrink-0 items-center gap-[5px] text-caption font-[500] text-text-tertiary"
+          >
+            <ProhibitIcon width={13} height={13} />
+            {t("player.room.control_forbidden")}
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+      {isHost || !manageable ? null : (
         <div onClick={stop} className="shrink-0">
           <DropdownMenu
             open={menuOpen}
             onOpenChange={setMenuOpen}
             align="end"
-            items={[
-              {
-                id: "remove",
-                label: t("player.room.remove_member"),
-                icon: <UserMinusIcon width={15} height={15} />,
-                danger: true,
-                onClick: () => onRemove(person.id),
-              },
-            ]}
+            items={items}
             trigger={
               <button
                 type="button"
@@ -441,7 +429,7 @@ export function RoomMemberRow({
             }
           />
         </div>
-      ) : null}
+      )}
     </RowFrame>
   );
 }
