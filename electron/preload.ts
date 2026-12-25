@@ -14,6 +14,10 @@ import type {
   OverlayAction,
   OverlayStatePayload,
 } from "../src/features/overlay/contracts";
+import type {
+  MprisAction,
+  MprisStatePayload,
+} from "../src/features/mpris/contracts";
 import type { NetProbeOptions, NetProbeResult } from "./netprobe/types";
 import type {
   LocalImportResult,
@@ -164,6 +168,8 @@ export interface LinerElectronApi {
   sendTouchBarAction: (action: TouchBarAction) => void;
   getTouchBarInitialState: () => Promise<TouchBarStateUpdate | null>;
   onTouchBarRequestSync: (cb: () => void) => () => void;
+  mprisUpdateState?: (state: MprisStatePayload) => void;
+  onMprisAction?: (cb: (action: MprisAction) => void) => () => void;
   overlayUpdateState: (state: OverlayStatePayload) => void;
   overlayReady?: () => void;
   onOverlayAction: (cb: (action: OverlayAction) => void) => () => void;
@@ -370,6 +376,16 @@ const api: LinerElectronApi = {
     ipcRenderer.on("touchbar:request-sync", listener);
     return () => {
       ipcRenderer.removeListener("touchbar:request-sync", listener);
+    };
+  },
+  mprisUpdateState: (state) => {
+    ipcRenderer.send("mpris:update-state", state);
+  },
+  onMprisAction: (cb) => {
+    const listener = (_event: unknown, action: MprisAction) => cb(action);
+    ipcRenderer.on("mpris:action", listener);
+    return () => {
+      ipcRenderer.removeListener("mpris:action", listener);
     };
   },
   overlayReady: () => {
