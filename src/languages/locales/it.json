@@ -404,7 +404,6 @@
     "queue": "Coda",
     "lyrics": "Testo",
     "report_lyrics": {
-      "menu": "Segnala il testo",
       "title": "Segnala il testo",
       "wrong_song": "Brano sbagliato",
       "wrong_song_hint": "Questo testo è di un altro brano",
@@ -464,21 +463,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Riverbero",
     "reverb_hint": "Spazio atmosferico e profondità ambientale",
-    "reverb_amount": "Riverbero",
-    "report_lyrics": {
-      "title": "Segnala il testo",
-      "wrong_song": "Brano sbagliato",
-      "wrong_song_hint": "Questo testo è di un altro brano",
-      "wrong_words": "Parole sbagliate",
-      "wrong_words_hint": "Alcune parole sono errate o mancano",
-      "out_of_sync": "Fuori sincrono",
-      "out_of_sync_hint": "Il testo è in anticipo o in ritardo",
-      "note": "Aggiungi un dettaglio (facoltativo)",
-      "send": "Invia",
-      "sent": "Grazie, i moderatori controlleranno il testo",
-      "error": "Invio non riuscito. Riprova.",
-      "limit": "Troppe segnalazioni. Riprova più tardi."
-    }
+    "reverb_amount": "Riverbero"
   },
   "playlist": {
     "cover": {
@@ -507,7 +492,6 @@
     "made_public": "La playlist ora è pubblica",
     "made_private": "La playlist ora è privata",
     "visibility_failed": "Impossibile cambiare la visibilità della playlist",
-    "share_private": "Rendi pubblica la playlist per condividerla",
     "playlist": "Playlist",
     "liked_songs": "Brani che ti piacciono",
     "untitled_playlist": "Playlist senza titolo",

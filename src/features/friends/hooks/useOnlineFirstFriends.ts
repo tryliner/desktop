@@ -4,17 +4,21 @@ import { useFriendsStore } from "../store/useFriendsStore";
 
 const PRESENCE_REFRESH_MS = 20_000;
 
-export function useOnlineFirstFriends(open: boolean) {
+function hasKnown(allowed: boolean): boolean {
+  return allowed && useFriendsStore.getState().friendsStatus === "ready";
+}
+
+export function useOnlineFirstFriends(open: boolean, startWithKnown = false) {
   const friends = useFriendsStore((state) => state.friends);
   const status = useFriendsStore((state) => state.friendsStatus);
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(() => hasKnown(startWithKnown));
   const ranks = useRef<Ranks>(new Map());
 
   useLayoutEffect(() => {
     if (!open) return;
     ranks.current = new Map();
-    setSettled(false);
-  }, [open]);
+    setSettled(hasKnown(startWithKnown));
+  }, [open, startWithKnown]);
 
   useEffect(() => {
     if (!open) return;

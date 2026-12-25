@@ -98,3 +98,4 @@ export {
   type UsageSegment,
 } from "./UsageOverview";
 export { OverlayScrollbar, overlayScrollbar } from "./OverlayScrollbar";
+export { MORPH_FADE, MorphHeight, MorphLabel } from "./Morph";

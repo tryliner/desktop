@@ -415,7 +415,6 @@
     "next": "Próxima",
     "repeat": "Repetir",
     "report_lyrics": {
-      "menu": "Reportar letra",
       "title": "Reportar letra",
       "wrong_song": "Música errada",
       "wrong_song_hint": "Esta letra é de outra música",
@@ -475,21 +474,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Reverb",
     "reverb_hint": "Espaço atmosférico e profundidade ambiente",
-    "reverb_amount": "Reverb",
-    "report_lyrics": {
-      "title": "Reportar letra",
-      "wrong_song": "Música errada",
-      "wrong_song_hint": "Esta letra é de outra música",
-      "wrong_words": "Palavras erradas",
-      "wrong_words_hint": "Algumas palavras estão erradas ou faltam",
-      "out_of_sync": "Fora de sincronia",
-      "out_of_sync_hint": "A letra está adiantada ou atrasada",
-      "note": "Adicionar detalhe (opcional)",
-      "send": "Enviar",
-      "sent": "Obrigado, os moderadores vão verificar a letra",
-      "error": "Não foi possível enviar. Tenta novamente.",
-      "limit": "Demasiados reports. Tenta mais tarde."
-    }
+    "reverb_amount": "Reverb"
   },
   "playlist": {
     "cover": {
@@ -518,7 +503,6 @@
     "made_public": "A playlist agora é pública",
     "made_private": "A playlist agora é privada",
     "visibility_failed": "Não foi possível alterar a visibilidade da playlist",
-    "share_private": "Torne a playlist pública para compartilhá-la",
     "playlist": "Playlist",
     "liked_songs": "Curtidas",
     "untitled_playlist": "Playlist sem título",

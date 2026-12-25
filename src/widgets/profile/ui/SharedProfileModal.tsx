@@ -198,17 +198,14 @@ export default function SharedProfileModal({
   const shareName = view?.user.displayName;
   const shareProfile = useMemo(
     () =>
-      shareUsername && navigator.clipboard
+      shareUsername
         ? () =>
-            openShare(
-              {
-                kind: "profile",
-                itemId: shareUsername,
-                title: shareName || shareUsername,
-                subtitle: `@${shareUsername}`,
-              },
-              latest.current.t("profile.share_failed"),
-            )
+            openShare({
+              kind: "profile",
+              itemId: shareUsername,
+              title: shareName || shareUsername,
+              subtitle: `@${shareUsername}`,
+            })
         : undefined,
     [shareUsername, shareName],
   );

@@ -16,7 +16,15 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("framer-motion", () => {
   const cache: Record<string, any> = {};
   return {
-    useMotionValue: (value: number) => ({ get: () => value, stop: () => {} }),
+    useMotionValue: (value: number) => ({
+      get: () => value,
+      stop: () => {},
+      jump: () => {},
+      isAnimating: () => false,
+      on: () => () => {},
+    }),
+    useIsPresent: () => true,
+    animate: () => {},
     AnimatePresence: ({ children }: any) => <>{children}</>,
     motion: new Proxy(
       {},
@@ -249,10 +257,9 @@ describe("Toast Batches & Stacking", () => {
     );
     expect(btn).toBeDefined();
 
-    const card = container.querySelector(".grid > div") as HTMLElement;
-    expect(card.className).toContain("pr-[5px]");
-    expect(card.className).toContain("py-[5px]");
-    expect(card.className).toContain("pl-[12px]");
+    const row = btn!.parentElement!.parentElement!;
+    expect(row.className).toContain("pr-[5px]");
+    expect(row.className).toContain("pl-[12px]");
 
     await act(async () => {
       btn?.click();
@@ -304,9 +311,9 @@ describe("Toast Batches & Stacking", () => {
       showToast("Plain notification");
     });
 
-    const card = container.querySelector(".grid > div") as HTMLElement;
-    expect(card.className).toContain("min-h-[38px]");
-    expect(card.style.minHeight).toBe("38px");
+    const row = container.querySelector(".grid > div .flex") as HTMLElement;
+    expect(row.className).toContain("h-[40px]");
+    expect(row.className).toContain("pr-[14px]");
   });
 
   it("auto-clears multiple toasts sequentially without freezing when 3 or more are shown", async () => {
@@ -474,6 +481,47 @@ describe("Toast Batches & Stacking", () => {
     expect(accept).toHaveBeenCalledTimes(1);
     expect(closed).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain("Kira");
+  });
+
+  it("keeps a toast whose action asks for it and swaps in its panel", async () => {
+    const opened = vi.fn();
+    const closed = vi.fn();
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+    const options = {
+      id: "pile",
+      duration: TOAST_PERSISTENT,
+      onDismiss: closed,
+      actions: [{ label: "View", keep: true, onClick: opened }],
+    };
+    await act(async () => {
+      showToast("12 new", options);
+    });
+    await act(async () => {
+      container.querySelector("button")!.click();
+    });
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(closed).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("12 new");
+
+    await act(async () => {
+      showToast("12 new", { ...options, panel: <p>All of them</p> });
+    });
+    expect(container.textContent).toContain("All of them");
+    expect(container.querySelector("[data-toast-panel]")).not.toBeNull();
+
+    await act(async () => {
+      showToast("Copied", "checkmark");
+    });
+    expect(container.textContent).toContain("Copied");
+    expect(container.textContent).toContain("All of them");
   });
 
   it("opens profile on toast click without dismissing the notification", async () => {

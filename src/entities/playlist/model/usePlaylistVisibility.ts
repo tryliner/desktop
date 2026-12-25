@@ -49,30 +49,17 @@ export function usePlaylistVisibility() {
       title?: string,
       coverUrl?: string,
     ) => {
-      const copy = () =>
-        openShare({
+      openShare(
+        {
           kind: "playlist",
           itemId: id,
           title: title ?? "",
           artworkUrl: coverUrl,
-        });
-      if (isPublic) {
-        copy();
-        return;
-      }
-      showToast(t("playlist.share_private"), "info", {
-        id: `playlist-share-private-${id}`,
-        description: title || undefined,
-        action: {
-          label: t("playlist.make_public"),
-          onClick: () =>
-            void changeVisibility(id, true, { quiet: true }).then(
-              (done) => done && copy(),
-            ),
         },
-      });
+        { isPrivate: !isPublic },
+      );
     },
-    [changeVisibility, t],
+    [],
   );
 
   return { changeVisibility, sharePlaylist };

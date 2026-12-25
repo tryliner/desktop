@@ -1,7 +1,5 @@
 import { create } from "zustand";
 import type { SharedItem } from "@/shared/api/endpoints/shares";
-import { buildShareUrl } from "@/shared/utils/share";
-import { showToast } from "@/shared/ui/Toast";
 
 const MAX_TEXT = 300;
 const MAX_ARTWORK_URL = 500;
@@ -9,12 +7,16 @@ const MAX_ARTWORK_URL = 500;
 interface ShareState {
   open: boolean;
   item: SharedItem | null;
+  isPrivate: boolean;
+  session: number;
   close: () => void;
 }
 
 export const useShareStore = create<ShareState>()((set) => ({
   open: false,
   item: null,
+  isPrivate: false,
+  session: 0,
   close: () => set({ open: false }),
 }));
 
@@ -32,14 +34,14 @@ function sendable(item: SharedItem): SharedItem {
   };
 }
 
-export function openShare(item: SharedItem, failureMessage?: string): void {
-  if (!navigator.clipboard) return;
-  void Promise.resolve(
-    navigator.clipboard.writeText(buildShareUrl(item.kind, item.itemId)),
-  ).then(
-    () => useShareStore.setState({ open: true, item: sendable(item) }),
-    () => {
-      if (failureMessage) showToast(failureMessage, "error");
-    },
-  );
+export function openShare(
+  item: SharedItem,
+  { isPrivate = false }: { isPrivate?: boolean } = {},
+): void {
+  useShareStore.setState((state) => ({
+    open: true,
+    item: sendable(item),
+    isPrivate,
+    session: state.session + 1,
+  }));
 }

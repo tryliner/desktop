@@ -460,7 +460,6 @@
     "queue": "File d'attente",
     "lyrics": "Paroles",
     "report_lyrics": {
-      "menu": "Signaler les paroles",
       "title": "Signaler les paroles",
       "wrong_song": "Mauvais titre",
       "wrong_song_hint": "Ces paroles sont celles d'un autre titre",
@@ -584,21 +583,7 @@
     "eq_preset_smooth": "Doux",
     "eq_preset_smooth_hint": "Adoucit les aigus agressifs pour une écoute prolongée",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Voix soyeuses sur des basses rondes et chaleureuses",
-    "report_lyrics": {
-      "title": "Signaler les paroles",
-      "wrong_song": "Mauvais titre",
-      "wrong_song_hint": "Ces paroles sont celles d'un autre titre",
-      "wrong_words": "Paroles erronées",
-      "wrong_words_hint": "Des mots sont faux ou manquants",
-      "out_of_sync": "Désynchronisées",
-      "out_of_sync_hint": "Les paroles sont en avance ou en retard",
-      "note": "Ajouter un détail (facultatif)",
-      "send": "Envoyer",
-      "sent": "Merci, les modérateurs vont vérifier ces paroles",
-      "error": "L'envoi a échoué. Réessaie.",
-      "limit": "Trop de signalements. Réessaie plus tard."
-    }
+    "eq_preset_rnb_hint": "Voix soyeuses sur des basses rondes et chaleureuses"
   },
   "playlist": {
     "cover": {
@@ -627,7 +612,6 @@
     "made_public": "La playlist est publique",
     "made_private": "La playlist est privée",
     "visibility_failed": "Impossible de modifier la visibilité de la playlist",
-    "share_private": "Rends la playlist publique pour la partager",
     "playlist": "Playlist",
     "liked_songs": "Titres aimés",
     "untitled_playlist": "Playlist sans titre",

@@ -406,7 +406,6 @@
     "next": "Berikutnya",
     "repeat": "Ulangi",
     "report_lyrics": {
-      "menu": "Laporkan lirik",
       "title": "Laporkan lirik",
       "wrong_song": "Lagu salah",
       "wrong_song_hint": "Ini lirik lagu lain",
@@ -464,21 +463,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Reverb",
     "reverb_hint": "Ruang atmosferik & kedalaman ambient",
-    "reverb_amount": "Reverb",
-    "report_lyrics": {
-      "title": "Laporkan lirik",
-      "wrong_song": "Lagu salah",
-      "wrong_song_hint": "Ini lirik lagu lain",
-      "wrong_words": "Kata salah",
-      "wrong_words_hint": "Beberapa kata salah atau hilang",
-      "out_of_sync": "Tidak sinkron",
-      "out_of_sync_hint": "Lirik terlalu cepat atau lambat",
-      "note": "Tambahkan detail (opsional)",
-      "send": "Kirim",
-      "sent": "Terima kasih, moderator akan memeriksa lirik ini",
-      "error": "Gagal mengirim. Coba lagi.",
-      "limit": "Terlalu banyak laporan. Coba lagi nanti."
-    }
+    "reverb_amount": "Reverb"
   },
   "playlist": {
     "cover": {
@@ -507,7 +492,6 @@
     "made_public": "Playlist kini publik",
     "made_private": "Playlist kini pribadi",
     "visibility_failed": "Gagal mengubah visibilitas playlist",
-    "share_private": "Jadikan playlist publik untuk membagikannya",
     "playlist": "Playlist",
     "liked_songs": "Lagu yang disukai",
     "untitled_playlist": "Playlist Tanpa Judul",

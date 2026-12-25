@@ -408,7 +408,6 @@
     "queue": "Kolejka",
     "lyrics": "Tekst",
     "report_lyrics": {
-      "menu": "Zgłoś tekst",
       "title": "Zgłoś tekst",
       "wrong_song": "Inny utwór",
       "wrong_song_hint": "To tekst innego utworu",
@@ -468,21 +467,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Pogłos",
     "reverb_hint": "Przestrzeń i głębia brzmienia",
-    "reverb_amount": "Pogłos",
-    "report_lyrics": {
-      "title": "Zgłoś tekst",
-      "wrong_song": "Inny utwór",
-      "wrong_song_hint": "To tekst innego utworu",
-      "wrong_words": "Błędne słowa",
-      "wrong_words_hint": "Część słów jest błędna lub brakuje",
-      "out_of_sync": "Niezsynchronizowany",
-      "out_of_sync_hint": "Tekst się spieszy albo spóźnia",
-      "note": "Dodaj szczegóły (opcjonalnie)",
-      "send": "Wyślij",
-      "sent": "Dzięki, moderatorzy sprawdzą ten tekst",
-      "error": "Nie udało się wysłać. Spróbuj ponownie.",
-      "limit": "Za dużo zgłoszeń. Spróbuj później."
-    }
+    "reverb_amount": "Pogłos"
   },
   "playlist": {
     "cover": {
@@ -511,7 +496,6 @@
     "made_public": "Playlista jest teraz publiczna",
     "made_private": "Playlista jest teraz prywatna",
     "visibility_failed": "Nie udało się zmienić widoczności playlisty",
-    "share_private": "Ustaw playlistę jako publiczną, aby ją udostępnić",
     "playlist": "Playlista",
     "liked_songs": "Polubione utwory",
     "untitled_playlist": "Playlista bez nazwy",

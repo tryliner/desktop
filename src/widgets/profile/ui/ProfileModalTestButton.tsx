@@ -76,19 +76,16 @@ function OwnProfileButton({ user }: { user: PublicUser }) {
   const username = profile.username;
   const shareProfile = useMemo(
     () =>
-      username && navigator.clipboard
+      username
         ? () =>
-            openShare(
-              {
-                kind: "profile",
-                itemId: username,
-                title: profile.displayName || username,
-                subtitle: `@${username}`,
-              },
-              t("profile.share_failed"),
-            )
+            openShare({
+              kind: "profile",
+              itemId: username,
+              title: profile.displayName || username,
+              subtitle: `@${username}`,
+            })
         : undefined,
-    [username, profile.displayName, t],
+    [username, profile.displayName],
   );
 
   const connectDiscord = useCallback(() => {

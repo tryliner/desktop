@@ -9,7 +9,6 @@ import { refreshLibrary } from "@/shared/cache/libraryCache";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 
-import { buildShareUrl } from "@/shared/utils/share";
 import { useShareStore } from "@/shared/share/shareStore";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,12 +44,6 @@ vi.mock("@/languages", () => ({
 }));
 
 const ID = "7a1f0e7e-3b7c-4c55-9a43-1f1c4ab8e0de";
-const LINK = buildShareUrl("playlist", ID);
-
-const flush = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-  });
 
 describe("usePlaylistVisibility", () => {
   let container: HTMLDivElement;
@@ -76,34 +69,23 @@ describe("usePlaylistVisibility", () => {
     act(() => root.unmount());
   });
 
-  it("copies the link of a public playlist and opens the share modal", async () => {
-    hook.sharePlaylist(ID, true, "Mine");
-    await flush();
-    expect(writeText).toHaveBeenCalledWith(LINK);
-    expect(useShareStore.getState()).toMatchObject({
-      open: true,
-      item: { kind: "playlist", itemId: ID, title: "Mine" },
-    });
-  });
-
-  it("copies nothing for a private playlist and offers to make it public", async () => {
-    (api.setPlaylistVisibility as any).mockResolvedValue({ isPublic: true });
-    hook.sharePlaylist(ID, false, "Mine");
-    expect(writeText).not.toHaveBeenCalled();
-    const [message, variant, options] = (showToast as any).mock.calls[0];
-    expect(message).toBe("playlist.share_private");
-    expect(variant).toBe("info");
-    expect(options.action.label).toBe("playlist.make_public");
-
-    act(() => options.action.onClick());
-    await flush();
-    expect(api.setPlaylistVisibility).toHaveBeenCalledWith(ID, true);
-    expect(writeText).toHaveBeenCalledWith(LINK);
-    expect(useShareStore.getState().open).toBe(true);
-    expect(
-      (showToast as any).mock.calls.map((call: unknown[]) => call[0]),
-    ).toEqual(["playlist.share_private"]);
-  });
+  it.each([
+    [true, false],
+    [false, true],
+    [undefined, true],
+  ])(
+    "opens the share window without copying, public %s",
+    (isPublic, isPrivate) => {
+      hook.sharePlaylist(ID, isPublic, "Mine");
+      expect(writeText).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+      expect(useShareStore.getState()).toMatchObject({
+        open: true,
+        isPrivate,
+        item: { kind: "playlist", itemId: ID, title: "Mine" },
+      });
+    },
+  );
 
   it("shows the change at once and keeps what the server answers", async () => {
     (api.setPlaylistVisibility as any).mockResolvedValue({ isPublic: true });

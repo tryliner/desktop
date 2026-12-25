@@ -112,13 +112,13 @@ export function getNotificationIconColor(
     case "success":
     case "checkmark":
     case "check":
-      return "#34A853";
+      return "var(--accent-brand-text)";
     case "error":
-      return "#EA4335";
+      return "var(--accent-primary)";
     case "loading":
     case "loader":
     case "spinner":
-      return "#4285F4";
+      return "var(--text-secondary)";
     case "info":
     default:
       return undefined;

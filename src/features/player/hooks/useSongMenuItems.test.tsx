@@ -83,7 +83,7 @@ describe("useSongMenuItems", () => {
     return () => result;
   }
 
-  it("includes share item for a standard track and copies track link to clipboard", async () => {
+  it("includes share item for a standard track and opens the share window", async () => {
     const getResult = renderHookHelper({
       id: "track-123",
       title: "Tarde o temprano",
@@ -100,9 +100,7 @@ describe("useSongMenuItems", () => {
       shareItem?.onClick?.();
     });
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://liner.wtf/t/track-123",
-    );
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     await act(async () => {});
     expect(useShareStore.getState()).toMatchObject({
       open: true,
@@ -136,9 +134,7 @@ describe("useSongMenuItems", () => {
       shareItem?.onClick?.();
     });
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://liner.wtf/t/track-456",
-    );
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 
   it("includes share item for non-track entities (e.g. album)", () => {
@@ -160,9 +156,7 @@ describe("useSongMenuItems", () => {
       shareItem?.onClick?.();
     });
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://liner.wtf/al/album-789",
-    );
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 
   it("adds a remove-from-queue entry only for queue rows", () => {

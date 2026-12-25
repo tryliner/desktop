@@ -1,1 +1,1 @@
-export { useSharesStore } from "./store/sharesStore";
+export { selectWaitingShares, useSharesStore } from "./store/sharesStore";

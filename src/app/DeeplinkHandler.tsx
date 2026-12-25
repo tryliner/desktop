@@ -9,6 +9,8 @@ import {
   onOpenProfileRequest,
   requestOpenOwnProfile,
 } from "@/shared/utils/openProfile";
+import { useTranslation } from "@/languages";
+import { showToast } from "@/shared/ui";
 import { onOpenSharedRequest } from "@/shared/utils/openShared";
 
 interface DeeplinkTarget {
@@ -18,6 +20,7 @@ interface DeeplinkTarget {
 
 // opens shared entities arriving via liner:// deeplinks (main pre-validates)
 export default function DeeplinkHandler() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   // a shared profile opens as a modal over whatever page is showing, so it is not a route
@@ -79,7 +82,7 @@ export default function DeeplinkHandler() {
               break;
           }
         } catch {
-          return;
+          showToast(t("share.gone"), "error");
         }
       })();
     };
@@ -92,7 +95,7 @@ export default function DeeplinkHandler() {
       off?.();
       offShared();
     };
-  }, [navigate, openProfile, joinRoom]);
+  }, [navigate, openProfile, joinRoom, t]);
 
   useEffect(() => onOpenProfileRequest(openProfile), [openProfile]);
 

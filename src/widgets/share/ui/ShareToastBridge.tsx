@@ -1,51 +1,159 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
+import PlayIcon from "~icons/ph/play-fill";
+import { useShallow } from "zustand/react/shallow";
 import { personName } from "@/features/friends";
+import { selectWaitingShares, useSharesStore } from "@/features/share";
 import { useTranslation } from "@/languages";
-import { TOAST_PERSISTENT, UserAvatar, useToast } from "@/shared/ui";
-import { requestOpenProfile } from "@/shared/utils/openProfile";
-import { requestOpenShared } from "@/shared/utils/openShared";
-import { useSharesStore } from "@/features/share";
+import { usePlayerStore } from "@/shared/playback/engine/playerEngine";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import {
+  TOAST_PERSISTENT,
+  dismissToast,
+  showToast,
+  type ToastAction,
+} from "@/shared/ui";
+import { useShareActions } from "../model/useShareActions";
+import { ShareCover, ShareFaces } from "./ShareCover";
+import { SharePile } from "./SharePile";
 
-const toastId = (id: string) => `share:${id}`;
+const TOAST_ID = "shares";
+
+function useFoldAway(active: boolean, fold: () => void) {
+  useEffect(() => {
+    if (!active) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target?.closest?.("[data-toast]")) fold();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      fold();
+    };
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [active, fold]);
+}
 
 export function ShareToastBridge() {
-  const { t } = useTranslation();
-  const { toast, dismiss } = useToast();
-  const items = useSharesStore((state) => state.items);
-  const shown = useRef(new Set<string>());
+  const { t, locale } = useTranslation();
+  const shares = useSharesStore(useShallow(selectWaitingShares));
+  const freshId = useSharesStore((state) => state.freshId);
+  const locked = usePlayerStore((state) => state.transportLocked);
+  const { open, enqueue, keep } = useShareActions();
+  const [wantsAll, setWantsAll] = useState(false);
+  const newest = shares[0];
+  const liked = useIsTrackLiked(newest?.itemId);
+  const isPile = shares.length > 1;
+
+  if (wantsAll && !isPile) setWantsAll(false);
+  const fold = useCallback(() => setWantsAll(false), []);
+  useFoldAway(wantsAll, fold);
 
   useEffect(() => {
-    const { close } = useSharesStore.getState();
-    const current = new Set(items.map((item) => item.id));
-    for (const id of shown.current) {
-      if (current.has(id)) continue;
-      dismiss(toastId(id));
-      shown.current.delete(id);
+    if (!newest) {
+      dismissToast(TOAST_ID);
+      return;
     }
 
-    for (const share of [...items].reverse()) {
-      const { actor } = share;
-      const profileRef = actor.username || actor.id;
-      const name = share.subtitle
-        ? `${share.title} — ${share.subtitle}`
-        : share.title;
+    const isTrack = newest.kind === "track";
+    const sameSender = shares.every(
+      ({ actor }) => actor.id === newest.actor.id,
+    );
+    const base = {
+      id: TOAST_ID,
+      duration: TOAST_PERSISTENT,
+      panel: wantsAll ? <SharePile /> : undefined,
+      onDismiss: () => {
+        const store = useSharesStore.getState();
+        if (selectWaitingShares(store).length > 1) store.tuckAll();
+        else store.closeAll();
+      },
+    };
 
-      toast(personName(actor) || t("notifications.someone"), {
-        id: toastId(share.id),
-        duration: TOAST_PERSISTENT,
-        icon: <UserAvatar user={actor} size={20} className="border-0" />,
-        description: `${t(`share.kind_${share.kind}`)}: ${name}`,
-        onClick: () => requestOpenProfile(profileRef),
-        action: {
-          label: t("share.open"),
-          onClick: () =>
-            requestOpenShared({ type: share.kind, id: share.itemId }),
-        },
-        onDismiss: () => void close(share.id),
+    if (isPile && !sameSender && freshId !== newest.id) {
+      const message = t("share.pile", { count: shares.length });
+      const senders = [...new Set(shares.map(({ actor }) => actor.id))];
+      showToast(message, {
+        ...base,
+        look: [message.replace(/\d/g, "#"), ...senders.slice(0, 3)].join(" "),
+        icon: <ShareFaces shares={shares} />,
+        actions: [
+          {
+            label: t("share.look"),
+            primary: true,
+            keep: true,
+            onClick: () => setWantsAll(true),
+          },
+        ],
       });
-      shown.current.add(share.id);
+      return;
     }
-  }, [items, t, toast, dismiss]);
+
+    const lead: ToastAction[] = [];
+    if (isTrack && locked) {
+      if (!liked) {
+        lead.push({
+          label: t("share.keep"),
+          keep: true,
+          onClick: () => keep(newest),
+        });
+      }
+    } else {
+      lead.push({
+        label: t(isTrack ? "share.listen" : "share.open"),
+        icon: isTrack ? <PlayIcon width={13} height={13} /> : undefined,
+        primary: true,
+        keep: true,
+        onClick: () => open(newest),
+      });
+    }
+    if (isPile) {
+      lead.push({
+        label: t("share.show_all"),
+        keep: true,
+        onClick: () => setWantsAll(true),
+      });
+    } else if (isTrack && !locked) {
+      lead.push({
+        label: t("share.queue"),
+        keep: true,
+        onClick: () => void enqueue(newest),
+      });
+    }
+
+    const name = personName(newest.actor) || t("notifications.someone");
+    const tail = isPile
+      ? t("share.and_more", { count: shares.length - 1 })
+      : isTrack && locked
+        ? t("share.host_plays")
+        : t(`share.kind_${newest.kind}`).toLocaleLowerCase(locale);
+
+    showToast(newest.title, {
+      ...base,
+      look: `${newest.id}:${newest.createdAt}`,
+      description: `${name} · ${tail}`,
+      art: <ShareCover share={newest} size={34} face={16} />,
+      actions: lead,
+    });
+  }, [
+    shares,
+    newest,
+    isPile,
+    freshId,
+    locked,
+    liked,
+    wantsAll,
+    t,
+    locale,
+    open,
+    enqueue,
+    keep,
+  ]);
 
   return null;
 }

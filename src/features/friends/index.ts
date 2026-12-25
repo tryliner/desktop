@@ -13,6 +13,7 @@ export { FriendsModalShell } from "./ui/FriendsModalShell";
 export { RoomInviteModal } from "./ui/RoomInviteModal";
 export { PersonList } from "./ui/PersonList";
 export type { FriendEntry, FriendPerson } from "./model/types";
-export { formatAgo } from "./lib/format";
+export { formatAgo, matchesQuery } from "./lib/format";
+export { useOnlineFirstFriends } from "./hooks/useOnlineFirstFriends";
 export { useFriendsStore } from "./store/useFriendsStore";
 export { openPersonProfile } from "./lib/openPersonProfile";

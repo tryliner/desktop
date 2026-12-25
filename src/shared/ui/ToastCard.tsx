@@ -1,79 +1,61 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { motion, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue } from "framer-motion";
+import { cn } from "@/shared/lib";
+import {
+  MORPH_SPRING,
+  MorphLayer,
+  useMorphSize,
+  type MorphSize,
+} from "./Morph";
 import { renderNotificationIcon, getNotificationIconColor } from "./toastIcons";
 import { type Toast } from "./Toast";
 
 const SWIPE_DISMISS_OFFSET_Y = -12;
 const SWIPE_DISMISS_VELOCITY_Y = -120;
 
-export function NotificationCard({
+const DECK_OFFSETS = [0, 7, 14];
+const DECK_SCALES = [1, 0.96, 0.92];
+const DECK_SURFACES = [
+  "bg-[#e6e6eb] dark:bg-[#1a1a1b]",
+  "bg-[#dedee3] dark:bg-[#151516]",
+  "bg-[#d6d6db] dark:bg-[#111112]",
+];
+
+function lookOf(item: Toast): string {
+  if (item.panel) return "panel";
+  const icon = typeof item.icon === "string" ? item.icon : item.variant;
+  const labels = item.actions.map((action) => action.label).join("|");
+  if (item.look) return [item.look, item.description, labels].join("\n");
+  return [icon, item.message, item.description, labels]
+    .join("\n")
+    .replace(/\d/g, "#");
+}
+
+function ToastRow({
   item,
-  index,
-  isTop,
-  activeCardWidth,
-  activeCardHeight,
-  onDeckHover,
-  onMeasureActive,
+  onOpen,
   onDismiss,
 }: {
   item: Toast;
-  index: number;
-  isTop: boolean;
-  activeCardWidth: number | null;
-  activeCardHeight: number | null;
-  onDeckHover?: (hovered: boolean) => void;
-  onMeasureActive: (w: number, h: number) => void;
+  onOpen: () => void;
   onDismiss: () => void;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const didDragRef = useRef(false);
-  const y = useMotionValue(0);
-
-  useLayoutEffect(() => {
-    if (!isTop || !cardRef.current) return;
-    const el = cardRef.current;
-    if (el.offsetWidth > 0 || el.offsetHeight > 0) {
-      onMeasureActive(el.offsetWidth, el.offsetHeight);
-    }
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      if (
-        cardRef.current &&
-        (cardRef.current.offsetWidth > 0 || cardRef.current.offsetHeight > 0)
-      ) {
-        onMeasureActive(
-          cardRef.current.offsetWidth,
-          cardRef.current.offsetHeight,
-        );
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isTop, onMeasureActive]);
-
-  const dismiss = useCallback(() => {
-    item.onDismiss?.();
-    onDismiss();
-  }, [item, onDismiss]);
-
-  const shiftY = item.inSettings ? -19 : 0;
-  const yOffset = (index === 0 ? 0 : index === 1 ? 8 : 15) + shiftY;
-  const scale = index === 0 ? 1 : index === 1 ? 0.96 : 0.92;
-  const opacity = index === 0 ? 1 : index === 1 ? 0.95 : 0.75;
-  const zIndex = 30 - index * 10;
-  const resolvedAction = item.action ?? item.button;
-  const actorContent = (
+  const tall = Boolean(item.art);
+  const actor = (
     <>
+      {item.art ?? (
+        <span
+          className="flex shrink-0 items-center justify-center text-text-secondary"
+          style={{ color: getNotificationIconColor(item.variant, item.icon) }}
+        >
+          {renderNotificationIcon(item.variant, item.icon)}
+        </span>
+      )}
       <span
-        className="flex shrink-0 items-center justify-center text-text-tertiary"
-        style={{ color: getNotificationIconColor(item.variant, item.icon) }}
-      >
-        {renderNotificationIcon(item.variant, item.icon)}
-      </span>
-      <span
-        className={`block min-w-0 ${
-          item.description ? "max-w-[220px]" : "max-w-[380px]"
-        } shrink-0 truncate text-text-primary text-body font-[600] leading-tight`}
+        className={cn(
+          "block min-w-0 shrink-0 truncate text-[13.5px] leading-[18px] font-[600] text-text-primary tabular-nums",
+          item.description ? "max-w-[220px]" : "max-w-[380px]",
+        )}
       >
         {item.message}
       </span>
@@ -81,33 +63,147 @@ export function NotificationCard({
   );
 
   return (
+    <div
+      className={cn(
+        "flex items-center gap-[10px]",
+        tall ? "h-[46px]" : "h-[40px]",
+        item.onClick || tall ? "pl-[6px]" : "pl-[12px]",
+        item.actions.length > 0 ? "pr-[5px]" : "pr-[14px]",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-[6px]">
+        {item.onClick ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex h-[30px] shrink-0 cursor-pointer items-center gap-[8px] rounded-[9px] border-0 bg-transparent pr-[8px] pl-[6px] text-left transition-[background-color,scale] duration-150 hover:bg-fill active:scale-[0.97]"
+          >
+            {actor}
+          </button>
+        ) : (
+          <div
+            className={cn(
+              "flex shrink-0 items-center",
+              tall ? "gap-[14px]" : "gap-[8px]",
+            )}
+          >
+            {actor}
+          </div>
+        )}
+        {item.description && (
+          <span className="block max-w-[260px] min-w-0 truncate text-[13px] leading-[18px] font-[500] text-text-secondary tabular-nums">
+            <span aria-hidden>· </span>
+            {item.description}
+          </span>
+        )}
+      </div>
+      {item.actions.length > 0 && (
+        <div className="flex shrink-0 items-center gap-[4px]">
+          {item.actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              onClick={() => {
+                action.onClick();
+                if (!action.keep) onDismiss();
+              }}
+              className={cn(
+                "inline-flex shrink-0 cursor-pointer items-center justify-center gap-[6px] rounded-[9px] border-0 px-[12px] text-[13px] font-[600] whitespace-nowrap transition-[background-color,opacity,scale] duration-150 active:scale-[0.96]",
+                tall ? "h-[34px]" : "h-[30px]",
+                action.primary
+                  ? "bg-btn-primary-bg text-btn-primary-text hover:opacity-90"
+                  : "bg-fill text-text-primary hover:bg-fill-strong",
+              )}
+            >
+              {action.icon}
+              <span>{action.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function NotificationCard({
+  item,
+  index,
+  offset,
+  activeSize,
+  onDeckHover,
+  onMeasureActive,
+  onDismiss,
+}: {
+  item: Toast;
+  index: number;
+  offset: number;
+  activeSize: MorphSize | null;
+  onDeckHover?: (hovered: boolean) => void;
+  onMeasureActive: (size: MorphSize) => void;
+  onDismiss: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const didDragRef = useRef(false);
+  const naturalRef = useRef<{ look: string; size: MorphSize } | null>(null);
+  const y = useMotionValue(0);
+  const { resize, isMorphing } = useMorphSize(cardRef);
+
+  const isPanel = Boolean(item.panel);
+  const isFront = index === 0 || isPanel;
+  const look = lookOf(item);
+
+  const handleSize = useCallback(
+    (size: MorphSize) => {
+      if (size.width === 0) return;
+      const flows =
+        isPanel && naturalRef.current?.look === look && !isMorphing();
+      naturalRef.current = { look, size };
+      if (!isFront) return;
+      resize(size, flows);
+      if (!isPanel) onMeasureActive(size);
+    },
+    [isFront, isPanel, isMorphing, look, onMeasureActive, resize],
+  );
+
+  useLayoutEffect(() => {
+    const natural = naturalRef.current?.size;
+    if (isFront) {
+      if (!natural) return;
+      resize(natural);
+      if (!isPanel) onMeasureActive(natural);
+    } else if (activeSize ?? natural) {
+      resize((activeSize ?? natural)!);
+    }
+  }, [isFront, isPanel, activeSize, onMeasureActive, resize]);
+
+  const dismiss = useCallback(() => {
+    item.onDismiss?.();
+    onDismiss();
+  }, [item, onDismiss]);
+
+  const shiftY = item.inSettings ? -19 : 0;
+  const rank = isPanel ? 0 : index;
+  const restY = DECK_OFFSETS[rank]! + offset + shiftY;
+  const scale = DECK_SCALES[rank]!;
+
+  return (
     <motion.div
       ref={cardRef}
-      layout
+      role="status"
       initial={
-        index === 0
-          ? { opacity: 0, y: -20 + shiftY, scale: 0.95 }
-          : { opacity: 0, y: yOffset, scale }
+        isFront
+          ? { opacity: 0, y: restY - 20, scale: 0.95 }
+          : { opacity: 0, y: restY, scale }
       }
-      animate={{
-        opacity,
-        y: yOffset,
-        scale,
-        transition: {
-          type: "spring",
-          stiffness: 480,
-          damping: 38,
-          mass: 0.8,
-        },
-      }}
+      animate={{ opacity: 1, y: restY, scale, transition: MORPH_SPRING }}
       exit={{
         opacity: 0,
-        y: -48 + shiftY,
-        scale: 0.92,
+        y: isFront ? restY - 48 : restY - 8,
+        scale: scale - 0.08,
         transition: { duration: 0.18, ease: "easeIn" },
       }}
-      drag={index === 0 ? "y" : false}
-      dragConstraints={{ top: 0, bottom: 0 }}
+      drag={isFront && !isPanel ? "y" : false}
+      dragConstraints={{ top: restY, bottom: restY }}
       dragElastic={{ top: 0.85, bottom: 0.08 }}
       onDragStart={() => {
         didDragRef.current = true;
@@ -129,72 +225,50 @@ export function NotificationCard({
       onMouseEnter={() => onDeckHover?.(true)}
       onMouseLeave={() => onDeckHover?.(false)}
       data-no-window-drag
-      className={`relative flex items-center gap-[8px] rounded-item bg-bg-elevated ${
-        item.onClick ? "pl-[5px]" : "pl-[12px]"
-      } ${resolvedAction ? "pr-[5px]" : "pr-[12px]"} py-[5px] min-h-[38px] box-border ${
-        index === 0
-          ? `pointer-events-auto ${
-              item.onClick ? "cursor-default" : "cursor-grab"
-            } active:cursor-grabbing`
-          : "pointer-events-none select-none"
-      }`}
+      data-toast-panel={isPanel ? "" : undefined}
+      className={cn(
+        "relative box-border overflow-hidden transition-[background-color,border-radius] duration-200",
+        isPanel
+          ? "rounded-[18px] bg-[#ececf0] dark:bg-[#1f1f21]"
+          : `rounded-[14px] ${DECK_SURFACES[rank]}`,
+        isFront ? "pointer-events-auto" : "pointer-events-none select-none",
+        isFront &&
+          !isPanel &&
+          (item.onClick ? "cursor-default" : "cursor-grab") +
+            " active:cursor-grabbing",
+      )}
       style={{
         y,
         gridArea: "1 / 1",
-        zIndex,
+        zIndex: isPanel ? 5 : 30 - index * 10,
         transformOrigin: "bottom center",
-        maxWidth: "min(520px, calc(100vw - 32px))",
-        minHeight: "38px",
-        width:
-          index > 0 && activeCardWidth ? `${activeCardWidth}px` : undefined,
-        height:
-          index > 0 && activeCardHeight ? `${activeCardHeight}px` : undefined,
       }}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-[6px]">
-        {item.onClick ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (didDragRef.current) return;
-              item.onClick?.();
-            }}
-            className="flex h-[28px] min-w-0 shrink items-center gap-[8px] rounded-lg pl-[6px] pr-[10px] border-0 bg-transparent text-left cursor-pointer transition-all hover:bg-border-alpha-14 active:scale-[0.96]"
+      <div
+        className={cn(
+          "transition-opacity duration-150",
+          isFront ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <AnimatePresence initial={false}>
+          <MorphLayer
+            key={look}
+            onSize={handleSize}
+            className="w-max"
+            style={{ maxWidth: "min(560px, calc(100vw - 32px))" }}
           >
-            {actorContent}
-          </button>
-        ) : (
-          <div className="flex min-w-0 shrink items-center gap-[8px]">
-            {actorContent}
-          </div>
-        )}
-        {item.description && (
-          <>
-            <span
-              aria-hidden
-              className="shrink-0 text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]"
-            >
-              ·
-            </span>
-            <span className="block min-w-0 max-w-[260px] truncate text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]">
-              {item.description}
-            </span>
-          </>
-        )}
+            {item.panel ?? (
+              <ToastRow
+                item={item}
+                onOpen={() => {
+                  if (!didDragRef.current) item.onClick?.();
+                }}
+                onDismiss={dismiss}
+              />
+            )}
+          </MorphLayer>
+        </AnimatePresence>
       </div>
-      {resolvedAction && (
-        <button
-          type="button"
-          onClick={() => {
-            resolvedAction.onClick?.();
-            dismiss();
-          }}
-          className="inline-flex shrink-0 items-center justify-center gap-[4px] px-[10px] h-[28px] rounded-lg text-[12.5px] font-[600] bg-border-alpha-14 hover:bg-border-alpha-33 text-text-primary active:scale-[0.96] transition-all border-0 cursor-pointer"
-        >
-          {resolvedAction.icon && <span>{resolvedAction.icon}</span>}
-          <span>{resolvedAction.label}</span>
-        </button>
-      )}
     </motion.div>
   );
 }

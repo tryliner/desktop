@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AnimatePresence } from "framer-motion";
 import ScrollableText from "./ScrollableText";
+import type { MorphSize } from "./Morph";
 import { NotificationCard } from "./ToastCard";
 
 export type ToastVariant =
@@ -18,6 +19,8 @@ export interface ToastAction {
   label: string;
   onClick: () => void;
   icon?: React.ReactNode;
+  primary?: boolean;
+  keep?: boolean;
 }
 
 export interface ToastOptions {
@@ -26,7 +29,11 @@ export interface ToastOptions {
   description?: string;
   action?: ToastAction;
   button?: ToastAction;
+  actions?: ToastAction[];
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
+  art?: React.ReactNode;
+  look?: string;
+  panel?: React.ReactNode;
   onClick?: () => void;
   onDismiss?: () => void;
   inSettings?: boolean;
@@ -38,9 +45,11 @@ export interface Toast {
   variant: ToastVariant;
   duration: number;
   description?: string;
-  action?: ToastAction;
-  button?: ToastAction;
+  actions: ToastAction[];
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
+  art?: React.ReactNode;
+  look?: string;
+  panel?: React.ReactNode;
   onClick?: () => void;
   onDismiss?: () => void;
   inSettings?: boolean;
@@ -134,6 +143,12 @@ export const TOAST_PERSISTENT = 999999;
 
 const MAX_BATCH_SIZE = 6;
 
+const PANEL_GAP = 24;
+
+function labelsOf(item: Toast): string {
+  return item.actions.map((action) => action.label).join("|");
+}
+
 function trimDeck(list: Toast[]): Toast[] {
   const next = [...list];
   for (let i = next.length - 1; i >= 0 && next.length > MAX_BATCH_SIZE; i--) {
@@ -195,6 +210,7 @@ export function ToastProvider({
         options?.icon === "loader";
       const duration = options?.duration ?? (isLoader ? 999999 : DURATION);
       const inSettings = options?.inSettings ?? isInSettings();
+      const single = options?.action ?? options?.button;
 
       setToasts((current) => {
         const idx = current.findIndex((t) => t.id === id);
@@ -204,9 +220,11 @@ export function ToastProvider({
           variant,
           duration,
           description: options?.description,
-          action: options?.action ?? options?.button,
-          button: options?.button ?? options?.action,
+          actions: options?.actions ?? (single ? [single] : []),
           icon: options?.icon,
+          art: options?.art,
+          look: options?.look,
+          panel: options?.panel,
           onClick: options?.onClick,
           onDismiss: options?.onDismiss,
           inSettings,
@@ -218,7 +236,9 @@ export function ToastProvider({
             prev.description === item.description &&
             prev.variant === item.variant &&
             prev.duration === item.duration &&
-            prev.action?.label === item.action?.label &&
+            prev.look === item.look &&
+            Boolean(prev.panel) === Boolean(item.panel) &&
+            labelsOf(prev) === labelsOf(item) &&
             Boolean(prev.onClick) === Boolean(item.onClick)
           ) {
             return current;
@@ -270,13 +290,16 @@ export function ToastProvider({
     };
   }, [toastCore, remove]);
 
-  const visibleToasts = toasts.slice(0, 3);
-  const [activeCardWidth, setActiveCardWidth] = useState<number | null>(null);
-  const [activeCardHeight, setActiveCardHeight] = useState<number | null>(null);
+  const panelToast = toasts.find((item) => item.panel);
+  const deck = toasts.filter((item) => item !== panelToast).slice(0, 3);
+  const [activeSize, setActiveSize] = useState<MorphSize | null>(null);
+  const panelOffset =
+    deck.length > 0 && activeSize ? activeSize.height + PANEL_GAP : 0;
 
-  const handleMeasureActive = useCallback((w: number, h: number) => {
-    if (w > 0) setActiveCardWidth((prev) => (prev === w ? prev : w));
-    if (h > 0) setActiveCardHeight((prev) => (prev === h ? prev : h));
+  const handleMeasureActive = useCallback((size: MorphSize) => {
+    setActiveSize((prev) =>
+      prev?.width === size.width && prev.height === size.height ? prev : size,
+    );
   }, []);
 
   const [deckHovered, setDeckHovered] = useState(false);
@@ -362,18 +385,17 @@ export function ToastProvider({
       {children}
       <div
         data-toast
-        className="fixed top-[44px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-none"
+        className="fixed inset-x-0 top-[44px] z-[9999] pointer-events-none"
       >
         <div className="relative grid grid-cols-1 grid-rows-1 items-start justify-items-center">
           <AnimatePresence>
-            {visibleToasts.map((item, index) => (
+            {(panelToast ? [...deck, panelToast] : deck).map((item, index) => (
               <NotificationCard
                 key={item.id}
                 item={item}
                 index={index}
-                isTop={index === 0}
-                activeCardWidth={activeCardWidth}
-                activeCardHeight={activeCardHeight}
+                offset={item === panelToast ? panelOffset : 0}
+                activeSize={activeSize}
                 onDeckHover={setDeckHovered}
                 onMeasureActive={handleMeasureActive}
                 onDismiss={() => remove(item.id)}

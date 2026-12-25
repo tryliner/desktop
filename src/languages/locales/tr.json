@@ -404,7 +404,6 @@
     "queue": "Sıra",
     "lyrics": "Şarkı sözleri",
     "report_lyrics": {
-      "menu": "Sözleri bildir",
       "title": "Sözleri bildir",
       "wrong_song": "Yanlış şarkı",
       "wrong_song_hint": "Bunlar başka bir şarkının sözleri",
@@ -464,21 +463,7 @@
     "preset_nightcore": "1.35x Nightcore",
     "reverb": "Yankı",
     "reverb_hint": "Atmosferik alan ve ortam derinliği",
-    "reverb_amount": "Yankı",
-    "report_lyrics": {
-      "title": "Sözleri bildir",
-      "wrong_song": "Yanlış şarkı",
-      "wrong_song_hint": "Bunlar başka bir şarkının sözleri",
-      "wrong_words": "Yanlış kelimeler",
-      "wrong_words_hint": "Bazı kelimeler yanlış veya eksik",
-      "out_of_sync": "Senkron değil",
-      "out_of_sync_hint": "Sözler erken veya geç geliyor",
-      "note": "Ayrıntı ekle (isteğe bağlı)",
-      "send": "Gönder",
-      "sent": "Teşekkürler, moderatörler sözleri kontrol edecek",
-      "error": "Gönderilemedi. Tekrar dene.",
-      "limit": "Çok fazla bildirim. Daha sonra dene."
-    }
+    "reverb_amount": "Yankı"
   },
   "playlist": {
     "cover": {
@@ -507,7 +492,6 @@
     "made_public": "Çalma listesi artık herkese açık",
     "made_private": "Çalma listesi artık gizli",
     "visibility_failed": "Çalma listesinin görünürlüğü değiştirilemedi",
-    "share_private": "Paylaşmak için çalma listesini herkese açık yap",
     "playlist": "Çalma listesi",
     "liked_songs": "Beğenilen şarkılar",
     "untitled_playlist": "Adsız Çalma Listesi",
