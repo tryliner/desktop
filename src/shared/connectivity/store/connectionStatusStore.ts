@@ -31,6 +31,8 @@ interface ConnectionStatusState {
   youtubeReachable: boolean;
   country: string | null;
   remoteMessage: Record<string, string> | null;
+  /** the last published status.json verdict, a human's word needs no second look */
+  remoteVerdict: string | null;
   checking: boolean;
   checkedAt: number | null;
   shownGroups: IssueGroup[];
@@ -53,6 +55,7 @@ export const useConnectionStatusStore = create<ConnectionStatusState>(
     youtubeReachable: true,
     country: null,
     remoteMessage: null,
+    remoteVerdict: null,
     checking: false,
     checkedAt: null,
     shownGroups: [],
@@ -73,6 +76,7 @@ export const useConnectionStatusStore = create<ConnectionStatusState>(
               probe.youtube !== null ? probe.youtube : get().youtubeReachable,
             country: probe.country ?? get().country,
             remoteMessage: probe.remoteStatus?.message ?? null,
+            remoteVerdict: probe.remoteStatus?.status ?? null,
             checkedAt: Date.now(),
           });
           return detected;

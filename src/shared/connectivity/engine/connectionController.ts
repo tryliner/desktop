@@ -13,12 +13,38 @@ const ONLINE_EVENT_SETTLE_MS = 1_500;
 const YOUTUBE_RECHECK_GAP_MS = 10 * 60_000;
 const ISSUE_POLL_MS = 25_000;
 const STATUS_TOAST_ID = "connection-status";
+// one slow or dropped probe is not an outage: ask again twice before scaring anyone
+const CONFIRM_GAPS_MS = [2_500, 5_000];
 
 let issuePollTimer: ReturnType<typeof setInterval> | null = null;
 let initialized = false;
 
 const translate = (key: string, params?: Record<string, string | number>) =>
   createTranslatorSync(getStoredLocale())(key, params);
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function needsConfirmation(issue: ConnectionIssue | null): boolean {
+  return issue === "api_outage" || issue === "isp_blocked_all";
+}
+
+/** A check whose bad verdicts are asked again, the last answer wins: a probe that comes back fine ends it. */
+async function checkConfirmed(
+  options: Parameters<
+    ReturnType<typeof useConnectionStatusStore.getState>["check"]
+  >[0],
+): Promise<ConnectionIssue | null> {
+  const store = useConnectionStatusStore.getState();
+  let detected = await store.check(options);
+  for (const gap of CONFIRM_GAPS_MS) {
+    if (!needsConfirmation(detected)) break;
+    // an outage somebody published in status.json is not a guess, it stands as it is
+    if (useConnectionStatusStore.getState().remoteVerdict === "outage") break;
+    await sleep(gap);
+    detected = await store.check(options);
+  }
+  return detected;
+}
 
 function announceBack(previous: ConnectionIssue): void {
   const youtube = issueGroup(previous) === "youtube";
@@ -138,9 +164,10 @@ export function initConnectivity(): void {
   setConnectivityHooks({
     suppress: () => useConnectionStatusStore.getState().activeIssue !== null,
     onTrip: async () => {
-      const detected = await useConnectionStatusStore
-        .getState()
-        .check({ includeStatus: true, hasRecentApiFailures: true });
+      const detected = await checkConfirmed({
+        includeStatus: true,
+        hasRecentApiFailures: true,
+      });
       if (detected) {
         applyDetectedIssue(detected);
       }
@@ -165,11 +192,8 @@ export function initConnectivity(): void {
   }
 
   setTimeout(() => {
-    void useConnectionStatusStore
-      .getState()
-      .check({ includeStatus: true })
-      .then((detected) => {
-        if (detected) applyDetectedIssue(detected);
-      });
+    void checkConfirmed({ includeStatus: true }).then((detected) => {
+      if (detected) applyDetectedIssue(detected);
+    });
   }, STARTUP_CHECK_DELAY_MS);
 }
