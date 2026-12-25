@@ -12,7 +12,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("framer-motion", () => {
   const cache: Record<string, any> = {};
   return {
-    useMotionValue: (value: number) => ({ get: () => value, stop: () => {} }),
+    useMotionValue: (value: number) => ({ get: () => value, stop: () => {}, set: () => {}, jump: () => {}, on: () => () => {} }),
+  animate: () => ({ stop: () => {} }),
+    useIsPresent: () => true,
     AnimatePresence: ({ children }: any) => <>{children}</>,
     motion: new Proxy(
       {},

@@ -54,7 +54,9 @@ vi.mock("@/languages", () => {
 });
 
 vi.mock("framer-motion", () => ({
-  useMotionValue: (value: number) => ({ get: () => value, stop: () => {} }),
+  useMotionValue: (value: number) => ({ get: () => value, stop: () => {}, set: () => {}, jump: () => {}, on: () => () => {} }),
+  animate: () => ({ stop: () => {} }),
+  useIsPresent: () => true,
   AnimatePresence: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
