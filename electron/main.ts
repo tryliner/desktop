@@ -39,6 +39,7 @@ import {
   type MainNetResult,
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
+import { MprisManager } from "./mpris.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
@@ -135,6 +136,16 @@ if (detectCompositor() !== "none") {
 if (enabledFeatures.length > 0) {
   app.commandLine.appendSwitch("enable-features", enabledFeatures.join(","));
 }
+// one disable-features switch for the same reason. on linux the custom mpris
+// manager below owns volume control; chromium's service would ignore it and
+// register a duplicate player.
+const disabledFeatures: string[] = [];
+if (process.platform === "linux") {
+  disabledFeatures.push("MediaSessionService");
+}
+if (disabledFeatures.length > 0) {
+  app.commandLine.appendSwitch("disable-features", disabledFeatures.join(","));
+}
 registerLocalTrackScheme();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -151,6 +162,7 @@ process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL
 let mainWindow: BrowserWindow | null = null;
 let touchBarManager: TouchBarManager | null = null;
 let overlayManager: OverlayManager | null = null;
+let mprisManager: MprisManager | null = null;
 let thumbar: ThumbarController | null = null;
 let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
@@ -286,6 +298,10 @@ const shutdown = createShutdown({
   cleanup: [
     () => touchBarManager?.unregisterShortcut(),
     () => overlayManager?.dispose(),
+    () => {
+      mprisManager?.dispose();
+      mprisManager = null;
+    },
     () => {
       // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
@@ -680,6 +696,14 @@ if (!gotTheLock) {
     overlayManager.setMainWindow(mainWindow);
     overlayManager.registerShortcut();
     overlayManager.registerMediaShortcuts();
+
+    if (process.platform === "linux") {
+      mprisManager = new MprisManager({
+        getMainWindow: () => mainWindow,
+        quit: () => shutdown.quit(),
+      });
+      void mprisManager.start();
+    }
 
     discordRpcManager = new DiscordRpcManager();
     poTokenService = new PoTokenService(path.join(__dirname, "preload.cjs"));
