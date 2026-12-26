@@ -2115,6 +2115,9 @@
       }
     },
     "open_feature": "Open",
-    "apply_restart": "Apply selection and restart"
+    "apply_restart": "Apply & restart",
+    "reset_selection": "Reset",
+    "enabled_count": "{count} / {total} enabled",
+    "install_section": "Install package"
   }
 }

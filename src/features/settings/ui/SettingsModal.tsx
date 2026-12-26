@@ -547,7 +547,10 @@ export default function SettingsModal() {
                 <AppearanceTab searchQuery={searchQuery} />
               )}
               {activeTab === "Extensions" && (
-                <ExtensionsTab onConfigure={setActiveTab} />
+                <ExtensionsTab
+                  onConfigure={setActiveTab}
+                  searchQuery={searchQuery}
+                />
               )}
               {activeTab === "Storage" && (
                 <StorageTab searchQuery={searchQuery} />
