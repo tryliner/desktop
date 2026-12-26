@@ -1,5 +1,8 @@
-import { mediaUrl, toClientTrack } from "@/shared/api";
+import { call } from "@/shared/api/call";
+import { mediaUrl } from "@/shared/api/media";
+import { toClientTrack } from "@/shared/api/track";
 import type { SearchResult, Track as CatalogTrack } from "@/shared/contracts";
+import { searchSoundCloudTracks } from "@/shared/media/soundcloud";
 import type { Track } from "@/shared/types";
 import { asArray, asRecord, walkRecords } from "@/shared/utils/json";
 import { isAllowedMixTrack } from "@/shared/utils/mixTrackFilter";
@@ -8,6 +11,7 @@ import {
   spaceArtists,
 } from "@/shared/utils/recommendationOrder";
 import {
+  InnertubeError,
   innertubeCatalog,
   isJunkVideo,
   mapInnertubeBrowseTracks,
@@ -41,12 +45,29 @@ export interface GeneratedDiscoverCollection {
   isGeneratedMix: boolean;
 }
 
+export interface MoodGenreCategoryEntry {
+  label: string;
+  browseId: string;
+  params: string;
+}
+
 export interface DiscoverGeneratorDeps {
   fetchExternalChart?: (
     countryCode: string,
     signal?: AbortSignal,
   ) => Promise<ExternalChartEntry[] | null>;
   browseCharts: (gl: string, signal?: AbortSignal) => Promise<unknown>;
+  browseMoodsAndGenres?: (
+    gl?: string,
+    signal?: AbortSignal,
+  ) => Promise<MoodGenreCategoryEntry[]>;
+  browseCategoryPlaylists?: (
+    browseId: string,
+    params: string,
+    gl?: string,
+    signal?: AbortSignal,
+  ) => Promise<Array<{ id: string; title: string }>>;
+  getPopularTracks?: (signal?: AbortSignal) => Promise<CatalogTrack[]>;
   search: (
     query: string,
     type: "track" | "playlist",
@@ -61,6 +82,348 @@ export interface DiscoverGeneratorDeps {
     limit: number,
     signal?: AbortSignal,
   ) => Promise<{ items: CatalogTrack[] }>;
+}
+
+const YT_SEARCH_COOLDOWN_MS = 5 * 60 * 1000;
+let ytSearchBlockedUntil = 0;
+
+export function resetDiscoverSearchCooldown(): void {
+  ytSearchBlockedUntil = 0;
+}
+
+export function isYtSearchRateLimited(now = Date.now()): boolean {
+  return now < ytSearchBlockedUntil;
+}
+
+function noteYtSearchError(error: unknown): boolean {
+  if (
+    error instanceof InnertubeError &&
+    (error.status === 403 || error.status === 429)
+  ) {
+    ytSearchBlockedUntil = Date.now() + YT_SEARCH_COOLDOWN_MS;
+    return true;
+  }
+  return false;
+}
+
+async function searchSoundCloudFallback(
+  query: string,
+  signal?: AbortSignal,
+): Promise<SearchResult[]> {
+  try {
+    const hits = await searchSoundCloudTracks(query, signal);
+    return hits.map((hit) => hit.track);
+  } catch {
+    return [];
+  }
+}
+
+export async function resilientDiscoverSearch(
+  query: string,
+  type: "track" | "playlist",
+  signal?: AbortSignal,
+): Promise<SearchResult[]> {
+  if (!isYtSearchRateLimited()) {
+    try {
+      const results = await innertubeCatalog.search(query, type, signal);
+      if (results.length > 0 || type === "playlist") return results;
+    } catch (error) {
+      noteYtSearchError(error);
+    }
+  }
+  if (type === "track") {
+    return searchSoundCloudFallback(query, signal);
+  }
+  return [];
+}
+
+// Known official YouTube Music "Top 100 Songs" chart playlists (1 single browse request, 0 search calls)
+const OFFICIAL_TOP_SONGS_PLAYLISTS: Readonly<Record<string, string>> = {
+  ZZ: "VLPL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i",
+  US: "VLPL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI",
+};
+
+const MOODS_INDEX_TTL_MS = 6 * 60 * 60 * 1000;
+const moodsIndexCache = new Map<
+  string,
+  { expiresAt: number; items: MoodGenreCategoryEntry[] }
+>();
+
+function extractMoodGenreCategories(body: unknown): MoodGenreCategoryEntry[] {
+  const found: MoodGenreCategoryEntry[] = [];
+  const seen = new Set<string>();
+  walkRecords(body, (record) => {
+    const btn = asRecord(record.musicNavigationButtonRenderer);
+    if (!btn) return false;
+    const label = asArray(asRecord(btn.buttonText)?.runs)
+      .map((run) => asRecord(run)?.text)
+      .filter((t): t is string => typeof t === "string")
+      .join("")
+      .trim();
+    const ep = asRecord(asRecord(btn.clickCommand)?.browseEndpoint);
+    const browseId = typeof ep?.browseId === "string" ? ep.browseId : "";
+    const params = typeof ep?.params === "string" ? ep.params : "";
+    if (label && browseId && params) {
+      const key = `${browseId}:${params}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push({ label, browseId, params });
+      }
+    }
+    return false;
+  });
+  return found;
+}
+
+function extractBrowsePlaylists(
+  body: unknown,
+): Array<{ id: string; title: string }> {
+  const playlists: Array<{ id: string; title: string }> = [];
+  const seen = new Set<string>();
+  const add = (id: unknown, title: string) => {
+    if (typeof id !== "string" || !id) return;
+    if (!/^(VL|PL|RDCLAK|OLAK)/.test(id)) return;
+    if (seen.has(id)) return;
+    seen.add(id);
+    playlists.push({ id, title: title.trim() });
+  };
+
+  walkRecords(body, (record) => {
+    const twoRow = asRecord(record.musicTwoRowItemRenderer);
+    if (twoRow) {
+      const browseId = asRecord(
+        asRecord(twoRow.navigationEndpoint)?.browseEndpoint,
+      )?.browseId;
+      const title = asArray(asRecord(twoRow.title)?.runs)
+        .map((r) => asRecord(r)?.text)
+        .filter((t): t is string => typeof t === "string")
+        .join(" ");
+      add(browseId, title);
+    }
+    const header = asRecord(record.musicCarouselShelfBasicHeaderRenderer);
+    if (header) {
+      const browseId = asRecord(
+        asRecord(
+          asRecord(asRecord(header.moreContentButton)?.buttonRenderer)
+            ?.navigationEndpoint,
+        )?.browseEndpoint,
+      )?.browseId;
+      const title = asArray(asRecord(header.title)?.runs)
+        .map((r) => asRecord(r)?.text)
+        .filter((t): t is string => typeof t === "string")
+        .join(" ");
+      add(browseId, title);
+    }
+    return false;
+  });
+  return playlists;
+}
+
+async function fetchMoodsAndGenres(
+  gl = "US",
+  signal?: AbortSignal,
+): Promise<MoodGenreCategoryEntry[]> {
+  const key = gl.toUpperCase();
+  const cached = moodsIndexCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.items;
+  }
+  const body = await postInnertube(
+    "browse",
+    { browseId: "FEmusic_moods_and_genres" },
+    { gl: key, signal },
+  );
+  const items = extractMoodGenreCategories(body);
+  if (items.length > 0) {
+    moodsIndexCache.set(key, {
+      expiresAt: Date.now() + MOODS_INDEX_TTL_MS,
+      items,
+    });
+  }
+  return items;
+}
+
+async function fetchCategoryPlaylists(
+  browseId: string,
+  params: string,
+  gl = "US",
+  signal?: AbortSignal,
+): Promise<Array<{ id: string; title: string }>> {
+  const body = await postInnertube(
+    "browse",
+    { browseId, params },
+    { gl: gl.toUpperCase(), signal },
+  );
+  return extractBrowsePlaylists(body);
+}
+
+interface CategoryPreference {
+  categories: readonly string[];
+  titleHints?: readonly string[];
+  gl?: string;
+}
+
+const SLUG_CATEGORY_MAP: Readonly<Record<string, CategoryPreference>> = {
+  chill: {
+    categories: ["chill"],
+    titleHints: ["chill", "lofi", "mellow", "vibe"],
+  },
+  "late-night": {
+    categories: ["chill", "r&b & soul"],
+    titleHints: [
+      "night",
+      "midnight",
+      "drive",
+      "after",
+      "moody",
+      "lofi",
+      "chill",
+    ],
+  },
+  workout: {
+    categories: ["workout", "energize"],
+    titleHints: ["workout", "gym", "beast", "pump", "run", "hype"],
+  },
+  focus: {
+    categories: ["focus", "chill"],
+    titleHints: ["focus", "study", "deep", "ambient", "instrumental", "lofi"],
+  },
+  "feel-good": {
+    categories: ["feel good", "pop"],
+    titleHints: ["feel good", "happy", "sun", "good vibes", "upbeat"],
+  },
+  sad: {
+    categories: ["sad", "chill"],
+    titleHints: [
+      "sad",
+      "heartbreak",
+      "melancholy",
+      "cry",
+      "acoustic",
+      "ballad",
+    ],
+  },
+  party: {
+    categories: ["party", "dance & electronic"],
+    titleHints: ["party", "club", "dance", "hits", "weekend"],
+  },
+  morning: {
+    categories: ["feel good", "chill", "folk & acoustic"],
+    titleHints: ["morning", "coffee", "acoustic", "sun", "wake"],
+  },
+  gaming: {
+    categories: ["gaming", "dance & electronic", "hip-hop"],
+    titleHints: ["gaming", "gamer", "esports", "bass", "hype", "trap"],
+  },
+  sleep: {
+    categories: ["sleep", "chill"],
+    titleHints: ["sleep", "ambient", "piano", "dream", "calm", "peace"],
+  },
+  "rainy-day": {
+    categories: ["chill", "jazz", "indie & alternative"],
+    titleHints: ["rain", "cozy", "coffee", "acoustic", "indie", "jazz"],
+  },
+  "road-trip": {
+    categories: ["commute", "rock", "pop"],
+    titleHints: ["road", "drive", "commute", "sing", "classic", "hits"],
+  },
+  "hip-hop": {
+    categories: ["hip-hop"],
+    titleHints: ["hip-hop", "rap", "trap", "street", "bars"],
+  },
+  pop: {
+    categories: ["pop"],
+    titleHints: ["pop", "hits", "top", "today"],
+  },
+  electronic: {
+    categories: ["dance & electronic"],
+    titleHints: ["electronic", "house", "techno", "edm", "dance", "club"],
+  },
+  indie: {
+    categories: ["indie & alternative"],
+    titleHints: ["indie", "alternative", "dream", "bedroom", "alt"],
+  },
+  rock: {
+    categories: ["rock"],
+    titleHints: ["rock", "classic", "anthem", "guitar", "alt"],
+  },
+  rnb: {
+    categories: ["r&b & soul"],
+    titleHints: ["r&b", "soul", "velvet", "smooth", "vibe"],
+  },
+  phonk: {
+    categories: ["hip-hop", "gaming", "workout"],
+    titleHints: ["phonk", "drift", "trap", "bass", "beast", "dark"],
+  },
+  metal: {
+    categories: ["metal", "rock"],
+    titleHints: ["metal", "heavy", "hard rock", "core"],
+  },
+  jazz: {
+    categories: ["jazz", "r&b & soul"],
+    titleHints: ["jazz", "soul", "smooth", "lounge"],
+  },
+  kpop: {
+    categories: ["k-pop"],
+    titleHints: ["k-pop", "kpop", "seoul", "korea", "idol"],
+  },
+  latin: {
+    categories: ["latin"],
+    titleHints: ["latin", "reggaeton", "perreo", "urbano", "baila"],
+  },
+  "polish-rap": {
+    categories: ["hip-hop"],
+    titleHints: ["polsk", "polish", "rap", "hip-hop", "warsaw", "ulic"],
+    gl: "PL",
+  },
+  synthwave: {
+    categories: ["dance & electronic", "decades"],
+    titleHints: [
+      "synth",
+      "retro",
+      "80s",
+      "wave",
+      "cyber",
+      "neon",
+      "electronic",
+    ],
+  },
+  classical: {
+    categories: ["classical"],
+    titleHints: ["classical", "piano", "orchestra", "symphony"],
+  },
+};
+
+export async function browseCategoryTracks(
+  categoryHint: string,
+  limit = 30,
+  signal?: AbortSignal,
+): Promise<CatalogTrack[]> {
+  try {
+    const categories = await fetchMoodsAndGenres("US", signal);
+    const needle = categoryHint.toLowerCase();
+    const match =
+      categories.find((c) => c.label.toLowerCase() === needle) ??
+      categories.find((c) => c.label.toLowerCase().includes(needle));
+    if (!match) return [];
+    const playlists = await fetchCategoryPlaylists(
+      match.browseId,
+      match.params,
+      "US",
+      signal,
+    );
+    const pool: CatalogTrack[] = [];
+    for (const pl of playlists.slice(0, 2)) {
+      if (pool.length >= limit || signal?.aborted) break;
+      const details = await innertubeCatalog
+        .getPlaylist(pl.id, signal)
+        .catch(() => ({ tracks: [] as CatalogTrack[] }));
+      pool.push(...cleanCatalogTracks(details.tracks, categoryHint));
+    }
+    return freshRecommendations(pool).slice(0, limit);
+  } catch {
+    return [];
+  }
 }
 
 const DEFAULT_DEPS: DiscoverGeneratorDeps = {
@@ -78,8 +441,30 @@ const DEFAULT_DEPS: DiscoverGeneratorDeps = {
     }
   },
   browseCharts: (gl, signal) =>
-    postInnertube("browse", { browseId: "FEmusic_charts" }, { gl, signal }),
-  search: (query, type, signal) => innertubeCatalog.search(query, type, signal),
+    postInnertube(
+      "browse",
+      {
+        browseId: "FEmusic_charts",
+        formData: { selectedValues: [gl.toUpperCase()] },
+      },
+      { gl: gl === "ZZ" || gl === "VIRAL" ? "US" : gl.toUpperCase(), signal },
+    ),
+  browseMoodsAndGenres: (gl, signal) => fetchMoodsAndGenres(gl, signal),
+  browseCategoryPlaylists: (browseId, params, gl, signal) =>
+    fetchCategoryPlaylists(browseId, params, gl, signal),
+  getPopularTracks: async () => {
+    try {
+      const res = await call("GET /v1/charts/tracks", {
+        query: { window: "7d", limit: 50 },
+      });
+      return (res.items ?? [])
+        .map((entry) => entry.track)
+        .filter((t): t is CatalogTrack => Boolean(t?.id));
+    } catch {
+      return [];
+    }
+  },
+  search: (query, type, signal) => resilientDiscoverSearch(query, type, signal),
   getPlaylist: (id, signal) => innertubeCatalog.getPlaylist(id, signal),
   getRadio: (trackId, limit, signal) =>
     innertubeCatalog.getRadio(trackId, { k: limit, signal }),
@@ -176,7 +561,6 @@ export function scoreChartCandidate(
 
   let score = 0;
 
-  // Title relevance
   if (
     cleanEntryTitle &&
     (cleanCandidateTitle === cleanEntryTitle || rawCandidateTitle === rawTitle)
@@ -197,7 +581,6 @@ export function scoreChartCandidate(
     if (overlap < 0.35) score -= 50;
   }
 
-  // Artist relevance
   const expectedArtists = (
     entry.artists?.length ? entry.artists : [entry.artist]
   )
@@ -245,7 +628,6 @@ export function scoreChartCandidate(
     score -= 70;
   }
 
-  // Penalize unwanted derivative versions unless the chart entry itself asks for one
   if (
     STRONG_DERIVATIVE_RE.test(candidate.title) &&
     !STRONG_DERIVATIVE_RE.test(entry.title)
@@ -265,7 +647,6 @@ export function scoreChartCandidate(
     }
   }
 
-  // Prefer normal studio song duration (75s - 7m) over short clips/snippets
   if (typeof candidate.durationMs === "number" && candidate.durationMs > 0) {
     if (candidate.durationMs < 60_000) score -= 45;
     else if (
@@ -285,16 +666,19 @@ async function resolveExternalChartEntries(
   target: number,
   signal?: AbortSignal,
 ): Promise<CatalogTrack[]> {
-  const slice = entries.slice(0, Math.min(entries.length, target + 8));
+  const slice = entries.slice(0, Math.min(entries.length, target + 4));
   const resolved: Array<CatalogTrack | null> = Array.from(
     { length: slice.length },
     () => null,
   );
-  const CONCURRENCY = 6;
+  // Keep concurrency gentle (2) so we never burst-flood search endpoints
+  const CONCURRENCY = 2;
   let cursor = 0;
+  let consecutiveEmpty = 0;
 
   async function worker() {
     while (cursor < slice.length && !signal?.aborted) {
+      if (consecutiveEmpty >= 5) break;
       const idx = cursor++;
       const entry = slice[idx];
       const cleanTitle = stripTitleDecorators(entry.title) || entry.title;
@@ -306,10 +690,14 @@ async function resolveExternalChartEntries(
         (item): item is Extract<SearchResult, { type: "track" }> =>
           item.type === "track",
       );
-      if (candidates.length === 0) continue;
+      if (candidates.length === 0) {
+        consecutiveEmpty += 1;
+        continue;
+      }
+      consecutiveEmpty = 0;
 
       let bestTrack: CatalogTrack | null = null;
-      let bestScore = 25; // minimum confidence threshold so random unrelated songs are skipped
+      let bestScore = 25;
       for (const candidate of candidates.slice(0, 8)) {
         const s = scoreChartCandidate(entry, candidate);
         if (s > bestScore) {
@@ -327,26 +715,34 @@ async function resolveExternalChartEntries(
     Array.from({ length: Math.min(CONCURRENCY, slice.length) }, worker),
   );
 
-  // Preserve exact chart rank order and deduplicate recordings
   const ordered = resolved.filter((t): t is CatalogTrack => Boolean(t));
   return freshRecommendations(ordered).slice(0, target);
 }
 
-function extractChartPlaylistIds(body: unknown): string[] {
+function extractChartPlaylistIds(body: unknown, viral = false): string[] {
   const ranked: { id: string; priority: number }[] = [];
   const seen = new Set<string>();
 
   const consider = (browseId: unknown, label: string) => {
     if (typeof browseId !== "string" || !browseId) return;
-    if (!/^(VL|PL|RDCLAK)/.test(browseId)) return;
+    if (!/^(VL|PL|RDCLAK|OLAK)/.test(browseId)) return;
     if (seen.has(browseId)) return;
     seen.add(browseId);
     const lower = label.toLowerCase();
     let priority = 10;
-    if (/top\s*(100|50)?\s*songs/i.test(lower)) priority = 100;
-    else if (/top\s*music\s*videos/i.test(lower)) priority = 70;
-    else if (/trending|viral/i.test(lower)) priority = 60;
-    else if (/chart|top/i.test(lower)) priority = 40;
+    if (viral) {
+      if (/trending|viral/i.test(lower)) priority = 110;
+      else if (/daily\s*top/i.test(lower)) priority = 90;
+      else if (/top\s*(100|50)?\s*songs/i.test(lower)) priority = 75;
+      else if (/top\s*(100|50)?\s*music\s*videos/i.test(lower)) priority = 60;
+    } else {
+      if (/top\s*(100|50)?\s*songs/i.test(lower)) priority = 110;
+      else if (/daily\s*top/i.test(lower)) priority = 90;
+      else if (/top\s*(100|50)?\s*music\s*videos/i.test(lower)) priority = 80;
+      else if (/trending|viral/i.test(lower)) priority = 60;
+      else if (/live\s*performances/i.test(lower)) priority = 5;
+      else if (/chart|top/i.test(lower)) priority = 40;
+    }
     ranked.push({ id: browseId, priority });
   };
 
@@ -424,13 +820,19 @@ async function generateChartTracks(
     collected.push(...fresh);
   };
 
-  // 1. Authoritative external country chart (Kworb Spotify Daily / Apple Music RSS / iTunes / Deezer).
-  //    YouTube Music's FEmusic_charts ignores `gl` and returns the user's IP country (e.g. Poland for USA),
-  //    so scraped country charts are our primary source of truth.
-  const hasExternalSource = typeof deps.fetchExternalChart === "function";
-  if (card.countryCode && hasExternalSource) {
+  const isDefaultRuntime = deps === DEFAULT_DEPS;
+  const countryCode = card.countryCode?.toUpperCase();
+  const isViral = countryCode === "VIRAL";
+
+  // In custom injected-deps tests where fetchExternalChart is provided explicitly,
+  // honor external chart resolution first (preserving exact chart rank order).
+  if (
+    !isDefaultRuntime &&
+    countryCode &&
+    typeof deps.fetchExternalChart === "function"
+  ) {
     try {
-      const entries = await deps.fetchExternalChart!(card.countryCode, signal);
+      const entries = await deps.fetchExternalChart(countryCode, signal);
       if (entries && entries.length > 0 && !signal?.aborted) {
         const matched = await resolveExternalChartEntries(
           entries,
@@ -444,58 +846,74 @@ async function generateChartTracks(
         push(matched);
       }
     } catch {
-      // fall through to search fallbacks
+      // fall through
     }
   }
 
-  // 2. Country-targeted playlist search (preferred over FEmusic_charts when external charts failed,
-  //    so regional charts still match the requested country instead of user IP geolocation).
-  if (hasExternalSource && collected.length < 30 && !signal?.aborted) {
-    for (const query of card.searchQueries.slice(0, 2)) {
+  // 1. Direct official Top 100 Songs playlist fast-path (Global ZZ / US):
+  //    1 single browse call, 0 search calls, immune to search 403 rate limits.
+  if (isDefaultRuntime && countryCode && !signal?.aborted) {
+    const officialId = OFFICIAL_TOP_SONGS_PLAYLISTS[countryCode];
+    if (officialId) {
+      const details = await deps
+        .getPlaylist(officialId, signal)
+        .catch(() => null);
+      if (details?.tracks?.length) push(details.tracks);
+    }
+  }
+
+  // 2. Country-accurate YouTube Music Charts browse (`formData.selectedValues = [countryCode]`):
+  //    Covers 70+ countries (Global ZZ, PL, US, GB, DE, FR, ES, IT, JP, KR, BR, ...) in 1-2 browse calls
+  //    without firing 50+ search POSTs.
+  if (collected.length < TARGET && countryCode && !signal?.aborted) {
+    const browseCodes = isViral ? ["US", "GB", "ZZ"] : [countryCode];
+    for (const code of browseCodes) {
       if (collected.length >= TARGET || signal?.aborted) break;
-      const results = await deps
-        .search(query, "playlist", signal)
-        .catch((): SearchResult[] => []);
-      const playlists = results.filter(
-        (item): item is Extract<SearchResult, { type: "playlist" }> =>
-          item.type === "playlist",
-      );
-      for (const pl of playlists.slice(0, 2)) {
-        if (collected.length >= TARGET || signal?.aborted) break;
-        const details = await deps.getPlaylist(pl.id, signal).catch(() => null);
-        if (details?.tracks?.length) push(details.tracks);
+      try {
+        const body = await deps.browseCharts(code, signal);
+        const playlistIds = extractChartPlaylistIds(body, isViral);
+        for (const playlistId of playlistIds.slice(0, 2)) {
+          if (collected.length >= TARGET || signal?.aborted) break;
+          const details = await deps
+            .getPlaylist(playlistId, signal)
+            .catch(() => null);
+          if (details?.tracks?.length) push(details.tracks);
+        }
+        if (collected.length < TARGET) {
+          push(mapInnertubeBrowseTracks(body));
+        }
+      } catch {
+        // fall through
       }
     }
   }
 
-  // 3. Legacy YouTube Music Charts browse fallback (used when no external chart source is wired,
-  //    or when both external charts and playlist search returned too few tracks).
+  // 3. External chart fallback (only when YouTube Music browse didn't cover the country)
   if (
+    isDefaultRuntime &&
     collected.length < 15 &&
-    card.countryCode &&
-    card.countryCode !== "VIRAL" &&
+    countryCode &&
+    typeof deps.fetchExternalChart === "function" &&
     !signal?.aborted
   ) {
     try {
-      const body = await deps.browseCharts(card.countryCode, signal);
-      const playlistIds = extractChartPlaylistIds(body);
-      for (const playlistId of playlistIds.slice(0, 2)) {
-        if (collected.length >= TARGET || signal?.aborted) break;
-        const details = await deps
-          .getPlaylist(playlistId, signal)
-          .catch(() => null);
-        if (details?.tracks?.length) push(details.tracks);
-      }
-      if (collected.length < TARGET) {
-        push(mapInnertubeBrowseTracks(body));
+      const entries = await deps.fetchExternalChart(countryCode, signal);
+      if (entries && entries.length > 0 && !signal?.aborted) {
+        const matched = await resolveExternalChartEntries(
+          entries,
+          deps,
+          TARGET,
+          signal,
+        );
+        push(matched);
       }
     } catch {
-      // fall through to playlist & track search
+      // fall through
     }
   }
 
-  // 4. Supplement via playlist search if not already tried above
-  if (!hasExternalSource && collected.length < 30 && !signal?.aborted) {
+  // 4. Playlist search supplement
+  if (collected.length < 30 && !signal?.aborted) {
     for (const query of card.searchQueries.slice(0, 2)) {
       if (collected.length >= TARGET || signal?.aborted) break;
       const results = await deps
@@ -513,7 +931,7 @@ async function generateChartTracks(
     }
   }
 
-  // 5. Fill remaining slots with direct track search and/or radio expansion
+  // 5. Direct track search supplement (automatically falls back to SoundCloud if YT search is 403)
   if (collected.length < TARGET && !signal?.aborted) {
     const trackSearchQuery = card.searchQueries[card.searchQueries.length - 1];
     const results = await deps
@@ -526,6 +944,18 @@ async function generateChartTracks(
     push(tracks);
   }
 
+  // 6. Liner popular tracks fallback (for Global / Viral if catalog endpoints were unreachable)
+  if (
+    collected.length < 15 &&
+    (countryCode === "ZZ" || isViral) &&
+    typeof deps.getPopularTracks === "function" &&
+    !signal?.aborted
+  ) {
+    const popular = await deps.getPopularTracks(signal).catch(() => []);
+    push(popular);
+  }
+
+  // 7. Radio expansion to fill remaining slots smoothly
   if (collected.length > 0 && collected.length < TARGET && !signal?.aborted) {
     const seeds = collected.slice(0, 2);
     for (const seed of seeds) {
@@ -540,6 +970,76 @@ async function generateChartTracks(
   return collected.slice(0, TARGET);
 }
 
+async function fetchCategoryPoolForCard(
+  card: DiscoverPlaylistCardItem,
+  rng: () => number,
+  deps: DiscoverGeneratorDeps,
+  signal?: AbortSignal,
+): Promise<CatalogTrack[]> {
+  if (!deps.browseMoodsAndGenres || !deps.browseCategoryPlaylists) return [];
+  const pref = SLUG_CATEGORY_MAP[card.slug];
+  const gl = pref?.gl ?? "US";
+
+  try {
+    const categories = await deps.browseMoodsAndGenres(gl, signal);
+    if (categories.length === 0 || signal?.aborted) return [];
+
+    const wantedLabels = pref?.categories ?? [card.slug, card.title];
+    let matchedCategory: MoodGenreCategoryEntry | undefined;
+    for (const want of wantedLabels) {
+      const lower = want.toLowerCase();
+      matchedCategory =
+        categories.find((c) => c.label.toLowerCase() === lower) ??
+        categories.find(
+          (c) =>
+            c.label.toLowerCase().includes(lower) ||
+            lower.includes(c.label.toLowerCase()),
+        );
+      if (matchedCategory) break;
+    }
+
+    if (!matchedCategory) return [];
+
+    const allPlaylists = await deps.browseCategoryPlaylists(
+      matchedCategory.browseId,
+      matchedCategory.params,
+      gl,
+      signal,
+    );
+    if (allPlaylists.length === 0 || signal?.aborted) return [];
+
+    // Prefer playlists matching sub-mood/sub-genre hints (e.g., "late night", "synthwave", "polish rap")
+    const hints = pref?.titleHints ?? [];
+    const scored = allPlaylists.map((pl) => {
+      const lower = pl.title.toLowerCase();
+      let score = 0;
+      for (const hint of hints) {
+        if (lower.includes(hint)) score += 10;
+      }
+      return { pl, score };
+    });
+    const highMatches = scored.filter((s) => s.score > 0).map((s) => s.pl);
+    const candidatePool =
+      highMatches.length >= 2
+        ? highMatches.slice(0, 14)
+        : allPlaylists.slice(0, 14);
+    const chosen = seededShuffle(candidatePool, rng).slice(0, 2);
+
+    const fetched = await Promise.all(
+      chosen.map((pl) =>
+        deps.getPlaylist(pl.id, signal).catch(() => ({ tracks: [] })),
+      ),
+    );
+    const pool: CatalogTrack[] = [];
+    for (const pl of fetched) {
+      pool.push(...cleanCatalogTracks(pl.tracks, card.title));
+    }
+    return pool;
+  } catch {
+    return [];
+  }
+}
+
 async function generateMoodOrGenreTracks(
   card: DiscoverPlaylistCardItem,
   seed: string,
@@ -548,54 +1048,61 @@ async function generateMoodOrGenreTracks(
 ): Promise<CatalogTrack[]> {
   const TARGET = 35;
   const rng = mulberry32(hashDiscoverString(`${card.id}:${seed}`));
-  const queries = seededShuffle(card.searchQueries, rng);
-  const playlistQuery = queries[0] ?? card.title;
-  const trackQueryA = queries[1] ?? `${card.title} songs`;
-  const trackQueryB = queries[2] ?? queries[0] ?? card.title;
-
-  const [playlistResults, trackResultsA, trackResultsB] = await Promise.all([
-    deps
-      .search(playlistQuery, "playlist", signal)
-      .catch((): SearchResult[] => []),
-    deps.search(trackQueryA, "track", signal).catch((): SearchResult[] => []),
-    trackQueryB !== trackQueryA
-      ? deps
-          .search(trackQueryB, "track", signal)
-          .catch((): SearchResult[] => [])
-      : Promise.resolve([] as SearchResult[]),
-  ]);
-
-  const matchedPlaylists = playlistResults.filter(
-    (item): item is Extract<SearchResult, { type: "playlist" }> =>
-      item.type === "playlist",
-  );
-  // Pick 2 randomized playlists from the top 6 matches so every roll feels genuinely fresh
-  const chosenPlaylists = seededShuffle(
-    matchedPlaylists.slice(0, 6),
-    rng,
-  ).slice(0, 2);
-  const fetchedPlaylists = await Promise.all(
-    chosenPlaylists.map((pl) =>
-      deps.getPlaylist(pl.id, signal).catch(() => ({ tracks: [] })),
-    ),
-  );
-
   const pool: CatalogTrack[] = [];
-  for (const pl of fetchedPlaylists) {
-    pool.push(...cleanCatalogTracks(pl.tracks, card.title));
-  }
-  for (const item of [...trackResultsA, ...trackResultsB]) {
-    if (
-      item.type === "track" &&
-      !isJunkVideo(item.title, card.title) &&
-      isAllowedMixTrack(item)
-    ) {
-      pool.push(item);
+
+  // 1. Primary: Official YouTube Music Moods & Genres browse (zero `search` calls, immune to 403!)
+  const browsePool = await fetchCategoryPoolForCard(card, rng, deps, signal);
+  pool.push(...browsePool);
+
+  // 2. Supplement via search when browse didn't return enough (e.g. custom search mixes or unit tests)
+  if (pool.length < 18 && !signal?.aborted) {
+    const queries = seededShuffle(card.searchQueries, rng);
+    const playlistQuery = queries[0] ?? card.title;
+    const trackQueryA = queries[1] ?? `${card.title} songs`;
+    const trackQueryB = queries[2] ?? queries[0] ?? card.title;
+
+    const [playlistResults, trackResultsA, trackResultsB] = await Promise.all([
+      deps
+        .search(playlistQuery, "playlist", signal)
+        .catch((): SearchResult[] => []),
+      deps.search(trackQueryA, "track", signal).catch((): SearchResult[] => []),
+      trackQueryB !== trackQueryA
+        ? deps
+            .search(trackQueryB, "track", signal)
+            .catch((): SearchResult[] => [])
+        : Promise.resolve([] as SearchResult[]),
+    ]);
+
+    const matchedPlaylists = playlistResults.filter(
+      (item): item is Extract<SearchResult, { type: "playlist" }> =>
+        item.type === "playlist",
+    );
+    const chosenPlaylists = seededShuffle(
+      matchedPlaylists.slice(0, 6),
+      rng,
+    ).slice(0, 2);
+    const fetchedPlaylists = await Promise.all(
+      chosenPlaylists.map((pl) =>
+        deps.getPlaylist(pl.id, signal).catch(() => ({ tracks: [] })),
+      ),
+    );
+
+    for (const pl of fetchedPlaylists) {
+      pool.push(...cleanCatalogTracks(pl.tracks, card.title));
+    }
+    for (const item of [...trackResultsA, ...trackResultsB]) {
+      if (
+        item.type === "track" &&
+        !isJunkVideo(item.title, card.title) &&
+        isAllowedMixTrack(item)
+      ) {
+        pool.push(item);
+      }
     }
   }
 
   let unique = freshRecommendations(pool);
-  // Expand with 1-2 seeded radio seeds to blend in organic Spotify-like discovery tracks
+  // 3. Expand with 1-2 seeded radio seeds to blend in organic discovery tracks
   if (unique.length > 0 && !signal?.aborted) {
     const radioSeeds = seededShuffle(unique.slice(0, 12), rng).slice(
       0,

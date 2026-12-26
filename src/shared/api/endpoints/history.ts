@@ -8,7 +8,10 @@ import {
 } from "../recentRecommendationHistory";
 import { orderDailyMixes } from "@/shared/utils/recommendationOrder";
 import { supplementDailyMixes } from "@/features/discover/lib/extraDailyMixes";
-import { innertubeCatalog } from "@/shared/youtube";
+import {
+  browseCategoryTracks,
+  resilientDiscoverSearch,
+} from "@/features/discover/lib/discoverGenerator";
 import type {
   DailyMixesResponse,
   MostSavedResponse,
@@ -119,10 +122,27 @@ export const historyApi = {
         {
           getRadio: (id, limit, signal) =>
             clientCatalog.getRadio(id, limit, signal),
-          searchTracks: (query, signal) =>
-            innertubeCatalog
-              .search(query, "track", signal)
-              .then((items) => items.filter((item) => item.type === "track")),
+          searchTracks: async (query, signal) => {
+            const lower = query.toLowerCase();
+            if (lower.includes("chill")) {
+              const browsed = await browseCategoryTracks("chill", 30, signal);
+              if (browsed.length >= 8) return browsed;
+            } else if (lower.includes("energy") || lower.includes("upbeat")) {
+              const browsed = await browseCategoryTracks(
+                "energize",
+                30,
+                signal,
+              );
+              if (browsed.length >= 8) return browsed;
+            }
+            const items = await resilientDiscoverSearch(query, "track", signal);
+            return items.filter(
+              (
+                item,
+              ): item is Extract<(typeof items)[number], { type: "track" }> =>
+                item.type === "track",
+            );
+          },
           getSeedTracks: async () => {
             const [likes, history, popular] = await Promise.all([
               call("GET /v1/me/likes", { query: { limit: 50 } })

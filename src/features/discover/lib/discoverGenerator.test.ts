@@ -236,4 +236,45 @@ describe("loadDiscoverPlaylist", () => {
       true,
     );
   });
+
+  it("loads mood and genre mixes via official browse categories without calling search", async () => {
+    const search = vi.fn(async () => {
+      throw new Error("search blocked with 403");
+    });
+    const browseMoodsAndGenres = vi.fn(async () => [
+      {
+        label: "Chill",
+        browseId: "FEmusic_moods_and_genres_category",
+        params: "ggMPOg1uX1JOQWZFeDByc2Jm",
+      },
+    ]);
+    const browseCategoryPlaylists = vi.fn(async () => [
+      { id: "VLRDCLAK_CHILL_1", title: "Chill Beats" },
+      { id: "VLRDCLAK_CHILL_2", title: "Mellow Lofi Vibes" },
+    ]);
+    const getPlaylist = vi.fn(async (id: string) => ({
+      tracks: Array.from({ length: 18 }, (_, i) =>
+        catalogTrack(`${id}-t${i}`, `ChillArt${i}`),
+      ),
+    }));
+
+    const deps: DiscoverGeneratorDeps = {
+      browseCharts: vi.fn(async () => ({})),
+      browseMoodsAndGenres,
+      browseCategoryPlaylists,
+      search,
+      getPlaylist,
+      getRadio: vi.fn(async () => ({ items: [] })),
+    };
+
+    const result = await loadDiscoverPlaylist(
+      buildDiscoverPlaylistId("mood", "chill", "browse-first-seed"),
+      deps,
+    );
+
+    expect(browseMoodsAndGenres).toHaveBeenCalledTimes(1);
+    expect(browseCategoryPlaylists).toHaveBeenCalledTimes(1);
+    expect(search).not.toHaveBeenCalled();
+    expect(result.tracks.length).toBeGreaterThanOrEqual(25);
+  });
 });
