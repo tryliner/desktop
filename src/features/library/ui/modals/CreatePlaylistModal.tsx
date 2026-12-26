@@ -4,11 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import TextInput from "@/shared/ui/TextInput";
 import Tooltip from "@/shared/ui/Tooltip";
 import { CheckLine, InformationLine, LinkLine } from "@mingcute/react";
-import {
-  useAddPlaylistTrackList,
-  useAddPlaylistTracks,
-  useCreatePlaylist,
-} from "../../hooks";
+import { useAddPlaylistTrackList, useCreatePlaylist } from "../../hooks";
 import { notifyLibraryChanged } from "../../hooks/usePlaylists";
 import Dialog from "@/shared/ui/Dialog";
 import {
@@ -23,6 +19,11 @@ import { useImportStore } from "../../store/importStore";
 import { resolveApiErrorMessage } from "@/shared/api";
 import { isYoutubeHost } from "@/shared/youtube";
 import { useElementSize } from "@/shared/hooks/useElementSize";
+import type { Track } from "@/shared/types";
+import {
+  addTracksToPlaylistBatch,
+  type BatchProgress,
+} from "../../services/playlistBatchOperations";
 
 type Tab = "create" | "import";
 
@@ -62,7 +63,6 @@ function useHeightTween() {
   return { attach, style, start };
 }
 
-// mirrors backend detectImportSource, labels only
 function detectSourceLabel(raw: string): string | null {
   try {
     let text = raw.trim();
@@ -109,13 +109,16 @@ export default function CreatePlaylistModal() {
   const [importUrl, setImportUrl] = useState("");
 
   const [importing, setImporting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<BatchProgress | null>(
+    null,
+  );
   const [createError, setCreateError] = useState("");
   const [importError, setImportError] = useState("");
 
   const titleRef = useRef<HTMLInputElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
   const createPlaylist = useCreatePlaylist();
-  const addTrack = useAddPlaylistTracks();
   const addTrackList = useAddPlaylistTrackList();
 
   const pillId = useId();
@@ -125,20 +128,36 @@ export default function CreatePlaylistModal() {
   const detectedSource = detectSourceLabel(importUrl);
   const isCreate = tab === "create";
 
+  const suggestedTitle = (
+    pendingTrack?.suggestedPlaylistTitle ??
+    pendingAlbum?.title ??
+    ""
+  )
+    .trim()
+    .slice(0, TITLE_MAX);
+
   const [openedWith, setOpenedWith] = useState<{
     open: boolean;
     initialUrl: typeof initialUrl;
-  }>({ open: false, initialUrl });
-  if (openedWith.open !== open || openedWith.initialUrl !== initialUrl) {
-    setOpenedWith({ open, initialUrl });
+    suggested: string;
+  }>({ open: false, initialUrl, suggested: "" });
+
+  if (
+    openedWith.open !== open ||
+    openedWith.initialUrl !== initialUrl ||
+    openedWith.suggested !== suggestedTitle
+  ) {
+    setOpenedWith({ open, initialUrl, suggested: suggestedTitle });
     if (open) {
       setTab(initialUrl ? "import" : "create");
-      setTitle(pendingAlbum?.title.slice(0, TITLE_MAX) ?? "");
+      setTitle(suggestedTitle);
       setDescription("");
       setShowDescription(false);
       setImportUrl(initialUrl || "");
       setCreateError("");
       setImportError("");
+      setBatchProgress(null);
+      setSubmitting(false);
     }
   }
 
@@ -162,13 +181,14 @@ export default function CreatePlaylistModal() {
   }
 
   async function handleCreate() {
-    if (createPlaylist.isPending) return;
+    if (createPlaylist.isPending || submitting) return;
     const trimmed = title.trim();
     if (!trimmed) {
       setCreateError(t("common.name_required"));
       return;
     }
     setCreateError("");
+    setSubmitting(true);
     try {
       const playlist = await createPlaylist.mutateAsync({
         title: trimmed.slice(0, TITLE_MAX),
@@ -177,17 +197,55 @@ export default function CreatePlaylistModal() {
       notifyLibraryChanged();
 
       if (pendingTrack) {
-        try {
-          const { added } = await addTrack.mutateAsync({
+        let tracksToAdd: Track[] = [];
+        if (pendingTrack.tracks && pendingTrack.tracks.length > 0) {
+          tracksToAdd = pendingTrack.tracks;
+        } else if (pendingTrack.loadTracks) {
+          tracksToAdd = await pendingTrack.loadTracks().catch(() => []);
+        } else if (pendingTrack.track) {
+          tracksToAdd = [pendingTrack.track];
+        } else if (pendingTrack.id) {
+          tracksToAdd = [
+            {
+              id: pendingTrack.id,
+              title: pendingTrack.title,
+              artists: pendingTrack.artists,
+              coverUrl: pendingTrack.coverUrl,
+              durationMs: pendingTrack.durationMs ?? 0,
+              playCount: 0,
+            },
+          ];
+        }
+
+        if (tracksToAdd.length > 0) {
+          const result = await addTracksToPlaylistBatch({
             playlistId: playlist.id,
-            trackId: pendingTrack.id,
+            tracks: tracksToAdd,
+            duplicateStrategy: "skip",
+            onProgress: (p) => setBatchProgress(p),
           });
-          if (added === 0) throw new Error("track was rejected");
-          toast(t("common.added_to_playlist"), "checkmark", {
-            description: playlist.title || trimmed,
-          });
-        } catch {
-          toast(t("common.failed_add_playlist"), "error");
+          notifyLibraryChanged();
+
+          if (result.failed > 0) {
+            toast(
+              t("playlist.batch.partial_add_toast", {
+                added: result.added,
+                failed: result.failed,
+              }),
+              "info",
+              { description: playlist.title || trimmed },
+            );
+          } else if (tracksToAdd.length > 1) {
+            toast(
+              t("playlist.batch.added_tracks", { count: result.added }),
+              "checkmark",
+              { description: playlist.title || trimmed },
+            );
+          } else {
+            toast(t("common.added_to_playlist"), "checkmark", {
+              description: playlist.title || trimmed,
+            });
+          }
         }
       }
 
@@ -212,6 +270,9 @@ export default function CreatePlaylistModal() {
       close();
     } catch {
       setCreateError(t("common.failed_create_playlist"));
+    } finally {
+      setSubmitting(false);
+      setBatchProgress(null);
     }
   }
 
@@ -248,10 +309,22 @@ export default function CreatePlaylistModal() {
     }
   }
 
+  const pendingCount =
+    pendingTrack?.tracks?.length ??
+    pendingAlbum?.trackIds.length ??
+    (pendingTrack ? 1 : 0);
+  const progressPct =
+    batchProgress && batchProgress.total > 0
+      ? Math.min(
+          100,
+          Math.round((batchProgress.completed / batchProgress.total) * 100),
+        )
+      : 0;
+
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => (!next ? close() : undefined)}
+      onOpenChange={(next) => (!next && !submitting ? close() : undefined)}
       maxWidth={440}
     >
       <div className="flex flex-col gap-[16px] px-[20px] pb-[20px]">
@@ -271,7 +344,11 @@ export default function CreatePlaylistModal() {
                 }
                 description={
                   isCreate
-                    ? t("common.create_empty_playlist")
+                    ? pendingCount > 1
+                      ? t("playlist.batch.create_with_tracks", {
+                          count: pendingCount,
+                        })
+                      : t("common.create_empty_playlist")
                     : t("common.import_playlist_description")
                 }
               />
@@ -290,6 +367,7 @@ export default function CreatePlaylistModal() {
               key={item.id}
               type="button"
               aria-pressed={tab === item.id}
+              disabled={submitting}
               onClick={() => switchTab(item.id)}
               className={`relative flex-1 h-[34px] rounded-[9px] bg-transparent text-body font-[500] transition-colors cursor-pointer border-none ${
                 tab === item.id
@@ -335,7 +413,7 @@ export default function CreatePlaylistModal() {
                       setTitle(e.target.value);
                       if (createError) setCreateError("");
                     }}
-                    disabled={createPlaylist.isPending}
+                    disabled={createPlaylist.isPending || submitting}
                     rightSlot={
                       <span className="text-[11px] text-text-tertiary tabular-nums">
                         {title.length}/{TITLE_MAX}
@@ -363,7 +441,7 @@ export default function CreatePlaylistModal() {
                               value={description}
                               maxLength={300}
                               rows={2}
-                              disabled={createPlaylist.isPending}
+                              disabled={createPlaylist.isPending || submitting}
                               onChange={(e) => setDescription(e.target.value)}
                               className="block w-full resize-none rounded-item border-0 bg-fill px-[14px] py-[12px] text-label font-[400] text-text-primary placeholder:text-text-tertiary outline-none transition-colors duration-150 focus:bg-fill-hover disabled:opacity-50"
                             />
@@ -384,21 +462,41 @@ export default function CreatePlaylistModal() {
                       </AnimatePresence>
                     </div>
                   </div>
+                  {batchProgress && batchProgress.total > 1 && (
+                    <div className="flex flex-col gap-[6px] rounded-control bg-fill px-[12px] py-[10px]">
+                      <div className="flex items-center justify-between text-caption text-text-secondary">
+                        <span>{t("playlist.batch.adding_progress")}</span>
+                        <span className="tabular-nums text-text-primary">
+                          {batchProgress.completed} / {batchProgress.total}
+                        </span>
+                      </div>
+                      <div className="h-[5px] w-full overflow-hidden rounded-full bg-bg-elevated">
+                        <div
+                          className="h-full rounded-full bg-text-primary transition-[width] duration-150"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {createError && (
                     <span className="text-caption text-accent-primary">
                       {createError}
                     </span>
                   )}
                   <DialogActions className="mt-[6px]">
-                    <DialogButton type="button" onClick={close}>
+                    <DialogButton
+                      type="button"
+                      disabled={submitting}
+                      onClick={close}
+                    >
                       {t("common.cancel")}
                     </DialogButton>
                     <DialogButton
                       type="submit"
                       variant="primary"
-                      loading={createPlaylist.isPending}
+                      loading={createPlaylist.isPending || submitting}
                     >
-                      {createPlaylist.isPending
+                      {createPlaylist.isPending || submitting
                         ? t("common.adding")
                         : t("common.create")}
                     </DialogButton>
