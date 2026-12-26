@@ -70,10 +70,16 @@ function createCollector(enrichment: Map<string, TrackResult>) {
       return;
     }
     const detailed = enrichment.get(item.id);
+    if (!detailed) {
+      results.push(item);
+      return;
+    }
+    const merged =
+      detailed.durationMs && !item.durationMs ? { ...item, ...detailed } : item;
     results.push(
-      detailed?.durationMs && !item.durationMs
-        ? { ...item, ...detailed }
-        : item,
+      merged.isMusicVideo === undefined && detailed.isMusicVideo !== undefined
+        ? { ...merged, isMusicVideo: detailed.isMusicVideo }
+        : merged,
     );
   };
   return { results, add };

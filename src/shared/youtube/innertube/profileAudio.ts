@@ -8,6 +8,7 @@ import { getWebPlayer, type WebPlayer } from "./webRemixAudio";
 import { assertStreamReachable } from "./streamProbe";
 import {
   extractAudioFormats,
+  extractVideoDetailsMusicVideoType,
   playabilityError,
   requiresBotCheck,
   selectBestAudioFormat,
@@ -82,7 +83,8 @@ export async function resolveWithProfile(
       `${profile.clientName} stream url could not be deciphered.`,
       502,
     );
+  const musicVideoType = extractVideoDetailsMusicVideoType(response);
   const stream = toResolvedStream({ ...best, url });
   await assertStreamReachable(stream.url, stream.contentLength, options.signal);
-  return stream;
+  return musicVideoType ? { ...stream, musicVideoType } : stream;
 }

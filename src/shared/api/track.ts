@@ -62,6 +62,9 @@ export function toClientTrack(source: ContractTrack | null | undefined): Track {
     ...(source.plays !== undefined ? { plays: source.plays } : {}),
     explicit: source.explicit,
     ...(source.audioVariant ? { audioVariant: source.audioVariant } : {}),
+    ...(source.isMusicVideo !== undefined
+      ? { isMusicVideo: source.isMusicVideo }
+      : {}),
     ...(source.unavailable ? { unavailable: true } : {}),
     ...(source.unavailableReason
       ? { unavailableReason: source.unavailableReason }

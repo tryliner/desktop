@@ -13,6 +13,9 @@ function mergeTrack<T extends Track>(sent: T, fresh: Track): T {
     ...(fresh.album ? { album: fresh.album } : {}),
     ...(fresh.cover ? { cover: fresh.cover } : {}),
     ...(fresh.explicit !== undefined ? { explicit: fresh.explicit } : {}),
+    ...(fresh.isMusicVideo !== undefined
+      ? { isMusicVideo: fresh.isMusicVideo }
+      : {}),
     ...(fresh.plays !== undefined ? { plays: fresh.plays } : {}),
   };
 }

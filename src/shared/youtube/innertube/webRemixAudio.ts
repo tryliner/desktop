@@ -2,6 +2,7 @@ import { Innertube, Platform } from "youtubei.js/web";
 import { getClientVisitorData } from "../session/visitorSession";
 import { InnertubeError } from "./innertubeClient";
 import {
+  extractVideoDetailsMusicVideoType,
   selectBestAudioFormat,
   toResolvedStream,
   type AudioFormat,
@@ -138,5 +139,7 @@ export async function resolveWebRemixAudioStream(
   throwIfAborted(options.signal);
   const url = new URL(deciphered);
   url.searchParams.set("pot", poToken);
-  return toResolvedStream({ ...best, url: url.toString() });
+  const musicVideoType = extractVideoDetailsMusicVideoType(info.page?.[0]);
+  const stream = toResolvedStream({ ...best, url: url.toString() });
+  return musicVideoType ? { ...stream, musicVideoType } : stream;
 }

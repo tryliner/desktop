@@ -32,6 +32,7 @@ export interface Track {
   cover?: Cover;
   explicit?: boolean;
   audioVariant?: TrackAudioVariant;
+  isMusicVideo?: boolean;
   /**
    * An album row youtube music lists but cannot play (greyed out, no play endpoint, no menu): a
    * track of an upcoming album that is not out yet. Left out for every playable track.

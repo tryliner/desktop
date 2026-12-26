@@ -1,4 +1,5 @@
 import {
+  isMusicVideoType,
   isYoutubeSignedIn,
   prefersAccountPlayback,
   resolveDirectAudioStream,
@@ -6,6 +7,7 @@ import {
   resolveTvAudioStream,
   toVideoId,
 } from "@/shared/youtube";
+import { prefersOfficialAudio } from "@/shared/config/audioPrefsStore";
 import {
   resolveSoundCloudStream,
   toSoundCloudTrackId,
@@ -27,6 +29,11 @@ import {
 } from "./playbackStream";
 import { findYoutubeStandIn } from "./youtubeStandIn";
 import { findExactSongVersion } from "./exactSongVersion";
+import {
+  findOfficialAudioVersion,
+  getCachedOfficialAudioVersion,
+  hasMusicVideoTitleTag,
+} from "./officialAudioResolver";
 import { appAllowsAccountPlayback } from "./accountPlayback";
 
 export interface ResolveStreamOptions {
@@ -129,22 +136,12 @@ async function resolveSoundCloud(
   }
 }
 
-async function resolveYoutubeTrack(
+async function resolveYoutubeAudioOrLiner(
   track: PlayableTrack,
-  rowVideoId: string,
+  videoId: string,
   progressive: boolean,
   signal?: AbortSignal,
 ): Promise<PlaybackStream> {
-  const songId = track.audioVariant
-    ? await findExactSongVersion(track, rowVideoId, signal)
-    : null;
-  if (songId)
-    log(
-      "cyan",
-      "playback",
-      `album row ${rowVideoId} is a ${track.audioVariant}, playing the song ${songId}`,
-    );
-  const videoId = songId ?? rowVideoId;
   const liner = await resolveLinerStream(videoId, signal);
   if (liner) {
     log("cyan", "playback", `resolved liner audio (r2) for "${track.title}"`);
@@ -153,6 +150,109 @@ async function resolveYoutubeTrack(
     return stream;
   }
   return resolveYoutubeAudio(videoId, progressive, signal);
+}
+
+async function resolveYoutubeTrack(
+  track: PlayableTrack,
+  rowVideoId: string,
+  progressive: boolean,
+  signal?: AbortSignal,
+): Promise<PlaybackStream> {
+  const preferOfficial = prefersOfficialAudio();
+  const isKnownMusicVideo =
+    track.isMusicVideo === true ||
+    track.audioVariant === "music-video" ||
+    (track.isMusicVideo === undefined && hasMusicVideoTitleTag(track.title));
+
+  let songId: string | null = null;
+  let fromOfficialLookup = false;
+
+  if (preferOfficial && isKnownMusicVideo) {
+    songId = await findOfficialAudioVersion(track, rowVideoId, signal);
+    fromOfficialLookup = Boolean(songId);
+    if (songId) {
+      log(
+        "cyan",
+        "playback",
+        `track ${rowVideoId} is a music video, playing official audio ${songId}`,
+      );
+    }
+  } else {
+    if (preferOfficial && track.isMusicVideo !== false) {
+      songId = getCachedOfficialAudioVersion(rowVideoId) ?? null;
+      fromOfficialLookup = Boolean(songId);
+    }
+    if (!songId && track.audioVariant) {
+      songId = await findExactSongVersion(track, rowVideoId, signal);
+      if (songId) {
+        log(
+          "cyan",
+          "playback",
+          `album row ${rowVideoId} is a ${track.audioVariant}, playing the song ${songId}`,
+        );
+      }
+    }
+  }
+
+  const videoId = songId ?? rowVideoId;
+  let stream: PlaybackStream;
+  try {
+    stream = await resolveYoutubeAudioOrLiner(
+      track,
+      videoId,
+      progressive,
+      signal,
+    );
+  } catch (error) {
+    if (isAbortError(error, signal) || !fromOfficialLookup || !songId) {
+      throw error;
+    }
+    log(
+      "yellow",
+      "playback",
+      `official audio ${songId} failed to resolve, falling back to ${rowVideoId}: ${String(error)}`,
+    );
+    return resolveYoutubeAudioOrLiner(track, rowVideoId, progressive, signal);
+  }
+
+  if (
+    preferOfficial &&
+    !songId &&
+    track.isMusicVideo !== false &&
+    isMusicVideoType(stream.musicVideoType) === true
+  ) {
+    const officialId = await findOfficialAudioVersion(
+      track,
+      rowVideoId,
+      signal,
+    );
+    if (officialId) {
+      log(
+        "cyan",
+        "playback",
+        `videoDetails marked ${rowVideoId} as ${stream.musicVideoType}, switching to official audio ${officialId}`,
+      );
+      try {
+        const replacement = await resolveYoutubeAudioOrLiner(
+          track,
+          officialId,
+          progressive,
+          signal,
+        );
+        stream.release?.();
+        return replacement;
+      } catch (error) {
+        if (isAbortError(error, signal)) throw error;
+        log(
+          "yellow",
+          "playback",
+          `official audio ${officialId} failed to resolve, falling back to ${rowVideoId}: ${String(error)}`,
+        );
+      }
+    }
+  }
+
+  return stream;
 }
 
 export async function resolvePlaybackStream(

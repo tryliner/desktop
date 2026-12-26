@@ -98,6 +98,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   },
   {
     tabId: "Playback",
+    titleKey: "settings.prefer_official_audio.title",
+    descKey: "settings.prefer_official_audio.description",
+  },
+  {
+    tabId: "Playback",
     titleKey: "settings.track_double_click.title",
     descKey: "settings.track_double_click.description",
   },

@@ -18,6 +18,7 @@ export interface ResolvedAudioStream {
   expiresAt: string | null;
   contentLength?: number;
   clientName?: string;
+  musicVideoType?: string;
 }
 
 const PREFERRED_ITAGS = [251, 140, 250, 249, 139];
@@ -106,6 +107,18 @@ export function requiresBotCheck(playerResponse: unknown): boolean {
     asRecord(asRecord(playerResponse)?.playabilityStatus)?.status ===
     "LOGIN_REQUIRED"
   );
+}
+
+export function extractVideoDetailsMusicVideoType(
+  playerResponse: unknown,
+): string | undefined {
+  const record = asRecord(playerResponse);
+  const details = asRecord(record?.videoDetails);
+  if (typeof details?.musicVideoType === "string")
+    return details.musicVideoType;
+  const parsed = asRecord(record?.video_details);
+  const value = parsed?.musicVideoType ?? parsed?.music_video_type;
+  return typeof value === "string" ? value : undefined;
 }
 
 export function playabilityError(playerResponse: unknown): string | null {

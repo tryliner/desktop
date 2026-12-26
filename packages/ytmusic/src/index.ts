@@ -73,9 +73,14 @@ export {
   videoThumbnailCover,
 } from "./mappers/thumbnail";
 export {
+  extractMusicVideoType,
   hasExplicitBadge,
+  isMusicVideoRenderer,
+  isMusicVideoType,
   mapInnertubeTrack,
   parseDurationMs,
+  preferOfficialAudioTracks,
+  type AudioTrackCandidate,
 } from "./mappers/track";
 export { getSearchItems, mapSearchResponse } from "./mappers/search";
 export {

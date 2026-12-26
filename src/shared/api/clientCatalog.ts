@@ -1,4 +1,5 @@
-import { innertubeCatalog } from "@/shared/youtube";
+import { innertubeCatalog, preferOfficialAudioTracks } from "@/shared/youtube";
+import { prefersOfficialAudio } from "@/shared/config/audioPrefsStore";
 import {
   isSoundCloudCatalogId,
   isSoundCloudUrl,
@@ -48,9 +49,12 @@ export const clientCatalog = {
     return withSoundCloudTracks(
       query,
       type,
-      innertubeCatalog
-        .search(query, type)
-        .then((items) => ({ items: withoutRepeatedRecordings(items) })),
+      innertubeCatalog.search(query, type).then((items) => {
+        const filtered = prefersOfficialAudio()
+          ? preferOfficialAudioTracks(items)
+          : items;
+        return { items: withoutRepeatedRecordings(filtered) };
+      }),
     );
   },
 
@@ -80,10 +84,12 @@ export const clientCatalog = {
     );
   },
 
-  getRadio(id: string, k: number | undefined): Promise<RadioResponse> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getRadio(id, k)
-      : innertubeCatalog.getRadio(id, { k });
+  async getRadio(id: string, k: number | undefined): Promise<RadioResponse> {
+    if (isSoundCloudCatalogId(id)) return soundcloudCatalog.getRadio(id, k);
+    const response = await innertubeCatalog.getRadio(id, { k });
+    return prefersOfficialAudio()
+      ? { items: preferOfficialAudioTracks(response.items) }
+      : response;
   },
 
   getAlbum(id: string): Promise<AlbumDetails> {
