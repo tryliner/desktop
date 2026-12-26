@@ -71,16 +71,16 @@ export default function SelectionActionBar({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98 }}
           transition={{ duration: 0.18, ease: BAR_EASE }}
-          className="pointer-events-none sticky bottom-[12px] z-30 mx-auto mt-[12px] flex w-full max-w-[780px] justify-center px-[12px]"
+          className="pointer-events-none sticky bottom-[12px] z-30 mx-auto mt-[12px] flex w-full max-w-[820px] justify-center px-[12px]"
         >
           <div
             data-no-window-drag
             className={cn(
-              "pointer-events-auto flex flex-wrap items-center justify-between gap-[8px] rounded-panel border border-border-alpha-14 px-[12px] py-[8px] shadow-[0_14px_40px_rgba(0,0,0,0.38)] backdrop-blur-2xl",
+              "pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-[14px] gap-y-[8px] rounded-panel border border-border-alpha-14 px-[14px] py-[10px] shadow-[0_14px_40px_rgba(0,0,0,0.38)] backdrop-blur-2xl",
               PANEL_GLASS_CLASS,
             )}
           >
-            <div className="flex items-center gap-[8px]">
+            <div className="flex items-center justify-center gap-[8px]">
               <span className="inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-text-primary px-[8px] text-[12px] font-[600] text-bg-canvas tabular-nums">
                 {selectedCount}
               </span>
@@ -103,9 +103,9 @@ export default function SelectionActionBar({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-[6px]">
+            <div className="flex flex-wrap items-center justify-center gap-[6px]">
               {canReorder && (
-                <div className="flex items-center gap-[4px] pr-[2px]">
+                <div className="flex items-center justify-center gap-[4px]">
                   {onMoveTop && (
                     <button
                       type="button"
