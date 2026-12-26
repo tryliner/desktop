@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/inter/opsz-italic.css";
+@import "@fontsource-variable/kantumruy-pro";
 @import "@fontsource-variable/pixelify-sans";
 @import "@fontsource-variable/playfair/wght-italic.css";
 @import "@fontsource/libre-barcode-128-text";
@@ -339,6 +340,24 @@ textarea,
   color: var(--btn-primary-text);
   text-decoration: underline 2px
     color-mix(in srgb, var(--btn-primary-text) 50%, transparent);
+}
+
+/* khmer stacks vowels below the line, so clip long text only sideways */
+:lang(km).truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* clip is not a scroll container, so flex items need this to keep shrinking.
+   layered so that min-w-* utilities still win */
+@layer base {
+  :lang(km).truncate {
+    min-width: 0;
+  }
+}
+
+:lang(km)::placeholder {
+  overflow: visible;
 }
 
 /* Hide Edge / IE / Chromium native password reveal button and clear button */
