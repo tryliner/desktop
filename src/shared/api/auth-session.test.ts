@@ -7,7 +7,6 @@ import {
   getSessionExpiryMs,
   type AuthTokens,
 } from "./auth-session";
-import { syncServerClock } from "./serverClock";
 
 describe("auth-session token system", () => {
   const originalFetch = globalThis.fetch;
@@ -269,21 +268,6 @@ describe("auth-session token system", () => {
 
     const token = await getValidAccessToken();
     expect(token).toBe("refreshed_fresh_token");
-  });
-
-  it("does not refresh a fresh token when this computer's clock is ahead", async () => {
-    const serverTime = Date.now() - 3 * 60 * 60 * 1000;
-    syncServerClock(serverTime);
-    globalThis.fetch = vi.fn();
-    setAuthSession({
-      accessToken: "fresh_access",
-      refreshToken: "fresh_refresh",
-      accessTokenExpiresAt: new Date(serverTime + 15 * 60_000).toISOString(),
-    } as AuthTokens);
-
-    await expect(getValidAccessToken()).resolves.toBe("fresh_access");
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-    syncServerClock(Date.now());
   });
 
   it("clears session only when the server says the refresh token is dead", async () => {

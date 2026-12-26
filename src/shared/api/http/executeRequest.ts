@@ -6,7 +6,6 @@ import {
   setAuthSession,
 } from "../auth-session";
 import { getApiBaseUrl } from "../baseUrl";
-import { serverNow, syncServerClock } from "../serverClock";
 import { CLIENT_HEADERS } from "./clientHeaders";
 import { ApiError } from "../apiError";
 import { heldEdgeKey, refreshEdgeKey } from "../edgeKey";
@@ -107,7 +106,7 @@ async function startToken(
   const token = await getValidAccessToken();
   if (token || !session?.accessToken || isAuthPath(input.path)) return token;
   const expiryMs = getSessionExpiryMs(session);
-  if (expiryMs && expiryMs > serverNow()) return session.accessToken;
+  if (expiryMs && expiryMs > Date.now()) return session.accessToken;
   recordFailure(trace, 0);
   throw new ApiError(0, "Network error during token refresh.", "NETWORK_ERROR");
 }
@@ -166,7 +165,6 @@ async function send(
       },
       input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     );
-    syncServerClock(res.headers?.get?.("date") ?? null);
     return res;
   } catch (err) {
     if (isAbort(input, err)) throw err;

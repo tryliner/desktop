@@ -1,5 +1,4 @@
 import type { AuthTokens, AuthUser } from "../contracts";
-import { serverNow, syncServerClock } from "./serverClock";
 
 export type { AuthTokens, AuthUser };
 
@@ -141,10 +140,10 @@ export async function getValidAccessToken(): Promise<string | null> {
   if (!current?.accessToken) return null;
 
   const expiresAtMs = getSessionExpiryMs(current);
-  if (expiresAtMs !== null && expiresAtMs - serverNow() < 120_000) {
+  if (expiresAtMs !== null && expiresAtMs - Date.now() < 120_000) {
     const refreshed = await refreshAuthSession();
     if (refreshed?.accessToken) return refreshed.accessToken;
-    if (expiresAtMs > serverNow()) return current.accessToken;
+    if (expiresAtMs > Date.now()) return current.accessToken;
     return null;
   }
 
@@ -256,7 +255,6 @@ async function postRefresh(refreshToken: string): Promise<Response> {
     },
     body: route.body,
   });
-  syncServerClock(response.headers?.get?.("date") ?? null);
   return response;
 }
 
@@ -283,7 +281,7 @@ async function rejectionCode(response: Response): Promise<string> {
 export async function clearAuthSession(): Promise<void> {
   let current = getAuthSession();
   const expiryMs = getSessionExpiryMs(current);
-  if (current && expiryMs !== null && expiryMs <= serverNow()) {
+  if (current && expiryMs !== null && expiryMs <= Date.now()) {
     current = (await refreshAuthSession()) ?? current;
   }
   setAuthSession(null);
