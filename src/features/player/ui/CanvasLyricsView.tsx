@@ -149,7 +149,7 @@ export function CanvasLyricsView({
         event.preventDefault();
         setMenuAt({ x: event.clientX, y: event.clientY });
       }}
-      className="relative isolate flex flex-col flex-1 w-full h-full min-h-0 overflow-hidden [contain:layout_paint]"
+      className="relative flex flex-col flex-1 w-full h-full min-h-0 overflow-hidden"
     >
       <div
         ref={stageRef}
@@ -169,10 +169,7 @@ export function CanvasLyricsView({
         <canvas
           ref={liveRef}
           aria-hidden
-          className={cn(
-            "pointer-events-none absolute top-0 left-0 w-full",
-            isStylizedMode && "hidden",
-          )}
+          className="pointer-events-none absolute top-0 left-0 block w-full"
         />
       </div>
       {edgeBlur && !isStylizedMode && (

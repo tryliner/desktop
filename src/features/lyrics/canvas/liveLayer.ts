@@ -13,13 +13,12 @@ export class LiveLayer {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d");
     canvas.style.visibility = "hidden";
-    canvas.style.display = "none";
   }
 
   hide() {
+    if (!this.shown && this.canvas.style.visibility === "hidden") return;
     this.shown = false;
     this.canvas.style.visibility = "hidden";
-    this.canvas.style.display = "none";
     if (this.ctx && this.canvas.width > 0 && this.canvas.height > 0) {
       this.ctx.setTransform(1, 0, 0, 1, 0, 0);
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -62,9 +61,8 @@ export class LiveLayer {
         piece.bitmap.height / dpr,
       );
     }
-    if (!this.shown) {
+    if (!this.shown || style.visibility !== "visible") {
       this.shown = true;
-      style.display = "block";
       style.visibility = "visible";
     }
   }
