@@ -348,6 +348,14 @@ textarea,
   overflow-y: visible;
 }
 
+/* clip is not a scroll container, so flex items need this to keep shrinking.
+   layered so that min-w-* utilities still win */
+@layer base {
+  :lang(km).truncate {
+    min-width: 0;
+  }
+}
+
 :lang(km)::placeholder {
   overflow: visible;
 }
