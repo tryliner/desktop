@@ -3499,6 +3499,7 @@ export interface ApiRoutes {
       404: ErrorResponse;
       409: ErrorResponse;
       500: ErrorResponse;
+      503: ErrorResponse;
     };
   };
   "GET /v1/me/shares": {
@@ -4887,6 +4888,47 @@ export interface ApiRoutes {
       200: {
         status: "ok";
       };
+      414: string;
+      500: string;
+    };
+  };
+  "GET /link/.well-known/assetlinks.json": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        relation: string[];
+        target: {
+          namespace: string;
+          package_name: string;
+          sha256_cert_fingerprints: string[];
+        };
+      }[];
+      404: string;
+      414: string;
+      500: string;
+    };
+  };
+  "GET /link/.well-known/apple-app-site-association": {
+    params: never;
+    query: never;
+    body: never;
+    responses: {
+      200: {
+        applinks: {
+          details: {
+            appIDs: string[];
+            components: {
+              "/": string;
+              "?"?: {
+                id: string;
+              };
+            }[];
+          }[];
+        };
+      };
+      404: string;
       414: string;
       500: string;
     };

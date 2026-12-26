@@ -22,7 +22,8 @@ let initialized = false;
 const translate = (key: string, params?: Record<string, string | number>) =>
   createTranslatorSync(getStoredLocale())(key, params);
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function needsConfirmation(issue: ConnectionIssue | null): boolean {
   return issue === "api_outage" || issue === "isp_blocked_all";

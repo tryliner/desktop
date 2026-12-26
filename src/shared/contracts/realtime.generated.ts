@@ -71,7 +71,7 @@ export interface RequestPayloads {
     id: string;
   };
   "playback.attach": {
-    kind: "desktop" | "ios";
+    kind: "desktop" | "ios" | "android";
     deviceId: string;
     instanceId: string;
     name?: string;
@@ -591,7 +591,7 @@ export interface ProfileVisibility {
   isPublic: boolean;
 }
 
-export type PlaybackDeviceKind = 'desktop' | 'ios';
+export type PlaybackDeviceKind = 'desktop' | 'ios' | 'android';
 
 export type PlaybackRepeat = 'off' | 'all' | 'one';
 
