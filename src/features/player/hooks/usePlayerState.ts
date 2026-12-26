@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { playerEngine, type PlayerState } from "../engine/playerEngine";
 import { FLAT_EQ } from "../engine/equalizer";
+import {
+  DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
+} from "../engine/vocalRemover";
 import { DEFAULT_EQ, DEFAULT_SPEED_PITCH } from "../engine/trackAudioOverrides";
 
 const EMPTY_STATE: PlayerState = {
@@ -35,6 +39,9 @@ const EMPTY_STATE: PlayerState = {
   isEqEnabled: false,
   eqGains: FLAT_EQ,
   eqCustomPresets: [],
+  vocalRemoverEnabled: false,
+  vocalRemoverLevel: DEFAULT_VOCAL_REMOVER_LEVEL,
+  vocalRemoverMode: DEFAULT_VOCAL_REMOVER_MODE,
   globalSpeedPitch: DEFAULT_SPEED_PITCH,
   globalEq: DEFAULT_EQ,
   trackAudioOverrides: {},

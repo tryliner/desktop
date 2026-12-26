@@ -10,6 +10,11 @@ import { isSavedTrack } from "@/shared/media/saved";
 import { pitchShifter } from "./pitchShifter";
 import { FLAT_EQ, isEqActive } from "./equalizer";
 import {
+  DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
+  isVocalRemoverActive,
+} from "./vocalRemover";
+import {
   applyAudioSink,
   evaluateOutputChange,
   listAudioOutputDevices,
@@ -175,7 +180,10 @@ export class PlayerRuntime {
         state.isReverbEnabled !== prevState.isReverbEnabled ||
         state.reverbLevel !== prevState.reverbLevel ||
         state.isEqEnabled !== prevState.isEqEnabled ||
-        state.eqGains !== prevState.eqGains
+        state.eqGains !== prevState.eqGains ||
+        state.vocalRemoverEnabled !== prevState.vocalRemoverEnabled ||
+        state.vocalRemoverLevel !== prevState.vocalRemoverLevel ||
+        state.vocalRemoverMode !== prevState.vocalRemoverMode
       ) {
         const rate = state.playbackRate ?? 1;
         const preservesPitch = !state.isPitchLinked;
@@ -582,9 +590,15 @@ export class PlayerRuntime {
       const reverbLevel = store.reverbLevel ?? 0.35;
       const isEqEnabled = store.isEqEnabled ?? false;
       const eqGains = store.eqGains ?? FLAT_EQ;
+      const vocalRemoverEnabled = store.vocalRemoverEnabled ?? false;
+      const vocalRemoverLevel =
+        store.vocalRemoverLevel ?? DEFAULT_VOCAL_REMOVER_LEVEL;
+      const vocalRemoverMode =
+        store.vocalRemoverMode ?? DEFAULT_VOCAL_REMOVER_MODE;
       const needsEffects =
         isReverbEnabled ||
         isEqActive(isEqEnabled, eqGains) ||
+        isVocalRemoverActive(vocalRemoverEnabled, vocalRemoverLevel) ||
         (!isPitchLinked && Math.abs(pitchSemitones) >= 0.05);
       if (!needsEffects && !pitchShifter.isAttached()) return;
       pitchShifter.attach(this.audio);
@@ -595,6 +609,9 @@ export class PlayerRuntime {
         reverbLevel,
         isEqEnabled,
         eqGains,
+        vocalRemoverEnabled,
+        vocalRemoverLevel,
+        vocalRemoverMode,
       });
     } catch (err) {
       console.error("[PlayerRuntime] applyPlaybackRateAndPitch error:", err);

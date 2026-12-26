@@ -5,10 +5,16 @@ import {
   eqPreampDb,
   isEqActive,
 } from "./equalizer";
+import {
+  DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
+  VocalRemover,
+  type VocalRemoverMode,
+} from "./vocalRemover";
 
 const GRAIN_PERIOD = 0.038;
 const NUM_TAPS = 4;
-const GRAPH_VERSION = 2;
+const GRAPH_VERSION = 3;
 const BRANCH_TEARDOWN_MS = 200;
 const IDLE_SUSPEND_MS = 400;
 const REVERB_TAIL_SUSPEND_MS = 3000;
@@ -210,7 +216,7 @@ function createReverbImpulseResponse(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
-type BranchName = "pitch" | "reverb" | "eq";
+type BranchName = "pitch" | "reverb" | "eq" | "vocalRemover";
 
 interface AudioEffectsGraph {
   version: number;
@@ -220,6 +226,7 @@ interface AudioEffectsGraph {
   pitchWetGain: GainNode;
   pitchStageOutput: GainNode;
   shifter: HannPitchShifter | null;
+  vocalRemover: VocalRemover;
   masterDryGain: GainNode;
   masterOutputGain: GainNode;
   reverbSendGain: GainNode;
@@ -242,6 +249,9 @@ export interface AudioEffectsParams {
   reverbLevel?: number;
   isEqEnabled?: boolean;
   eqGains?: number[];
+  vocalRemoverEnabled?: boolean;
+  vocalRemoverLevel?: number;
+  vocalRemoverMode?: VocalRemoverMode;
 }
 
 function cancelTeardown(graph: AudioEffectsGraph, branch: BranchName): void {
@@ -302,6 +312,24 @@ function setPitchStage(
   });
 }
 
+function setVocalRemoverStage(
+  graph: AudioEffectsGraph,
+  enabled: boolean,
+  level: number,
+  mode: VocalRemoverMode,
+  now: number,
+): void {
+  const active = graph.vocalRemover.update(enabled, level, now, mode);
+  if (active) {
+    cancelTeardown(graph, "vocalRemover");
+    return;
+  }
+  if (!graph.vocalRemover.isWetConnected()) return;
+  scheduleTeardown(graph, "vocalRemover", () => {
+    graph.vocalRemover.disconnectWet();
+  });
+}
+
 function setReverbStage(
   graph: AudioEffectsGraph,
   wet: number,
@@ -315,7 +343,7 @@ function setReverbStage(
       }
       graph.reverbWetGain.gain.cancelScheduledValues(now);
       graph.reverbWetGain.gain.setValueAtTime(0, now);
-      graph.pitchStageOutput.connect(graph.reverbSendGain);
+      graph.vocalRemover.output.connect(graph.reverbSendGain);
       graph.reverbWetGain.connect(graph.masterOutputGain);
       graph.reverbConnected = true;
     }
@@ -328,7 +356,7 @@ function setReverbStage(
   scheduleTeardown(graph, "reverb", () => {
     if (!graph.reverbConnected) return;
     graph.reverbConnected = false;
-    graph.pitchStageOutput.disconnect(graph.reverbSendGain);
+    graph.vocalRemover.output.disconnect(graph.reverbSendGain);
     graph.reverbWetGain.disconnect(graph.masterOutputGain);
   });
 }
@@ -403,6 +431,7 @@ function disposeStaleGraph(graph: StaleAudioEffectsGraph): void {
     graph.pitchDryGain?.disconnect();
     graph.pitchWetGain?.disconnect();
     graph.pitchStageOutput?.disconnect();
+    graph.vocalRemover?.dispose?.();
     graph.masterDryGain?.disconnect();
     graph.masterOutputGain?.disconnect();
     graph.reverbSendGain?.disconnect();
@@ -431,9 +460,12 @@ function buildGraph(
   masterDryGain.gain.value = 1.0;
   masterOutputGain.gain.value = 1.0;
 
+  const vocalRemover = new VocalRemover(ctx);
+
   sourceNode.connect(pitchDryGain);
   pitchDryGain.connect(pitchStageOutput);
-  pitchStageOutput.connect(masterDryGain);
+  pitchStageOutput.connect(vocalRemover.input);
+  vocalRemover.output.connect(masterDryGain);
   masterDryGain.connect(masterOutputGain);
 
   const reverbSendGain = ctx.createGain();
@@ -492,6 +524,7 @@ function buildGraph(
     pitchWetGain,
     pitchStageOutput,
     shifter: null,
+    vocalRemover,
     masterDryGain,
     masterOutputGain,
     reverbSendGain,
@@ -504,7 +537,7 @@ function buildGraph(
     eqChainGain,
     eqBypassGain,
     eqConnected: false,
-    teardowns: { pitch: null, reverb: null, eq: null },
+    teardowns: { pitch: null, reverb: null, eq: null, vocalRemover: null },
   };
 }
 
@@ -596,6 +629,7 @@ export class PitchShifterController {
           g.reverbWetGain &&
           g.reverbSendGain &&
           g.pitchStageOutput &&
+          g.vocalRemover &&
           g.masterOutputGain &&
           g.masterDryGain &&
           g.eqPreamp &&
@@ -737,6 +771,9 @@ export class PitchShifterController {
     let reverbLevel = 0.35;
     let isEqEnabled = false;
     let eqGains = FLAT_EQ;
+    let vocalRemoverEnabled = false;
+    let vocalRemoverLevel = DEFAULT_VOCAL_REMOVER_LEVEL;
+    let vocalRemoverMode: VocalRemoverMode = DEFAULT_VOCAL_REMOVER_MODE;
 
     if (typeof arg1 === "object" && arg1 !== null) {
       semitones = arg1.pitchSemitones ?? 0;
@@ -745,6 +782,9 @@ export class PitchShifterController {
       reverbLevel = arg1.reverbLevel ?? 0.35;
       isEqEnabled = arg1.isEqEnabled ?? false;
       eqGains = arg1.eqGains ?? FLAT_EQ;
+      vocalRemoverEnabled = arg1.vocalRemoverEnabled ?? false;
+      vocalRemoverLevel = arg1.vocalRemoverLevel ?? DEFAULT_VOCAL_REMOVER_LEVEL;
+      vocalRemoverMode = arg1.vocalRemoverMode ?? DEFAULT_VOCAL_REMOVER_MODE;
     } else {
       semitones = typeof arg1 === "number" ? arg1 : 0;
       isPitchLinked = arg2 ?? true;
@@ -756,6 +796,13 @@ export class PitchShifterController {
     const now = this.context.currentTime;
 
     setPitchStage(this.graph, isPitchActive, semitones, now);
+    setVocalRemoverStage(
+      this.graph,
+      vocalRemoverEnabled,
+      vocalRemoverLevel,
+      vocalRemoverMode,
+      now,
+    );
 
     const reverbWet =
       isReverbEnabled && reverbLevel > 0.01

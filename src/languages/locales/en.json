@@ -658,7 +658,17 @@
     "eq_preset_smooth": "Smooth",
     "eq_preset_smooth_hint": "Softens harsh highs for long listening",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end"
+    "eq_preset_rnb_hint": "Silky vocals over a round, warm low end",
+    "karaoke": {
+      "title": "Karaoke",
+      "hint": "Spectrally attenuates centered vocals while preserving bass and stereo instruments",
+      "isolate_hint": "Isolates centered vocals while suppressing stereo backing instruments",
+      "toggle": "Toggle vocal remover",
+      "mode_remove": "Remove vocals",
+      "mode_isolate": "Isolate voice",
+      "reduction": "Vocal reduction",
+      "isolation": "Voice isolation"
+    }
   },
   "playlist": {
     "cover": {

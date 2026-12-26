@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib";
 import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
+import { KaraokeNotchControl } from "./KaraokeNotchControl";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
 import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
@@ -83,7 +84,10 @@ export function FullscreenPlayer({
     isMatchingTrack &&
     !isLyricsLoading &&
     (hasTrackQuery || availableProviders.length > (hasLyrics ? 0 : 1));
-  const showTopNotch = showLyricsControls || isLyricsLoading || isLyricsMissing;
+  const hasLyricsNotchItems =
+    showLyricsControls || isLyricsLoading || isLyricsMissing;
+  const showKaraokeControl = Boolean(currentTrack);
+  const showTopNotch = showKaraokeControl || hasLyricsNotchItems;
   const isCompactLayout = useSettledLyricsLayout({
     isMatchingTrack,
     lyricsLoading,
@@ -192,6 +196,13 @@ export function FullscreenPlayer({
                     kind={isInstrumental ? "instrumental" : "missing"}
                   />
                 )}
+                {showKaraokeControl && hasLyricsNotchItems && (
+                  <div
+                    aria-hidden
+                    className="mx-[1px] h-[14px] w-[1px] bg-white/15"
+                  />
+                )}
+                {showKaraokeControl && <KaraokeNotchControl />}
               </FullscreenTopNotch>
             </motion.div>
           )}
