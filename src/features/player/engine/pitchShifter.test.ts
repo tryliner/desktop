@@ -158,6 +158,14 @@ class FakeAudioContext {
     return new FakeBufferSource(this);
   }
 
+  createChannelSplitter() {
+    return new FakeNode(this, "splitter");
+  }
+
+  createChannelMerger() {
+    return new FakeNode(this, "merger");
+  }
+
   createMediaElementSource(mediaElement: HTMLMediaElement) {
     const node = new FakeNode(this, "mediaSource");
     (node as any).mediaElement = mediaElement;
@@ -211,6 +219,8 @@ function measure() {
     ).length,
     delays: inPath("delay"),
     biquads: inPath("biquad"),
+    splitters: inPath("splitter"),
+    mergers: inPath("merger"),
     nodesInPath: live.size,
     suspended: ctx.state === "suspended",
   };
@@ -401,5 +411,50 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(false);
     await settle();
     expect(measure().suspended).toBe(true);
+  });
+
+  it("vocal remover on connects splitter, merger, and bass lowpass and tears down when off", async () => {
+    await start({ vocalRemoverEnabled: true, vocalRemoverLevel: 0.85 });
+    expect(measure()).toMatchObject({
+      convolvers: 0,
+      runningSources: 0,
+      delays: 0,
+      biquads: 1,
+      splitters: 1,
+      mergers: 1,
+      suspended: false,
+    });
+
+    const graph = (
+      window as unknown as {
+        __liner_pitch_graph: {
+          vocalRemover: { dryGain: FakeGain; wetGain: FakeGain };
+        };
+      }
+    ).__liner_pitch_graph;
+    expect(graph.vocalRemover.dryGain.gain.value).toBeCloseTo(0.15);
+    expect(graph.vocalRemover.wetGain.gain.value).toBeCloseTo(0.85);
+
+    controller.update({ vocalRemoverEnabled: false, vocalRemoverLevel: 0.85 });
+    await settle();
+    expect(measure()).toMatchObject({
+      biquads: 0,
+      splitters: 0,
+      mergers: 0,
+    });
+    expect(graph.vocalRemover.dryGain.gain.value).toBe(1);
+    expect(graph.vocalRemover.wetGain.gain.value).toBe(0);
+  });
+
+  it("keeps vocal remover connected when re-enabled before teardown", async () => {
+    await start({ vocalRemoverEnabled: true, vocalRemoverLevel: 0.8 });
+    controller.update({ vocalRemoverEnabled: false, vocalRemoverLevel: 0.8 });
+    controller.update({ vocalRemoverEnabled: true, vocalRemoverLevel: 0.6 });
+    await settle();
+    expect(measure()).toMatchObject({
+      biquads: 1,
+      splitters: 1,
+      mergers: 1,
+    });
   });
 });

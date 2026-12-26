@@ -1045,6 +1045,21 @@ class PlayerEngine {
     usePlayerStore.getState().setEqGains(gains);
   }
 
+  public setVocalRemoverEnabled(enabled: boolean): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().setVocalRemoverEnabled(enabled);
+  }
+
+  public setVocalRemoverLevel(level: number): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().setVocalRemoverLevel(level);
+  }
+
+  public toggleVocalRemover(): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().toggleVocalRemover();
+  }
+
   public setTrackSpeedPitchSaved(saved: boolean): void {
     usePlayerStore.getState().setTrackSpeedPitchSaved(saved);
   }
