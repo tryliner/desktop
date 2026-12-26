@@ -14,6 +14,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource-variable/kantumruy-pro':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/pixelify-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -390,6 +393,9 @@ packages:
 
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
+
+  '@fontsource-variable/kantumruy-pro@6.0.0':
+    resolution: {integrity: sha512-QggyAPP9FR4ORVL8dQmdPVWmqj30FJNi+Wm72Enu6z0GvWwtxNQQBgGDrkhl+Bqwbq/MB29Rj77+Xf0ctNSo/w==}
 
   '@fontsource-variable/pixelify-sans@5.3.0':
     resolution: {integrity: sha512-rOF07QCyHg9xb4UZF3lpXOM4UO+zo3y8tXvO7T+vy40GVt/GU8HL+/YWE029CMsbhOwk4plRDY9G8BU5cWs1ig==}
@@ -3101,6 +3107,8 @@ snapshots:
       '@noble/hashes': 1.8.0
 
   '@fontsource-variable/inter@5.3.0': {}
+
+  '@fontsource-variable/kantumruy-pro@6.0.0': {}
 
   '@fontsource-variable/pixelify-sans@5.3.0': {}
 

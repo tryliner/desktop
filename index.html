@@ -13,14 +13,16 @@
     />
     <style>
       :root {
-        --font-inter: "Inter Variable", "Inter", sans-serif;
+        /* none of the fonts below have Khmer letters, so it comes last in each */
+        --font-khmer: "Kantumruy Pro Variable";
+        --font-inter: "Inter Variable", "Inter", var(--font-khmer), sans-serif;
         /* bundled SF Pro (src/assets/fonts) on every OS, the macOS system
            font and Inter only while it loads */
         --font-sf:
           "SF Pro", -apple-system, BlinkMacSystemFont, var(--font-inter);
         --font-geist-mono: "Geist Mono", monospace;
-        --font-roboto-flex: "Roboto Flex", sans-serif;
-        --font-montserrat-family: "Montserrat", sans-serif;
+        --font-roboto-flex: "Roboto Flex", var(--font-khmer), sans-serif;
+        --font-montserrat-family: "Montserrat", var(--font-khmer), sans-serif;
       }
       html.app-window #root:empty {
         background: #e4e4e7;
