@@ -23,7 +23,6 @@
     "contract:check": "node scripts/check-api-contract.mjs",
     "layers:check": "node scripts/check-layers.mjs",
     "layers:update": "node scripts/check-layers.mjs --update",
-    "signer:build": "node ../signer/scripts/build-wasm.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

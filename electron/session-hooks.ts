@@ -8,7 +8,6 @@ import {
   watchClearance,
   withEdgeHeaders,
 } from "./edge-headers.js";
-import { simulatedResponseStatus } from "./netsim/install.js";
 import {
   YOUTUBE_REQUEST_URLS,
   youtubeOriginFor,
@@ -75,15 +74,6 @@ export function installSessionHooks() {
             : undefined,
         )
       : {};
-    const statusLine = simulatedResponseStatus(details.url, details.method);
-    callback(
-      statusLine
-        ? {
-            responseHeaders: details.responseHeaders,
-            ...cors,
-            statusLine,
-          }
-        : cors,
-    );
+    callback(cors);
   });
 }

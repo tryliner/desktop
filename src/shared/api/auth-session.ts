@@ -1,9 +1,5 @@
 import type { AuthTokens, AuthUser } from "../contracts";
-import {
-  getServerTimeOffset,
-  signApiRequest,
-  syncServerTime,
-} from "./requestSigner";
+import { serverNow, syncServerClock } from "./serverClock";
 
 export type { AuthTokens, AuthUser };
 
@@ -16,8 +12,6 @@ const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
   "INVALID_REFRESH_TOKEN",
   "REFRESH_SESSION_EXPIRED",
-  "BETA_REQUIRED",
-  "BETA_DISCORD_ONLY",
 ]);
 const REFRESH_ATTEMPTS = 2;
 
@@ -137,10 +131,6 @@ export function getSessionExpiryMs(s: AuthTokens | null): number | null {
   return Number.isFinite(t) && t > 0 ? t : null;
 }
 
-export function serverNow(): number {
-  return Date.now() + getServerTimeOffset();
-}
-
 export async function getValidAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     const refreshed = await refreshPromise;
@@ -258,24 +248,15 @@ async function postRefresh(refreshToken: string): Promise<Response> {
   const route = buildRoute("POST /v1/auth/refresh", {
     body: { refreshToken },
   });
-  const signedHeaders = await signApiRequest(
-    route.method,
-    route.path,
-    route.body,
-  );
   const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
     credentials: "include",
     method: route.method,
     headers: {
       "Content-Type": "application/json",
-      ...signedHeaders,
     },
     body: route.body,
   });
-  const dateHeader = response.headers?.get?.("date");
-  if (dateHeader) {
-    syncServerTime(dateHeader);
-  }
+  syncServerClock(response.headers?.get?.("date") ?? null);
   return response;
 }
 
@@ -310,23 +291,13 @@ export async function clearAuthSession(): Promise<void> {
   const route = buildRoute("POST /v1/auth/logout", {
     body: { refreshToken: current.refreshToken },
   });
-  const signedHeaders = await signApiRequest(
-    route.method,
-    route.path,
-    route.body,
-  );
-  const response = await fetch(`${getApiBaseUrl()}${route.path}`, {
+  await fetch(`${getApiBaseUrl()}${route.path}`, {
     credentials: "include",
     method: route.method,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${current.accessToken}`,
-      ...signedHeaders,
     },
     body: route.body,
   }).catch(() => undefined);
-  if (response?.headers) {
-    const logoutDate = response.headers?.get?.("date");
-    if (logoutDate) syncServerTime(logoutDate);
-  }
 }

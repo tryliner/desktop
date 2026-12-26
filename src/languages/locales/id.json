@@ -527,6 +527,7 @@
     "reset_defaults": "Kembalikan ke bawaan",
     "save_preferences": "Simpan preferensi",
     "groups": {
+      "account": "Akun",
       "preferences": "Preferensi",
       "player": "Pemutar",
       "interface": "Antarmuka",
@@ -566,6 +567,9 @@
       "toggle_overlay_desc": "Tampilkan atau sembunyikan overlay desktop yang mengambang dari mana saja di OS.",
       "quick_like_song": "Suka lagu saat ini dengan cepat",
       "quick_like_song_desc": "Sukai atau batal sukai lagu yang sedang diputar dari seluruh sistem tanpa membuka pemutar.",
+      "show_main_window": "Tampilkan Liner",
+      "show_main_window_desc": "Bawa jendela utama Liner ke depan dari mana saja.",
+      "not_set": "Belum diatur",
       "play_pause": "Putar / Jeda",
       "play_pause_desc": "Mulai atau jeda pemutaran audio.",
       "next_track": "Lagu berikutnya",
@@ -608,7 +612,22 @@
       "scope_global": "Global",
       "scope_main_app": "Aplikasi Utama",
       "scope_overlay": "Overlay",
-      "reset_section": "Atur ulang bagian"
+      "reset_section": "Atur ulang bagian",
+      "taken_by_other_app": "Dipakai oleh sistem atau aplikasi lain",
+      "invalid_global": "Tidak bisa dipakai sebagai pintasan global",
+      "taken_not_saved": "{shortcut} dipakai oleh sistem atau aplikasi lain. Pilih yang lain.",
+      "invalid_not_saved": "{shortcut} tidak bisa dipakai sebagai pintasan global. Pilih yang lain.",
+      "volume_section": "Tombol volume",
+      "volume_hold": {
+        "title": "Saat tombol ditahan",
+        "description": "Terus ubah volume selama tombol volume ditahan, atau ubah sekali per tekan.",
+        "hold": "Terus mengubah",
+        "press": "Sekali per tekan"
+      },
+      "volume_step": {
+        "title": "Langkah volume",
+        "description": "Seberapa besar satu tekan tombol volume mengubah volume."
+      }
     },
     "overlay": {
       "description": "Perilaku overlay desktop, pintasan global, dan pengaturan posisi.",
@@ -635,13 +654,34 @@
         "title": "Tampilkan otomatis saat diminimalkan",
         "description": "Tampilkan overlay secara otomatis saat Liner diminimalkan."
       },
+      "auto_show_on_blur": {
+        "title": "Buka saat aplikasi tidak aktif",
+        "description": "Munculkan overlay setiap kali jendela utama kehilangan fokus."
+      },
+      "remember_position": {
+        "title": "Ingat posisi",
+        "description": "Buka overlay di tempat terakhir kamu meninggalkannya, bukan di sudut yang dipilih."
+      },
+      "show_lyrics": {
+        "title": "Tampilkan lirik",
+        "description": "Tampilkan baris yang sedang dinyanyikan di bawah overlay."
+      },
+      "open_main_on_double_click": {
+        "title": "Buka aplikasi dengan klik dua kali",
+        "description": "Klik dua kali overlay untuk memunculkan jendela utama."
+      },
       "always_on_top": {
         "title": "Selalu di atas",
         "description": "Biarkan overlay tetap mengambang di atas jendela lain."
+      },
+      "mascot": {
+        "title": "Claude my beloved",
+        "description": "Claude kecil bergoyang mengikuti lirikmu di bawah overlay dan berputar di setiap baris baru. Menulis setengah aplikasi ini, sekarang menari di setengah lainnya."
       }
     },
     "youtube": {
       "description": "Masuk ke akun YouTube-mu untuk mencegah error pemutaran.",
+      "section_account": "Akun",
       "section_playback": "Pemutaran",
       "account_playback": {
         "title": "Putar lewat akunmu",
@@ -654,6 +694,10 @@
       "sync_library": {
         "title": "Sinkronkan pustaka",
         "description": "Tampilkan playlist dari akun YouTube-mu di pustaka, di samping playlist Liner."
+      },
+      "sign_out_with_liner": {
+        "title": "Keluar bersama Liner",
+        "description": "Ikut keluar dari YouTube saat kamu keluar dari akun Liner."
       },
       "sign_out": "Keluar",
       "sign_in": "Masuk",
@@ -694,11 +738,11 @@
         "description": "Pertahankan status di Discord dengan indikator jeda saat musik dijeda."
       },
       "show_button": {
-        "title": "Tombol 'Dengarkan di Liner'",
+        "title": "Tombol 'Listen on Liner'",
         "description": "Tambahkan tombol interaktif yang menautkan ke lagu di Liner."
       },
       "show_download_button": {
-        "title": "Tombol 'Unduh Liner'",
+        "title": "Tombol 'Download Liner'",
         "description": "Tambahkan tombol interaktif yang menautkan ke tryliner.fun untuk mengunduh aplikasi."
       },
       "status": {
@@ -708,6 +752,28 @@
         "waiting": "Menunggu Discord",
         "disabled": "Nonaktif",
         "via_arrpc": "Terhubung lewat arRPC"
+      },
+      "app": {
+        "title": "Aplikasi Discord",
+        "on": "Rich Presence menyala",
+        "on_as": "Rich Presence menyala sebagai {user}",
+        "waiting": "Rich Presence menyala, menunggu aplikasi Discord",
+        "off": "Rich Presence mati"
+      },
+      "link": {
+        "title": "Tautan akun",
+        "description": "Opsional. Menambahkan peranmu di server Liner sebagai lencana",
+        "connected": "@{username} · lencana di profilmu",
+        "note": "Rich Presence hanya butuh aplikasi Discord yang berjalan. Menautkan akun itu terpisah dan hanya menambahkan lencana ke profilmu.",
+        "note_account": "Rich Presence hanya butuh aplikasi Discord yang berjalan. Hubungkan akun Discord di Pengaturan → Akun untuk menampilkan peran server sebagai lencana."
+      },
+      "show_profile_link": {
+        "title": "Tombol tautan profil",
+        "description": "Menambahkan tombol ke profil Liner kamu."
+      },
+      "show_idle": {
+        "title": "Tampilkan saat diam",
+        "description": "Tetap tampilkan Rich Presence dengan tautan profil saat tidak ada yang diputar."
       }
     },
     "audio_data": {
@@ -730,6 +796,10 @@
     "language": {
       "label": "Bahasa",
       "description": "Pilih bahasa antarmuka"
+    },
+    "popup_morph": {
+      "title": "Popup muncul dari tombolnya",
+      "description": "Pencarian, equalizer, dan kecepatan terbuka dari tombol yang kamu tekan. Matikan untuk transisi pudar biasa."
     },
     "remember_window_bounds": {
       "title": "Ingat ukuran dan posisi jendela",
@@ -799,17 +869,106 @@
       "clearing_subtitle": "Biarkan jendela ini tetap terbuka selagi Liner membersihkan cache-mu.",
       "cleared_title": "Penyimpanan Dibersihkan",
       "cleared_subtitle": "Cache-mu sudah bersih. Media baru akan di-stream dan disimpan ke cache secara otomatis.",
+      "removing_liked_title": "Menghapus lagu disukai yang diunduh...",
+      "removing_local_title": "Menghapus file yang diimpor...",
+      "removing_subtitle": "Biarkan jendela ini terbuka sampai Liner selesai.",
+      "removed_title": "Dihapus",
+      "removed_liked_subtitle": "Lagu yang kamu sukai masih ada di pustaka. Lagu akan diunduh lagi saat kamu online jika unduhan menyala.",
+      "removed_local_subtitle": "Salinan Liner sudah dihapus. File asli di komputermu tidak disentuh.",
       "done_button": "Selesai",
       "categories": {
         "covers": "Sampul",
         "audio": "Lagu Audio",
         "lyrics": "Lirik",
         "metadata": "Katalog & Pencarian",
-        "local": "Musik Lokal"
+        "local": "Musik Lokal",
+        "liked": "Lagu yang disukai",
+        "shared": "Disimpan dari login sebelumnya"
       },
       "local_confirm_title": "Hapus juga musik lokalmu?",
       "local_confirm_desc": "Musik Lokal adalah pustaka yang kamu impor, bukan cache. {tracks} ({size}) akan dihapus dari Liner beserta sampulnya. File aslimu tetap di tempatnya.",
-      "local_confirm_button": "Hapus musik lokal"
+      "local_confirm_button": "Hapus musik lokal",
+      "total_on_device": "{size} di perangkat ini",
+      "music_title": "Musikmu",
+      "music_desc": "Tetap di perangkat ini sampai kamu menghapusnya. Membersihkan cache tidak pernah menyentuhnya.",
+      "cache_title": "Cache",
+      "cache_desc": "Salinan sementara agar pemutaran lebih cepat. Aman dibersihkan, Liner mengunduhnya lagi saat dibutuhkan.",
+      "liked_count": "{saved} dari {total} diunduh",
+      "liked_toggle": "Unduh otomatis",
+      "liked_limit": "Batas unduhan",
+      "liked_status": {
+        "starting": "Mulai sebentar lagi",
+        "saving": "Mengunduh… sisa {count}",
+        "waiting": "Dijeda, lanjut pukul {time}",
+        "offline": "Menunggu koneksi",
+        "limit": "Batas tercapai · {count} belum diunduh",
+        "disk": "Ruang disk tidak cukup",
+        "disabled": "Unduhan mati",
+        "idle": "Semua sudah diunduh"
+      },
+      "remove": "Hapus",
+      "manage": "Buka",
+      "liked_confirm_title": "Hapus lagu yang diunduh?",
+      "liked_confirm_desc": "{tracks} ({size}) akan dihapus dari perangkat ini dan unduhan lagu disukai akan dimatikan. Lagunya tetap ada di daftar suka.",
+      "liked_confirm_button": "Hapus unduhan",
+      "free_on_disk": "{size} kosong",
+      "local_empty": "File audio yang kamu impor muncul di sini",
+      "freed_title": "{size} dikosongkan",
+      "downloads_title": "Unduhan",
+      "liked_desc": "{songs} · suka yang baru juga diunduh",
+      "local_desc": "{songs} · file asli tetap di tempatnya",
+      "downloads_limit": "Ruang untuk unduhan",
+      "cache_row_title": "Lagu, lirik, dan sampul",
+      "cache_row_desc": "Disimpan saat kamu mendengarkan. Liner mengambilnya lagi saat dibutuhkan.",
+      "clear": "Bersihkan",
+      "cache_limit_hint": "Sekitar {count} lagu. Yang paling lama dihapus lebih dulu.",
+      "cache_limit_unlimited": "Terus bertambah sampai kamu membersihkannya",
+      "remove_size": "Hapus {size}",
+      "clear_size": "Bersihkan {size}",
+      "downloads_limit_hint": "Sekitar {count} lagu. Unduhan dijeda saat penuh.",
+      "downloads_limit_unlimited": "Unduhan berlanjut sampai disk penuh",
+      "open_folder_short": "Buka folder",
+      "cached_in_library": "Tampilkan lagu cache di pustaka",
+      "cached_in_library_desc": "Jika mati, lagu hanya muncul di mode offline.",
+      "remove_failed": "Tidak bisa menghapus file ini. Coba lagi.",
+      "shared_desc": "{songs} · dipakai lagi saat sebuah akun menyukainya",
+      "removing_shared_title": "Menghapus lagu yang disimpan...",
+      "removed_shared_subtitle": "Lagu yang kamu sukai di akun ini tidak disentuh.",
+      "sign_out_choice": "Unduhan saat keluar",
+      "sign_out_choice_ask": "Liner bertanya setiap kali kamu keluar.",
+      "sign_out_choice_remove": "Lagu yang diunduh dihapus saat kamu keluar.",
+      "sign_out_choice_keep": "Lagu tetap ada untuk login berikutnya. Akun mana pun memakai lagi lagu yang disukainya.",
+      "sign_out_option_ask": "Tanya",
+      "sign_out_option_remove": "Hapus",
+      "sign_out_option_keep": "Simpan",
+      "sign_out_title": "Keluar dari Liner?",
+      "sign_out_desc_remove": "{songs} yang kamu unduh ({size}) akan dihapus dari perangkat ini.",
+      "sign_out_desc_keep": "{songs} yang kamu unduh ({size}) tetap di perangkat ini untuk login berikutnya.",
+      "sign_out_keep_toggle": "Simpan unduhan",
+      "sign_out_confirm": "Keluar",
+      "sign_out_dont_ask": "Jangan tanya lagi",
+      "location": "Lokasi penyimpanan",
+      "location_desc": "Tempat lagu cache dan unduhan disimpan.",
+      "location_change": "Ubah",
+      "location_reset": "Atur ulang",
+      "location_unwritable": "Tidak bisa menulis ke folder itu. Pilih yang lain.",
+      "location_default": "Bawaan",
+      "location_same": "Itu sudah lokasi saat ini.",
+      "location_nested": "Pilih folder di luar folder penyimpanan saat ini.",
+      "location_no_space": "Ruang di sana tidak cukup: butuh {need}, kosong {free}.",
+      "location_unavailable": "Folder penyimpanan tidak bisa diakses. Memakai folder bawaan sampai folder itu kembali.",
+      "location_moved": "Penyimpanan dipindahkan ke {path}",
+      "location_moved_default": "Penyimpanan dipindahkan kembali ke folder bawaan",
+      "location_move_failed": "Tidak bisa memindahkan penyimpanan. Semua tetap di tempatnya.",
+      "move_title": "Pindahkan penyimpanan ke sini?",
+      "move_reset_title": "Kembalikan penyimpanan ke bawaan?",
+      "move_desc": "{size} cache dan unduhan akan dipindahkan ke {path}. Liner memulai ulang untuk menyelesaikan.",
+      "move_desc_empty": "Liner memulai ulang untuk beralih ke {path}.",
+      "move_existing": "File dengan nama yang sama di folder itu akan diganti.",
+      "move_confirm": "Pindahkan dan mulai ulang",
+      "move_cancel": "Batal",
+      "moving_title": "Memindahkan file kamu",
+      "moving_desc": "Liner memulai ulang setelah selesai. Ini bisa memakan waktu semenit."
     },
     "theme": {
       "title": "Tema",
@@ -840,6 +999,11 @@
       "vhs": "Krom"
     },
     "audio": {
+      "output_device": {
+        "title": "Perangkat output audio",
+        "description": "Pilih tempat Liner memutar audio.",
+        "system_default": "Bawaan sistem"
+      },
       "pause_on_device_change": {
         "title": "Jeda saat perangkat berganti",
         "description": "Jeda pemutaran secara otomatis saat perangkat keluaran audio berubah."
@@ -943,6 +1107,143 @@
     },
     "connection": {
       "open_folder": "Buka lokasi penyimpanan"
+    },
+    "connectors": {
+      "connect": "Hubungkan",
+      "reopen": "Buka lagi",
+      "disconnect": "Putuskan",
+      "discord": {
+        "waiting": "Selesaikan di browser, lalu kembali ke sini",
+        "sign_in_required": "Masuk ke Liner untuk menghubungkan Discord",
+        "not_configured": "Menghubungkan Discord tidak tersedia di server ini",
+        "timeout": "Terlalu lama. Coba lagi",
+        "failed": "Tidak bisa menghubungi Discord. Coba lagi"
+      }
+    },
+    "account": {
+      "description": "Email, kata sandi, dan perangkat yang masuk ke Liner.",
+      "change": "Ubah",
+      "email": {
+        "title": "Email",
+        "dialog_title": "Ubah email",
+        "dialog_description": "Email saat ini: {email}. Kamu akan masuk dengan yang baru.",
+        "new": "Email baru",
+        "submit": "Ubah email",
+        "needs_password": "{email} · buat kata sandi untuk mengubahnya"
+      },
+      "password": {
+        "title": "Kata sandi",
+        "changed": "Diubah {date}",
+        "never_changed": "Belum diubah sejak daftar",
+        "dialog_title": "Ubah kata sandi",
+        "dialog_description": "Masukkan kata sandi saat ini, lalu yang baru dua kali.",
+        "current": "Kata sandi saat ini",
+        "new": "Kata sandi baru",
+        "new_hint": "Minimal 8 karakter",
+        "repeat": "Ulangi kata sandi baru",
+        "sign_out_others": "Keluar dari perangkat lain",
+        "submit": "Ubah kata sandi",
+        "set": "Buat",
+        "set_title": "Buat kata sandi",
+        "set_description": "Tambahkan kata sandi agar bisa masuk juga dengan email.",
+        "set_submit": "Buat kata sandi",
+        "not_set": "Belum dibuat · kamu masuk dengan Google atau Discord",
+        "forgot": "Lupa kata sandi?",
+        "reset_sending": "Mengirim tautan…",
+        "reset_sent": "Kami mengirim tautan reset ke {email}. Berlaku selama {minutes} menit.",
+        "reset_limited": "Terlalu banyak tautan diminta. Coba lagi nanti.",
+        "reset_failed": "Tidak bisa mengirim tautan. Coba lagi."
+      },
+      "devices": {
+        "title": "Perangkat",
+        "end": "Keluar",
+        "end_others": "Keluarkan yang lain",
+        "unknown": "Perangkat tidak dikenal",
+        "loading": "Memuat perangkat…",
+        "failed": "Tidak bisa memuat perangkat",
+        "retry": "Coba lagi",
+        "now": "Sekarang",
+        "this_device_since": "Perangkat ini · masuk sejak {date}",
+        "signed_in": "Masuk sejak {date}",
+        "end_named": "Keluarkan {device}",
+        "end_others_count": "Keluarkan {count} lagi"
+      },
+      "errors": {
+        "wrong_password": "Kata sandi saat ini salah",
+        "email_taken": "Email ini sudah dipakai akun lain",
+        "invalid_input": "Periksa isian lalu coba lagi",
+        "invalid_email": "Masukkan email yang valid",
+        "same_email": "Ini sudah email kamu",
+        "current_required": "Masukkan kata sandi saat ini",
+        "too_short": "Kata sandi baru minimal 8 karakter",
+        "mismatch": "Kata sandi baru tidak cocok",
+        "too_many_attempts": "Terlalu banyak percobaan. Coba lagi dalam 15 menit",
+        "offline": "Tidak bisa menghubungi server. Periksa koneksimu",
+        "unknown": "Ada yang salah. Coba lagi",
+        "password_required": "Buat kata sandi dulu",
+        "confirmation_mismatch": "Itu tidak cocok dengan nama pengguna kamu"
+      },
+      "methods": {
+        "title": "Metode masuk",
+        "errors": {
+          "not_configured": "Belum tersedia di server ini",
+          "last_method": "Buat kata sandi atau hubungkan akun lain dulu",
+          "timeout": "Terlalu lama. Coba lagi",
+          "failed": "Tidak bisa menghubungi penyedia. Coba lagi"
+        },
+        "not_connected": "Tidak terhubung",
+        "unavailable": "Belum tersedia",
+        "waiting_short": "Menunggu browser…",
+        "only_method": "{name} · satu-satunya cara kamu masuk",
+        "disconnect_title": "Putuskan {provider}?",
+        "disconnect_description": "Kamu tidak bisa masuk dengan {provider} sampai menghubungkannya lagi.",
+        "disconnect_discord_description": "Kamu tidak bisa masuk dengan Discord, dan lencana server hilang dari profilmu sampai kamu menghubungkannya lagi."
+      },
+      "delete": {
+        "title": "Hapus akun",
+        "description": "Profil, playlist, suka, dan riwayat hilang selamanya",
+        "dialog_title": "Hapus akun kamu?",
+        "dialog_description": "Profil, playlist, suka, riwayat dengar, dan akun yang terhubung akan dihapus dan tidak bisa dipulihkan. Semua perangkat akan dikeluarkan.",
+        "type_handle": "Ketik {handle} untuk konfirmasi",
+        "submit": "Hapus akun",
+        "link": "Hapus akun…"
+      },
+      "sign_in_title": "Masuk",
+      "member_since": "di Liner sejak {date}",
+      "profile_title": "Profil",
+      "name": {
+        "title": "Nama dan nama pengguna",
+        "dialog_title": "Nama dan nama pengguna",
+        "dialog_description": "Namamu boleh apa saja. Nama pengguna adalah @handle dan tautan ke profilmu, jadi harus belum dipakai.",
+        "display_name": "Nama",
+        "handle": "Nama pengguna",
+        "handle_current": "Ini nama pengguna kamu",
+        "handle_rules": "3–30 karakter: a–z, 0–9, dan _",
+        "handle_checking": "Memeriksa…",
+        "handle_available": "Tersedia, bisa jadi milikmu",
+        "handle_taken": "Sudah dipakai",
+        "submit": "Simpan",
+        "errors": {
+          "taken": "Nama pengguna ini sudah dipakai",
+          "invalid_username": "Gunakan 3–30 karakter: a–z, 0–9, dan _",
+          "empty_name": "Masukkan nama"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Bilah samping",
+      "show_cached": {
+        "title": "Lagu cache",
+        "description": "Tampilkan pintasan lagu cache di bilah samping."
+      },
+      "show_local": {
+        "title": "File di perangkat ini",
+        "description": "Tampilkan pintasan file lokal di bilah samping."
+      },
+      "pinned_only": {
+        "title": "Hanya playlist yang disematkan",
+        "description": "Hanya tampilkan playlist yang kamu sematkan. Lagu yang disukai selalu tetap ada."
+      }
     },
     "hidden": {
       "title": "Disembunyikan dari rekomendasi",

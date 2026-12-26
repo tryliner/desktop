@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/shared/lib";
 
 export interface FadeImageProps {
@@ -9,6 +15,10 @@ export interface FadeImageProps {
   skeletonClassName?: string;
   /** keep pulsing even when src is undefined (e.g. while an async avatar URL is resolving) */
   pending?: boolean;
+}
+
+function isLetterboxed(img: HTMLImageElement) {
+  return img.naturalWidth / img.naturalHeight >= 1.2;
 }
 
 /**
@@ -27,15 +37,22 @@ export function FadeImage({
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
+  const [letterboxedSrc, setLetterboxedSrc] = useState<string | null>(null);
+
   const hasSrc = Boolean(src && failedSrc !== src);
   const loaded = Boolean(src && loadedSrc === src);
+
+  const markLoaded = useCallback((img: HTMLImageElement, url: string) => {
+    setLoadedSrc(url);
+    setLetterboxedSrc(isLetterboxed(img) ? url : null);
+  }, []);
 
   useLayoutEffect(() => {
     const el = imgRef.current;
     if (src && el && el.complete && el.naturalWidth > 0) {
-      setLoadedSrc(src);
+      markLoaded(el, src);
     }
-  }, [src]);
+  }, [src, markLoaded]);
 
   useEffect(() => {
     if (!src) setLoadedSrc(null);
@@ -65,11 +82,12 @@ export function FadeImage({
           src={src!}
           alt={alt}
           draggable={false}
-          onLoad={() => setLoadedSrc(src!)}
+          onLoad={(event) => markLoaded(event.currentTarget, src!)}
           onError={() => setFailedSrc(src!)}
           className={cn(
             "size-full object-cover transition-opacity duration-300 ease-out",
             loaded ? "opacity-100" : "opacity-0",
+            letterboxedSrc === src && "scale-[1.34]",
             imgClassName,
           )}
         />

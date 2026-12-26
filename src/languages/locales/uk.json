@@ -944,6 +944,7 @@
     },
     "youtube": {
       "description": "Увійдіть в акаунт YouTube, щоб уникнути помилок відтворення.",
+      "section_account": "Акаунт",
       "section_playback": "Відтворення",
       "account_playback": {
         "title": "Відтворення через акаунт",
@@ -1000,12 +1001,12 @@
         "description": "Зберігати статус у Discord з індикатором паузи при зупинці музики."
       },
       "show_button": {
-        "title": "Кнопка «Слухати в Liner»",
+        "title": "Кнопка «Listen on Liner»",
         "description": "Додавати інтерактивну кнопку з посиланням на трек у Liner."
       },
       "button_limit": "Discord дозволяє лише дві кнопки. Вимкніть одну з них, щоб увімкнути цю.",
       "show_download_button": {
-        "title": "Кнопка «Завантажити Liner»",
+        "title": "Кнопка «Download Liner»",
         "description": "Додавати кнопку з посиланням на tryliner.fun для завантаження додатку."
       },
       "status": {
@@ -1303,6 +1304,11 @@
       "vhs": "Chrome"
     },
     "audio": {
+      "output_device": {
+        "title": "Пристрій виведення звуку",
+        "description": "Обери, де Liner відтворює звук.",
+        "system_default": "Системний за замовчуванням"
+      },
       "pause_on_device_change": {
         "title": "Пауза при зміні пристрою",
         "description": "Автоматично ставити відтворення на паузу при зміні аудіопристрою."

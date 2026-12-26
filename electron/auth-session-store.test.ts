@@ -42,19 +42,16 @@ describe("AuthSessionStore", () => {
   let fetchMock: ReturnType<
     typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>
   >;
-  let syncClock: ReturnType<typeof vi.fn<(dateHeader: string) => void>>;
 
   const createStore = (cipher: SessionCipher = xorCipher) =>
     new AuthSessionStore(file, cipher, {
       fetch: fetchMock,
-      syncClock,
     });
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "liner-auth-"));
     file = path.join(dir, "auth", "session.json");
     fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
-    syncClock = vi.fn<(dateHeader: string) => void>();
   });
 
   afterEach(() => {
@@ -103,11 +100,7 @@ describe("AuthSessionStore", () => {
     const store = createStore();
     store.set(session("rt_1"));
     fetchMock.mockResolvedValue(
-      json(
-        200,
-        { accessToken: "access_new", refreshToken: "rt_2" },
-        { date: "Tue, 21 Oct 2026 10:00:00 GMT" },
-      ),
+      json(200, { accessToken: "access_new", refreshToken: "rt_2" }),
     );
     const [a, b] = await Promise.all([
       store.refresh(API, "rt_1"),
@@ -117,7 +110,6 @@ describe("AuthSessionStore", () => {
     expect(a).toEqual(b);
     expect(a.outcome).toBe("refreshed");
     expect(a.session?.user).toEqual({ id: "u1" });
-    expect(syncClock).toHaveBeenCalledWith("Tue, 21 Oct 2026 10:00:00 GMT");
     expect(createStore().get()?.refreshToken).toBe("rt_2");
   });
 

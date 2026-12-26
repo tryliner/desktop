@@ -26,12 +26,6 @@ export type SessionCipher = {
 
 export type AuthSessionStoreDeps = {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
-  syncClock: (dateHeader: string) => void;
-  signHeaders?: (
-    method: string,
-    path: string,
-    body: string,
-  ) => Record<string, string>;
 };
 
 export type AuthSessionListener = (
@@ -42,8 +36,6 @@ export type AuthSessionListener = (
 const DEAD_REFRESH_CODES = new Set([
   "INVALID_REFRESH_TOKEN",
   "REFRESH_SESSION_EXPIRED",
-  "BETA_REQUIRED",
-  "BETA_DISCORD_ONLY",
 ]);
 const REFRESH_PATH = "/v1/auth/refresh";
 const REFRESH_TIMEOUT_MS = 15_000;
@@ -171,9 +163,6 @@ export class AuthSessionStore {
         };
       }
 
-      const dateHeader = response.headers.get("date");
-      if (dateHeader) this.deps.syncClock(dateHeader);
-
       if (response.ok) {
         let body: unknown;
         try {
@@ -226,10 +215,7 @@ export class AuthSessionStore {
     const body = JSON.stringify({ refreshToken });
     return this.deps.fetch(`${apiBaseUrl}${REFRESH_PATH}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...this.deps.signHeaders?.("POST", REFRESH_PATH, body),
-      },
+      headers: { "Content-Type": "application/json" },
       body,
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
     });

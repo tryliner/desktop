@@ -5,27 +5,7 @@ import {
   type AuthSessionStoreDeps,
   type SessionCipher,
 } from "./auth-session-store.js";
-import { signRequest, syncServerTime } from "./crypto.js";
 import { isAppUrl, isTrustedSender as fromApp } from "./ipc-guard.js";
-import { logger } from "./logger.js";
-
-function signedRequestHeaders(
-  method: string,
-  path: string,
-  body: string,
-): Record<string, string> {
-  try {
-    const signed = signRequest({ method, path, body });
-    return {
-      "x-liner-signature": signed.signature,
-      "x-liner-timestamp": String(signed.timestamp),
-      "x-liner-nonce": signed.nonce,
-    };
-  } catch (err) {
-    logger.error("signer", "auth refresh signing failed:", err);
-    return {};
-  }
-}
 
 export function registerAuthSessionIpc(): AuthSessionStore {
   const cipher: SessionCipher = {
@@ -35,10 +15,6 @@ export function registerAuthSessionIpc(): AuthSessionStore {
   };
   const deps: AuthSessionStoreDeps = {
     fetch: (url, init) => net.fetch(url, init),
-    syncClock: (dateHeader) => {
-      syncServerTime(dateHeader);
-    },
-    signHeaders: signedRequestHeaders,
   };
   const store = new AuthSessionStore(
     path.join(app.getPath("userData"), "auth", "session.json"),

@@ -1,5 +1,4 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { prepareCoverFallback } from "./coverSigner";
 
 type CoverStatus = "loading" | "loaded" | "error";
 
@@ -229,11 +228,8 @@ export function preloadCoverArt(url: string | undefined): Promise<void> {
 
   const img = createCoverImage();
 
-  void prepareCoverFallback(key);
-
   let entry: CoverEntry;
   const promise = new Promise<void>((resolve) => {
-    let triedFallback = false;
     const settle = (
       status: CoverStatus,
       loadedImg?: HTMLImageElement,
@@ -261,17 +257,7 @@ export function preloadCoverArt(url: string | undefined): Promise<void> {
       opaqueImg.src = key;
     };
     img.onload = () => settle("loaded", img);
-    img.onerror = () => {
-      if (!triedFallback) {
-        triedFallback = true;
-        void prepareCoverFallback(key).then((fallback) => {
-          if (fallback) img.src = fallback;
-          else loadOpaque();
-        });
-        return;
-      }
-      loadOpaque();
-    };
+    img.onerror = loadOpaque;
   });
 
   entry = { status: "loading", promise };

@@ -6,7 +6,6 @@ import { clearCoverRegistry } from "@/shared/cover/coverArt";
 import { clearLocalCovers } from "@/shared/cover/coverLocal";
 
 const DIRECT = "https://i1.sndcdn.com/artworks-abc-t500x500.jpg";
-const PROXY = "https://covers.tryliner.fun/c/";
 
 describe("CoverImage recovery", () => {
   let container: HTMLDivElement;
@@ -50,30 +49,32 @@ describe("CoverImage recovery", () => {
     });
   };
 
-  const failDirectThenProxy = async () => {
+  // the first failure only drops cors, the second one is the real miss
+  const failDirect = async () => {
     await fail();
-    await fail();
-    expect(currentImg().src.startsWith(PROXY)).toBe(true);
     await fail();
   };
 
-  it("returns to the direct url when the proxy is down too", async () => {
+  it("tries the direct url again after a failure", async () => {
     await render();
-    await failDirectThenProxy();
-    await wait(1000);
+    await failDirect();
+    const failed = currentImg();
+    await wait(999);
+    expect(currentImg()).toBe(failed);
+    await wait(1);
+    expect(currentImg()).not.toBe(failed);
     expect(currentImg().src).toBe(DIRECT);
   });
 
-  it("loads the cover on this computer when the direct and proxy urls fail", async () => {
+  it("loads the cover on this computer when the direct url fails", async () => {
     const data = "data:image/jpeg;base64,cGl4ZWxz";
     const fetchCover = vi.fn(async () => data);
     window.linerElectron = {
       fetchCover,
-      signCoverUrl: async () => "signed",
     } as unknown as Window["linerElectron"];
     try {
       await render();
-      await failDirectThenProxy();
+      await failDirect();
       expect(fetchCover).toHaveBeenCalledWith(DIRECT);
       expect(currentImg().getAttribute("src")).toBe(data);
     } finally {
@@ -83,15 +84,18 @@ describe("CoverImage recovery", () => {
 
   it("backs off between rounds and stops after the last one", async () => {
     await render();
+    await fail();
     for (const delay of [1000, 5000, 20000]) {
-      await failDirectThenProxy();
+      const failed = currentImg();
+      await fail();
       await wait(delay - 1);
-      expect(currentImg().src.startsWith(PROXY)).toBe(true);
+      expect(currentImg()).toBe(failed);
       await wait(1);
-      expect(currentImg().src).toBe(DIRECT);
+      expect(currentImg()).not.toBe(failed);
     }
-    await failDirectThenProxy();
+    const last = currentImg();
+    await fail();
     await wait(60000);
-    expect(currentImg().src.startsWith(PROXY)).toBe(true);
+    expect(currentImg()).toBe(last);
   });
 });

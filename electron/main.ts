@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   globalShortcut,
   screen,
-  session,
   powerSaveBlocker,
 } from "electron";
 import { registerAppIconIpc } from "./app-icon-ipc.js";
@@ -11,7 +10,7 @@ import { registerPlaybackDeviceIpc } from "./playback-device-ipc.js";
 import { installSessionHooks } from "./session-hooks.js";
 import { registerDownloadsIpc } from "./downloads-ipc.js";
 import { registerCacheStorageIpc } from "./cache-storage-ipc.js";
-import { registerSignerIpc } from "./signer-ipc.js";
+import { registerCoverIpc } from "./cover-ipc.js";
 import { registerNetDiagnoseIpc } from "./net-diagnose-ipc.js";
 import { registerUpdaterIpc } from "./updater-ipc.js";
 import { killSpawnedChildren } from "./spawn-tracker.js";
@@ -20,7 +19,6 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { setDevSigningSecret } from "./crypto.js";
 import {
   DEEP_LINK_SCHEME,
   findDeeplinkArg,
@@ -60,7 +58,6 @@ import {
   setupSavedTracks,
 } from "./saved-tracks/ipc.js";
 import { setupNetProbe } from "./netprobe/ipc.js";
-import { installNetSimulation } from "./netsim/install.js";
 import { registerLocalTrackScheme } from "./local-tracks/protocol.js";
 import { attachZoomControls } from "./zoom.js";
 import { logger } from "./logger.js";
@@ -548,14 +545,6 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
-    if (!app.isPackaged && process.env.LINER_DEV_SIGNING_SECRET) {
-      setDevSigningSecret(process.env.LINER_DEV_SIGNING_SECRET);
-      logger.info(
-        "signer",
-        "dev signing secret active (unpackaged build only)",
-      );
-    }
-
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
         path.resolve(process.argv[1]!),
@@ -568,7 +557,6 @@ if (!gotTheLock) {
     const savedTracks = createSavedTrackLibrary();
     setupLocalTracks(savedTracks);
     setupSavedTracks(savedTracks);
-    installNetSimulation(session.defaultSession);
     setupNetProbe();
     touchBarManager = new TouchBarManager(
       path.join(__dirname, "preload.cjs"),
@@ -856,7 +844,7 @@ if (!gotTheLock) {
       if (snapEnabled) trackSnap(cursor);
     });
 
-    registerSignerIpc();
+    registerCoverIpc();
 
     const authSessions = registerAuthSessionIpc();
     overlayManager?.bindAuthSource(

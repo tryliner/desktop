@@ -19,36 +19,8 @@ import {
 } from "@/shared/cache/screenCache";
 import { useSearchHistoryStore } from "@/shared/search/searchHistoryStore";
 import { prefersSignOutWithLiner, signOutYoutube } from "@/shared/youtube";
-import {
-  IS_BETA_MODE,
-  shouldResetSessionForBeta,
-} from "@/shared/config/channel";
 import { bestEffort } from "@/shared/lib/bestEffort";
 import { logger } from "@/shared/utils/logger";
-
-const SESSION_CHANNEL_KEY = "liner_auth_session_channel";
-
-function readSessionChannel(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(SESSION_CHANNEL_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function markSessionChannel(): void {
-  if (typeof window === "undefined") return;
-  bestEffort(() => {
-    if (IS_BETA_MODE) localStorage.setItem(SESSION_CHANNEL_KEY, "beta");
-    else localStorage.removeItem(SESSION_CHANNEL_KEY);
-  });
-}
-
-function clearSessionChannel(): void {
-  if (typeof window === "undefined") return;
-  bestEffort(() => localStorage.removeItem(SESSION_CHANNEL_KEY));
-}
 
 export type AuthStatus = "initializing" | "authenticated" | "anonymous";
 export type AuthState = {
@@ -78,16 +50,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ status: "anonymous", user: null });
       return;
     }
-    if (shouldResetSessionForBeta(readSessionChannel())) {
-      setAuthSession(null);
-      clearSessionChannel();
-      queryCache.clear();
-      queryClient.clear();
-      clearScreenCache();
-      clearPersistedScreenCache();
-      set({ status: "anonymous", user: null });
-      return;
-    }
     if (stored.user) {
       set({ status: "authenticated", user: stored.user });
     }
@@ -104,15 +66,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: user ?? current?.user ?? stored.user,
       });
     } catch (err) {
-      if (
-        err instanceof ApiError &&
-        (err.code === "BETA_REQUIRED" || err.code === "BETA_DISCORD_ONLY")
-      ) {
-        setAuthSession(null);
-        clearSessionChannel();
-        set({ status: "anonymous", user: null });
-        return;
-      }
       if (
         err instanceof ApiError &&
         (err.status === 401 || err.status === 403)
@@ -156,7 +109,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   login: async (email, password) => {
     const result = await api.login(email, password);
-    markSessionChannel();
     queryCache.clear();
     queryClient.clear();
     clearScreenCache();
@@ -166,7 +118,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   register: async (email, password, username, displayName) => {
     const result = await api.register(email, password, username, displayName);
-    markSessionChannel();
     queryCache.clear();
     queryClient.clear();
     clearScreenCache();
@@ -192,7 +143,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   acceptTokens: (tokens) => {
     setAuthSession(tokens);
-    markSessionChannel();
     queryCache.clear();
     queryClient.clear();
     clearScreenCache();
@@ -217,7 +167,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     ) {
       window.location.hash = "#/";
     }
-    clearSessionChannel();
     await clearAuthSession();
     if (prefersSignOutWithLiner()) void signOutYoutube().catch(() => {});
     queryCache.clear();

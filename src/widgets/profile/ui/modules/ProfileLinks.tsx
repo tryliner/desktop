@@ -79,6 +79,8 @@ export function useTrackContextMenu(track: ProfileTrack) {
     id: playable?.id,
     title: playable?.title ?? track.title,
     artists: playable?.artists ?? track.artist,
+    artistId: playable?.artistId,
+    artistList: playable?.artistList,
     coverUrl: playable?.coverUrl ?? track.coverUrl ?? "",
     durationMs: playable?.durationMs,
     searchType: "track",

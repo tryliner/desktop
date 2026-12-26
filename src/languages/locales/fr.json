@@ -650,6 +650,7 @@
     "reset_defaults": "Rétablir les valeurs par défaut",
     "save_preferences": "Enregistrer les préférences",
     "groups": {
+      "account": "Compte",
       "preferences": "Préférences",
       "player": "Lecteur",
       "interface": "Interface",
@@ -689,6 +690,9 @@
       "toggle_overlay_desc": "Affiche ou masque l'overlay flottant depuis n'importe où dans le système.",
       "quick_like_song": "J'aime rapide sur le titre en cours",
       "quick_like_song_desc": "Aime ou n'aime plus le titre en cours depuis tout le système, sans afficher le lecteur.",
+      "show_main_window": "Afficher Liner",
+      "show_main_window_desc": "Met la fenêtre principale de Liner au premier plan depuis n'importe où.",
+      "not_set": "Non défini",
       "play_pause": "Lecture / Pause",
       "play_pause_desc": "Lance ou met en pause la lecture audio.",
       "next_track": "Titre suivant",
@@ -731,7 +735,22 @@
       "scope_global": "Global",
       "scope_main_app": "Application",
       "scope_overlay": "Overlay",
-      "reset_section": "Réinitialiser la section"
+      "reset_section": "Réinitialiser la section",
+      "taken_by_other_app": "Utilisé par le système ou une autre app",
+      "invalid_global": "Ne peut pas servir de raccourci global",
+      "taken_not_saved": "{shortcut} est utilisé par le système ou une autre app. Choisis-en un autre.",
+      "invalid_not_saved": "{shortcut} ne peut pas servir de raccourci global. Choisis-en un autre.",
+      "volume_section": "Touches de volume",
+      "volume_hold": {
+        "title": "Quand la touche est maintenue",
+        "description": "Continue de changer le volume tant qu'une touche de volume est maintenue, ou change-le une fois par appui.",
+        "hold": "Continuer à changer",
+        "press": "Une fois par appui"
+      },
+      "volume_step": {
+        "title": "Pas du volume",
+        "description": "De combien un appui sur une touche de volume change le volume."
+      }
     },
     "overlay": {
       "description": "Comportement de l'overlay, raccourci global et position.",
@@ -758,9 +777,29 @@
         "title": "Afficher à la réduction",
         "description": "Affiche automatiquement l'overlay quand Liner est réduit."
       },
+      "auto_show_on_blur": {
+        "title": "Ouvrir quand l'app n'est pas au premier plan",
+        "description": "Affiche l'overlay dès que la fenêtre principale perd le focus."
+      },
+      "remember_position": {
+        "title": "Mémoriser la position",
+        "description": "Rouvre l'overlay là où tu l'as laissé au lieu du coin choisi."
+      },
+      "show_lyrics": {
+        "title": "Afficher les paroles",
+        "description": "Affiche la ligne chantée sous l'overlay."
+      },
+      "open_main_on_double_click": {
+        "title": "Ouvrir l'app par double-clic",
+        "description": "Double-clique sur l'overlay pour afficher la fenêtre principale."
+      },
       "always_on_top": {
         "title": "Toujours au premier plan",
         "description": "Garde l'overlay au-dessus des autres fenêtres."
+      },
+      "mascot": {
+        "title": "Claude my beloved",
+        "description": "Un petit Claude vibe sur tes paroles sous l'overlay et tourne à chaque nouvelle ligne. Il a écrit la moitié de cette app, maintenant il danse sur l'autre moitié."
       }
     },
     "audio_data": {
@@ -783,6 +822,10 @@
     "language": {
       "label": "Langue",
       "description": "Choisis la langue de l'interface"
+    },
+    "popup_morph": {
+      "title": "Les popups sortent de leur bouton",
+      "description": "La recherche, l'égaliseur et la vitesse s'ouvrent depuis le bouton sur lequel tu as appuyé. Désactive pour un simple fondu."
     },
     "remember_window_bounds": {
       "title": "Mémoriser la taille et la position de la fenêtre",
@@ -859,7 +902,8 @@
         "lyrics": "Paroles",
         "metadata": "Catalogue et recherche",
         "local": "Musique locale",
-        "liked": "Titres aimés"
+        "liked": "Titres aimés",
+        "shared": "Gardés des connexions précédentes"
       },
       "local_confirm_title": "Supprimer aussi votre musique locale ?",
       "local_confirm_desc": "{tracks} ({size}) seront supprimés de Liner, avec leurs pochettes. Tes fichiers d'origine restent à leur place.",
@@ -918,7 +962,45 @@
       "open_folder_short": "Ouvrir le dossier",
       "cached_in_library": "Afficher les titres en cache dans la bibliothèque",
       "cached_in_library_desc": "Désactivé, ils n'apparaissent qu'en mode hors ligne.",
-      "remove_failed": "Impossible de supprimer ces fichiers. Réessaie."
+      "remove_failed": "Impossible de supprimer ces fichiers. Réessaie.",
+      "shared_desc": "{songs} · réutilisés quand un compte les aime",
+      "removing_shared_title": "Suppression des titres gardés...",
+      "removed_shared_subtitle": "Les titres que tu as aimés sur ce compte n'ont pas été touchés.",
+      "sign_out_choice": "Téléchargements à la déconnexion",
+      "sign_out_choice_ask": "Liner demande à chaque déconnexion.",
+      "sign_out_choice_remove": "Les titres téléchargés sont supprimés à la déconnexion.",
+      "sign_out_choice_keep": "Les titres restent pour la prochaine connexion. Chaque compte réutilise ceux qu'il aime.",
+      "sign_out_option_ask": "Demander",
+      "sign_out_option_remove": "Supprimer",
+      "sign_out_option_keep": "Garder",
+      "sign_out_title": "Se déconnecter de Liner ?",
+      "sign_out_desc_remove": "Les {songs} que tu as téléchargés ({size}) seront supprimés de cet appareil.",
+      "sign_out_desc_keep": "Les {songs} que tu as téléchargés ({size}) resteront sur cet appareil pour la prochaine connexion.",
+      "sign_out_keep_toggle": "Garder les téléchargements",
+      "sign_out_confirm": "Se déconnecter",
+      "sign_out_dont_ask": "Ne plus demander",
+      "location": "Emplacement de stockage",
+      "location_desc": "Où les titres en cache et téléchargés sont gardés.",
+      "location_change": "Changer",
+      "location_reset": "Réinitialiser",
+      "location_unwritable": "Impossible d'écrire dans ce dossier. Choisis-en un autre.",
+      "location_default": "Par défaut",
+      "location_same": "C'est déjà l'emplacement actuel.",
+      "location_nested": "Choisis un dossier en dehors du dossier de stockage actuel.",
+      "location_no_space": "Pas assez d'espace ici : {need} nécessaires, {free} libres.",
+      "location_unavailable": "Ton dossier de stockage est inaccessible. Le dossier par défaut est utilisé en attendant.",
+      "location_moved": "Stockage déplacé vers {path}",
+      "location_moved_default": "Stockage remis dans le dossier par défaut",
+      "location_move_failed": "Impossible de déplacer le stockage. Tout reste où c'était.",
+      "move_title": "Déplacer le stockage ici ?",
+      "move_reset_title": "Remettre le stockage par défaut ?",
+      "move_desc": "{size} de cache et de téléchargements seront déplacés vers {path}. Liner redémarre pour terminer.",
+      "move_desc_empty": "Liner redémarre pour passer à {path}.",
+      "move_existing": "Les fichiers portant le même nom dans ce dossier seront remplacés.",
+      "move_confirm": "Déplacer et redémarrer",
+      "move_cancel": "Annuler",
+      "moving_title": "Déplacement de tes fichiers",
+      "moving_desc": "Liner redémarre une fois terminé. Ça peut prendre une minute."
     },
     "theme": {
       "title": "Thème",
@@ -949,6 +1031,11 @@
       "vhs": "Chrome"
     },
     "audio": {
+      "output_device": {
+        "title": "Périphérique de sortie audio",
+        "description": "Choisis où Liner joue le son.",
+        "system_default": "Par défaut du système"
+      },
       "pause_on_device_change": {
         "title": "Pause au changement de périphérique",
         "description": "Met automatiquement la lecture en pause quand la sortie audio change."
@@ -1053,6 +1140,143 @@
     "connection": {
       "open_folder": "Ouvrir l'emplacement"
     },
+    "connectors": {
+      "connect": "Connecter",
+      "reopen": "Rouvrir",
+      "disconnect": "Déconnecter",
+      "discord": {
+        "waiting": "Termine dans ton navigateur, puis reviens ici",
+        "sign_in_required": "Connecte-toi à Liner pour connecter Discord",
+        "not_configured": "Connecter Discord n'est pas disponible sur ce serveur",
+        "timeout": "C'était trop long. Réessaie",
+        "failed": "Impossible de joindre Discord. Réessaie"
+      }
+    },
+    "account": {
+      "description": "Ton e-mail, ton mot de passe et les appareils connectés à Liner.",
+      "change": "Changer",
+      "email": {
+        "title": "E-mail",
+        "dialog_title": "Changer d'e-mail",
+        "dialog_description": "E-mail actuel : {email}. Tu te connecteras avec le nouveau.",
+        "new": "Nouvel e-mail",
+        "submit": "Changer d'e-mail",
+        "needs_password": "{email} · définis un mot de passe pour le changer"
+      },
+      "password": {
+        "title": "Mot de passe",
+        "changed": "Changé le {date}",
+        "never_changed": "Pas changé depuis l'inscription",
+        "dialog_title": "Changer le mot de passe",
+        "dialog_description": "Saisis ton mot de passe actuel, puis le nouveau deux fois.",
+        "current": "Mot de passe actuel",
+        "new": "Nouveau mot de passe",
+        "new_hint": "Au moins 8 caractères",
+        "repeat": "Répète le nouveau mot de passe",
+        "sign_out_others": "Se déconnecter des autres appareils",
+        "submit": "Changer le mot de passe",
+        "set": "Définir",
+        "set_title": "Définir un mot de passe",
+        "set_description": "Ajoute un mot de passe pour aussi te connecter avec ton e-mail.",
+        "set_submit": "Définir le mot de passe",
+        "not_set": "Non défini · tu te connectes avec Google ou Discord",
+        "forgot": "Mot de passe oublié ?",
+        "reset_sending": "Envoi d'un lien…",
+        "reset_sent": "On a envoyé un lien de réinitialisation à {email}. Il marche pendant {minutes} minutes.",
+        "reset_limited": "Trop de liens demandés. Réessaie plus tard.",
+        "reset_failed": "Impossible d'envoyer le lien. Réessaie."
+      },
+      "devices": {
+        "title": "Appareils",
+        "end": "Se déconnecter",
+        "end_others": "Déconnecter les autres",
+        "unknown": "Appareil inconnu",
+        "loading": "Chargement des appareils…",
+        "failed": "Impossible de charger les appareils",
+        "retry": "Réessayer",
+        "now": "Maintenant",
+        "this_device_since": "Cet appareil · connecté le {date}",
+        "signed_in": "Connecté le {date}",
+        "end_named": "Déconnecter {device}",
+        "end_others_count": "Déconnecter {count} de plus"
+      },
+      "errors": {
+        "wrong_password": "Le mot de passe actuel est incorrect",
+        "email_taken": "Cet e-mail est déjà utilisé par un autre compte",
+        "invalid_input": "Vérifie les champs et réessaie",
+        "invalid_email": "Saisis un e-mail valide",
+        "same_email": "C'est déjà ton e-mail",
+        "current_required": "Saisis ton mot de passe actuel",
+        "too_short": "Le nouveau mot de passe doit faire au moins 8 caractères",
+        "mismatch": "Les nouveaux mots de passe ne correspondent pas",
+        "too_many_attempts": "Trop de tentatives. Réessaie dans 15 minutes",
+        "offline": "Impossible de joindre le serveur. Vérifie ta connexion",
+        "unknown": "Un problème est survenu. Réessaie",
+        "password_required": "Définis d'abord un mot de passe",
+        "confirmation_mismatch": "Ça ne correspond pas à ton nom d'utilisateur"
+      },
+      "methods": {
+        "title": "Méthodes de connexion",
+        "errors": {
+          "not_configured": "Pas encore disponible sur ce serveur",
+          "last_method": "Définis d'abord un mot de passe ou connecte un autre compte",
+          "timeout": "C'était trop long. Réessaie",
+          "failed": "Impossible de joindre le fournisseur. Réessaie"
+        },
+        "not_connected": "Non connecté",
+        "unavailable": "Pas encore disponible",
+        "waiting_short": "En attente du navigateur…",
+        "only_method": "{name} · ton seul moyen de connexion",
+        "disconnect_title": "Déconnecter {provider} ?",
+        "disconnect_description": "Tu ne pourras plus te connecter avec {provider} tant que tu ne le reconnectes pas.",
+        "disconnect_discord_description": "Tu ne pourras plus te connecter avec Discord, et tes badges du serveur quittent ton profil tant que tu ne le reconnectes pas."
+      },
+      "delete": {
+        "title": "Supprimer le compte",
+        "description": "Profil, playlists, j'aime et historique disparaissent pour de bon",
+        "dialog_title": "Supprimer ton compte ?",
+        "dialog_description": "Ton profil, tes playlists, tes j'aime, ton historique d'écoute et tes comptes connectés sont supprimés et ne peuvent pas être restaurés. Tous les appareils sont déconnectés.",
+        "type_handle": "Tape {handle} pour confirmer",
+        "submit": "Supprimer le compte",
+        "link": "Supprimer le compte…"
+      },
+      "sign_in_title": "Connexion",
+      "member_since": "sur Liner depuis le {date}",
+      "profile_title": "Profil",
+      "name": {
+        "title": "Nom et nom d'utilisateur",
+        "dialog_title": "Nom et nom d'utilisateur",
+        "dialog_description": "Ton nom peut être n'importe quoi. Le nom d'utilisateur est ton @handle et le lien vers ton profil, il doit donc être libre.",
+        "display_name": "Nom",
+        "handle": "Nom d'utilisateur",
+        "handle_current": "C'est ton nom d'utilisateur",
+        "handle_rules": "3–30 caractères : a–z, 0–9 et _",
+        "handle_checking": "Vérification…",
+        "handle_available": "Libre, il peut être à toi",
+        "handle_taken": "Déjà pris",
+        "submit": "Enregistrer",
+        "errors": {
+          "taken": "Ce nom d'utilisateur est déjà pris",
+          "invalid_username": "Utilise 3–30 caractères : a–z, 0–9 et _",
+          "empty_name": "Saisis un nom"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Barre latérale",
+      "show_cached": {
+        "title": "Titres en cache",
+        "description": "Affiche le raccourci des titres en cache dans la barre latérale."
+      },
+      "show_local": {
+        "title": "Fichiers sur cet appareil",
+        "description": "Affiche le raccourci des fichiers locaux dans la barre latérale."
+      },
+      "pinned_only": {
+        "title": "Seulement les playlists épinglées",
+        "description": "Affiche seulement les playlists que tu as épinglées. Les titres aimés restent toujours."
+      }
+    },
     "youtube": {
       "description": "Connecte-toi à ton compte YouTube pour éviter les erreurs de lecture.",
       "section_playback": "Lecture",
@@ -1067,6 +1291,10 @@
       "sync_library": {
         "title": "Synchroniser la bibliothèque",
         "description": "Affiche les playlists de ton compte YouTube dans la bibliothèque à côté des playlists Liner."
+      },
+      "sign_out_with_liner": {
+        "title": "Se déconnecter avec Liner",
+        "description": "Te déconnecte aussi de YouTube quand tu te déconnectes de ton compte Liner."
       },
       "sign_out": "Se déconnecter",
       "sign_in": "Se connecter",
@@ -1108,11 +1336,11 @@
         "description": "Garde le statut visible sur Discord avec un indicateur de pause lorsque la musique est en pause."
       },
       "show_button": {
-        "title": "Bouton « Écouter sur Liner »",
+        "title": "Bouton « Listen on Liner »",
         "description": "Ajoute un bouton interactif renvoyant vers le titre sur Liner."
       },
       "show_download_button": {
-        "title": "Bouton « Télécharger Liner »",
+        "title": "Bouton « Download Liner »",
         "description": "Ajoute un bouton interactif renvoyant vers tryliner.fun pour télécharger l'application."
       },
       "status": {
@@ -1122,6 +1350,28 @@
         "waiting": "En attente de Discord",
         "disabled": "Désactivé",
         "via_arrpc": "Connecté via arRPC"
+      },
+      "app": {
+        "title": "App Discord",
+        "on": "Rich Presence est activé",
+        "on_as": "Rich Presence est activé en tant que {user}",
+        "waiting": "Rich Presence est activé, en attente de l'app Discord",
+        "off": "Rich Presence est désactivé"
+      },
+      "link": {
+        "title": "Liaison du compte",
+        "description": "Facultatif. Ajoute tes rôles du serveur Liner comme badges",
+        "connected": "@{username} · badges sur ton profil",
+        "note": "Rich Presence a seulement besoin que l'app Discord soit ouverte. Lier ton compte est séparé et ajoute seulement des badges à ton profil.",
+        "note_account": "Rich Presence a seulement besoin que l'app Discord soit ouverte. Connecte ton compte Discord dans Paramètres → Compte pour afficher tes rôles du serveur comme badges."
+      },
+      "show_profile_link": {
+        "title": "Bouton lien du profil",
+        "description": "Ajoute un bouton vers ton profil Liner."
+      },
+      "show_idle": {
+        "title": "Afficher en veille",
+        "description": "Garde Rich Presence visible avec un lien vers ton profil quand rien ne joue."
       }
     },
     "hidden": {

@@ -1,5 +1,4 @@
 import { loadCoverElement } from "@/shared/cover/coverArt";
-import { prepareCoverFallback } from "@/shared/cover/coverSigner";
 import {
   isWindowVisible,
   onWindowVisibilityChange,
@@ -253,21 +252,6 @@ export class KawarpEngine {
         }
       } catch (error) {
         logger.warn("kawarp", "clean cover fetch failed:", error);
-      }
-
-      if (!cleanBitmap) {
-        try {
-          const fallback = await prepareCoverFallback(src);
-          if (fallback) {
-            const res = await fetch(fallback, { mode: "cors" });
-            if (res.ok) {
-              const blob = await res.blob();
-              cleanBitmap = await createImageBitmap(blob);
-            }
-          }
-        } catch (error) {
-          logger.warn("kawarp", "fallback cover fetch failed:", error);
-        }
       }
 
       if (cleanBitmap) {

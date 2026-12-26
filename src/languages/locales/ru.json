@@ -951,6 +951,7 @@
     },
     "youtube": {
       "description": "Войдите в аккаунт YouTube, чтобы избежать ошибок воспроизведения.",
+      "section_account": "Аккаунт",
       "section_playback": "Воспроизведение",
       "account_playback": {
         "title": "Воспроизведение через аккаунт",
@@ -1007,12 +1008,12 @@
         "description": "Сохранять статус в Discord с индикатором паузы при остановке музыки."
       },
       "show_button": {
-        "title": "Кнопка «Слушать в Liner»",
+        "title": "Кнопка «Listen on Liner»",
         "description": "Добавлять интерактивную кнопку со ссылкой на трек в Liner."
       },
       "button_limit": "Discord разрешает только две кнопки. Выключите одну из них, чтобы включить эту.",
       "show_download_button": {
-        "title": "Кнопка «Скачать Liner»",
+        "title": "Кнопка «Download Liner»",
         "description": "Добавлять интерактивную кнопку со ссылкой на tryliner.fun для загрузки приложения."
       },
       "status": {

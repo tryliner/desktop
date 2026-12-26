@@ -90,8 +90,7 @@ const EDGE_EXPOSED_HEADERS = [
   "x-liner-instance",
 ];
 
-const APP_REQUEST_HEADERS =
-  "authorization, content-type, x-liner-signature, x-liner-timestamp, x-liner-nonce, x-liner-user-agent";
+const APP_REQUEST_HEADERS = "authorization, content-type, x-liner-user-agent";
 
 function credentialedPreflight(
   headers: ResponseHeaders | undefined,

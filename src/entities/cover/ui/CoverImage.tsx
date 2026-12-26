@@ -5,7 +5,6 @@ import {
   useCoverCrossOrigin,
   useRenderedCoverSrc,
 } from "@/shared/cover/coverArt";
-import { prepareCoverFallback } from "@/shared/cover/coverSigner";
 import { loadCoverLocally } from "@/shared/cover/coverLocal";
 
 type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
@@ -78,17 +77,13 @@ export default function CoverImage({
     };
 
     const failedLocally = effectiveSrc.startsWith("data:");
-    void prepareCoverFallback(src).then(async (proxy) => {
-      if (proxy && proxy !== effectiveSrc && !failedLocally) {
-        setLocalFallback(proxy);
-        return;
-      }
-      const data = failedLocally ? undefined : await loadCoverLocally(src);
-      if (data) {
-        setLocalFallback(data);
-        return;
-      }
-      retryLater(Boolean(proxy) || failedLocally);
+    if (failedLocally) {
+      retryLater(true);
+      return;
+    }
+    void loadCoverLocally(src).then((data) => {
+      if (data) setLocalFallback(data);
+      else retryLater(false);
     });
   };
 

@@ -530,6 +530,7 @@
     "reset_defaults": "Przywróć domyślne",
     "save_preferences": "Zapisz preferencje",
     "groups": {
+      "account": "Konto",
       "preferences": "Preferencje",
       "player": "Odtwarzacz",
       "interface": "Interfejs",
@@ -550,6 +551,8 @@
       "playback": "Odtwarzanie",
       "shortcuts": "Skróty",
       "overlay": "Nakładka",
+      "discord": "Discord RPC",
+      "youtube": "YouTube",
       "privacy": "Prywatność"
     },
     "playback": {
@@ -567,6 +570,9 @@
       "toggle_overlay_desc": "Pokazuj lub ukrywaj pływającą nakładkę z dowolnego miejsca w systemie.",
       "quick_like_song": "Szybko polub bieżący utwór",
       "quick_like_song_desc": "Polub lub cofnij polubienie odtwarzanego utworu w całym systemie, bez przełączania na odtwarzacz.",
+      "show_main_window": "Pokaż Liner",
+      "show_main_window_desc": "Wyciąga główne okno Linera na wierzch z dowolnego miejsca.",
+      "not_set": "Nie ustawiono",
       "play_pause": "Odtwórz / Pauza",
       "play_pause_desc": "Włącza lub wstrzymuje odtwarzanie.",
       "next_track": "Następny utwór",
@@ -609,7 +615,22 @@
       "scope_global": "Globalny",
       "scope_main_app": "Aplikacja",
       "scope_overlay": "Nakładka",
-      "reset_section": "Resetuj sekcję"
+      "reset_section": "Resetuj sekcję",
+      "taken_by_other_app": "Zajęty przez system lub inną aplikację",
+      "invalid_global": "Nie może być skrótem globalnym",
+      "taken_not_saved": "{shortcut} jest zajęty przez system lub inną aplikację. Wybierz inny.",
+      "invalid_not_saved": "{shortcut} nie może być skrótem globalnym. Wybierz inny.",
+      "volume_section": "Klawisze głośności",
+      "volume_hold": {
+        "title": "Gdy klawisz jest przytrzymany",
+        "description": "Zmieniaj głośność, dopóki trzymasz klawisz głośności, albo zmieniaj ją raz na naciśnięcie.",
+        "hold": "Zmieniaj dalej",
+        "press": "Raz na naciśnięcie"
+      },
+      "volume_step": {
+        "title": "Krok głośności",
+        "description": "O ile jedno naciśnięcie klawisza głośności zmienia głośność."
+      }
     },
     "overlay": {
       "description": "Działanie nakładki na pulpicie, skrót globalny i położenie.",
@@ -636,9 +657,126 @@
         "title": "Pokazuj po zminimalizowaniu",
         "description": "Automatycznie pokazuje nakładkę, gdy Liner zostanie zminimalizowany."
       },
+      "auto_show_on_blur": {
+        "title": "Otwieraj, gdy aplikacja nie jest aktywna",
+        "description": "Pokazuje nakładkę za każdym razem, gdy główne okno traci fokus."
+      },
+      "remember_position": {
+        "title": "Zapamiętaj pozycję",
+        "description": "Otwiera nakładkę tam, gdzie ją ostatnio zostawiłeś, zamiast w wybranym rogu."
+      },
+      "show_lyrics": {
+        "title": "Pokaż tekst",
+        "description": "Pokazuje śpiewaną linijkę pod nakładką."
+      },
+      "open_main_on_double_click": {
+        "title": "Otwieraj aplikację podwójnym kliknięciem",
+        "description": "Kliknij dwukrotnie nakładkę, aby wyciągnąć główne okno."
+      },
       "always_on_top": {
         "title": "Zawsze na wierzchu",
         "description": "Utrzymuje nakładkę nad innymi oknami."
+      },
+      "mascot": {
+        "title": "Claude my beloved",
+        "description": "Mały Claude buja się do tekstu pod nakładką i obraca przy każdej nowej linijce. Napisał połowę tej aplikacji, teraz tańczy do drugiej połowy."
+      }
+    },
+    "youtube": {
+      "description": "Zaloguj się do konta YouTube, aby uniknąć błędów odtwarzania.",
+      "section_account": "Konto",
+      "section_playback": "Odtwarzanie",
+      "account_playback": {
+        "title": "Odtwarzaj przez swoje konto",
+        "description": "Pobiera dźwięk z YouTube przez zalogowane konto, żeby strumienie nie były blokowane."
+      },
+      "prompt_sign_in": {
+        "title": "Proś o zalogowanie",
+        "description": "Pokazuje kartę logowania, gdy YouTube blokuje odtwarzanie, zamiast pomijać utwór."
+      },
+      "sync_library": {
+        "title": "Synchronizuj bibliotekę",
+        "description": "Pokazuje playlisty z konta YouTube w bibliotece obok playlist Linera."
+      },
+      "sign_out_with_liner": {
+        "title": "Wylogowuj razem z Linerem",
+        "description": "Wylogowuje też z YouTube, gdy wylogowujesz się z konta Liner."
+      },
+      "sign_out": "Wyloguj",
+      "sign_in": "Zaloguj",
+      "signed_out_title": "Niezalogowano",
+      "signed_out_description": "Zaloguj się, aby odtwarzanie z YouTube działało"
+    },
+    "discord": {
+      "description": "Pokazuj na Discordzie, czego słuchasz, z okładką, odznaką wykonawcy i paskiem postępu.",
+      "section_display": "Wyświetlanie",
+      "section_buttons": "Przyciski profilu",
+      "enable": {
+        "title": "Rich Presence",
+        "description": "Pokazuje odtwarzaną muzykę w profilu Discord."
+      },
+      "status_display": {
+        "title": "Linia statusu",
+        "description": "Wybierz, co pojawia się w statusie „Słucha…” na Discordzie.",
+        "artist": "Wykonawca",
+        "song": "Tytuł utworu",
+        "artist_song": "Wykonawca - Utwór",
+        "song_artist": "Utwór - Wykonawca",
+        "app": "Liner"
+      },
+      "show_timeline": {
+        "title": "Oś czasu odtwarzania",
+        "description": "Pokazuje pasek postępu z czasem, który minął, i czasem, który został."
+      },
+      "show_artwork": {
+        "title": "Okładka utworu",
+        "description": "Pokazuje okładkę utworu lub albumu w karcie aktywności Discord."
+      },
+      "show_artist_image": {
+        "title": "Zdjęcie wykonawcy",
+        "description": "Pokazuje zdjęcie wykonawcy, gdy okładka jest wyłączona, albo jako małą odznakę na okładce."
+      },
+      "show_paused": {
+        "title": "Pokazuj podczas pauzy",
+        "description": "Status zostaje widoczny na Discordzie ze wskaźnikiem pauzy, gdy muzyka jest wstrzymana."
+      },
+      "show_button": {
+        "title": "Przycisk „Listen on Liner”",
+        "description": "Dodaje przycisk prowadzący do utworu w Linerze."
+      },
+      "show_download_button": {
+        "title": "Przycisk „Download Liner”",
+        "description": "Dodaje przycisk prowadzący do tryliner.fun, żeby pobrać aplikację."
+      },
+      "status": {
+        "connected": "Połączono z Discordem ({user})",
+        "disconnected": "Discord niepołączony",
+        "ready": "Gotowe",
+        "waiting": "Czekam na Discorda",
+        "disabled": "Wyłączone",
+        "via_arrpc": "Połączono przez arRPC"
+      },
+      "app": {
+        "title": "Aplikacja Discord",
+        "on": "Rich Presence jest włączone",
+        "on_as": "Rich Presence jest włączone jako {user}",
+        "waiting": "Rich Presence jest włączone, czeka na aplikację Discord",
+        "off": "Rich Presence jest wyłączone"
+      },
+      "link": {
+        "title": "Połączenie konta",
+        "description": "Opcjonalne. Dodaje twoje role z serwera Liner jako odznaki",
+        "connected": "@{username} · odznaki w twoim profilu",
+        "note": "Rich Presence potrzebuje tylko uruchomionej aplikacji Discord. Połączenie konta to osobna sprawa i dodaje tylko odznaki do profilu.",
+        "note_account": "Rich Presence potrzebuje tylko uruchomionej aplikacji Discord. Połącz konto Discord w Ustawienia → Konto, aby pokazać role z serwera jako odznaki."
+      },
+      "show_profile_link": {
+        "title": "Przycisk linku do profilu",
+        "description": "Dodaje przycisk prowadzący do twojego profilu Liner."
+      },
+      "show_idle": {
+        "title": "Pokazuj podczas bezczynności",
+        "description": "Rich Presence zostaje widoczne z linkiem do profilu, gdy nic nie gra."
       }
     },
     "audio_data": {
@@ -661,6 +799,10 @@
     "language": {
       "label": "Język",
       "description": "Wybierz język interfejsu"
+    },
+    "popup_morph": {
+      "title": "Okienka wyrastają z przycisku",
+      "description": "Wyszukiwanie, korektor i prędkość otwierają się z przycisku, który kliknąłeś. Wyłącz, aby było zwykłe przenikanie."
     },
     "remember_window_bounds": {
       "title": "Zapamiętuj rozmiar i położenie okna",
@@ -730,17 +872,106 @@
       "clearing_subtitle": "Nie zamykaj tego okna, dopóki Liner czyści pamięć podręczną.",
       "cleared_title": "Pamięć wyczyszczona",
       "cleared_subtitle": "Pamięć podręczna została wyczyszczona. Nowe multimedia będą streamowane i zapisywane automatycznie.",
+      "removing_liked_title": "Usuwanie pobranych polubionych utworów...",
+      "removing_local_title": "Usuwanie zaimportowanych plików...",
+      "removing_subtitle": "Nie zamykaj tego okna, dopóki Liner nie skończy.",
+      "removed_title": "Usunięto",
+      "removed_liked_subtitle": "Polubione utwory nadal są w twojej bibliotece. Pobiorą się ponownie, gdy będziesz online, jeśli pobieranie jest włączone.",
+      "removed_local_subtitle": "Kopie Linera zniknęły. Oryginalne pliki na komputerze nie zostały ruszone.",
       "done_button": "Gotowe",
       "categories": {
         "covers": "Okładki",
         "audio": "Ścieżki audio",
         "lyrics": "Teksty",
         "metadata": "Katalog i wyszukiwanie",
-        "local": "Muzyka lokalna"
+        "local": "Muzyka lokalna",
+        "liked": "Polubione utwory",
+        "shared": "Zachowane z poprzednich logowań"
       },
       "local_confirm_title": "Usunąć też muzykę lokalną?",
       "local_confirm_desc": "Muzyka lokalna to twoja zaimportowana biblioteka, a nie pamięć podręczna. {tracks} ({size}) zostanie usuniętych z Liner razem z okładkami. Oryginalne pliki zostaną na miejscu.",
-      "local_confirm_button": "Usuń muzykę lokalną"
+      "local_confirm_button": "Usuń muzykę lokalną",
+      "total_on_device": "{size} na tym urządzeniu",
+      "music_title": "Twoja muzyka",
+      "music_desc": "Zostaje na tym urządzeniu, dopóki jej nie usuniesz. Czyszczenie pamięci podręcznej nigdy jej nie rusza.",
+      "cache_title": "Pamięć podręczna",
+      "cache_desc": "Tymczasowe kopie dla szybszego odtwarzania. Można bezpiecznie wyczyścić, Liner pobierze je ponownie w razie potrzeby.",
+      "liked_count": "Pobrano {saved} z {total}",
+      "liked_toggle": "Pobieraj automatycznie",
+      "liked_limit": "Limit pobierania",
+      "liked_status": {
+        "starting": "Zaraz się zacznie",
+        "saving": "Pobieranie… zostało {count}",
+        "waiting": "Wstrzymano, wznowi o {time}",
+        "offline": "Czekam na połączenie",
+        "limit": "Osiągnięto limit · {count} niepobranych",
+        "disk": "Za mało wolnego miejsca na dysku",
+        "disabled": "Pobieranie jest wyłączone",
+        "idle": "Wszystko pobrane"
+      },
+      "remove": "Usuń",
+      "manage": "Otwórz",
+      "liked_confirm_title": "Usunąć pobrane utwory?",
+      "liked_confirm_desc": "{tracks} ({size}) zostanie usunięte z tego urządzenia, a pobieranie polubionych utworów zostanie wyłączone. Zostają w twoich polubieniach.",
+      "liked_confirm_button": "Usuń pobrane",
+      "free_on_disk": "{size} wolne",
+      "local_empty": "Tutaj pojawią się zaimportowane pliki audio",
+      "freed_title": "Zwolniono {size}",
+      "downloads_title": "Pobrane",
+      "liked_desc": "{songs} · nowe polubienia też się pobierają",
+      "local_desc": "{songs} · oryginały zostają na miejscu",
+      "downloads_limit": "Miejsce na pobrane",
+      "cache_row_title": "Utwory, teksty i okładki",
+      "cache_row_desc": "Zapisywane podczas słuchania. Liner pobierze je ponownie w razie potrzeby.",
+      "clear": "Wyczyść",
+      "cache_limit_hint": "Około {count} utworów. Najstarsze są usuwane jako pierwsze.",
+      "cache_limit_unlimited": "Rośnie, dopóki jej nie wyczyścisz",
+      "remove_size": "Usuń {size}",
+      "clear_size": "Wyczyść {size}",
+      "downloads_limit_hint": "Około {count} utworów. Pobieranie wstrzymuje się, gdy miejsce się skończy.",
+      "downloads_limit_unlimited": "Pobieranie trwa, dopóki dysk się nie zapełni",
+      "open_folder_short": "Otwórz folder",
+      "cached_in_library": "Pokazuj utwory z pamięci podręcznej w bibliotece",
+      "cached_in_library_desc": "Gdy wyłączone, pojawiają się tylko w trybie offline.",
+      "remove_failed": "Nie udało się usunąć tych plików. Spróbuj ponownie.",
+      "shared_desc": "{songs} · używane ponownie, gdy konto je polubi",
+      "removing_shared_title": "Usuwanie zachowanych utworów...",
+      "removed_shared_subtitle": "Utwory polubione na tym koncie nie zostały ruszone.",
+      "sign_out_choice": "Pobrane przy wylogowaniu",
+      "sign_out_choice_ask": "Liner pyta przy każdym wylogowaniu.",
+      "sign_out_choice_remove": "Pobrane utwory są usuwane przy wylogowaniu.",
+      "sign_out_choice_keep": "Utwory zostają do następnego logowania. Każde konto używa ponownie tych, które lubi.",
+      "sign_out_option_ask": "Pytaj",
+      "sign_out_option_remove": "Usuń",
+      "sign_out_option_keep": "Zachowaj",
+      "sign_out_title": "Wylogować się z Linera?",
+      "sign_out_desc_remove": "Pobrane {songs} ({size}) zostaną usunięte z tego urządzenia.",
+      "sign_out_desc_keep": "Pobrane {songs} ({size}) zostaną na tym urządzeniu do następnego logowania.",
+      "sign_out_keep_toggle": "Zachowaj pobrane",
+      "sign_out_confirm": "Wyloguj",
+      "sign_out_dont_ask": "Nie pytaj ponownie",
+      "location": "Lokalizacja danych",
+      "location_desc": "Gdzie są trzymane utwory z pamięci podręcznej i pobrane.",
+      "location_change": "Zmień",
+      "location_reset": "Resetuj",
+      "location_unwritable": "Nie można zapisać w tym folderze. Wybierz inny.",
+      "location_default": "Domyślna",
+      "location_same": "To już jest obecna lokalizacja.",
+      "location_nested": "Wybierz folder poza obecnym folderem danych.",
+      "location_no_space": "Za mało miejsca: potrzeba {need}, wolne {free}.",
+      "location_unavailable": "Folder danych jest niedostępny. Do czasu jego powrotu używany jest domyślny.",
+      "location_moved": "Dane przeniesiono do {path}",
+      "location_moved_default": "Dane przeniesiono z powrotem do domyślnego folderu",
+      "location_move_failed": "Nie udało się przenieść danych. Wszystko zostaje na miejscu.",
+      "move_title": "Przenieść dane tutaj?",
+      "move_reset_title": "Przenieść dane z powrotem do domyślnej lokalizacji?",
+      "move_desc": "{size} pamięci podręcznej i pobranych zostanie przeniesione do {path}. Liner uruchomi się ponownie, aby skończyć.",
+      "move_desc_empty": "Liner uruchomi się ponownie, aby przejść na {path}.",
+      "move_existing": "Pliki o tych samych nazwach w tym folderze zostaną zastąpione.",
+      "move_confirm": "Przenieś i uruchom ponownie",
+      "move_cancel": "Anuluj",
+      "moving_title": "Przenoszenie plików",
+      "moving_desc": "Liner uruchomi się ponownie po zakończeniu. Może to potrwać minutę."
     },
     "theme": {
       "title": "Motyw",
@@ -771,6 +1002,11 @@
       "vhs": "Chrom"
     },
     "audio": {
+      "output_device": {
+        "title": "Urządzenie wyjściowe audio",
+        "description": "Wybierz, gdzie Liner odtwarza dźwięk.",
+        "system_default": "Domyślne systemowe"
+      },
       "pause_on_device_change": {
         "title": "Pauza przy zmianie urządzenia",
         "description": "Automatycznie wstrzymuje odtwarzanie, gdy zmieni się urządzenie wyjściowe audio."
@@ -874,6 +1110,143 @@
     },
     "connection": {
       "open_folder": "Otwórz lokalizację zapisu"
+    },
+    "connectors": {
+      "connect": "Połącz",
+      "reopen": "Otwórz ponownie",
+      "disconnect": "Rozłącz",
+      "discord": {
+        "waiting": "Dokończ w przeglądarce i wróć tutaj",
+        "sign_in_required": "Zaloguj się do Linera, aby połączyć Discorda",
+        "not_configured": "Łączenie Discorda nie jest dostępne na tym serwerze",
+        "timeout": "Trwało to za długo. Spróbuj ponownie",
+        "failed": "Nie udało się połączyć z Discordem. Spróbuj ponownie"
+      }
+    },
+    "account": {
+      "description": "Twój e-mail, hasło i urządzenia zalogowane do Linera.",
+      "change": "Zmień",
+      "email": {
+        "title": "E-mail",
+        "dialog_title": "Zmień e-mail",
+        "dialog_description": "Obecny e-mail: {email}. Będziesz logować się nowym.",
+        "new": "Nowy e-mail",
+        "submit": "Zmień e-mail",
+        "needs_password": "{email} · ustaw hasło, aby go zmienić"
+      },
+      "password": {
+        "title": "Hasło",
+        "changed": "Zmieniono {date}",
+        "never_changed": "Niezmienione od rejestracji",
+        "dialog_title": "Zmień hasło",
+        "dialog_description": "Wpisz obecne hasło, a potem dwa razy nowe.",
+        "current": "Obecne hasło",
+        "new": "Nowe hasło",
+        "new_hint": "Co najmniej 8 znaków",
+        "repeat": "Powtórz nowe hasło",
+        "sign_out_others": "Wyloguj z innych urządzeń",
+        "submit": "Zmień hasło",
+        "set": "Ustaw",
+        "set_title": "Ustaw hasło",
+        "set_description": "Dodaj hasło, aby logować się też e-mailem.",
+        "set_submit": "Ustaw hasło",
+        "not_set": "Nie ustawiono · logujesz się przez Google lub Discord",
+        "forgot": "Nie pamiętasz hasła?",
+        "reset_sending": "Wysyłanie linku…",
+        "reset_sent": "Wysłaliśmy link do resetu na {email}. Działa przez {minutes} minut.",
+        "reset_limited": "Zażądano zbyt wielu linków. Spróbuj później.",
+        "reset_failed": "Nie udało się wysłać linku. Spróbuj ponownie."
+      },
+      "devices": {
+        "title": "Urządzenia",
+        "end": "Wyloguj",
+        "end_others": "Wyloguj pozostałe",
+        "unknown": "Nieznane urządzenie",
+        "loading": "Wczytywanie urządzeń…",
+        "failed": "Nie udało się wczytać urządzeń",
+        "retry": "Ponów",
+        "now": "Teraz",
+        "this_device_since": "To urządzenie · zalogowano {date}",
+        "signed_in": "Zalogowano {date}",
+        "end_named": "Wyloguj {device}",
+        "end_others_count": "Wyloguj jeszcze {count}"
+      },
+      "errors": {
+        "wrong_password": "Obecne hasło jest nieprawidłowe",
+        "email_taken": "Ten e-mail jest już używany przez inne konto",
+        "invalid_input": "Sprawdź pola i spróbuj ponownie",
+        "invalid_email": "Wpisz poprawny e-mail",
+        "same_email": "To już jest twój e-mail",
+        "current_required": "Wpisz obecne hasło",
+        "too_short": "Nowe hasło musi mieć co najmniej 8 znaków",
+        "mismatch": "Nowe hasła się nie zgadzają",
+        "too_many_attempts": "Zbyt wiele prób. Spróbuj ponownie za 15 minut",
+        "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie",
+        "unknown": "Coś poszło nie tak. Spróbuj ponownie",
+        "password_required": "Najpierw ustaw hasło",
+        "confirmation_mismatch": "To nie zgadza się z twoją nazwą użytkownika"
+      },
+      "methods": {
+        "title": "Metody logowania",
+        "errors": {
+          "not_configured": "Jeszcze niedostępne na tym serwerze",
+          "last_method": "Najpierw ustaw hasło lub połącz inne konto",
+          "timeout": "Trwało to za długo. Spróbuj ponownie",
+          "failed": "Nie udało się połączyć z dostawcą. Spróbuj ponownie"
+        },
+        "not_connected": "Niepołączone",
+        "unavailable": "Jeszcze niedostępne",
+        "waiting_short": "Czekam na przeglądarkę…",
+        "only_method": "{name} · twój jedyny sposób logowania",
+        "disconnect_title": "Rozłączyć {provider}?",
+        "disconnect_description": "Nie zalogujesz się przez {provider}, dopóki nie połączysz go ponownie.",
+        "disconnect_discord_description": "Nie zalogujesz się przez Discorda, a odznaki z serwera znikną z profilu, dopóki nie połączysz go ponownie."
+      },
+      "delete": {
+        "title": "Usuń konto",
+        "description": "Profil, playlisty, polubienia i historia znikną na zawsze",
+        "dialog_title": "Usunąć twoje konto?",
+        "dialog_description": "Twój profil, playlisty, polubienia, historia słuchania i połączone konta zostaną usunięte i nie da się ich przywrócić. Wszystkie urządzenia zostaną wylogowane.",
+        "type_handle": "Wpisz {handle}, aby potwierdzić",
+        "submit": "Usuń konto",
+        "link": "Usuń konto…"
+      },
+      "sign_in_title": "Logowanie",
+      "member_since": "w Linerze od {date}",
+      "profile_title": "Profil",
+      "name": {
+        "title": "Imię i nazwa użytkownika",
+        "dialog_title": "Imię i nazwa użytkownika",
+        "dialog_description": "Imię może być dowolne. Nazwa użytkownika to twój @handle i link do profilu, więc musi być wolna.",
+        "display_name": "Imię",
+        "handle": "Nazwa użytkownika",
+        "handle_current": "To twoja nazwa użytkownika",
+        "handle_rules": "3–30 znaków: a–z, 0–9 i _",
+        "handle_checking": "Sprawdzanie…",
+        "handle_available": "Wolna, może być twoja",
+        "handle_taken": "Już zajęta",
+        "submit": "Zapisz",
+        "errors": {
+          "taken": "Ta nazwa użytkownika jest już zajęta",
+          "invalid_username": "Użyj 3–30 znaków: a–z, 0–9 i _",
+          "empty_name": "Wpisz imię"
+        }
+      }
+    },
+    "sidebar": {
+      "title": "Pasek boczny",
+      "show_cached": {
+        "title": "Utwory z pamięci podręcznej",
+        "description": "Pokazuje skrót do utworów z pamięci podręcznej na pasku bocznym."
+      },
+      "show_local": {
+        "title": "Pliki na tym urządzeniu",
+        "description": "Pokazuje skrót do plików lokalnych na pasku bocznym."
+      },
+      "pinned_only": {
+        "title": "Tylko przypięte playlisty",
+        "description": "Pokazuje tylko playlisty, które przypiąłeś. Polubione utwory zawsze zostają."
+      }
     },
     "hidden": {
       "title": "Ukryte w poleceniach",

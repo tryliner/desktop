@@ -2,7 +2,7 @@
 
 This file is for people sending a change to [tryliner/desktop](https://github.com/tryliner/desktop). Setup for just running the app is in the [README](./README.md).
 
-Read [LICENSE](./LICENSE) before you open a pull request. Liner is source-available. It is not an open-source license. You may fork and modify the code in order to send a fix, a feature, or a docs change back to this repository. You may not publish a competing app, ship your own installer, or lift the signer, lyrics, shader, or interface work into another product. Sending a pull request gives the maintainers the rights described in section 3 of the license, including the right to ship your change inside Liner.
+Read [LICENSE](./LICENSE) before you open a pull request. Liner is source-available. It is not an open-source license. You may fork and modify the code in order to send a fix, a feature, or a docs change back to this repository. You may not publish a competing app, ship your own installer, or lift the lyrics, shader, or interface work into another product. Sending a pull request gives the maintainers the rights described in section 3 of the license, including the right to ship your change inside Liner.
 
 Questions and bug reports go in [issues](https://github.com/tryliner/desktop/issues). Longer design talk can go in [discussions](https://github.com/tryliner/desktop/discussions).
 
@@ -32,7 +32,7 @@ A screen recording or a log line helps. A report that cannot be repeated is hard
 
 ## Set up
 
-You need Node.js 20 or newer, and pnpm or Bun. The lockfile is pnpm's.
+You need Node.js 22 or newer and pnpm. CI runs Node 22.
 
 ```bash
 git clone https://github.com/YOUR_NAME/desktop.git
@@ -44,19 +44,17 @@ pnpm dev
 
 `pnpm dev` starts the Electron app with Vite. `pnpm test` runs Vitest. `pnpm exec tsc -b` typechecks without packaging.
 
-### Simulating outages
+### Checks
 
-Set `LINER_SIMULATE` before `pnpm dev`, or put it in `.env.local`, to test how the app behaves when YouTube or Liner's servers fail. Packaged builds ignore it.
+`pnpm check` runs what CI runs: lint, formatting, the API contract, the build and the tests. On Node 25 or newer some tests fail unless Node's own `localStorage` is off:
 
-| Value             | Effect                                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `youtube-timeout` | Requests to YouTube hosts (`youtube.com`, `googlevideo.com`, `ytimg.com`, `ggpht.com`) hang until the caller gives up. |
-| `youtube-blocked` | Requests to YouTube hosts fail at once, as with a regional or ISP block.                                               |
-| `youtube-refused` | YouTube answers, but every `googlevideo.com` stream returns HTTP 403, as when YouTube rejects a VPN or flagged IP.     |
-| `liner-timeout`   | Requests to `*.tryliner.fun` and `VITE_API_URL` hang until the caller gives up.                                        |
-| `liner-down`      | Requests to `*.tryliner.fun` and `VITE_API_URL` fail at once.                                                          |
+```bash
+NODE_OPTIONS=--no-experimental-webstorage pnpm test
+```
 
-Combine values with commas, for example `LINER_SIMULATE=liner-down,youtube-blocked`. `LINER_SIMULATE_COUNTRY=RU` makes the network probe report that country, which the "YouTube isn't available in …" modal names. To test the device-offline modal, open DevTools (`Ctrl+Shift+I`), choose Network, then Offline, or turn off Wi-Fi. The switch lives in `electron/netsim/` and cancels matching requests in the default session, so renderer fetches, `<audio>` streams and main-process `net.fetch` calls all see the failure. Node `fetch` calls in the main process are not affected.
+### Environment
+
+Copy `.env.example` to `.env.local` to change it. The one you will usually want is `VITE_API_URL`, the API the app talks to. `LINER_PROFILE=2 pnpm dev` starts a second copy with its own account and data.
 
 Packaging is optional. You only need it when the change is in the installer or the packaged window:
 
@@ -68,15 +66,13 @@ pnpm electron:build:mac    # dmg and zip
 
 Installers land in `release/`. Do not commit that folder.
 
-The request signer is already compiled into `electron/signer.ts`. A normal UI or Electron change does not need a Wasm rebuild. `pnpm signer:build` points at a script outside this repository.
-
 ## Where things live
 
 ```
-electron/     main process, preload, updater, signer glue
+electron/     main process, preload, updater
 src/          React UI. Most work lands under src/features/
 src/shared/   API client, stores, and types used by more than one feature
-signer/       Rust source for the request signer
+packages/     YouTube Music and SoundCloud clients
 ```
 
 Match the style of the file you are editing. Do not add a new pattern for one call site.

@@ -9,7 +9,6 @@ reviews:
     drafts: false
   path_filters:
     - "!pnpm-lock.yaml"
-    - "!electron/signer.ts"
     - "!src/assets/animations/**"
   path_instructions:
     - path: "**/*.{ts,tsx}"
