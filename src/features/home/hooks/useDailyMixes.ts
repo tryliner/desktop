@@ -10,12 +10,14 @@ import type { Track } from "@/shared/types";
 import type { CollectionPageData } from "@/features/collection/hooks/useCollection";
 import { loadWithRetry, useSessionOwner } from "./sessionAwareLoad";
 import { freshFor, useCachedResource } from "@/shared/cache/useCachedResource";
+import { filterMixTracks } from "@/shared/utils/mixTrackFilter";
 
 // the server sends the mix's artists and tracks; the cover is the first
 // track's and the subtitle is built from the artists here
 export interface DailyMix {
   id: string;
   title: string;
+  description?: string;
   clusterArtists: string[];
   coverUrl?: string;
   trackCount: number;
@@ -97,10 +99,13 @@ function toDailyMixes(
   items: Awaited<ReturnType<typeof api.getDailyMixes>>["items"],
 ): DailyMix[] {
   return items.map((mix) => {
-    const clientTracks = mix.tracks.map((t) => toClientTrack(t));
+    const clientTracks = filterMixTracks(
+      mix.tracks.map((t) => toClientTrack(t)),
+    );
     return {
       id: mix.id,
       title: mix.title,
+      ...(mix.description ? { description: mix.description } : {}),
       clusterArtists: getDailyMixArtists(mix.clusterArtists, clientTracks, 4),
       coverUrl: clientTracks.find((track) => track.coverUrl)?.coverUrl,
       trackCount: clientTracks.length,
@@ -117,6 +122,7 @@ export function primeMixCollection(mix: DailyMix): void {
       mix.clusterArtists.length > 0
         ? mix.clusterArtists.join(", ")
         : "Daily Mix",
+    ...(mix.description ? { description: mix.description } : {}),
     coverUrl: mix.coverUrl || "",
     tracks: mix.tracks,
     isDailyMix: true,

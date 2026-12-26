@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import PopularTracksSection from "./PopularTracksSection";
 import DailyMixesSection from "./DailyMixesSection";
 import MyWaveHero, { MyWaveBackdrop } from "./MyWaveHero";
@@ -9,6 +9,12 @@ import ListeningNowSection from "./ListeningNowSection";
 import { useRecentlyPlayed } from "../hooks/useRecentlyPlayed";
 import { useDailyMixes } from "../hooks/useDailyMixes";
 import { useMostSaved, usePopularAlbums } from "../hooks/useExploreCollections";
+import {
+  DiscoverPlaylistsSection,
+  getFeaturedChartCards,
+  getFeaturedGenreCards,
+  getFeaturedMoodCards,
+} from "@/features/discover";
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
 import { useHomeBackdrop } from "../hooks/useHomeBackdrop";
@@ -19,7 +25,7 @@ export default function HomePage() {
 }
 
 function HomeFeed({ onRetry }: { onRetry: () => void }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const { tracks: listeningNow, isLoading: tracksLoading } = useListeningNow();
   const { data: popularTracksAllTime, isLoading: allTimeLoading } =
@@ -29,6 +35,9 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   const { items: popularAlbums, isLoading: albumsLoading } = usePopularAlbums();
   const { items: mostSaved, isLoading: savedLoading } = useMostSaved();
   const { data: dailyMixes, isLoading: mixesLoading } = useDailyMixes();
+  const chartCards = useMemo(() => getFeaturedChartCards(locale), [locale]);
+  const moodCards = useMemo(() => getFeaturedMoodCards(), []);
+  const genreCards = useMemo(() => getFeaturedGenreCards(), []);
   const hasMixes = dailyMixes.length > 0;
   const homeBackdrop = useHomeBackdrop(dailyMixes);
 
@@ -101,11 +110,32 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
               )
             )}
 
+            <DiscoverPlaylistsSection
+              title={t("home.charts")}
+              subtitle={t("home.chartsSubtitle")}
+              items={chartCards}
+              headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
+            />
+
+            <DiscoverPlaylistsSection
+              title={t("home.moodPlaylists")}
+              subtitle={t("home.moodPlaylistsSubtitle")}
+              items={moodCards}
+              headingMarginTop="mt-[22px]"
+            />
+
+            <DiscoverPlaylistsSection
+              title={t("home.genrePlaylists")}
+              subtitle={t("home.genrePlaylistsSubtitle")}
+              items={genreCards}
+              headingMarginTop="mt-[22px]"
+            />
+
             {popularAlbums.length > 0 && (
               <PopularTracksSection
                 title={t("home.popularAlbums")}
                 items={popularAlbums}
-                headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
+                headingMarginTop="mt-[22px]"
               />
             )}
 
@@ -113,11 +143,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
               <ListeningNowSection
                 title={t("home.whatEveryonesOn")}
                 tracks={listeningNow}
-                headingMarginTop={
-                  hasMixesSlot || popularAlbums.length > 0
-                    ? "mt-[22px]"
-                    : "mt-[14px]"
-                }
+                headingMarginTop="mt-[22px]"
               />
             )}
 

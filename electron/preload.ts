@@ -7,6 +7,7 @@ import { startPoTokenWorker } from "./youtube/potoken-preload";
 import type { TvSession as YoutubeTvSession } from "./youtube/tv-session";
 import type { SolveResult as YoutubeSolveResult } from "./youtube/n-solver";
 import type { MainNetResult } from "./netdiag";
+import type { CountryChartResult } from "./charts";
 import type { OverlaySettings } from "./overlay";
 import type { DiscordRpcSettings, DiscordRpcStatePayload } from "./discord";
 import type { TouchBarAction, TouchBarStateUpdate } from "./touchbar";
@@ -91,6 +92,9 @@ export interface LinerElectronApi {
   dragEnd: () => void;
   setEdgeKey?: (key: string | null) => void;
   fetchCover?: (url: string) => Promise<string | null>;
+  fetchCountryChart?: (
+    countryCode: string,
+  ) => Promise<CountryChartResult | null>;
   authSession?: {
     get: () => StoredAuthSession | null;
     set: (
@@ -275,6 +279,8 @@ const api: LinerElectronApi = {
     ipcRenderer.send("edge:set-key", key);
   },
   fetchCover: (url) => ipcRenderer.invoke("covers:fetch-local", url),
+  fetchCountryChart: (countryCode) =>
+    ipcRenderer.invoke("charts:fetch-country", countryCode),
   authSession: {
     get: () => ipcRenderer.sendSync("auth:get-session") ?? null,
     set: (next) => ipcRenderer.invoke("auth:set-session", next),

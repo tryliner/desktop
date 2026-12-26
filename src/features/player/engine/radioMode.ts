@@ -6,6 +6,7 @@ import type { RepeatMode } from "../store/playerStore";
 
 export const RADIO_CONTEXT_PREFIX = "radio:";
 export const WAVE_CONTEXT_PREFIX = "wave:";
+export const MY_WAVE_CONTEXT_ID = "wave:my-wave";
 
 export function isWaveContext(context: string | null | undefined): boolean {
   return typeof context === "string" && context.startsWith(WAVE_CONTEXT_PREFIX);
@@ -33,12 +34,16 @@ export const DAILY_MIX_CONTEXT_PREFIX = "playlist:daily-mix-";
 
 export function isDailyMixContext(context: string | null | undefined): boolean {
   return (
-    typeof context === "string" && context.startsWith(DAILY_MIX_CONTEXT_PREFIX)
+    typeof context === "string" &&
+    (context.startsWith(DAILY_MIX_CONTEXT_PREFIX) ||
+      context.startsWith("playlist:mix-"))
   );
 }
 
 /** refill the radio queue once this few tracks (or fewer) are left after the current one */
 export const RADIO_REFILL_THRESHOLD = 1;
+/** refill My Wave earlier so playback stays uninterrupted even on skips */
+export const MY_WAVE_REFILL_THRESHOLD = 3;
 export const RADIO_QUEUE_SIZE = 20;
 export const RADIO_REFILL_SIZE = 20;
 
@@ -53,4 +58,12 @@ export function shouldRefillRadio(
 ): boolean {
   if (currentIndex < 0) return false;
   return queueLength - 1 - currentIndex <= RADIO_REFILL_THRESHOLD;
+}
+
+export function shouldRefillMyWave(
+  queueLength: number,
+  currentIndex: number,
+): boolean {
+  if (currentIndex < 0) return false;
+  return queueLength - 1 - currentIndex <= MY_WAVE_REFILL_THRESHOLD;
 }

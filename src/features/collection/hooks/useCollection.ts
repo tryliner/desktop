@@ -4,6 +4,12 @@ import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
 import { YOUTUBE_THUMBNAIL_HOST } from "@/shared/youtube";
 import { getDailyMixArtists } from "@/features/home/hooks/useDailyMixes";
+import { filterMixTracks } from "@/shared/utils/mixTrackFilter";
+import {
+  isDiscoverPlaylistId,
+  loadDiscoverPlaylist,
+  type DiscoverCoverMeta,
+} from "@/features/discover";
 
 export interface CollectionPageData {
   type?: "playlist" | "album";
@@ -15,6 +21,9 @@ export interface CollectionPageData {
   coverUrl: string;
   tracks: Track[];
   isDailyMix?: boolean;
+  discoverMeta?: DiscoverCoverMeta;
+  canRegenerate?: boolean;
+  isGeneratedMix?: boolean;
 }
 
 const COLLECTION_STALE_MS = 5 * 60 * 1000;
@@ -25,13 +34,27 @@ async function loadCollection(
 ): Promise<CollectionPageData> {
   const decodedId = id ? decodeURIComponent(id) : "";
 
-  if (type === "playlist" && id.startsWith("daily-mix-")) {
+  if (type === "playlist" && isDiscoverPlaylistId(decodedId)) {
+    return loadDiscoverPlaylist(decodedId);
+  }
+
+  const isDailyMix =
+    decodedId.startsWith("daily-mix") ||
+    decodedId.startsWith("mix-") ||
+    decodedId.startsWith("daily_mix") ||
+    id.startsWith("daily-mix") ||
+    id.startsWith("mix-");
+
+  if (type === "playlist" && isDailyMix) {
     const mixesRes = await api.getDailyMixes();
-    const found = mixesRes.items.find((m) => m.id === id);
+    const found = mixesRes.items.find((m) => m.id === id || m.id === decodedId);
     if (found) {
-      const clientTracks = found.tracks.map((t) => toClientTrack(t));
-      const primaryCover =
-        clientTracks.find((track) => track.coverUrl)?.coverUrl ?? "";
+      const clientTracks = filterMixTracks(
+        (found.tracks || []).map((t) => toClientTrack(t)),
+      );
+      const primaryCover = found.cover?.url
+        ? mediaUrl(found.cover.url)
+        : (clientTracks.find((track) => track.coverUrl)?.coverUrl ?? "");
       const computedArtists = getDailyMixArtists(
         found.clusterArtists,
         clientTracks,
@@ -42,6 +65,7 @@ async function loadCollection(
         title: found.title,
         author:
           computedArtists.length > 0 ? computedArtists.join(", ") : "Daily Mix",
+        ...(found.description ? { description: found.description } : {}),
         coverUrl: primaryCover,
         tracks: clientTracks,
         isDailyMix: true,

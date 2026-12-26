@@ -55,6 +55,40 @@ describe("radio playback", () => {
     expect(usePlayerStore.getState().repeat).toBe("off");
   });
 
+  it("keeps manual additions made while the station loads ahead of recommendations", async () => {
+    let finish!: (response: ReturnType<typeof radioItems>) => void;
+    getRadio.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const start = playerEngine.startRadioStation(mk("a"));
+    playerEngine.addToQueue(mk("manual"));
+    finish(radioItems(["manual", "b", "b"]));
+    await start;
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual([
+      "a",
+      "manual",
+      "b",
+    ]);
+  });
+
+  it("tries one nearby seed when every refill candidate is already queued", async () => {
+    getRadio.mockResolvedValueOnce(radioItems(["b", "c"]));
+    await playerEngine.startRadioStation(mk("a"));
+    getRadio
+      .mockResolvedValueOnce(radioItems(["a", "b"]))
+      .mockResolvedValueOnce(radioItems(["d"]));
+    await playerEngine.skipNext();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
+  });
+
   it("refills when one track is left, even with autoplay-similar off", async () => {
     getRadio.mockResolvedValueOnce(radioItems(["b", "c"])); // station start
     await playerEngine.startRadioStation(mk("a"));
@@ -119,6 +153,21 @@ describe("radio playback", () => {
     const state = usePlayerStore.getState();
     expect(state.currentTrack?.id).toBe("1");
     expect(state.queue.map((t) => t.id)).toEqual(["1", "2"]);
+  });
+
+  it("continues ordinary autoplay when the last song ends before its refill arrives", async () => {
+    usePlayerStore.setState({ autoplaySimilar: true });
+    await playerEngine.playTrack(mk("a"), [mk("a")]);
+    let finish!: (response: ReturnType<typeof radioItems>) => void;
+    getRadio.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const advancing = playerEngine.skipNext(true);
+    finish(radioItems(["b"]));
+    await advancing;
+    expect(usePlayerStore.getState().currentTrack?.id).toBe("b");
   });
 
   it("plain playlists still loop with repeat-all", async () => {

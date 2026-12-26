@@ -1,3 +1,4 @@
+import { spaceArtists } from "@/shared/utils/recommendationOrder";
 import type { Track } from "@/shared/types";
 
 export const PLAYLIST_CONTEXT_PREFIX = "playlist:";
@@ -73,9 +74,16 @@ export function sourceIndexOf(source: PlaylistSource, track: Track): number {
   return source.tracks.findIndex((item) => item.id === track.id);
 }
 
-export function drawShuffled(source: PlaylistSource, count: number): Track[] {
+export function drawShuffled(
+  source: PlaylistSource,
+  count: number,
+  previous: readonly Track[] = [],
+): Track[] {
   if (!source.shuffle) return [];
-  return source.shuffle.draw(count).map((index) => source.tracks[index]);
+  return spaceArtists(
+    source.shuffle.draw(count).map((index) => source.tracks[index]),
+    previous,
+  );
 }
 
 export function mergeLoadedTracks(
