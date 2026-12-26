@@ -1,3 +1,4 @@
+import { initializeExtensions } from "@/shared/extensions/store";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { initGlobalErrorHandlers } from "@/shared/utils/globalErrorHandlers";
@@ -11,6 +12,7 @@ const isOverlay = window.location.hash.startsWith("#/overlay");
 if (!isOverlay) applyStoredTheme();
 
 async function loadRoot(): Promise<React.ReactElement> {
+  await initializeExtensions().catch(() => {});
   if (isOverlay) {
     const { default: OverlayApp } = await import("./app/OverlayApp");
     return <OverlayApp />;

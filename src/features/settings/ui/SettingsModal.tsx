@@ -5,6 +5,7 @@ import {
   CloseLine,
   DiscordFill,
   KeyboardFill,
+  Plugin2Fill,
   User3Fill,
   YoutubeFill,
 } from "@mingcute/react";
@@ -31,6 +32,7 @@ import {
   OverlayTab,
   DiscordTab,
   YoutubeTab,
+  ExtensionsTab,
 } from "./tabs";
 import { SettingsSidebar, type SettingsNavIconProps } from "./SettingsSidebar";
 
@@ -42,6 +44,7 @@ type TabId =
   | "Discord"
   | "Youtube"
   | "Appearance"
+  | "Extensions"
   | "Storage"
   | "About";
 
@@ -53,6 +56,7 @@ const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
   Discord: DiscordFill,
   Youtube: YoutubeFill,
   Appearance: Palette,
+  Extensions: Plugin2Fill,
   Storage: Database,
   About: InfoCircle,
 };
@@ -65,7 +69,7 @@ const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
   { labelKey: "player", ids: ["Playback", "Shortcuts"] },
   { labelKey: "interface", ids: ["Appearance", "Overlay"] },
   { labelKey: "integrations", ids: ["Youtube", "Discord"] },
-  { labelKey: "application", ids: ["Storage", "About"] },
+  { labelKey: "application", ids: ["Extensions", "Storage", "About"] },
 ];
 
 const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
@@ -250,6 +254,12 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     descKey: "settings.theme.description",
   },
 
+  {
+    tabId: "Extensions",
+    titleKey: "extensions.title",
+    descKey: "extensions.description",
+  },
+
   // Storage
   {
     tabId: "Storage",
@@ -307,6 +317,20 @@ export default function SettingsModal() {
   );
   const [searchQuery, setSearchQuery] = useState("");
 
+  useEffect(() => {
+    const configure = () => {
+      setActiveTab("Extensions");
+      useModalStore.getState().openSettings();
+    };
+    void window.linerElectron
+      ?.getExtensionStatus?.()
+      .then((status) => {
+        if (status.configure) configure();
+      })
+      .catch(() => {});
+    return window.linerElectron?.onExtensionConfigure?.(configure);
+  }, []);
+
   const handleClose = () => {
     setSearchQuery("");
     close();
@@ -338,6 +362,7 @@ export default function SettingsModal() {
     Discord: t("settings.tabs.discord") || "Discord RPC",
     Youtube: t("settings.tabs.youtube") || "YouTube",
     Appearance: t("settings.tabs.appearance"),
+    Extensions: t("extensions.title") || "Extensions",
     Storage: t("settings.tabs.storage"),
     About: t("settings.tabs.about"),
   };
@@ -358,6 +383,9 @@ export default function SettingsModal() {
       t("settings.youtube.description") ||
       "Sign in to your YouTube account to prevent playback errors.",
     Appearance: t("settings.theme.description"),
+    Extensions:
+      t("extensions.description") ||
+      "Manage feature extensions and install custom packs.",
     Storage: t("settings.storage.description"),
     About: t("settings.about.tagline"),
   };
@@ -375,6 +403,7 @@ export default function SettingsModal() {
       Discord: "settings.tabs.discord",
       Youtube: "settings.tabs.youtube",
       Appearance: "settings.theme.title",
+      Extensions: "extensions.title",
       Storage: "settings.tabs.storage",
       About: "settings.tabs.about",
     };
@@ -387,6 +416,7 @@ export default function SettingsModal() {
       Discord: "settings.discord.description",
       Youtube: "settings.youtube.description",
       Appearance: "settings.theme.description",
+      Extensions: "extensions.description",
       Storage: "settings.storage.description",
       About: "settings.about.tagline",
     };
@@ -515,6 +545,12 @@ export default function SettingsModal() {
               )}
               {activeTab === "Appearance" && (
                 <AppearanceTab searchQuery={searchQuery} />
+              )}
+              {activeTab === "Extensions" && (
+                <ExtensionsTab
+                  onConfigure={setActiveTab}
+                  searchQuery={searchQuery}
+                />
               )}
               {activeTab === "Storage" && (
                 <StorageTab searchQuery={searchQuery} />

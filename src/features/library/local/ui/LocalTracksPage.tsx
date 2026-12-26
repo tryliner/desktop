@@ -8,6 +8,7 @@ import {
 import { TrackSortMenu, useTrackSort } from "../../ui/TrackSort";
 import { useTranslation } from "@/languages";
 import { HERO_GLASS_CLASS, ListPanel, overlayScrollbar } from "@/shared/ui";
+import { useExtensionEnabled } from "@/shared/extensions/store";
 import { useLocalImport } from "../hooks/useLocalImport";
 import { useLocalTracks } from "../hooks/useLocalTracks";
 import LocalTrackList from "./LocalTrackList";
@@ -17,7 +18,7 @@ import RemoveAllLocalDialog from "./RemoveAllLocalDialog";
 
 const PAGE_KEY = "local";
 
-export default function LocalTracksPage() {
+function LocalTracksPageContent() {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { tracks, isLoading } = useLocalTracks();
@@ -110,4 +111,9 @@ export default function LocalTracksPage() {
       />
     </div>
   );
+}
+
+export default function LocalTracksPage() {
+  if (!useExtensionEnabled("localMusic")) return null;
+  return <LocalTracksPageContent />;
 }
