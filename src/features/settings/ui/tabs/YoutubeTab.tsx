@@ -1,5 +1,6 @@
 import {
   ExitFill,
+  Home4Fill,
   PlayCircleFill,
   Playlist2Fill,
   UserQuestionFill,
@@ -7,7 +8,10 @@ import {
 import { useTranslation } from "@/languages";
 import { ToggleSwitch } from "@/shared/ui";
 import { useYoutubePreferences } from "@/shared/youtube";
-import { YoutubeAccountCard } from "@/features/youtube-auth";
+import {
+  YoutubeAccountCard,
+  useYoutubeHomeFeedStore,
+} from "@/features/youtube-auth";
 import { SettingRow, SettingSection } from "../controls";
 
 export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
@@ -18,6 +22,12 @@ export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
   const setPromptSignIn = useYoutubePreferences((s) => s.setPromptSignIn);
   const syncLibrary = useYoutubePreferences((s) => s.syncLibrary);
   const setSyncLibrary = useYoutubePreferences((s) => s.setSyncLibrary);
+  const showYoutubeHomeFeed = useYoutubeHomeFeedStore(
+    (s) => s.showYoutubeHomeFeed,
+  );
+  const setShowYoutubeHomeFeed = useYoutubeHomeFeedStore(
+    (s) => s.setShowYoutubeHomeFeed,
+  );
   const signOutWithLiner = useYoutubePreferences((s) => s.signOutWithLiner);
   const setSignOutWithLiner = useYoutubePreferences(
     (s) => s.setSignOutWithLiner,
@@ -77,6 +87,25 @@ export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
           searchQuery={searchQuery}
           control={
             <ToggleSwitch checked={syncLibrary} onChange={setSyncLibrary} />
+          }
+        />
+        <SettingRow
+          title={
+            t("settings.youtube.home_feed.title") || "Show YouTube home feed"
+          }
+          description={
+            t("settings.youtube.home_feed.description") ||
+            "Show recommendations from your YouTube account on the home page."
+          }
+          icon={<Home4Fill size={20} />}
+          titleKey="settings.youtube.home_feed.title"
+          descKey="settings.youtube.home_feed.description"
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch
+              checked={showYoutubeHomeFeed}
+              onChange={setShowYoutubeHomeFeed}
+            />
           }
         />
       </SettingSection>

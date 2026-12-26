@@ -11,7 +11,10 @@ import { useDailyMixes } from "../hooks/useDailyMixes";
 import { useMostSaved, usePopularAlbums } from "../hooks/useExploreCollections";
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
+import { useYoutubeHomeFeedStore } from "@/features/youtube-auth";
 import { useHomeBackdrop } from "../hooks/useHomeBackdrop";
+import { useYoutubeSessionKey } from "../hooks/useYoutubeHomeFeed";
+import YoutubeHomeFeedSection from "./YoutubeHomeFeedSection";
 
 export default function HomePage() {
   const [attempt, setAttempt] = useState(0);
@@ -29,6 +32,10 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   const { items: popularAlbums, isLoading: albumsLoading } = usePopularAlbums();
   const { items: mostSaved, isLoading: savedLoading } = useMostSaved();
   const { data: dailyMixes, isLoading: mixesLoading } = useDailyMixes();
+  const youtubeSession = useYoutubeSessionKey();
+  const showYoutubeHomeFeed = useYoutubeHomeFeedStore(
+    (s) => s.showYoutubeHomeFeed,
+  );
   const hasMixes = dailyMixes.length > 0;
   const homeBackdrop = useHomeBackdrop(dailyMixes);
 
@@ -99,6 +106,13 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
                   />
                 </div>
               )
+            )}
+
+            {youtubeSession && showYoutubeHomeFeed && (
+              <YoutubeHomeFeedSection
+                sessionKey={youtubeSession}
+                headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
+              />
             )}
 
             {popularAlbums.length > 0 && (
