@@ -26,6 +26,8 @@ vi.mock("@/shared/media/soundcloud", async (importOriginal) => {
 import { resolvePlaybackStream } from "./streamResolver";
 import { clearYoutubeStandInCache } from "./youtubeStandIn";
 import { clearExactSongVersions } from "./exactSongVersion";
+import { clearOfficialAudioCache } from "./officialAudioResolver";
+import { useAudioPrefsStore } from "@/shared/config/audioPrefsStore";
 
 const directStream = {
   url: "https://rr1.googlevideo.com/videoplayback?itag=251",
@@ -161,6 +163,142 @@ describe("resolvePlaybackStream for album rows that are not the song", () => {
 
     await resolvePlaybackStream(track("dQw4w9WgXcQ"));
 
+    expect(mocks.searchRaw).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolvePlaybackStream with preferOfficialAudio enabled", () => {
+  afterEach(() => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(false);
+    clearOfficialAudioCache();
+    clearExactSongVersions();
+  });
+
+  it("swaps an isMusicVideo track to its official ATV audio stream", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    mocks.searchRaw.mockResolvedValue([
+      {
+        ...searchTrack("atvRoommate", "Roommates", "Malcolm Todd", 175_000),
+        isMusicVideo: false,
+      },
+    ]);
+    mocks.resolveDirectAudioStream.mockResolvedValue(directStream);
+
+    const stream = await resolvePlaybackStream({
+      ...track("omvRoommate", "Roommates", "Malcolm Todd", 195_000),
+      isMusicVideo: true,
+    });
+
+    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith("atvRoommate", {
+      signal: undefined,
+    });
+    expect(stream.resolvedVideoId).toBe("atvRoommate");
+  });
+
+  it("falls back to the original video id when no official ATV match exists", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    mocks.searchRaw.mockResolvedValue([]);
+    mocks.resolveDirectAudioStream.mockResolvedValue(directStream);
+
+    const stream = await resolvePlaybackStream({
+      ...track("omvOnly1234", "Obscure Track", "Indie Artist", 200_000),
+      isMusicVideo: true,
+    });
+
+    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith("omvOnly1234", {
+      signal: undefined,
+    });
+    expect(stream.resolvedVideoId).toBe("omvOnly1234");
+  });
+
+  it("falls back to the original video id if the official ATV stream fails", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    mocks.searchRaw.mockResolvedValue([
+      {
+        ...searchTrack("atvBlocked1", "Roommates", "Malcolm Todd", 175_000),
+        isMusicVideo: false,
+      },
+    ]);
+    mocks.resolveDirectAudioStream
+      .mockRejectedValueOnce(new Error("UNPLAYABLE"))
+      .mockResolvedValueOnce(directStream);
+
+    const stream = await resolvePlaybackStream({
+      ...track("omvFallback", "Roommates", "Malcolm Todd", 190_000),
+      isMusicVideo: true,
+    });
+
+    expect(mocks.resolveDirectAudioStream).toHaveBeenNthCalledWith(
+      1,
+      "atvBlocked1",
+      { signal: undefined },
+    );
+    expect(mocks.resolveDirectAudioStream).toHaveBeenNthCalledWith(
+      2,
+      "omvFallback",
+      { signal: undefined },
+    );
+    expect(stream.resolvedVideoId).toBe("omvFallback");
+  });
+
+  it("switches to official audio when videoDetails reports OMV and reuses the cache", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    mocks.resolveDirectAudioStream
+      .mockResolvedValueOnce({
+        ...directStream,
+        musicVideoType: "MUSIC_VIDEO_TYPE_OMV",
+      })
+      .mockResolvedValueOnce({
+        ...directStream,
+        url: "https://rr1.googlevideo.com/videoplayback?itag=251&atv=1",
+        musicVideoType: "MUSIC_VIDEO_TYPE_ATV",
+      })
+      .mockResolvedValueOnce({
+        ...directStream,
+        url: "https://rr1.googlevideo.com/videoplayback?itag=251&atv=2",
+        musicVideoType: "MUSIC_VIDEO_TYPE_ATV",
+      });
+    mocks.searchRaw.mockResolvedValue([
+      {
+        ...searchTrack("atvFromMeta", "Roommates", "Malcolm Todd", 175_000),
+        isMusicVideo: false,
+      },
+    ]);
+
+    const unflagged = track(
+      "omvUnflag01",
+      "Roommates",
+      "Malcolm Todd",
+      190_000,
+    );
+    const first = await resolvePlaybackStream(unflagged);
+    expect(first.resolvedVideoId).toBe("atvFromMeta");
+    expect(mocks.searchRaw).toHaveBeenCalledTimes(1);
+
+    const second = await resolvePlaybackStream(unflagged);
+    expect(second.resolvedVideoId).toBe("atvFromMeta");
+    expect(mocks.searchRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.resolveDirectAudioStream).toHaveBeenLastCalledWith(
+      "atvFromMeta",
+      { signal: undefined },
+    );
+  });
+
+  it("skips lookup when already confirmed ATV or when preferOfficialAudio is off", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    mocks.resolveDirectAudioStream.mockResolvedValue(directStream);
+
+    await resolvePlaybackStream({
+      ...track("atvConfirm1", "Roommates", "Malcolm Todd", 175_000),
+      isMusicVideo: false,
+    });
+    expect(mocks.searchRaw).not.toHaveBeenCalled();
+
+    useAudioPrefsStore.getState().setPreferOfficialAudio(false);
+    await resolvePlaybackStream({
+      ...track("omvOptOut01", "Roommates", "Malcolm Todd", 195_000),
+      isMusicVideo: true,
+    });
     expect(mocks.searchRaw).not.toHaveBeenCalled();
   });
 });

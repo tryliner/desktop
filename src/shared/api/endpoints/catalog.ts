@@ -3,6 +3,8 @@ import { ApiError } from "../apiError";
 import { request } from "../http/request";
 import { rememberRadioOrigin } from "../radioOrigin";
 import { withCatalogTracks } from "../catalogTracks";
+import { prefersOfficialAudio } from "@/shared/config/audioPrefsStore";
+import { preferOfficialAudioTracks } from "@liner/ytmusic";
 import { log } from "@/shared/utils/logger";
 import type {
   AlbumDetails,
@@ -92,6 +94,9 @@ export const catalogApi = {
         // the station picks the tracks; what they are comes from the catalogs by id
         const kept = keep(response);
         kept.items = await withCatalogTracks(kept.items);
+        if (prefersOfficialAudio()) {
+          kept.items = preferOfficialAudioTracks(kept.items);
+        }
         if (response.stationId) {
           rememberRadioOrigin(
             kept.items.map((item) => item.id),

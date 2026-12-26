@@ -19,6 +19,7 @@ export type TrackAudioVariant = "music-video" | "premium-only";
 export type Track = Omit<ApiTrackShape, "cover"> & {
   cover?: Cover;
   audioVariant?: TrackAudioVariant;
+  isMusicVideo?: boolean;
   /** an album row the catalog lists but cannot play: a track of an upcoming album not out yet */
   unavailable?: boolean;
   /** why it is `unavailable`: "premium" for a Premium-only album; absent means not out yet */

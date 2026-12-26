@@ -1008,6 +1008,10 @@
       "title": "Autoplay similar tracks",
       "description": "Automatically add similar songs when your queue ends."
     },
+    "prefer_official_audio": {
+      "title": "Prefer official audio (hide music videos)",
+      "description": "Hide music videos from search and recommendations, and play official audio tracks instead of music video audio when available."
+    },
     "track_double_click": {
       "title": "Double-click on track",
       "description": "Action when double-clicking a song.",

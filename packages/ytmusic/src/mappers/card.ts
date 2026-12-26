@@ -11,6 +11,11 @@ import {
 import { isPlayCountText, playsFromRuns } from "./plays";
 import { coverFromThumbnail } from "./thumbnail";
 import { durationFromRuns, hasExplicitBadge, parseDurationMs } from "./track";
+import {
+  extractMusicVideoType,
+  isMusicVideoType,
+  musicVideoTypeFromEndpoint,
+} from "./musicVideo";
 
 function endpointFrom(
   card: JsonRecord,
@@ -107,6 +112,9 @@ export function mapCardShelf(raw: unknown): SearchResult | null {
     const artists =
       linked.length > 0 ? linked : plainSubtitleArtist(subtitleRuns);
     const plays = playsFromRuns(subtitleRuns);
+    const isMusicVideo = isMusicVideoType(
+      musicVideoTypeFromEndpoint(watch) ?? extractMusicVideoType(card),
+    );
     return {
       type: "track",
       id: watch.videoId,
@@ -116,6 +124,7 @@ export function mapCardShelf(raw: unknown): SearchResult | null {
       durationMs: durationFromRuns(subtitleRuns),
       ...coverPart,
       explicit: hasExplicitBadge(card),
+      ...(isMusicVideo !== undefined ? { isMusicVideo } : {}),
       ...(plays !== undefined ? { plays } : {}),
     };
   }
