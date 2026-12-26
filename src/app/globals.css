@@ -300,6 +300,8 @@
   --color-wave-muted: rgba(255, 255, 255, 0.7);
   --color-wave-subtle: rgba(255, 255, 255, 0.55);
   --color-wave-fill: rgba(255, 255, 255, 0.045);
+  --color-wave-chip: rgba(255, 255, 255, 0.08);
+  --color-wave-chip-hover: rgba(255, 255, 255, 0.13);
   --color-wave-fill-raised: rgba(255, 255, 255, 0.055);
   --color-wave-fill-hover: rgba(255, 255, 255, 0.09);
   --color-wave-placeholder: #2c2c2e;
@@ -339,6 +341,12 @@
     "YTUC" 667,
     "wdth" 151,
     "opsz" 144;
+}
+
+/* centres by the capitals: a line box leaves Inter one or two pixels high,
+   depending on the display scale */
+@utility wave-cap-box {
+  text-box: trim-both cap alphabetic;
 }
 
 @utility wave-tune-glow {

@@ -1,16 +1,15 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { LinkLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import {
   DialogActions,
   DialogButton,
   Tooltip,
-  showToast,
   UserAvatar,
   type UserAvatarProps,
 } from "@/shared/ui";
+import { CopyLinkButton } from "./CopyLinkButton";
 import { RoomControlMorphIcon } from "./RoomControlMorphIcon";
 import { RoomMembersModal } from "./RoomMembersModal";
 
@@ -79,11 +78,6 @@ export function QueueRoomCard({
 }: QueueRoomCardProps) {
   const { t } = useTranslation();
   const [membersOpen, setMembersOpen] = useState(false);
-  const copyLink = () =>
-    onCopyLink().then(
-      () => showToast(t("common.link_copied"), "checkmark"),
-      () => showToast(t("friends.action_failed"), "error"),
-    );
   const stacked = [
     ...participants.map((user) => ({ user, waiting: false })),
     ...pending.map((user) => ({ user, waiting: true })),
@@ -187,10 +181,11 @@ export function QueueRoomCard({
       <DialogActions>
         {isHost ? (
           <>
-            <DialogButton className={ACTION_CLASS} onClick={copyLink}>
-              <LinkLine size={14} />
-              {t("player.room.copy_link")}
-            </DialogButton>
+            <CopyLinkButton
+              className={ACTION_CLASS}
+              iconSize={14}
+              onCopy={onCopyLink}
+            />
             <DialogButton className={ACTION_CLASS} onClick={onInvite}>
               {t("player.room.invite")}
             </DialogButton>
@@ -216,7 +211,7 @@ export function QueueRoomCard({
         onToggleForbid={onToggleParticipantForbid}
         onRemove={onRemoveParticipant}
         onCancelInvite={onCancelInvite}
-        onCopyLink={copyLink}
+        onCopyLink={onCopyLink}
         onInvite={() => {
           setMembersOpen(false);
           onInvite();

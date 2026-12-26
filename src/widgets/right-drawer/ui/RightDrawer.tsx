@@ -19,8 +19,8 @@ import {
 import { useListReorder } from "@/shared/hooks";
 import RightDrawerHeader from "./RightDrawerHeader";
 import { isReorderDragActive } from "@/shared/hooks/useListReorder";
-import { RoomInviteModal } from "@/features/friends";
-import QueueRoomCard, { type QueueRoomProps } from "./QueueRoomCard";
+import { QueueRoom } from "./QueueRoom";
+import type { QueueRoomProps } from "./QueueRoomCard";
 import { RoomInvitesList, type RoomLobbyProps } from "./RoomInvitesList";
 import { ROOM_COLLAPSE_MOTION } from "../lib/roomMotion";
 import { useQueueMotion } from "../lib/useQueueMotion";
@@ -355,17 +355,6 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
     ),
   );
   const [isQueueScrolled, setIsQueueScrolled] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const inRoomIds = useMemo(
-    () =>
-      new Set(
-        room
-          ? [room.host.id, ...room.participants.map((person) => person.id)]
-          : [],
-      ),
-    [room],
-  );
-
   useEffect(() => {
     if (player.currentIndex >= 0) {
       setQueueLimit((prev) =>
@@ -444,7 +433,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
             className="relative z-20 shrink-0 overflow-hidden"
           >
             <div className="px-[10px] pb-[6px]">
-              <QueueRoomCard {...room} onInvite={() => setInviteOpen(true)} />
+              <QueueRoom room={room} />
             </div>
           </motion.div>
         ) : null}
@@ -457,18 +446,6 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
           onDecline={lobby?.onDecline ?? noop}
         />
       </div>
-
-      {room?.isHost ? (
-        <RoomInviteModal
-          open={inviteOpen}
-          onClose={() => setInviteOpen(false)}
-          excludedIds={inRoomIds}
-          invitedIds={new Set(room.pending.map((person) => person.id))}
-          onInvite={room.inviteMember}
-          onCancel={room.cancelInvite}
-          findBusy={room.findBusy}
-        />
-      ) : null}
 
       <div className="flex-1 overflow-hidden relative z-10">
         <div

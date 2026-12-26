@@ -1,9 +1,10 @@
 import { MusicNote } from "@solar-icons/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useCoverReady } from "@/shared/cover/coverArt";
-import { CoverImage } from "@/entities/cover";
+import { CrossfadeCover } from "@/entities/cover";
 import { cn } from "@/shared/lib";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { useTrackTurn } from "@/shared/playback/useTrackTurn";
 
 interface FullscreenCoverArtProps {
   sizes: string;
@@ -11,6 +12,7 @@ interface FullscreenCoverArtProps {
 
 export function FullscreenCoverArt({ sizes }: FullscreenCoverArtProps) {
   const track = usePlayerStore((s) => s.currentTrack);
+  const turn = useTrackTurn();
   const coverUrl = track?.coverUrl || "";
   const isCoverLoaded = useCoverReady(coverUrl);
 
@@ -24,33 +26,20 @@ export function FullscreenCoverArt({ sizes }: FullscreenCoverArtProps) {
         coverUrl && !isCoverLoaded && "animate-pulse",
       )}
     >
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={track?.id || coverUrl || "empty"}
-          initial={{ opacity: 0, filter: "blur(8px)" }}
-          animate={{ opacity: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, filter: "blur(8px)" }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="absolute inset-0"
-        >
-          {coverUrl ? (
-            <CoverImage
-              key={coverUrl}
-              src={coverUrl}
-              alt={track?.title || ""}
-              fill
-              sizes={sizes}
-              priority
-              unoptimized
-              className="rounded-item object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40">
-              <MusicNote size={64} />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
+      {coverUrl ? (
+        <CrossfadeCover
+          url={coverUrl}
+          sizes={sizes}
+          placeholder={false}
+          unoptimized
+          turn={turn}
+          imageClassName="rounded-item object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40">
+          <MusicNote size={64} />
+        </div>
+      )}
     </motion.div>
   );
 }

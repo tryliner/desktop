@@ -34,7 +34,7 @@ export function RoomInviteModal({
   findBusy,
 }: RoomInviteModalProps) {
   const { t } = useTranslation();
-  const { entries, status } = useOnlineFirstFriends(open);
+  const { entries, status } = useOnlineFirstFriends(open, true);
   const cursor = useFriendsStore((state) => state.friendsCursor);
   const loadMore = useFriendsStore((state) => state.loadMoreFriends);
   const reload = useFriendsStore((state) => state.load);

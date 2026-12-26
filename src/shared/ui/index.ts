@@ -44,6 +44,7 @@ export {
   default as ScrollableText,
   type ScrollableTextProps,
 } from "./ScrollableText";
+export { default as TextRoll } from "./TextRoll";
 export { default as Tooltip, type TooltipProps } from "./Tooltip";
 export {
   default as CircleDitherCanvas,

@@ -32,7 +32,7 @@ export default function WaveArtistsPill({
           ? "text-chip-selected-text"
           : prominent
             ? "bg-btn-primary-bg text-btn-primary-text hover:brightness-110"
-            : "bg-wave-fill text-wave-text has-[[data-body]:hover]:bg-wave-fill-hover",
+            : "bg-wave-chip text-wave-text backdrop-blur-[14px] has-[[data-body]:hover]:bg-wave-chip-hover",
       )}
     >
       {active ? (
@@ -76,7 +76,7 @@ export default function WaveArtistsPill({
             </AnimatePresence>
           </span>
         )}
-        <span className="relative whitespace-nowrap leading-[16px]">
+        <span className="wave-cap-box relative whitespace-nowrap">
           {empty
             ? t("wave_config.add_artist")
             : t("wave_config.artists", { count: artists.length })}

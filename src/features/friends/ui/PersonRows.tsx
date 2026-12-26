@@ -16,7 +16,13 @@ import { cn } from "@/shared/lib";
 import { ScrollableText, UserAvatar } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { formatAgo, formatSinceMonth } from "../lib/format";
-import { BADGE_MOTION, EASE, ROW_MOTION, ROW_TRANSITION } from "../lib/motion";
+import {
+  BADGE_MOTION,
+  EASE,
+  FADE_MOTION,
+  ROW_MOTION,
+  ROW_TRANSITION,
+} from "../lib/motion";
 import type {
   FriendEntry,
   FriendPerson,
@@ -224,9 +230,12 @@ export function SendRow({
   if (unavailableLabel) {
     return (
       <RowFrame person={entry.user} online={entry.online} onOpen={onOpen}>
-        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
+        <motion.span
+          {...FADE_MOTION}
+          className="shrink-0 text-caption font-[500] text-text-tertiary"
+        >
           {unavailableLabel}
-        </span>
+        </motion.span>
       </RowFrame>
     );
   }

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { LinkLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { DialogActions, DialogButton } from "@/shared/ui";
 import {
@@ -10,6 +9,7 @@ import {
   openPersonProfile,
   type FriendPerson,
 } from "@/features/friends";
+import { CopyLinkButton } from "./CopyLinkButton";
 
 interface RoomMembersModalProps {
   open: boolean;
@@ -26,7 +26,7 @@ interface RoomMembersModalProps {
   onToggleForbid: (userId: string) => void;
   onRemove: (userId: string) => void;
   onCancelInvite: (userId: string) => void;
-  onCopyLink: () => void;
+  onCopyLink: () => Promise<void>;
   onInvite: () => void;
 }
 
@@ -119,10 +119,7 @@ export function RoomMembersModal({
       </div>
       {isHost ? (
         <DialogActions className="mt-4">
-          <DialogButton onClick={onCopyLink}>
-            <LinkLine size={15} />
-            {t("player.room.copy_link")}
-          </DialogButton>
+          <CopyLinkButton onCopy={onCopyLink} />
           <DialogButton variant="primary" onClick={onInvite}>
             {t("player.room.invite")}
           </DialogButton>

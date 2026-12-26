@@ -61,13 +61,14 @@ const NEW_MUSIC_SHARE: Record<WaveDiscoveryMode, number> = {
   fresh: 85,
 };
 
+// as big as its button on purpose: a small icon rounds to pixels on its own and sits off centre
 function TuneGlyph() {
   return (
     <svg
       aria-hidden
-      width="16"
-      height="16"
-      viewBox="0 0 20 20"
+      width="48"
+      height="32"
+      viewBox="-20 -10 60 40"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -184,7 +185,7 @@ function WaveSettingsContent({
           ) : (
             <>
               <motion.div>
-                <div className="wave-share-axes relative flex h-[34px] items-center overflow-hidden font-wave-headline text-wave-share proportional-nums leading-none tracking-[-0.005em]">
+                <div className="wave-share-axes relative flex h-[34px] items-center font-wave-headline text-wave-share proportional-nums leading-none tracking-[-0.005em]">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
                       key={share}
@@ -219,6 +220,7 @@ function WaveSettingsContent({
                     className="min-w-[81.5px] px-[9.5px]"
                   >
                     <SwapText
+                      capBox
                       text={t(
                         artistMode
                           ? `wave_config.artists_${mode}`
@@ -327,20 +329,18 @@ function WaveSettingsContent({
               onSelect={() => setArtistsSelected(true)}
               onOpen={() => onViewChange("artists")}
             />
-            <motion.button
+            <button
               type="button"
-              whileTap={WAVE_PRESS}
-              transition={WAVE_EASE}
               aria-pressed={tuned}
               disabled={newListener}
               aria-label={t("wave_config.tune")}
               onClick={() => setTuned((value) => !value)}
               className={cn(
-                "inline-flex h-[32px] w-[47px] cursor-pointer items-center justify-center rounded-full border-0 bg-wave-fill p-0 text-wave-text transition-[background-color,box-shadow] duration-200 wave-tune-glow hover:bg-wave-fill-hover disabled:pointer-events-none disabled:opacity-40",
+                "inline-flex h-[32px] w-[48px] cursor-pointer items-center justify-center rounded-full border-0 bg-wave-chip p-0 text-wave-text transition-[background-color,box-shadow] duration-200 wave-tune-glow hover:bg-wave-chip-hover disabled:pointer-events-none disabled:opacity-40",
               )}
             >
               <TuneGlyph />
-            </motion.button>
+            </button>
           </motion.div>
         </motion.div>
 
@@ -383,7 +383,7 @@ function WaveSettingsContent({
           <h2 className="wave-headline-axes m-0 font-wave-headline text-wave-title leading-[24px]">
             {t("wave_config.title")}
           </h2>
-          <p className="m-0 mt-[8px] text-caption font-[400] leading-[16px] text-wave-muted">
+          <p className="m-0 mt-[3px] text-caption font-[400] leading-[16px] text-wave-muted">
             {t("wave_config.description")}
           </p>
         </div>

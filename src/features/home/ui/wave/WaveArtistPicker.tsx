@@ -70,12 +70,13 @@ function Bubble({
           className="relative block"
           style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
         >
-          <span className="block h-full w-full overflow-hidden rounded-full bg-wave-placeholder">
+          {/* dims the picture itself: a dark circle on top lets its edge show around */}
+          <span className="block h-full w-full overflow-hidden rounded-full bg-wave-placeholder transition-[filter] duration-150 group-hover:brightness-[0.25] group-focus-visible:brightness-[0.25]">
             <WaveArtistAvatar artist={artist} initialClassName="text-title" />
           </span>
           <span
             aria-hidden
-            className="absolute inset-0 flex items-center justify-center rounded-full bg-black/75 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="absolute inset-0 flex items-center justify-center text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
           >
             {selected ? <CloseLine size={20} /> : <AddLine size={20} />}
           </span>

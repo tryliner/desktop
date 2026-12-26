@@ -25,6 +25,7 @@ import {
 import { useOutputNear } from "@/shared/playback/link";
 import { useSound } from "@/shared/playback/link/useSound";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { useTrackTurn } from "@/shared/playback/useTrackTurn";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import {
   isRadioContext,
@@ -47,9 +48,9 @@ import { useHasPageBackdrop } from "@/shared/preferences/customizationStore";
 import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
-import { ExplicitBadge, ScrollableText } from "@/shared/ui";
+import { ExplicitBadge, ScrollableText, TextRoll } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
-import { CrossfadeCover, TEXT_SWAP } from "@/entities/cover";
+import { CrossfadeCover } from "@/entities/cover";
 
 export interface MiniPlayerProps {
   onQueueOpenChange?: (open: boolean) => void;
@@ -91,6 +92,7 @@ function MiniPlayer({
   embedded = false,
 }: MiniPlayerProps) {
   const player = usePlayerState();
+  const turn = useTrackTurn();
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme
@@ -389,70 +391,65 @@ function MiniPlayer({
               onPointerDown={(e) => e.stopPropagation()}
             >
               <CoverWithOutput>
-                <CrossfadeCover url={coverUrl} />
+                <CrossfadeCover url={coverUrl} turn={turn} />
               </CoverWithOutput>
             </div>
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] pointer-events-none">
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={player.currentTrack?.id ?? "none"}
-                  className="col-start-1 row-start-1 flex min-w-0 flex-col"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={TEXT_SWAP}
+            <div className="min-w-0 pointer-events-none">
+              <TextRoll
+                id={player.currentTrack?.id ?? "none"}
+                direction={turn}
+                className="flex flex-col"
+              >
+                <p
+                  className="m-0 flex min-w-0 items-center gap-[6px] text-[15px] font-[400] text-text-primary pointer-events-none"
+                  style={{
+                    lineHeight: "17px",
+                    letterSpacing: "0",
+                  }}
                 >
-                  <p
-                    className="m-0 flex min-w-0 items-center gap-[6px] text-[15px] font-[400] text-text-primary pointer-events-none"
-                    style={{
-                      lineHeight: "17px",
-                      letterSpacing: "0",
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Open player"
+                    className="block min-w-0 cursor-pointer pointer-events-auto prevent-seek"
+                    onClick={onFullscreenOpen}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onFullscreenOpen?.();
+                      }
                     }}
                   >
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Open player"
-                      className="block min-w-0 cursor-pointer pointer-events-auto prevent-seek"
-                      onClick={onFullscreenOpen}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onFullscreenOpen?.();
-                        }
-                      }}
-                    >
-                      <ScrollableText text={trackTitle} />
-                    </span>
-                  </p>
-                  <p
-                    className="m-0 mt-[3px] flex min-w-0 items-center gap-[5px] text-body font-[300] text-text-tertiary pointer-events-none"
-                    style={{
-                      lineHeight: "15px",
-                    }}
-                  >
-                    {player.currentTrack?.explicit && (
-                      <ExplicitBadge size="md" className="-translate-y-px" />
-                    )}
-                    {!isLocal && (
-                      <ArtistAvatar
-                        artistId={player.currentTrack?.artistId}
-                        artistList={player.currentTrack?.artistList}
-                        size={15}
-                        className="-translate-y-px"
-                      />
-                    )}
-                    <ArtistLink
-                      name={trackArtists}
+                    <ScrollableText text={trackTitle} />
+                  </span>
+                </p>
+                <p
+                  className="m-0 mt-[3px] flex min-w-0 items-center gap-[5px] text-body font-[300] text-text-tertiary pointer-events-none"
+                  style={{
+                    lineHeight: "15px",
+                  }}
+                >
+                  {player.currentTrack?.explicit && (
+                    <ExplicitBadge size="md" className="-translate-y-px" />
+                  )}
+                  {!isLocal && (
+                    <ArtistAvatar
                       artistId={player.currentTrack?.artistId}
                       artistList={player.currentTrack?.artistList}
-                      plain={isLocal}
-                      className="text-text-tertiary pointer-events-auto"
+                      size={15}
+                      className="-translate-y-px"
                     />
-                  </p>
-                </motion.div>
-              </AnimatePresence>
+                  )}
+                  <ArtistLink
+                    name={trackArtists}
+                    artistId={player.currentTrack?.artistId}
+                    artistList={player.currentTrack?.artistList}
+                    plain={isLocal}
+                    className="text-text-tertiary pointer-events-auto"
+                  />
+                </p>
+              </TextRoll>
             </div>
             {!isLocal && (
               <button

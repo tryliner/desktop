@@ -30,7 +30,7 @@ export const WaveChip = forwardRef<HTMLButtonElement, WaveChipProps>(
           "relative inline-flex h-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 px-[15px] text-body font-[500] leading-none tracking-[-0.006em] transition-colors duration-200",
           selected
             ? "z-0 bg-transparent text-chip-selected-text"
-            : "z-[1] bg-wave-fill text-wave-text hover:bg-wave-fill-hover",
+            : "z-[1] bg-wave-chip text-wave-text backdrop-blur-[14px] hover:bg-wave-chip-hover",
           className,
         )}
         {...props}
@@ -44,12 +44,14 @@ export const WaveChip = forwardRef<HTMLButtonElement, WaveChipProps>(
             style={{ borderRadius: 999 }}
           />
         ) : null}
-        <span className="relative flex max-w-[176px] items-baseline leading-[16px]">
-          <span className="truncate">{children}</span>
+        <span className="relative flex max-w-[176px] items-baseline">
+          <span className="wave-cap-box overflow-x-clip text-ellipsis whitespace-nowrap">
+            {children}
+          </span>
           {meta ? (
             <span
               className={cn(
-                "ml-[5px] text-micro font-[400] transition-colors duration-200",
+                "wave-cap-box ml-[5px] text-micro font-[400] transition-colors duration-200",
                 selected ? "text-chip-selected-text/60" : "text-wave-subtle",
               )}
             >

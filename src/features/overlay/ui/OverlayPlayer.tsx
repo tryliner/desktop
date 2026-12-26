@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { SkipNext, SkipPrevious } from "@solar-icons/react";
 import {
   PlayerMorphIcon,
@@ -7,8 +7,9 @@ import {
   ICON_PAUSE,
 } from "@/shared/ui/morphPlayerIcons";
 import { HeartFill, HeartLine } from "@mingcute/react";
-import { CrossfadeCover, TEXT_SWAP, TRACK_SWAP_EASE } from "@/entities/cover";
+import { CrossfadeCover, TRACK_SWAP_EASE } from "@/entities/cover";
 import { ScrollableText } from "@/shared/ui/ScrollableText";
+import TextRoll from "@/shared/ui/TextRoll";
 import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
 import type {
   OverlayAction,
@@ -501,12 +502,13 @@ export function OverlayPlayer() {
             onMouseLeave={() => setIsInfoHovered(false)}
           >
             <div className="relative h-[38px] w-[38px] shrink-0 overflow-hidden rounded-[10px] bg-[#16161a]">
-              {/* the same crossfade as the mini player's cover */}
+              {/* the same turn as the mini player's cover */}
               {coverSrc ? (
                 <CrossfadeCover
                   url={coverSrc}
                   sizes="38px"
                   unoptimized
+                  turn={1}
                   placeholder={false}
                   imageClassName="object-cover pointer-events-none select-none"
                 />
@@ -517,30 +519,23 @@ export function OverlayPlayer() {
               )}
             </div>
 
-            {/* as in the mini player: the old title and artist leave upwards while the new ones
-                come in from below, in one grid cell so nothing reflows */}
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden">
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={state.track?.id ?? "none"}
-                  className="col-start-1 row-start-1 flex min-w-0 flex-col justify-center"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={TEXT_SWAP}
-                >
-                  <ScrollableText
-                    text={state.track?.title || "No track playing"}
-                    isParentHovered={isInfoHovered}
-                    className="text-body font-normal leading-[16px] text-white tracking-tight"
-                  />
-                  <ScrollableText
-                    text={state.track?.artist || ""}
-                    isParentHovered={isInfoHovered}
-                    className="mt-[1px] text-[11px] font-light leading-[14px] text-white/50"
-                  />
-                </motion.div>
-              </AnimatePresence>
+            {/* letters roll like in the mini player */}
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <TextRoll
+                id={state.track?.id ?? "none"}
+                className="flex flex-col justify-center"
+              >
+                <ScrollableText
+                  text={state.track?.title || "No track playing"}
+                  isParentHovered={isInfoHovered}
+                  className="text-body font-normal leading-[16px] text-white tracking-tight"
+                />
+                <ScrollableText
+                  text={state.track?.artist || ""}
+                  isParentHovered={isInfoHovered}
+                  className="mt-[1px] text-[11px] font-light leading-[14px] text-white/50"
+                />
+              </TextRoll>
             </div>
           </div>
 
