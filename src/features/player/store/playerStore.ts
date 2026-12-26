@@ -13,8 +13,11 @@ import {
 } from "../engine/equalizer";
 import {
   DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
   clampVocalRemoverLevel,
   normalizeVocalRemoverLevel,
+  normalizeVocalRemoverMode,
+  type VocalRemoverMode,
 } from "../engine/vocalRemover";
 import {
   DEFAULT_EQ,
@@ -97,6 +100,7 @@ export interface SessionState {
   eqCustomPresets: EqCustomPreset[];
   vocalRemoverEnabled: boolean;
   vocalRemoverLevel: number;
+  vocalRemoverMode: VocalRemoverMode;
   globalSpeedPitch: TrackSpeedPitchOverride;
   globalEq: TrackEqOverride;
   trackAudioOverrides: TrackAudioOverrides;
@@ -160,6 +164,7 @@ export interface PlayerStore extends PlayerState {
   setEqCustomPresets: (presets: EqCustomPreset[]) => void;
   setVocalRemoverEnabled: (enabled: boolean) => void;
   setVocalRemoverLevel: (level: number) => void;
+  setVocalRemoverMode: (mode: VocalRemoverMode) => void;
   toggleVocalRemover: () => void;
   setTrackSpeedPitchSaved: (saved: boolean) => void;
   setTrackEqSaved: (saved: boolean) => void;
@@ -239,6 +244,7 @@ export const usePlayerStore = create<PlayerStore>()(
       eqCustomPresets: [],
       vocalRemoverEnabled: false,
       vocalRemoverLevel: DEFAULT_VOCAL_REMOVER_LEVEL,
+      vocalRemoverMode: DEFAULT_VOCAL_REMOVER_MODE,
       globalSpeedPitch: { ...DEFAULT_SPEED_PITCH },
       globalEq: { ...DEFAULT_EQ, eqGains: [...FLAT_EQ] },
       trackAudioOverrides: {},
@@ -439,6 +445,8 @@ export const usePlayerStore = create<PlayerStore>()(
         set({ vocalRemoverEnabled }),
       setVocalRemoverLevel: (rawLevel: number) =>
         set({ vocalRemoverLevel: clampVocalRemoverLevel(rawLevel) }),
+      setVocalRemoverMode: (mode: VocalRemoverMode) =>
+        set({ vocalRemoverMode: normalizeVocalRemoverMode(mode) }),
       toggleVocalRemover: () =>
         set((state) => ({ vocalRemoverEnabled: !state.vocalRemoverEnabled })),
       setTrackSpeedPitchSaved: (saved: boolean) =>
@@ -658,6 +666,9 @@ export const usePlayerStore = create<PlayerStore>()(
           state.vocalRemoverLevel = normalizeVocalRemoverLevel(
             state.vocalRemoverLevel,
           );
+          state.vocalRemoverMode = normalizeVocalRemoverMode(
+            state.vocalRemoverMode,
+          );
           state.eqGains = normalizeEqGains(state.eqGains);
           state.eqCustomPresets = normalizeEqCustomPresets(
             state.eqCustomPresets,
@@ -714,6 +725,7 @@ export const usePlayerStore = create<PlayerStore>()(
         eqCustomPresets: state.eqCustomPresets,
         vocalRemoverEnabled: state.vocalRemoverEnabled,
         vocalRemoverLevel: state.vocalRemoverLevel,
+        vocalRemoverMode: state.vocalRemoverMode,
         globalSpeedPitch: state.globalSpeedPitch,
         globalEq: state.globalEq,
         trackAudioOverrides: state.trackAudioOverrides,

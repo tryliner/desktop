@@ -661,9 +661,13 @@
     "eq_preset_rnb_hint": "Silky vocals over a round, warm low end",
     "karaoke": {
       "title": "Karaoke",
-      "hint": "Lowers center vocals while keeping bass and stereo instruments",
+      "hint": "Spectrally attenuates centered vocals while preserving bass and stereo instruments",
+      "isolate_hint": "Isolates centered vocals while suppressing stereo backing instruments",
       "toggle": "Toggle vocal remover",
-      "reduction": "Vocal reduction"
+      "mode_remove": "Remove vocals",
+      "mode_isolate": "Isolate voice",
+      "reduction": "Vocal reduction",
+      "isolation": "Voice isolation"
     }
   },
   "playlist": {

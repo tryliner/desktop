@@ -5,7 +5,12 @@ import {
   eqPreampDb,
   isEqActive,
 } from "./equalizer";
-import { DEFAULT_VOCAL_REMOVER_LEVEL, VocalRemover } from "./vocalRemover";
+import {
+  DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
+  VocalRemover,
+  type VocalRemoverMode,
+} from "./vocalRemover";
 
 const GRAIN_PERIOD = 0.038;
 const NUM_TAPS = 4;
@@ -246,6 +251,7 @@ export interface AudioEffectsParams {
   eqGains?: number[];
   vocalRemoverEnabled?: boolean;
   vocalRemoverLevel?: number;
+  vocalRemoverMode?: VocalRemoverMode;
 }
 
 function cancelTeardown(graph: AudioEffectsGraph, branch: BranchName): void {
@@ -310,9 +316,10 @@ function setVocalRemoverStage(
   graph: AudioEffectsGraph,
   enabled: boolean,
   level: number,
+  mode: VocalRemoverMode,
   now: number,
 ): void {
-  const active = graph.vocalRemover.update(enabled, level, now);
+  const active = graph.vocalRemover.update(enabled, level, now, mode);
   if (active) {
     cancelTeardown(graph, "vocalRemover");
     return;
@@ -766,6 +773,7 @@ export class PitchShifterController {
     let eqGains = FLAT_EQ;
     let vocalRemoverEnabled = false;
     let vocalRemoverLevel = DEFAULT_VOCAL_REMOVER_LEVEL;
+    let vocalRemoverMode: VocalRemoverMode = DEFAULT_VOCAL_REMOVER_MODE;
 
     if (typeof arg1 === "object" && arg1 !== null) {
       semitones = arg1.pitchSemitones ?? 0;
@@ -776,6 +784,7 @@ export class PitchShifterController {
       eqGains = arg1.eqGains ?? FLAT_EQ;
       vocalRemoverEnabled = arg1.vocalRemoverEnabled ?? false;
       vocalRemoverLevel = arg1.vocalRemoverLevel ?? DEFAULT_VOCAL_REMOVER_LEVEL;
+      vocalRemoverMode = arg1.vocalRemoverMode ?? DEFAULT_VOCAL_REMOVER_MODE;
     } else {
       semitones = typeof arg1 === "number" ? arg1 : 0;
       isPitchLinked = arg2 ?? true;
@@ -791,6 +800,7 @@ export class PitchShifterController {
       this.graph,
       vocalRemoverEnabled,
       vocalRemoverLevel,
+      vocalRemoverMode,
       now,
     );
 

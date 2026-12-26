@@ -11,6 +11,7 @@ import { pitchShifter } from "./pitchShifter";
 import { FLAT_EQ, isEqActive } from "./equalizer";
 import {
   DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
   isVocalRemoverActive,
 } from "./vocalRemover";
 import {
@@ -181,7 +182,8 @@ export class PlayerRuntime {
         state.isEqEnabled !== prevState.isEqEnabled ||
         state.eqGains !== prevState.eqGains ||
         state.vocalRemoverEnabled !== prevState.vocalRemoverEnabled ||
-        state.vocalRemoverLevel !== prevState.vocalRemoverLevel
+        state.vocalRemoverLevel !== prevState.vocalRemoverLevel ||
+        state.vocalRemoverMode !== prevState.vocalRemoverMode
       ) {
         const rate = state.playbackRate ?? 1;
         const preservesPitch = !state.isPitchLinked;
@@ -591,6 +593,8 @@ export class PlayerRuntime {
       const vocalRemoverEnabled = store.vocalRemoverEnabled ?? false;
       const vocalRemoverLevel =
         store.vocalRemoverLevel ?? DEFAULT_VOCAL_REMOVER_LEVEL;
+      const vocalRemoverMode =
+        store.vocalRemoverMode ?? DEFAULT_VOCAL_REMOVER_MODE;
       const needsEffects =
         isReverbEnabled ||
         isEqActive(isEqEnabled, eqGains) ||
@@ -607,6 +611,7 @@ export class PlayerRuntime {
         eqGains,
         vocalRemoverEnabled,
         vocalRemoverLevel,
+        vocalRemoverMode,
       });
     } catch (err) {
       console.error("[PlayerRuntime] applyPlaybackRateAndPitch error:", err);

@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KaraokeNotchControl } from "./KaraokeNotchControl";
 import { playerEngine } from "../engine/playerEngine";
 import { usePlayerStore } from "../store/playerStore";
-import { DEFAULT_VOCAL_REMOVER_LEVEL } from "../engine/vocalRemover";
+import {
+  DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
+} from "../engine/vocalRemover";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,6 +44,7 @@ describe("KaraokeNotchControl", () => {
     usePlayerStore.setState({
       vocalRemoverEnabled: false,
       vocalRemoverLevel: DEFAULT_VOCAL_REMOVER_LEVEL,
+      vocalRemoverMode: DEFAULT_VOCAL_REMOVER_MODE,
     });
   });
 
@@ -131,5 +135,35 @@ describe("KaraokeNotchControl", () => {
     expect(usePlayerStore.getState().vocalRemoverLevel).toBe(
       DEFAULT_VOCAL_REMOVER_LEVEL,
     );
+  });
+
+  it("switches between remove vocals and isolate voice modes", () => {
+    const modeSpy = vi.spyOn(playerEngine, "setVocalRemoverMode");
+
+    act(() => {
+      root?.render(<KaraokeNotchControl />);
+    });
+
+    const trigger = container?.querySelector(
+      'button[aria-label="Karaoke"]',
+    ) as HTMLButtonElement | null;
+    act(() => {
+      trigger?.click();
+    });
+
+    const buttons = Array.from(
+      container?.querySelectorAll('div[role="group"] button') ?? [],
+    ) as HTMLButtonElement[];
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute("aria-pressed")).toBe("true");
+    expect(buttons[1].getAttribute("aria-pressed")).toBe("false");
+
+    act(() => {
+      buttons[1].click();
+    });
+
+    expect(modeSpy).toHaveBeenCalledWith("isolate");
+    expect(usePlayerStore.getState().vocalRemoverMode).toBe("isolate");
+    expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
   });
 });

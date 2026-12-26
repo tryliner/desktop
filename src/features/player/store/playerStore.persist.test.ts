@@ -200,11 +200,14 @@ describe("player store persistence under playback ticks", () => {
     const first = await loadStore();
     expect(first.usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
     expect(first.usePlayerStore.getState().vocalRemoverLevel).toBe(0.85);
+    expect(first.usePlayerStore.getState().vocalRemoverMode).toBe("remove");
 
     first.usePlayerStore.getState().toggleVocalRemover();
     first.usePlayerStore.getState().setVocalRemoverLevel(1.4);
+    first.usePlayerStore.getState().setVocalRemoverMode("isolate");
     expect(first.usePlayerStore.getState().vocalRemoverEnabled).toBe(true);
     expect(first.usePlayerStore.getState().vocalRemoverLevel).toBe(1);
+    expect(first.usePlayerStore.getState().vocalRemoverMode).toBe("isolate");
 
     first.usePlayerStore.getState().setVocalRemoverLevel(0.65);
     first.flush();
@@ -212,6 +215,7 @@ describe("player store persistence under playback ticks", () => {
     const second = await loadStore();
     expect(second.usePlayerStore.getState().vocalRemoverEnabled).toBe(true);
     expect(second.usePlayerStore.getState().vocalRemoverLevel).toBe(0.65);
+    expect(second.usePlayerStore.getState().vocalRemoverMode).toBe("isolate");
 
     second.usePlayerStore.getState().setVocalRemoverEnabled(false);
     second.usePlayerStore.getState().setVocalRemoverLevel(-0.2);
@@ -224,6 +228,7 @@ describe("player store persistence under playback ticks", () => {
         state: {
           vocalRemoverEnabled: "invalid",
           vocalRemoverLevel: "bad",
+          vocalRemoverMode: "unknown",
         },
         version: 0,
       }),
@@ -231,5 +236,6 @@ describe("player store persistence under playback ticks", () => {
     const third = await loadStore();
     expect(third.usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
     expect(third.usePlayerStore.getState().vocalRemoverLevel).toBe(0.85);
+    expect(third.usePlayerStore.getState().vocalRemoverMode).toBe("remove");
   });
 });

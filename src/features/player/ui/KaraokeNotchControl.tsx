@@ -16,6 +16,7 @@ export function KaraokeNotchControl() {
   const { t } = useTranslation();
   const vocalRemoverEnabled = usePlayerStore((s) => s.vocalRemoverEnabled);
   const vocalRemoverLevel = usePlayerStore((s) => s.vocalRemoverLevel);
+  const vocalRemoverMode = usePlayerStore((s) => s.vocalRemoverMode);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -24,6 +25,7 @@ export function KaraokeNotchControl() {
   const isCustomLevel =
     Math.abs(vocalRemoverLevel - DEFAULT_VOCAL_REMOVER_LEVEL) >
     VOCAL_REMOVER_EPSILON;
+  const isIsolate = vocalRemoverMode === "isolate";
 
   useEffect(() => {
     if (!open) return;
@@ -97,7 +99,7 @@ export function KaraokeNotchControl() {
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-full right-0 z-50 mt-[6px] flex w-[260px] flex-col gap-[10px] rounded-item bg-black/80 p-[12px] text-white backdrop-blur-2xl"
+            className="absolute top-full right-0 z-50 mt-[6px] flex w-[272px] flex-col gap-[10px] rounded-item bg-black/80 p-[12px] text-white backdrop-blur-2xl"
           >
             <div className="flex items-center justify-between gap-[8px]">
               <div className="flex items-center gap-[6px]">
@@ -116,14 +118,52 @@ export function KaraokeNotchControl() {
               />
             </div>
 
+            <div
+              role="group"
+              aria-label={t("player.karaoke.title")}
+              className="grid grid-cols-2 gap-[4px] rounded-control bg-white/10 p-[3px]"
+            >
+              {(["remove", "isolate"] as const).map((mode) => {
+                const selected = vocalRemoverMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => playerEngine.setVocalRemoverMode(mode)}
+                    className={cn(
+                      "cursor-pointer rounded-[6px] border-none px-[8px] py-[4px] text-[11px] font-[500] transition-colors",
+                      selected
+                        ? "bg-white/20 text-white"
+                        : "bg-transparent text-white/65 hover:text-white",
+                    )}
+                  >
+                    {t(
+                      mode === "remove"
+                        ? "player.karaoke.mode_remove"
+                        : "player.karaoke.mode_isolate",
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
             <p className="m-0 text-[11px] leading-[1.35] text-white/60">
-              {t("player.karaoke.hint")}
+              {t(
+                isIsolate
+                  ? "player.karaoke.isolate_hint"
+                  : "player.karaoke.hint",
+              )}
             </p>
 
             <div className="flex flex-col gap-[4px]">
               <div className="flex items-center justify-between gap-[8px]">
                 <span className="text-caption font-[500] text-white/80">
-                  {t("player.karaoke.reduction")}
+                  {t(
+                    isIsolate
+                      ? "player.karaoke.isolation"
+                      : "player.karaoke.reduction",
+                  )}
                 </span>
                 <div className="flex items-center gap-[6px]">
                   {vocalRemoverEnabled && isCustomLevel && (
@@ -153,7 +193,11 @@ export function KaraokeNotchControl() {
                 step={1}
                 showValue={false}
                 disabled={!vocalRemoverEnabled}
-                ariaLabel={t("player.karaoke.reduction")}
+                ariaLabel={t(
+                  isIsolate
+                    ? "player.karaoke.isolation"
+                    : "player.karaoke.reduction",
+                )}
                 onChange={(val) => playerEngine.setVocalRemoverLevel(val / 100)}
               />
             </div>

@@ -413,13 +413,13 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(true);
   });
 
-  it("vocal remover on connects splitter, merger, and bass lowpass and tears down when off", async () => {
+  it("vocal remover on connects splitter, merger, and 3-band filters and tears down when off", async () => {
     await start({ vocalRemoverEnabled: true, vocalRemoverLevel: 0.85 });
     expect(measure()).toMatchObject({
       convolvers: 0,
       runningSources: 0,
       delays: 0,
-      biquads: 1,
+      biquads: 3,
       splitters: 1,
       mergers: 1,
       suspended: false,
@@ -452,7 +452,7 @@ describe("audio effects graph idle cost", () => {
     controller.update({ vocalRemoverEnabled: true, vocalRemoverLevel: 0.6 });
     await settle();
     expect(measure()).toMatchObject({
-      biquads: 1,
+      biquads: 3,
       splitters: 1,
       mergers: 1,
     });

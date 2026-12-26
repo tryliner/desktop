@@ -1,13 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_VOCAL_REMOVER_LEVEL,
+  DEFAULT_VOCAL_REMOVER_MODE,
   VOCAL_REMOVER_BASS_CUTOFF_HZ,
   VOCAL_REMOVER_BASS_Q,
+  VOCAL_REMOVER_TREBLE_CUTOFF_HZ,
   VocalRemover,
   clampVocalRemoverLevel,
   computeVocalRemoverGains,
   isVocalRemoverActive,
   normalizeVocalRemoverLevel,
+  normalizeVocalRemoverMode,
 } from "./vocalRemover";
 
 interface ConnectionRecord {
@@ -175,6 +178,17 @@ describe("vocalRemover helpers", () => {
     expect(normalizeVocalRemoverLevel("0.5")).toBe(DEFAULT_VOCAL_REMOVER_LEVEL);
   });
 
+  it("normalizes persisted vocal remover modes with remove fallback", () => {
+    expect(normalizeVocalRemoverMode("remove")).toBe("remove");
+    expect(normalizeVocalRemoverMode("isolate")).toBe("isolate");
+    expect(normalizeVocalRemoverMode("unknown")).toBe(
+      DEFAULT_VOCAL_REMOVER_MODE,
+    );
+    expect(normalizeVocalRemoverMode(undefined)).toBe(
+      DEFAULT_VOCAL_REMOVER_MODE,
+    );
+  });
+
   it("detects active state only when enabled and above epsilon", () => {
     expect(isVocalRemoverActive(false, 0.85)).toBe(false);
     expect(isVocalRemoverActive(false, 1)).toBe(false);
@@ -318,7 +332,109 @@ describe("VocalRemover Web Audio node graph", () => {
     expect(
       asMock(wet.bassLowpass).hasConnection(asMock(wet.merger), 0, 1),
     ).toBe(true);
-    expect(asMock(wet.merger).hasConnection(asMock(vr.wetGain))).toBe(true);
+    expect(wet.trebleHighpass.type).toBe("highpass");
+    expect(wet.trebleHighpass.frequency.value).toBe(
+      VOCAL_REMOVER_TREBLE_CUTOFF_HZ,
+    );
+    expect(
+      asMock(wet.bassSumGain).hasConnection(asMock(wet.trebleHighpass)),
+    ).toBe(true);
+    expect(
+      asMock(wet.trebleHighpass).hasConnection(asMock(wet.merger), 0, 0),
+    ).toBe(true);
+    expect(
+      asMock(wet.trebleHighpass).hasConnection(asMock(wet.merger), 0, 1),
+    ).toBe(true);
+    expect(asMock(wet.merger).hasConnection(asMock(wet.removeBranchGain))).toBe(
+      true,
+    );
+    expect(
+      asMock(wet.removeBranchGain).hasConnection(asMock(wet.fallbackGain)),
+    ).toBe(true);
+    expect(
+      asMock(wet.bassSumGain).hasConnection(asMock(wet.vocalBandpass)),
+    ).toBe(true);
+    expect(
+      asMock(wet.vocalBandpass).hasConnection(asMock(wet.isolateBranchGain)),
+    ).toBe(true);
+    expect(
+      asMock(wet.isolateBranchGain).hasConnection(asMock(wet.fallbackGain)),
+    ).toBe(true);
+    expect(asMock(wet.fallbackGain).hasConnection(asMock(vr.wetGain))).toBe(
+      true,
+    );
+    expect(asMock(wet.workletGain).hasConnection(asMock(vr.wetGain))).toBe(
+      true,
+    );
+  });
+
+  it("switches between remove and isolate branches and crossfades to AudioWorkletNode when available", async () => {
+    const addModule = vi.fn().mockResolvedValue(undefined);
+    const ctx = new MockAudioContext() as MockAudioContext & {
+      audioWorklet: { addModule: typeof addModule };
+    };
+    ctx.audioWorklet = { addModule };
+
+    const createdWorklets: Array<{
+      node: MockAudioNode;
+      name: string;
+      params: Map<string, MockAudioParam>;
+    }> = [];
+
+    class FakeAudioWorkletNode extends MockAudioNode {
+      public readonly parameters = new Map<string, MockAudioParam>([
+        ["level", new MockAudioParam(0.85)],
+        ["mode", new MockAudioParam(0)],
+      ]);
+
+      constructor(_ctx: AudioContext, name: string) {
+        super("worklet");
+        createdWorklets.push({ node: this, name, params: this.parameters });
+      }
+    }
+
+    vi.stubGlobal("AudioWorkletNode", FakeAudioWorkletNode);
+    try {
+      const vr = new VocalRemover(ctx as unknown as AudioContext);
+      vr.update(true, 0.75, 2.0, "isolate");
+      const wet = vr.getWetNodes()!;
+
+      expect(wet.removeBranchGain.gain.value).toBe(0);
+      expect(wet.isolateBranchGain.gain.value).toBe(1);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(addModule).toHaveBeenCalledTimes(1);
+      expect(addModule.mock.calls[0][0]).toContain("vocal-remover-worklet.js");
+      expect(vr.isWorkletActive()).toBe(true);
+      expect(createdWorklets).toHaveLength(1);
+      expect(createdWorklets[0].name).toBe("liner-vocal-isolator");
+      expect(asMock(vr.input).hasConnection(createdWorklets[0].node)).toBe(
+        true,
+      );
+      expect(
+        createdWorklets[0].node.hasConnection(asMock(wet.workletGain)),
+      ).toBe(true);
+      expect(wet.fallbackGain.gain.value).toBe(0);
+      expect(wet.workletGain.gain.value).toBe(1);
+      // When worklet is active, dry bypasses to 0 and wet is 1 to avoid comb filtering
+      expect(vr.dryGain.gain.value).toBe(0);
+      expect(vr.wetGain.gain.value).toBe(1);
+      expect(createdWorklets[0].params.get("level")?.value).toBeCloseTo(0.75);
+      expect(createdWorklets[0].params.get("mode")?.value).toBe(1);
+
+      vr.update(true, 0.9, 3.0, "remove");
+      expect(createdWorklets[0].params.get("level")?.value).toBeCloseTo(0.9);
+      expect(createdWorklets[0].params.get("mode")?.value).toBe(0);
+      expect(vr.dryGain.gain.value).toBe(0);
+      expect(vr.wetGain.gain.value).toBe(1);
+
+      vr.update(false, 0.9, 4.0, "remove");
+      expect(vr.dryGain.gain.value).toBe(1);
+      expect(vr.wetGain.gain.value).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("cancels center vocals while preserving bass and stereo instruments across levels", () => {
