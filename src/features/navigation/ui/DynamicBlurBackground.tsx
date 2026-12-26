@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { CustomWallpaper } from "./CustomWallpaper";
+import { CustomWallpaper, WallpaperPlaylistBackdrop } from "./CustomWallpaper";
 import PageCoverBackdrop from "./PageCoverBackdrop";
 import { useActiveBackgroundCover } from "../hooks/useActiveBackgroundCover";
 import { useMainMenuAppearanceStore } from "@/features/settings/store/customizationStore";
@@ -21,9 +21,13 @@ export function DynamicBlurBackground({
   const [shown, setShown] = useState<ShownCover | null>(null);
   const blur = useMainMenuAppearanceStore((state) => state.blur);
   const dim = useMainMenuAppearanceStore((state) => state.dim);
+  const wallpaperMode = useMainMenuAppearanceStore(
+    (state) => state.wallpaperMode,
+  );
   const wallpaperUrl = useWallpaperStore((state) => state.url);
   const wallpaperType = useWallpaperStore((state) => state.type);
   const animatedImage = useWallpaperStore((state) => state.animatedImage);
+  const playlistLength = useWallpaperStore((state) => state.playlist.length);
   const loadWallpaper = useWallpaperStore((state) => state.load);
 
   useEffect(() => {
@@ -38,6 +42,10 @@ export function DynamicBlurBackground({
     setShown({ src: null });
   }
 
+  if (wallpaperMode === "playlist" && playlistLength > 0) {
+    return <WallpaperPlaylistBackdrop />;
+  }
+
   if (wallpaperUrl && wallpaperType) {
     return (
       <CustomWallpaper
@@ -46,6 +54,10 @@ export function DynamicBlurBackground({
         animatedImage={animatedImage}
       />
     );
+  }
+
+  if (playlistLength > 0) {
+    return <WallpaperPlaylistBackdrop />;
   }
 
   if (!isDark || !shown) return null;

@@ -27,4 +27,17 @@ it("keeps existing background settings when loading preferences saved before fra
     blur: 16,
     dim: 0.5,
   });
+
+  appearance.getState().setWallpaperMode("playlist");
+  appearance.getState().setPlaylistIntervalSec(1);
+  expect(appearance.getState().playlistIntervalSec).toBe(2);
+  appearance.getState().setPlaylistIntervalSec(500);
+  expect(appearance.getState().playlistIntervalSec).toBe(120);
+  appearance.getState().setPlaylistIntervalSec(12);
+  appearance.getState().setPlaylistShuffle(true);
+  expect(appearance.getState()).toMatchObject({
+    wallpaperMode: "playlist",
+    playlistIntervalSec: 12,
+    playlistShuffle: true,
+  });
 });
