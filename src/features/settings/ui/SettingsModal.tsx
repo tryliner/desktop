@@ -249,6 +249,21 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     titleKey: "settings.theme.title",
     descKey: "settings.theme.description",
   },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.main_menu_appearance.wallpaper",
+    descKey: "settings.main_menu_appearance.wallpaper_desc",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.main_menu_appearance.blur",
+    descKey: "settings.main_menu_appearance.blur_desc",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.main_menu_appearance.dim",
+    descKey: "settings.main_menu_appearance.dim_desc",
+  },
 
   // Storage
   {
