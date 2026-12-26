@@ -12,7 +12,8 @@ export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
-export { OutputIcon, OutputPicker } from "./ui/OutputPicker";
+export { DeviceIcon, OutputLabel, useRemoteOutput } from "./ui/OutputDevice";
+export { OutputPicker } from "./ui/OutputPicker";
 export {
   NO_PLACEMENT,
   PlayerPopup,

@@ -507,6 +507,10 @@
       "title": "Де грати",
       "desktop": "Комп’ютер",
       "ios": "iPhone",
+      "android": "Android",
+      "on": "Грає на {name}",
+      "this_computer": "Цей комп’ютер",
+      "others": "Інші пристрої",
       "status": {
         "playing": "Грає",
         "paused": "Пауза",

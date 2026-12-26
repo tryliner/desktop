@@ -719,7 +719,7 @@ export class PlaybackLink {
   private onPhone(): boolean {
     const id = this.shown?.output.deviceId;
     return this.current.devices.some(
-      ({ deviceId, kind }) => deviceId === id && kind === "ios",
+      ({ deviceId, kind }) => deviceId === id && kind !== "desktop",
     );
   }
 

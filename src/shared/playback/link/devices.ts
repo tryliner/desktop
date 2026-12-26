@@ -62,6 +62,3 @@ export const outputOf = (view: LinkView): PlaybackDevice | undefined =>
 export const hasOthers = (view: LinkView): boolean =>
   view.role === "remote" ||
   view.devices.some(({ deviceId, online }) => online && deviceId !== view.self);
-
-export const severalDesktops = (devices: PlaybackDevice[]): boolean =>
-  devices.filter(({ kind }) => kind === "desktop").length > 1;

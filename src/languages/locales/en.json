@@ -500,6 +500,10 @@
       "title": "Play on",
       "desktop": "Computer",
       "ios": "iPhone",
+      "android": "Android",
+      "on": "Playing on {name}",
+      "this_computer": "This computer",
+      "others": "Other devices",
       "status": {
         "playing": "Playing",
         "paused": "Paused",
