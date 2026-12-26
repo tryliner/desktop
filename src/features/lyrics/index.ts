@@ -44,6 +44,26 @@ export {
 } from "./ui/LyricsProviderIsland";
 export { LyricsNotchControls } from "./ui/LyricsNotchControls";
 export {
+  LyricsStylePickerModal,
+  LyricsStylePreviewCanvas,
+  LyricsStyleNotchButton,
+} from "./ui/LyricsStylePickerModal";
+export {
+  LYRICS_STYLES,
+  DEFAULT_LYRICS_STYLE,
+  getLyricsStyleById,
+  isLyricsStyleId,
+  type LyricsStyleId,
+  type LyricsStyleDefinition,
+  type LyricsStyleCategory,
+} from "./canvas/styles";
+export {
+  useLyricsStylePreferencesStore,
+  DEFAULT_LYRICS_STYLE_PREFERENCES,
+  type LyricsStylePreferences,
+} from "./store/lyricsStylePreferencesStore";
+export { type LyricsMotionMode } from "./canvas/types";
+export {
   LyricsCanvasRenderer,
   type LyricsClock,
   type EdgesListener,

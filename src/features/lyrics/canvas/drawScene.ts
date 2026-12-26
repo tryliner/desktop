@@ -1,5 +1,5 @@
 import { BITMAP_PAD } from "./lineBitmaps";
-import type { LiveLayer, LivePiece } from "./liveLayer";
+import type { LiveLayer } from "./liveLayer";
 import {
   lineBitmap,
   visibleLines,
@@ -13,20 +13,6 @@ export interface SceneResult {
   animating: boolean;
   fading: boolean;
   signature: string;
-}
-
-function canSplit(frame: SceneFrame, lines: VisibleLine[]): boolean {
-  if (frame.fog.isMoving(frame.now)) return false;
-  if (lines.some((line) => line.moving)) return false;
-  const { top, bottom } = frame.fog.insets(frame.scene.height, frame.now);
-  const limit = frame.scene.height - bottom;
-  return lines
-    .filter((line) => line.live)
-    .every(
-      (line) =>
-        line.top - BITMAP_PAD >= top &&
-        line.top + line.layout.height + BITMAP_PAD <= limit,
-    );
 }
 
 function paintBase(frame: SceneFrame, lines: VisibleLine[]) {
@@ -56,30 +42,20 @@ export function drawScene(
   const lines = visibleLines(frame);
   const animating = lines.some((line) => line.live);
   const fading = lines.some((line) => line.fading);
-  const split = canSplit(frame, lines);
-  const baseLines = split ? lines.filter((line) => !line.live) : lines;
+  // Render static and animating lines in one atomic pass on the primary canvas.
+  // Splitting active lines onto a second GPU-composited <canvas> causes
+  // handoff flicker and dropped compositor frames in Chromium/Electron.
   const signature =
-    (split ? "split|" : "full|") +
-    baseLines
+    "full|" +
+    lines
       .map((line) => `${line.index}@${line.top.toFixed(2)}#${line.key}`)
       .join("|");
   frame.bitmaps.begin();
   for (const line of lines) frame.bitmaps.keep(line.index);
   if (signature !== previous || frame.fog.isMoving(frame.now)) {
-    paintBase(frame, baseLines);
+    paintBase(frame, lines);
   }
-  if (split) {
-    const pieces: LivePiece[] = [];
-    for (const line of lines.filter((entry) => entry.live)) {
-      const bitmap = lineBitmap(frame, line);
-      if (bitmap) {
-        pieces.push({ bitmap, top: line.top, height: line.layout.height });
-      }
-    }
-    live.draw(pieces, frame.scene.width, frame.dpr);
-  } else {
-    live.hide();
-  }
+  live.hide();
   frame.bitmaps.end();
   return { animating, fading, signature };
 }

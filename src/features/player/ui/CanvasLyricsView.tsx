@@ -2,7 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
-import { LyricsReportMenu } from "@/features/lyrics";
+import {
+  LyricsReportMenu,
+  useLyricsStylePreferencesStore,
+  type LyricsClock,
+} from "@/features/lyrics";
+import {
+  useLyricsEdgeBlur,
+  useLyricsEdgeFade,
+  useVisualModeStore,
+} from "../store/visualModeStore";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -11,9 +20,19 @@ const LINE_DELTA_PX = 40;
 
 export interface CanvasLyricsViewProps {
   lyrics: Lyric[];
+  clock?: LyricsClock;
+  onSeek?: (positionMs: number) => void;
+  textColor?: string;
+  applyTextShadow?: boolean;
 }
 
-export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
+export function CanvasLyricsView({
+  lyrics,
+  clock,
+  onSeek,
+  textColor,
+  applyTextShadow = true,
+}: CanvasLyricsViewProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -29,10 +48,54 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
   );
   const freeTimerRef = useRef<number | null>(null);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const edgeFade = useLyricsEdgeFade();
+  const edgeBlur = useLyricsEdgeBlur();
+  const lyricsMotion = useVisualModeStore((state) => state.lyricsMotion);
+  const lyricsOpacity = useVisualModeStore((state) => state.lyricsOpacity);
+  const textGlow = useLyricsStylePreferencesStore((state) => state.textGlow);
+  const glowSize = useLyricsStylePreferencesStore((state) => state.glowSize);
+  const textShadow = useLyricsStylePreferencesStore(
+    (state) => state.textShadow,
+  );
+  const shadowSize = useLyricsStylePreferencesStore(
+    (state) => state.shadowSize,
+  );
+  const lyricsColor = useLyricsStylePreferencesStore(
+    (state) => state.lyricsColor,
+  );
+  const useCustomLyricsColor = useLyricsStylePreferencesStore(
+    (state) => state.useCustomLyricsColor,
+  );
+  const lyricsStyle = useLyricsStylePreferencesStore(
+    (state) => state.lyricsStyle,
+  );
+  const lyricsScale = useLyricsStylePreferencesStore(
+    (state) => state.lyricsScale,
+  );
+  const isStylizedMode = lyricsStyle !== "karaoke";
+  const effectiveLyricsColor = useCustomLyricsColor
+    ? (textColor ?? lyricsColor)
+    : "#ffffff";
+  const textEffects = useMemo(
+    () => ({
+      textGlow,
+      glowSize,
+      textShadow: applyTextShadow && textShadow,
+      shadowSize,
+    }),
+    [applyTextShadow, glowSize, shadowSize, textGlow, textShadow],
+  );
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
-    true,
+    edgeFade && !isStylizedMode,
+    clock,
+    effectiveLyricsColor,
+    lyricsMotion,
+    lyricsStyle,
+    useCustomLyricsColor,
+    lyricsScale,
+    textEffects,
   );
 
   const clearFreeTimer = () => {
@@ -66,7 +129,8 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
     const startMs = lineStartAt(event);
     if (startMs === null) return;
     releasePin();
-    playerEngine.seek(startMs, true);
+    if (onSeek) onSeek(startMs);
+    else playerEngine.seek(startMs, true);
     followAgain();
   };
 
@@ -85,9 +149,15 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
         event.preventDefault();
         setMenuAt({ x: event.clientX, y: event.clientY });
       }}
-      className="relative flex flex-col flex-1 w-full h-full min-h-0"
+      className="relative flex flex-col flex-1 w-full h-full min-h-0 overflow-hidden"
     >
-      <div ref={stageRef} className="absolute top-0 left-0">
+      <div
+        ref={stageRef}
+        className="absolute top-0 left-0"
+        style={{
+          opacity: lyricsOpacity,
+        }}
+      >
         <canvas
           ref={canvasRef}
           aria-hidden
@@ -99,25 +169,27 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
         <canvas
           ref={liveRef}
           aria-hidden
-          className="pointer-events-none absolute top-0 left-0 w-full"
+          className="pointer-events-none absolute top-0 left-0 block w-full"
         />
       </div>
-      <>
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 h-[18%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_bottom,black,transparent)]",
-            edges.atTop ? "opacity-0" : "opacity-100",
-          )}
-        />
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-0 h-[26%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_top,black,transparent)]",
-            edges.atBottom ? "opacity-0" : "opacity-100",
-          )}
-        />
-      </>
+      {edgeBlur && !isStylizedMode && (
+        <>
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-x-0 top-0 h-[18%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_bottom,black,transparent)]",
+              edges.atTop ? "opacity-0" : "opacity-100",
+            )}
+          />
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 h-[26%] backdrop-blur-xs transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_top,black,transparent)]",
+              edges.atBottom ? "opacity-0" : "opacity-100",
+            )}
+          />
+        </>
+      )}
       <LyricsReportMenu position={menuAt} onClose={() => setMenuAt(null)} />
     </div>
   );
