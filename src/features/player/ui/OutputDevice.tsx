@@ -31,6 +31,7 @@ export function useDeviceName(): (device: PlaybackDevice) => string {
 
 export interface RemoteOutput {
   kind: PlaybackDevice["kind"];
+  name: string;
   text: string;
 }
 
@@ -40,26 +41,25 @@ export function useRemoteOutput(): RemoteOutput | null {
   const nameOf = useDeviceName();
   const view = usePlaybackLink();
   const output = view.role === "remote" ? outputOf(view) : undefined;
-  return output
-    ? {
-        kind: output.kind,
-        text: t("player.output.on", { name: nameOf(output) }),
-      }
-    : null;
+  if (!output) return null;
+  const name = nameOf(output);
+  return { kind: output.kind, name, text: t("player.output.on", { name }) };
 }
 
-// takes the output as a prop: a label on its way out has to keep the words it had
+// takes what to show as props: a label on its way out has to keep the words it had
 export function OutputLabel({
-  output,
+  kind,
+  text,
   size,
 }: {
-  output: RemoteOutput;
+  kind: RemoteOutput["kind"];
+  text: string;
   size: number;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-[6px]">
-      <DeviceIcon kind={output.kind} size={size} className="shrink-0" />
-      <span className="truncate">{output.text}</span>
+      <DeviceIcon kind={kind} size={size} className="shrink-0" />
+      <span className="truncate">{text}</span>
     </span>
   );
 }

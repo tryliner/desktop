@@ -95,7 +95,7 @@ export function FullscreenOutput() {
               onClick={toggle}
               className="flex h-full max-w-full cursor-pointer items-center border-none bg-transparent p-0 text-[14px] font-[500] text-accent-brand transition-opacity duration-150 hover:opacity-80"
             >
-              <OutputLabel output={output} size={18} />
+              <OutputLabel kind={output.kind} text={output.text} size={18} />
             </button>
           </motion.div>
         ) : (

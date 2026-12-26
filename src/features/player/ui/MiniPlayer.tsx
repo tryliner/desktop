@@ -22,7 +22,7 @@ import {
   ICON_PAUSE,
 } from "@/shared/ui/morphPlayerIcons";
 
-import { useOutputNear, usePlaybackLink } from "@/shared/playback/link";
+import { useOutputNear } from "@/shared/playback/link";
 import { useSound } from "@/shared/playback/link/useSound";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
@@ -63,6 +63,13 @@ const OUTPUT_SPRING = {
   stiffness: 520,
   damping: 41,
   mass: 0.8,
+} as const;
+
+const OUTPUT_FADE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.18, ease: "easeOut" },
 } as const;
 
 const ICON_POP_CLASS =
@@ -107,7 +114,6 @@ function MiniPlayer({
   const [eqPopupPlacement, setEqPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
   const outputNear = useOutputNear();
-  const remote = usePlaybackLink().role === "remote";
   const remoteOutput = useRemoteOutput();
   const { sound, ready: soundReady } = useSound();
   const speedActive =
@@ -117,7 +123,7 @@ function MiniPlayer({
     useState<PopupPlacement>(NO_PLACEMENT);
   const outputPopupRef = useRef<HTMLDivElement>(null);
   const outputToggleRef = useRef<HTMLButtonElement>(null);
-  const outputStripRef = useRef<HTMLButtonElement>(null);
+  const outputPillRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!outputNear) setOutputOpen(false);
   }, [outputNear]);
@@ -261,7 +267,7 @@ function MiniPlayer({
         outputOpen &&
         !outputPopupRef.current?.contains(target) &&
         !outputToggleRef.current?.contains(target) &&
-        !outputStripRef.current?.contains(target)
+        !outputPillRef.current?.contains(target)
       )
         setOutputOpen(false);
     };
@@ -294,7 +300,7 @@ function MiniPlayer({
     };
   }, [eqOpen, outputOpen, speedOpen]);
 
-  const bar = (
+  return (
     <div
       ref={miniPlayerRootRef}
       className="relative h-[66px] w-full select-none"
@@ -680,36 +686,74 @@ function MiniPlayer({
               >
                 <Sidebar size={18} weight="Outline" />
               </button>
-              <AnimatePresence initial={false}>
-                {outputNear && !remote && (
-                  <motion.button
-                    ref={outputToggleRef}
-                    type="button"
-                    initial={{ opacity: 0, scale: 0.6, width: 0 }}
-                    animate={{ opacity: 1, scale: 1, width: 30 }}
-                    exit={{ opacity: 0, scale: 0.6, width: 0 }}
-                    transition={OUTPUT_SPRING}
-                    aria-label={t("player.output.title")}
-                    title={t("player.output.title")}
-                    className={`${iconButtonClass} ${outputOpen ? activeToggleClass : ""}`}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => toggleOutput(outputToggleRef.current)}
-                  >
-                    <DeviceIcon size={18} />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-              <HorizontalVolumeControl
-                compact={outputNear && !remote}
-                disabled={remote}
-                volumeLevel={volumeLevel}
-                isLight={isLight}
-                iconButtonClass={iconButtonClass}
-                onInteract={() => {
-                  setSpeedOpen(false);
-                  setEqOpen(false);
-                }}
-              />
+              {/* one cell for both, as wide as the device button with the volume: the buttons
+                  around stay where they are when the sound moves to another device */}
+              <div className="grid items-center justify-items-end">
+                <AnimatePresence initial={false}>
+                  {remoteOutput ? (
+                    <motion.div
+                      key="remote"
+                      className="col-start-1 row-start-1 flex w-[126px] justify-end"
+                      {...OUTPUT_FADE}
+                    >
+                      <button
+                        ref={outputPillRef}
+                        type="button"
+                        aria-label={remoteOutput.text}
+                        title={remoteOutput.text}
+                        aria-expanded={outputOpen}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => toggleOutput(outputPillRef.current)}
+                        className="flex h-[30px] max-w-full cursor-pointer items-center rounded-full border-none bg-black/[0.06] px-[11px] text-[13px] font-[500] text-accent-brand-text transition-colors duration-150 hover:bg-black/[0.1] dark:bg-white/[0.1] dark:hover:bg-white/[0.15]"
+                      >
+                        <OutputLabel
+                          kind={remoteOutput.kind}
+                          text={remoteOutput.name}
+                          size={16}
+                        />
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="here"
+                      className="col-start-1 row-start-1 flex items-center gap-[4px]"
+                      {...OUTPUT_FADE}
+                    >
+                      <AnimatePresence initial={false}>
+                        {outputNear && (
+                          <motion.button
+                            ref={outputToggleRef}
+                            type="button"
+                            initial={{ opacity: 0, scale: 0.6, width: 0 }}
+                            animate={{ opacity: 1, scale: 1, width: 30 }}
+                            exit={{ opacity: 0, scale: 0.6, width: 0 }}
+                            transition={OUTPUT_SPRING}
+                            aria-label={t("player.output.title")}
+                            title={t("player.output.title")}
+                            className={`${iconButtonClass} ${outputOpen ? activeToggleClass : ""}`}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={() =>
+                              toggleOutput(outputToggleRef.current)
+                            }
+                          >
+                            <DeviceIcon size={18} />
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
+                      <HorizontalVolumeControl
+                        compact={outputNear}
+                        volumeLevel={volumeLevel}
+                        isLight={isLight}
+                        iconButtonClass={iconButtonClass}
+                        onInteract={() => {
+                          setSpeedOpen(false);
+                          setEqOpen(false);
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <button
                 type="button"
                 aria-label={t("player.open_player")}
@@ -733,33 +777,6 @@ function MiniPlayer({
         onClose={() => setStatsOpen(false)}
       />
     </div>
-  );
-
-  return (
-    <>
-      {bar}
-      <AnimatePresence initial={false}>
-        {remoteOutput && (
-          <motion.div
-            className="flex justify-end overflow-hidden"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 28, opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={OUTPUT_SPRING}
-          >
-            <button
-              ref={outputStripRef}
-              type="button"
-              aria-expanded={outputOpen}
-              onClick={() => toggleOutput(outputStripRef.current)}
-              className="flex h-[28px] max-w-full cursor-pointer select-none items-center border-none bg-transparent px-[14px] text-[13px] font-[500] text-accent-brand-text transition-opacity duration-150 hover:opacity-80"
-            >
-              <OutputLabel output={remoteOutput} size={16} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
   );
 }
 

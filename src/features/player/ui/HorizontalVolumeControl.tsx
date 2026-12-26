@@ -18,14 +18,12 @@ export function HorizontalVolumeControl({
   iconButtonClass,
   onInteract,
   compact = false,
-  disabled = false,
 }: {
   volumeLevel: number;
   isLight: boolean;
   iconButtonClass: string;
   onInteract: () => void;
   compact?: boolean;
-  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -111,8 +109,7 @@ export function HorizontalVolumeControl({
 
   return (
     <div
-      inert={disabled}
-      className={`flex items-center gap-[4px] transition-opacity duration-200 ${disabled ? "opacity-30" : ""}`}
+      className="flex items-center gap-[4px]"
       onWheel={handleWheel}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
