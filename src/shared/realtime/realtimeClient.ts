@@ -205,6 +205,7 @@ export class RealtimeClient {
         token,
         platform: this.options.device.platform,
         clientVersion: this.options.device.clientVersion,
+        apiVersion: 2,
       }).then(
         (hello) => {
           if (this.socket !== socket) return;

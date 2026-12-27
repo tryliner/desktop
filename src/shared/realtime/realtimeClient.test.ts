@@ -105,6 +105,7 @@ describe("RealtimeClient", () => {
         token: "token-1",
         platform: "windows",
         clientVersion: "1.2.3",
+        apiVersion: 2,
       },
     });
     expect(client.state).toBe("open");

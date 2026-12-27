@@ -37,6 +37,7 @@ export interface RequestPayloads {
     deviceId?: string;
     platform?: string;
     clientVersion?: string;
+    apiVersion?: 2;
     scope?: "full" | "sync";
   };
   "time.sync": {
