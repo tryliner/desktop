@@ -109,6 +109,7 @@ function MyWaveHero() {
   const mine = userId !== null && prefs.userId === userId;
   const styleId = mine ? prefs.styleId : null;
   const discovery: WaveDiscovery = mine ? prefs.discovery : "balanced";
+  const onlyFresh = mine && prefs.onlyFresh;
 
   const artists = mine ? prefs.artists : undefined;
   const language = mine ? prefs.language : null;
@@ -205,7 +206,7 @@ function MyWaveHero() {
       playerEngine.resume();
       return;
     }
-    void startWave(styleId, discovery, artists, language);
+    void startWave(styleId, onlyFresh ? "fresh" : discovery, artists, language);
   };
 
   const handleGlyphClick = () => {
@@ -221,9 +222,17 @@ function MyWaveHero() {
     nextDiscovery: WaveDiscoveryMode,
     nextArtists: WaveArtist[],
     nextLanguage: WaveLanguage | null,
+    nextOnlyFresh: boolean,
   ) => {
     if (userId) {
-      setPrefs(userId, nextStyleId, nextDiscovery, nextArtists, nextLanguage);
+      setPrefs(
+        userId,
+        nextStyleId,
+        nextDiscovery,
+        nextArtists,
+        nextLanguage,
+        nextOnlyFresh,
+      );
     }
     if (transportLocked) {
       setSettingsOpen(false);
@@ -231,7 +240,7 @@ function MyWaveHero() {
     }
     const ok = await startWave(
       nextStyleId,
-      nextDiscovery,
+      nextOnlyFresh ? "fresh" : nextDiscovery,
       nextArtists,
       nextLanguage,
     );
@@ -431,6 +440,7 @@ function MyWaveHero() {
         onClose={() => setSettingsOpen(false)}
         styleId={styleId}
         discovery={discovery}
+        onlyFresh={onlyFresh}
         styles={styles}
         stylesStatus={stylesStatus}
         starting={starting}

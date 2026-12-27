@@ -26,7 +26,7 @@ export interface Spot {
   phase: number;
 }
 
-function noise(key: string): number {
+export function noise(key: string): number {
   let hash = 2166136261;
   for (let index = 0; index < key.length; index += 1) {
     hash = Math.imul(hash ^ key.charCodeAt(index), 16777619);
@@ -40,7 +40,7 @@ function signed(key: string): number {
   return noise(key) * 2 - 1;
 }
 
-function drift(key: string): number {
+export function drift(key: string): number {
   const value = signed(key);
   return Math.sign(value) * (DRIFT_MIN + Math.abs(value) * DRIFT_RANGE);
 }
