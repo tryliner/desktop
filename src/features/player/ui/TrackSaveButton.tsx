@@ -35,12 +35,15 @@ export default function TrackSaveButton({
   const { toast } = useToast();
   const likeTrack = useLikeTrack();
   const liked = useIsTrackLiked(id);
-  const inAnyPlaylist = useIsTrackInAnyPlaylist(id);
+  const { inAnyPlaylist, ready } = useIsTrackInAnyPlaylist(id);
   const saved = liked || inAnyPlaylist;
+  const pending = !saved && !ready;
 
   return (
     <button
       type="button"
+      disabled={pending}
+      aria-busy={pending || undefined}
       aria-label={saved ? t("common.add_to_playlist") : t("common.like")}
       title={saved ? t("common.add_to_playlist") : t("common.like")}
       data-prevent-drag
@@ -58,18 +61,26 @@ export default function TrackSaveButton({
           });
           return;
         }
+        if (pending) return;
         likeTrack.mutate(id, {
           onError: () => toast(t("common.error_something_wrong"), "error"),
         });
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.stopPropagation();
+        }
       }}
       onPointerDown={(event) => {
         event.stopPropagation();
       }}
       className={cn(
-        "flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-[opacity,color,transform] duration-150 ease-out active:scale-[0.94] focus-visible:opacity-100",
+        "flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-[opacity,color,transform] duration-150 ease-out active:scale-[0.94] focus-visible:opacity-100 disabled:cursor-default",
         saved
           ? "text-accent-brand-text opacity-100"
-          : "text-text-tertiary opacity-0 group-hover:opacity-100 hover:text-text-primary",
+          : pending
+            ? "pointer-events-none opacity-0"
+            : "text-text-tertiary opacity-0 group-hover:opacity-100 hover:text-text-primary",
       )}
     >
       {saved ? (

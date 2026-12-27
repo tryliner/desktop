@@ -4,13 +4,17 @@ import { createRoot, type Root } from "react-dom/client";
 
 let liked = false;
 let inAnyPlaylist = false;
+let membershipReady = true;
 const openAddToPlaylist = vi.fn();
 const likeMutate = vi.fn();
 const toast = vi.fn();
 
 vi.mock("@/features/library", () => ({
   useIsTrackLiked: () => liked,
-  useIsTrackInAnyPlaylist: () => inAnyPlaylist,
+  useIsTrackInAnyPlaylist: () => ({
+    inAnyPlaylist,
+    ready: membershipReady,
+  }),
   useLikeTrack: () => ({ mutate: likeMutate }),
   useModalStore: {
     getState: () => ({ openAddToPlaylist }),
@@ -31,13 +35,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-function render(outerClick = vi.fn()) {
+function render(outerClick = vi.fn(), outerKeyDown = vi.fn()) {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
   act(() =>
     root!.render(
-      <div onClick={outerClick}>
+      <div onClick={outerClick} onKeyDown={outerKeyDown}>
         <TrackSaveButton
           id="track-1"
           title="Song"
@@ -52,6 +56,7 @@ function render(outerClick = vi.fn()) {
   return {
     button: host.querySelector("button")!,
     outerClick,
+    outerKeyDown,
   };
 }
 
@@ -65,6 +70,7 @@ afterEach(() => {
 beforeEach(() => {
   liked = false;
   inAnyPlaylist = false;
+  membershipReady = true;
   openAddToPlaylist.mockReset();
   likeMutate.mockReset();
   toast.mockReset();
@@ -118,5 +124,34 @@ describe("TrackSaveButton", () => {
     });
     expect(likeMutate).not.toHaveBeenCalled();
     expect(outerClick).not.toHaveBeenCalled();
+  });
+
+  it("waits for playlist membership before enabling the unsaved action", () => {
+    membershipReady = false;
+    const { button } = render();
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.className).toContain("pointer-events-none");
+    act(() => button.click());
+    expect(likeMutate).not.toHaveBeenCalled();
+    expect(openAddToPlaylist).not.toHaveBeenCalled();
+  });
+
+  it("keeps a liked track actionable while membership is still loading", () => {
+    liked = true;
+    membershipReady = false;
+    const { button } = render();
+    expect(button.disabled).toBe(false);
+    expect(button.className).toContain("opacity-100");
+  });
+
+  it("stops activation keys from bubbling to the row", () => {
+    const { button, outerKeyDown } = render();
+    act(() => {
+      button.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(outerKeyDown).not.toHaveBeenCalled();
   });
 });

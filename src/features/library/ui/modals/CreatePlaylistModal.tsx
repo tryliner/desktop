@@ -5,7 +5,6 @@ import TextInput from "@/shared/ui/TextInput";
 import Tooltip from "@/shared/ui/Tooltip";
 import { CheckLine, InformationLine, LinkLine } from "@mingcute/react";
 import {
-  refreshPlaylistMembership,
   useAddPlaylistTrackList,
   useAddPlaylistTracks,
   useCreatePlaylist,
@@ -187,7 +186,6 @@ export default function CreatePlaylistModal() {
           toast(t("common.added_to_playlist"), "checkmark", {
             description: playlist.title || trimmed,
           });
-          await refreshPlaylistMembership(playlist.id);
         } catch {
           toast(t("common.failed_add_playlist"), "error");
         }

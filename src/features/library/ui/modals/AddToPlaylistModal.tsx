@@ -18,7 +18,6 @@ import {
   getPlaylistMembershipItemId,
   isTrackInPlaylist,
   refreshPlaylistMembership,
-  removeTrackFromPlaylistMembership,
   useAddPlaylistTrackList,
   useAddPlaylistTracks,
   useIsTrackLiked,
@@ -144,7 +143,9 @@ export default function AddToPlaylistModal() {
   }, [open, rawPlaylists.length, playlists.length, updateScrollMask]);
 
   useEffect(() => {
-    if (open && track) ensurePlaylistMemberships(membershipPlaylistIds);
+    if (open && track) {
+      ensurePlaylistMemberships(membershipPlaylistIds, { retryFailed: true });
+    }
   }, [open, track, membershipPlaylistIds]);
 
   const handleAddAlbumToPlaylist = async (playlistId: string) => {
@@ -183,9 +184,10 @@ export default function AddToPlaylistModal() {
   const handleToggleTrackInPlaylist = async (playlistId: string) => {
     if (!track) return;
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
+    const removing = isTrackInPlaylist(playlistId, track.id);
     setAddingTo(playlistId);
     try {
-      if (isTrackInPlaylist(playlistId, track.id)) {
+      if (removing) {
         let itemId = getPlaylistMembershipItemId(playlistId, track.id);
         if (!itemId) {
           await refreshPlaylistMembership(playlistId);
@@ -196,7 +198,6 @@ export default function AddToPlaylistModal() {
           return;
         }
         await removeTracks.mutateAsync({ playlistId, itemId });
-        removeTrackFromPlaylistMembership(playlistId, track.id);
         toast(t("common.removed_from_playlist"), "info", {
           description: targetPlaylist?.title || undefined,
         });
@@ -211,7 +212,6 @@ export default function AddToPlaylistModal() {
         toast(t("common.track_already_in_playlist"), "error", {
           description: track.title || undefined,
         });
-        await refreshPlaylistMembership(playlistId);
       } else if (result.added === 0) {
         // rejected: neither the client nor the server catalog knows the track
         toast(t("common.failed_add_playlist"), "error");
@@ -219,14 +219,13 @@ export default function AddToPlaylistModal() {
         toast(t("common.added_to_playlist"), "checkmark", {
           description: targetPlaylist?.title || undefined,
         });
-        await refreshPlaylistMembership(playlistId);
       }
     } catch {
       toast(
         t(
-          isTrackInPlaylist(playlistId, track.id)
-            ? "common.failed_add_playlist"
-            : "common.failed_to_remove_track",
+          removing
+            ? "common.failed_to_remove_track"
+            : "common.failed_add_playlist",
         ),
         "error",
       );
@@ -333,7 +332,13 @@ export default function AddToPlaylistModal() {
           {track && (
             <button
               type="button"
-              onClick={() => toggleLike(track.id)}
+              aria-pressed={liked}
+              onClick={() =>
+                toggleLike(track.id, {
+                  onError: () =>
+                    toast(t("common.error_something_wrong"), "error"),
+                })
+              }
               className="flex items-center gap-[12px] p-[8px] rounded-control transition-colors hover:bg-bg-elevated active:bg-border-alpha-14 text-left group w-full border-none bg-transparent cursor-pointer"
             >
               <div className="relative h-[44px] w-[44px] rounded-lg bg-bg-elevated overflow-hidden shrink-0 flex items-center justify-center">
@@ -355,6 +360,9 @@ export default function AddToPlaylistModal() {
               <button
                 key={playlist.id}
                 type="button"
+                aria-pressed={
+                  track ? isTrackInPlaylist(playlist.id, track.id) : undefined
+                }
                 disabled={addingTo !== null}
                 onClick={() => handleAddToPlaylist(playlist.id)}
                 className="flex items-center gap-[12px] p-[8px] rounded-control transition-colors hover:bg-bg-elevated active:bg-border-alpha-14 text-left group w-full border-none bg-transparent cursor-pointer disabled:opacity-50"

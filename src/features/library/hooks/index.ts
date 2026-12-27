@@ -27,6 +27,7 @@ export {
   removeTrackFromPlaylistMembership,
   getPlaylistMembershipItemId,
   isTrackInPlaylist,
+  type TrackPlaylistMembership,
 } from "./playlistMembership";
 export {
   useAddPlaylistTracks,

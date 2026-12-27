@@ -3,6 +3,7 @@ import { api } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import { notifyLibraryChanged } from "../hooks/usePlaylists";
+import { refreshPlaylistMembership } from "../hooks/playlistMembership";
 import type { ActiveImportState } from "./importStore";
 
 export function watchPendingTrackAfterImport(
@@ -28,6 +29,7 @@ export function watchPendingTrackAfterImport(
           pendingTrack.id,
         );
         if (added === 0) throw new Error("track was rejected");
+        await refreshPlaylistMembership(playlistId);
         notifyLibraryChanged();
         showToast(translate("common.added_to_playlist"), "checkmark", {
           description: pendingTrack.title || undefined,

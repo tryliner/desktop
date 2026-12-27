@@ -51,4 +51,29 @@ describe("SongCard source badge", () => {
   it("never marks a YouTube track, even where it is asked for", () => {
     expect(badgeShown({ id: "gt_Oe2yGE4o", showSource: true })).toBe(false);
   });
+
+  it("ignores activation keys pressed on a nested row action", () => {
+    const onPlay = vi.fn();
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SongCard
+          title="4 Raws"
+          artists="EsDeeKid"
+          coverUrl=""
+          onPlay={onPlay}
+          saveAction={<button type="button">save</button>}
+        />,
+      ),
+    );
+    const nestedButton = host.querySelector("button")!;
+    act(() => {
+      nestedButton.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(onPlay).not.toHaveBeenCalled();
+  });
 });

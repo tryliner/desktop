@@ -160,6 +160,14 @@ function SongCard({
       onContextMenu={onContextMenu}
       onKeyDown={(event) => {
         if (!onPlay) return;
+        const target = event.target as HTMLElement | null;
+        if (
+          target?.closest(
+            "button, a, input, textarea, select, [role='menuitem'], [contenteditable='true']",
+          )
+        ) {
+          return;
+        }
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onPlay();

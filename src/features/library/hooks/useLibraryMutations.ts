@@ -13,6 +13,10 @@ import {
   type SavedItemInput,
 } from "./useExternalItems";
 import { setTrackLiked, toggleTrackLike } from "./useLikedTracks";
+import {
+  refreshPlaylistMembership,
+  removePlaylistItemFromMembership,
+} from "./playlistMembership";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
@@ -49,22 +53,42 @@ function useMutation<T, R = unknown>(action: (input: T) => Promise<R>) {
 
 export function useAddPlaylistTracks() {
   return useMutation(
-    ({ playlistId, trackId }: { playlistId: string; trackId: string }) =>
-      api.addPlaylistTrack(playlistId, trackId),
+    async ({
+      playlistId,
+      trackId,
+    }: {
+      playlistId: string;
+      trackId: string;
+    }) => {
+      const result = await api.addPlaylistTrack(playlistId, trackId);
+      await refreshPlaylistMembership(playlistId);
+      return result;
+    },
   );
 }
 
 export function useAddPlaylistTrackList() {
   return useMutation(
-    ({ playlistId, trackIds }: { playlistId: string; trackIds: string[] }) =>
-      api.addPlaylistTracks(playlistId, trackIds),
+    async ({
+      playlistId,
+      trackIds,
+    }: {
+      playlistId: string;
+      trackIds: string[];
+    }) => {
+      const result = await api.addPlaylistTracks(playlistId, trackIds);
+      await refreshPlaylistMembership(playlistId);
+      return result;
+    },
   );
 }
 
 export function useRemovePlaylistTracks() {
   return useMutation(
-    ({ playlistId, itemId }: { playlistId: string; itemId: string }) =>
-      api.removePlaylistItem(playlistId, itemId),
+    async ({ playlistId, itemId }: { playlistId: string; itemId: string }) => {
+      await api.removePlaylistItem(playlistId, itemId);
+      removePlaylistItemFromMembership(playlistId, itemId);
+    },
   );
 }
 
