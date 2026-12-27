@@ -20,6 +20,15 @@ export {
 export { useYoutubeLibraryItems } from "./useYoutubeLibraryItems";
 export { useIsTrackLiked } from "./useIsTrackLiked";
 export {
+  useIsTrackInAnyPlaylist,
+  usePlaylistMembershipVersion,
+  ensurePlaylistMemberships,
+  refreshPlaylistMembership,
+  removeTrackFromPlaylistMembership,
+  getPlaylistMembershipItemId,
+  isTrackInPlaylist,
+} from "./playlistMembership";
+export {
   useAddPlaylistTracks,
   useAddPlaylistTrackList,
   useRemovePlaylistTracks,

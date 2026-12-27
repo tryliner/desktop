@@ -4,6 +4,8 @@ import {
   Search2Line,
   CloseCircleFill,
   AddLine,
+  CheckLine,
+  HeartFill,
 } from "@mingcute/react";
 import { useToast } from "@/shared/ui";
 import TextInput from "@/shared/ui/TextInput";
@@ -12,11 +14,39 @@ import { DialogActions, DialogButton } from "@/shared/ui";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useTranslation } from "@/languages";
 import {
+  ensurePlaylistMemberships,
+  getPlaylistMembershipItemId,
+  isTrackInPlaylist,
+  refreshPlaylistMembership,
+  removeTrackFromPlaylistMembership,
   useAddPlaylistTrackList,
   useAddPlaylistTracks,
+  useIsTrackLiked,
+  useLikedTrackCount,
+  usePlaylistMembershipVersion,
   usePlaylistsList,
+  useRemovePlaylistTracks,
+  useToggleTrackLike,
 } from "../../hooks";
 import { useModalStore } from "../../store/modalStore";
+
+function SavedMark({ saved }: { saved: boolean }) {
+  if (saved) {
+    return (
+      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-accent-brand text-btn-primary-text">
+        <CheckLine size={14} />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 border-border-alpha-33 text-text-tertiary transition-colors group-hover:border-text-tertiary group-hover:text-text-primary">
+      <AddLine
+        size={13}
+        className="opacity-0 transition-opacity group-hover:opacity-100"
+      />
+    </span>
+  );
+}
 
 export default function AddToPlaylistModal() {
   const { toast } = useToast();
@@ -38,6 +68,11 @@ export default function AddToPlaylistModal() {
   const { data: playlistData } = usePlaylistsList();
   const addTrack = useAddPlaylistTracks();
   const addTrackList = useAddPlaylistTrackList();
+  const removeTracks = useRemovePlaylistTracks();
+  const toggleLike = useToggleTrackLike();
+  const liked = useIsTrackLiked(track?.id);
+  const { data: likedCount } = useLikedTrackCount();
+  usePlaylistMembershipVersion();
 
   const subject = track
     ? {
@@ -61,6 +96,12 @@ export default function AddToPlaylistModal() {
   const rawPlaylists = useMemo(
     () => track?.playlists ?? playlistData?.playlists ?? [],
     [track?.playlists, playlistData?.playlists],
+  );
+
+  const membershipPlaylistIds = useMemo(
+    () =>
+      (playlistData?.playlists ?? rawPlaylists).map((playlist) => playlist.id),
+    [playlistData?.playlists, rawPlaylists],
   );
 
   const playlists = useMemo(() => {
@@ -102,6 +143,10 @@ export default function AddToPlaylistModal() {
     }
   }, [open, rawPlaylists.length, playlists.length, updateScrollMask]);
 
+  useEffect(() => {
+    if (open && track) ensurePlaylistMemberships(membershipPlaylistIds);
+  }, [open, track, membershipPlaylistIds]);
+
   const handleAddAlbumToPlaylist = async (playlistId: string) => {
     if (!album) return;
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
@@ -135,15 +180,29 @@ export default function AddToPlaylistModal() {
     }
   };
 
-  const handleAddToPlaylist = async (playlistId: string) => {
-    if (album) {
-      await handleAddAlbumToPlaylist(playlistId);
-      return;
-    }
+  const handleToggleTrackInPlaylist = async (playlistId: string) => {
     if (!track) return;
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
     setAddingTo(playlistId);
     try {
+      if (isTrackInPlaylist(playlistId, track.id)) {
+        let itemId = getPlaylistMembershipItemId(playlistId, track.id);
+        if (!itemId) {
+          await refreshPlaylistMembership(playlistId);
+          itemId = getPlaylistMembershipItemId(playlistId, track.id);
+        }
+        if (!itemId) {
+          toast(t("common.failed_to_remove_track"), "error");
+          return;
+        }
+        await removeTracks.mutateAsync({ playlistId, itemId });
+        removeTrackFromPlaylistMembership(playlistId, track.id);
+        toast(t("common.removed_from_playlist"), "info", {
+          description: targetPlaylist?.title || undefined,
+        });
+        return;
+      }
+
       const result = await addTrack.mutateAsync({
         playlistId,
         trackId: track.id,
@@ -152,6 +211,7 @@ export default function AddToPlaylistModal() {
         toast(t("common.track_already_in_playlist"), "error", {
           description: track.title || undefined,
         });
+        await refreshPlaylistMembership(playlistId);
       } else if (result.added === 0) {
         // rejected: neither the client nor the server catalog knows the track
         toast(t("common.failed_add_playlist"), "error");
@@ -159,13 +219,28 @@ export default function AddToPlaylistModal() {
         toast(t("common.added_to_playlist"), "checkmark", {
           description: targetPlaylist?.title || undefined,
         });
-        close();
+        await refreshPlaylistMembership(playlistId);
       }
     } catch {
-      toast(t("common.failed_add_playlist"), "error");
+      toast(
+        t(
+          isTrackInPlaylist(playlistId, track.id)
+            ? "common.failed_add_playlist"
+            : "common.failed_to_remove_track",
+        ),
+        "error",
+      );
     } finally {
       setAddingTo(null);
     }
+  };
+
+  const handleAddToPlaylist = async (playlistId: string) => {
+    if (album) {
+      await handleAddAlbumToPlaylist(playlistId);
+      return;
+    }
+    await handleToggleTrackInPlaylist(playlistId);
   };
 
   const handleNewPlaylist = () => {
@@ -255,6 +330,26 @@ export default function AddToPlaylistModal() {
           }
           className="flex flex-col gap-[2px] max-h-[300px] overflow-y-auto"
         >
+          {track && (
+            <button
+              type="button"
+              onClick={() => toggleLike(track.id)}
+              className="flex items-center gap-[12px] p-[8px] rounded-control transition-colors hover:bg-bg-elevated active:bg-border-alpha-14 text-left group w-full border-none bg-transparent cursor-pointer"
+            >
+              <div className="relative h-[44px] w-[44px] rounded-lg bg-bg-elevated overflow-hidden shrink-0 flex items-center justify-center">
+                <HeartFill size={20} className="text-accent-brand-text" />
+              </div>
+              <div className="flex flex-col gap-[1px] min-w-0 flex-1">
+                <span className="text-body font-[500] text-text-primary truncate">
+                  {t("playlist.liked_songs")}
+                </span>
+                <span className="text-caption text-text-tertiary tabular-nums">
+                  {t("common.tracks", { count: likedCount ?? 0 })}
+                </span>
+              </div>
+              <SavedMark saved={liked} />
+            </button>
+          )}
           {playlists.length > 0 ? (
             playlists.map((playlist) => (
               <button
@@ -289,6 +384,8 @@ export default function AddToPlaylistModal() {
 
                 {addingTo === playlist.id ? (
                   <span className="h-[14px] w-[14px] animate-spin rounded-full border-[2px] border-text-tertiary border-t-text-primary shrink-0" />
+                ) : track ? (
+                  <SavedMark saved={isTrackInPlaylist(playlist.id, track.id)} />
                 ) : (
                   <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full text-text-tertiary transition-colors group-hover:bg-border-alpha-14 group-hover:text-text-primary">
                     <AddLine size={18} />

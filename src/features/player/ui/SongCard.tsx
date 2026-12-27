@@ -43,6 +43,8 @@ export interface SongCardProps {
   /** search query whose matches get marked in the title */
   highlight?: string;
   hideArtists?: boolean;
+  /** rendered before the duration, e.g. the save-state button */
+  saveAction?: React.ReactNode;
   trailingAction?: React.ReactNode;
   showSource?: boolean;
 }
@@ -76,6 +78,7 @@ function SongCard({
   onGrabStart,
   highlight,
   hideArtists = false,
+  saveAction,
   trailingAction,
   showSource = false,
 }: SongCardProps) {
@@ -261,6 +264,7 @@ function SongCard({
       </div>
 
       <div className="flex items-center shrink-0 ml-[16px] gap-[16px]">
+        {saveAction}
         {releaseDate && (
           <span
             className="text-label text-text-tertiary"

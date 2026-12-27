@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import SongCard from "./SongCard";
+import TrackSaveButton from "./TrackSaveButton";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
 import { usePlayerStore } from "../store/playerStore";
@@ -41,6 +42,8 @@ export interface SongCardWithMenuProps {
   onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
   highlight?: string;
   trailingAction?: React.ReactNode;
+  /** show the row's liked/playlist save indicator before the duration */
+  showSaveState?: boolean;
   /** play queue rows: adds "Remove from queue" to the card menu */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
@@ -85,6 +88,7 @@ function SongCardWithMenu({
   onGrabStart,
   highlight,
   trailingAction,
+  showSaveState,
   onRemoveFromQueue,
   onRemoveFromDevice,
   unavailable,
@@ -246,6 +250,18 @@ function SongCardWithMenu({
       icon={icon}
       showReorderHandle={showReorderHandle}
       onGrabStart={onGrabStart}
+      saveAction={
+        showSaveState && id && !isLocalTrackId(id) ? (
+          <TrackSaveButton
+            id={id}
+            title={title}
+            artists={artists}
+            coverUrl={coverUrl}
+            duration={duration}
+            durationMs={resolvedDurationMs}
+          />
+        ) : undefined
+      }
       trailingAction={trailingAction}
       showSource={showSource}
     />
