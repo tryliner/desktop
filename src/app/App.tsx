@@ -19,7 +19,7 @@ import { NotificationToastBridge } from "@/features/notifications";
 import { ShareModal, ShareToastBridge } from "@/features/share";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
-import { useMprisSync } from "@/features/mpris";
+import { useMprisSync } from "./mpris/useMprisSync";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";

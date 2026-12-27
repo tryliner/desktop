@@ -14,10 +14,7 @@ import type {
   OverlayAction,
   OverlayStatePayload,
 } from "../src/features/overlay/contracts";
-import type {
-  MprisAction,
-  MprisStatePayload,
-} from "../src/features/mpris/contracts";
+import type { MprisAction, MprisStatePayload } from "../src/features/mpris";
 import type { NetProbeOptions, NetProbeResult } from "./netprobe/types";
 import type {
   LocalImportResult,

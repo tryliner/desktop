@@ -136,11 +136,20 @@ if (detectCompositor() !== "none") {
 if (enabledFeatures.length > 0) {
   app.commandLine.appendSwitch("enable-features", enabledFeatures.join(","));
 }
-// one disable-features switch for the same reason. on linux the custom mpris
-// manager below owns volume control; chromium's service would ignore it and
-// register a duplicate player.
-const disabledFeatures: string[] = [];
-if (process.platform === "linux") {
+const disabledFeatures: string[] = app.commandLine.hasSwitch("disable-features")
+  ? Array.from(
+      new Set(
+        app.commandLine
+          .getSwitchValue("disable-features")
+          .split(",")
+          .filter(Boolean),
+      ),
+    )
+  : [];
+if (
+  process.platform === "linux" &&
+  !disabledFeatures.includes("MediaSessionService")
+) {
   disabledFeatures.push("MediaSessionService");
 }
 if (disabledFeatures.length > 0) {

@@ -52,8 +52,6 @@ export default defineConfig(({ command, mode }) => {
             },
             build: {
               rolldownOptions: {
-                // loaded lazily on linux; keep it a runtime dependency instead
-                // of bundling dbus-next's optional x11 address fallback
                 external: ["dbus-next"],
               },
             },

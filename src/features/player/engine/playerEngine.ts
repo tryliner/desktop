@@ -855,6 +855,15 @@ class PlayerEngine {
     }
   }
 
+  public stop(): void {
+    const store = usePlayerStore.getState();
+    if (!store.currentTrack) return;
+    if (store.status === "idle" && store.positionMs === 0) return;
+    playerRuntime?.stopAtBeginning();
+    store.setStatus("idle");
+    store.setPosition(0);
+  }
+
   public resume(): void {
     const store = usePlayerStore.getState();
     if (!store.currentTrack) return;
@@ -881,6 +890,17 @@ class PlayerEngine {
   }
 
   public async skipNext(isAutoEnd: boolean = false): Promise<void> {
+    await this.skipNextWithMode(isAutoEnd, false);
+  }
+
+  public async skipNextPreservingState(): Promise<void> {
+    await this.skipNextWithMode(false, true);
+  }
+
+  private async skipNextWithMode(
+    isAutoEnd: boolean,
+    preservePlaybackState: boolean,
+  ): Promise<void> {
     const store = usePlayerStore.getState();
     const nextIndex = this.computeNextIndex(isAutoEnd);
 
@@ -892,7 +912,7 @@ class PlayerEngine {
       // radio ran dry (refill not back yet / failed earlier): fetch now and carry on
       const lengthBefore = store.queue.length;
       const waitSession = this.sessionId;
-      store.setStatus("loading", null);
+      if (!preservePlaybackState) store.setStatus("loading", null);
       if (this.radioAppendTimeout) {
         clearTimeout(this.radioAppendTimeout);
         this.radioAppendTimeout = null;
@@ -900,7 +920,7 @@ class PlayerEngine {
       await this.appendSimilarTracksForSeed(waitSession, store.currentTrack.id);
       if (waitSession !== this.sessionId) return;
       if (usePlayerStore.getState().queue.length > lengthBefore) {
-        await this.skipNext(isAutoEnd);
+        await this.skipNextWithMode(isAutoEnd, preservePlaybackState);
         return;
       }
     }
@@ -920,24 +940,26 @@ class PlayerEngine {
     const nextTrack = store.queue[nextIndex];
     if (nextTrack) {
       // Optimistic synchronous UI update
-      store.setCurrentTrack(nextTrack, nextIndex);
-      store.setPosition(0);
-      store.setDuration(nextTrack.durationMs ?? 0);
-      store.setStatus("loading", null);
-
-      if (playerRuntime) {
-        void playerRuntime.loadAndPlay(nextTrack);
-      }
-      this.maybeExtendQueue(
-        mySession,
-        nextTrack.id,
+      this.selectSkippedTrack(
+        nextTrack,
         nextIndex,
-        store.queue.length,
+        mySession,
+        preservePlaybackState,
       );
     }
   }
 
   public async skipPrevious(): Promise<void> {
+    await this.skipPreviousWithMode(false);
+  }
+
+  public async skipPreviousPreservingState(): Promise<void> {
+    await this.skipPreviousWithMode(true);
+  }
+
+  private async skipPreviousWithMode(
+    preservePlaybackState: boolean,
+  ): Promise<void> {
     const store = usePlayerStore.getState();
     if (store.queue.length === 0) return;
 
@@ -959,21 +981,34 @@ class PlayerEngine {
     const prevTrack = store.queue[prevIndex];
     if (prevTrack) {
       // Optimistic synchronous UI update
-      store.setCurrentTrack(prevTrack, prevIndex);
-      store.setPosition(0);
-      store.setDuration(prevTrack.durationMs ?? 0);
-      store.setStatus("loading", null);
-
-      if (playerRuntime) {
-        void playerRuntime.loadAndPlay(prevTrack);
-      }
-      this.maybeExtendQueue(
-        mySession,
-        prevTrack.id,
+      this.selectSkippedTrack(
+        prevTrack,
         prevIndex,
-        store.queue.length,
+        mySession,
+        preservePlaybackState,
       );
     }
+  }
+
+  private selectSkippedTrack(
+    track: Track,
+    index: number,
+    sessionId: number,
+    preservePlaybackState: boolean,
+  ): void {
+    const store = usePlayerStore.getState();
+    const shouldPlay =
+      !preservePlaybackState ||
+      store.status === "playing" ||
+      store.status === "loading";
+    store.setCurrentTrack(track, index);
+    store.setPosition(0);
+    store.setDuration(track.durationMs ?? 0);
+    if (shouldPlay) {
+      store.setStatus("loading", null);
+      if (playerRuntime) void playerRuntime.loadAndPlay(track);
+    }
+    this.maybeExtendQueue(sessionId, track.id, index, store.queue.length);
   }
 
   public setVolume(volume: number): void {
@@ -1114,7 +1149,11 @@ class PlayerEngine {
     }
   }
 
-  public seek(positionMs: number, autoPlay: boolean = false): void {
+  public seek(
+    positionMs: number,
+    autoPlay: boolean = false,
+    notifyExplicit: boolean = true,
+  ): void {
     const store = usePlayerStore.getState();
     const currentMs = store.positionMs;
     const durationMs = store.durationMs || store.currentTrack?.durationMs || 0;
@@ -1126,7 +1165,7 @@ class PlayerEngine {
       this.history.recordSeekBackward();
     }
 
-    store.setPosition(nextMs);
+    store.setPosition(nextMs, notifyExplicit);
     if (playerRuntime) {
       if (
         store.currentTrack &&
@@ -1153,6 +1192,10 @@ class PlayerEngine {
 
   public seekAndPlay(positionMs: number): void {
     this.seek(positionMs, true);
+  }
+
+  public seekFromMpris(positionMs: number): void {
+    this.seek(positionMs, false, false);
   }
 
   public addToQueue(track: Track): void {

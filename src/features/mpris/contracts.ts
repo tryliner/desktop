@@ -17,11 +17,13 @@ export interface MprisStatePayload {
   track: MprisTrackInfo | null;
   positionMs: number;
   durationMs: number;
-  /** perceptual 0..1 level, matching the in-app volume slider */
   volume: number;
   playbackRate?: number;
   shuffle?: boolean;
   repeat?: MprisRepeatMode;
+  explicitSeek?: boolean;
+  volumeAckId?: number;
+  handledVolumeActionId?: number;
 }
 
 export type MprisAction =
@@ -31,7 +33,7 @@ export type MprisAction =
   | { type: "stop" }
   | { type: "next" }
   | { type: "previous" }
-  | { type: "seek"; positionMs: number }
-  | { type: "setVolume"; volume: number }
+  | { type: "seek"; positionMs: number; trackId: string }
+  | { type: "setVolume"; volume: number; actionId: number }
   | { type: "setShuffle"; shuffle: boolean }
   | { type: "setRepeat"; repeat: MprisRepeatMode };

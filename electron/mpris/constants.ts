@@ -1,0 +1,12 @@
+export const MPRIS_PATH = "/org/mpris/MediaPlayer2";
+export const NO_TRACK = "/org/mpris/MediaPlayer2/TrackList/NoTrack";
+export const TRACK_PATH_PREFIX = "/org/liner/track/";
+export const SEEK_THRESHOLD_US = 1_000_000;
+export const VOLUME_EPSILON = 1e-4;
+export const MAX_PENDING_VOLUMES = 64;
+export const MPRIS_MIN_RATE = 0.5;
+export const MPRIS_MAX_RATE = 2;
+export const DEFAULT_APP_NAME = "Liner";
+export const DEFAULT_DESKTOP_ENTRY = "liner";
+export const INITIAL_RETRY_DELAY_MS = 1_000;
+export const MAX_RETRY_DELAY_MS = 30_000;
