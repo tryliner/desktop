@@ -277,7 +277,7 @@ function SongCard({
         )}
         {duration && (
           <span
-            className="text-label text-text-tertiary"
+            className="text-label inline-block min-w-[36px] text-right text-text-tertiary tabular-nums"
             style={{
               fontWeight: 400,
             }}
