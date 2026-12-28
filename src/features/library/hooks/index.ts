@@ -22,12 +22,14 @@ export { useIsTrackLiked } from "./useIsTrackLiked";
 export {
   useIsTrackInAnyPlaylist,
   usePlaylistMembershipVersion,
+  type TrackPlaylistMembership,
+} from "./usePlaylistMembership";
+export {
   ensurePlaylistMemberships,
   refreshPlaylistMembership,
   removeTrackFromPlaylistMembership,
   getPlaylistMembershipItemId,
   isTrackInPlaylist,
-  type TrackPlaylistMembership,
 } from "./playlistMembership";
 export {
   useAddPlaylistTracks,

@@ -18,11 +18,6 @@ export interface TrackSaveButtonProps {
   durationMs?: number;
 }
 
-/**
- * Spotify-like row save state: a plus on hover when the track is not saved
- * anywhere, or a check when it is liked or in any playlist. Clicking plus adds
- * the track to Liked Songs; clicking the check opens the add-to-playlist modal.
- */
 export default function TrackSaveButton({
   id,
   title,

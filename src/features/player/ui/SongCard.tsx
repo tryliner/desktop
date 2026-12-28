@@ -43,7 +43,6 @@ export interface SongCardProps {
   /** search query whose matches get marked in the title */
   highlight?: string;
   hideArtists?: boolean;
-  /** rendered before the duration, e.g. the save-state button */
   saveAction?: React.ReactNode;
   trailingAction?: React.ReactNode;
   showSource?: boolean;

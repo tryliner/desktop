@@ -29,11 +29,19 @@ vi.mock("@/shared/ui", () => ({
 
 import TrackSaveButton from "./TrackSaveButton";
 
-// @ts-expect-error - act support flag in vitest browserless DOM environment
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
+
+const buttonProps = {
+  id: "track-1",
+  title: "Song",
+  artists: "Artist",
+  coverUrl: "cover.jpg",
+  duration: "3:20",
+  durationMs: 200_000,
+};
 
 function render(outerClick = vi.fn(), outerKeyDown = vi.fn()) {
   host = document.createElement("div");
@@ -42,14 +50,7 @@ function render(outerClick = vi.fn(), outerKeyDown = vi.fn()) {
   act(() =>
     root!.render(
       <div onClick={outerClick} onKeyDown={outerKeyDown}>
-        <TrackSaveButton
-          id="track-1"
-          title="Song"
-          artists="Artist"
-          coverUrl="cover.jpg"
-          duration="3:20"
-          durationMs={200_000}
-        />
+        <TrackSaveButton {...buttonProps} />
       </div>,
     ),
   );
@@ -66,7 +67,6 @@ afterEach(() => {
   root = null;
   host = null;
 });
-
 beforeEach(() => {
   liked = false;
   inAnyPlaylist = false;
@@ -75,7 +75,6 @@ beforeEach(() => {
   likeMutate.mockReset();
   toast.mockReset();
 });
-
 describe("TrackSaveButton", () => {
   it("shows the plus on hover only when the track is not saved", () => {
     const { button } = render();
@@ -83,14 +82,12 @@ describe("TrackSaveButton", () => {
     expect(button.className).toContain("group-hover:opacity-100");
     expect(button.querySelector(".bg-accent-brand")).toBeNull();
   });
-
   it("shows the check when liked or in any playlist", () => {
     liked = true;
     const first = render();
     expect(first.button.className).toContain("opacity-100");
     expect(first.button.className).not.toContain("opacity-0");
     expect(first.button.querySelector(".bg-accent-brand")).not.toBeNull();
-
     act(() => root?.unmount());
     host?.remove();
     liked = false;
@@ -98,7 +95,6 @@ describe("TrackSaveButton", () => {
     const second = render();
     expect(second.button.querySelector(".bg-accent-brand")).not.toBeNull();
   });
-
   it("directly likes the track from the plus button without playing the row", () => {
     const { button, outerClick } = render();
     act(() => button.click());
@@ -109,7 +105,6 @@ describe("TrackSaveButton", () => {
     expect(openAddToPlaylist).not.toHaveBeenCalled();
     expect(outerClick).not.toHaveBeenCalled();
   });
-
   it("opens the add-to-playlist modal from the saved check without playing the row", () => {
     liked = true;
     const { button, outerClick } = render();
@@ -125,7 +120,6 @@ describe("TrackSaveButton", () => {
     expect(likeMutate).not.toHaveBeenCalled();
     expect(outerClick).not.toHaveBeenCalled();
   });
-
   it("waits for playlist membership before enabling the unsaved action", () => {
     membershipReady = false;
     const { button } = render();
@@ -136,7 +130,6 @@ describe("TrackSaveButton", () => {
     expect(likeMutate).not.toHaveBeenCalled();
     expect(openAddToPlaylist).not.toHaveBeenCalled();
   });
-
   it("keeps a liked track actionable while membership is still loading", () => {
     liked = true;
     membershipReady = false;
@@ -144,7 +137,6 @@ describe("TrackSaveButton", () => {
     expect(button.disabled).toBe(false);
     expect(button.className).toContain("opacity-100");
   });
-
   it("stops activation keys from bubbling to the row", () => {
     const { button, outerKeyDown } = render();
     act(() => {

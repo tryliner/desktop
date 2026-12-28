@@ -13,10 +13,8 @@ import {
   type SavedItemInput,
 } from "./useExternalItems";
 import { setTrackLiked, toggleTrackLike } from "./useLikedTracks";
-import {
-  refreshPlaylistMembership,
-  removePlaylistItemFromMembership,
-} from "./playlistMembership";
+import { refreshPlaylistMembership } from "./playlistMembership";
+import { removePlaylistItemFromMembership } from "./playlistMembershipState";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
