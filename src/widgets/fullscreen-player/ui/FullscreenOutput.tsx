@@ -1,17 +1,13 @@
-import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   DeviceIcon,
   EqualizerPicker,
   SpeedPitchPicker,
-  NO_PLACEMENT,
   OutputLabel,
   OutputPicker,
   PlayerPopup,
-  POPUP_WIDTH,
   useRemoteOutput,
   VolumePicker,
-  type PopupPlacement,
 } from "@/features/player";
 import { PlaybackSpeed, Tuning2 } from "@solar-icons/react";
 import { isEqActive } from "@/shared/playback/engine/equalizer";
@@ -19,6 +15,7 @@ import { useSound } from "@/shared/playback/link/useSound";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTranslation } from "@/languages";
 import { useOutputNear } from "@/shared/playback/link";
+import { useFullscreenOutputPanel } from "../model/useFullscreenOutputPanel";
 
 const FADE = { duration: 0.2, ease: "easeOut" } as const;
 const ROW = {
@@ -27,26 +24,8 @@ const ROW = {
   exit: { opacity: 0 },
   transition: FADE,
 } as const;
-const GAP = 12;
-type Panel = "output" | "eq" | "speed";
 const AUDIO_BUTTON =
   "flex h-full w-[32px] shrink-0 cursor-pointer items-center justify-start border-none bg-transparent p-0 text-white opacity-80 transition-opacity duration-150 hover:opacity-100 aria-expanded:opacity-100 disabled:cursor-not-allowed disabled:opacity-40";
-
-function placementOver(anchor: HTMLElement, root: HTMLElement): PopupPlacement {
-  const button = anchor.getBoundingClientRect();
-  const row = root.getBoundingClientRect();
-  const left = Math.round((row.width - POPUP_WIDTH) / 2);
-  const bottom = row.height + GAP;
-  return {
-    style: { left, bottom },
-    from: {
-      left: button.left - row.left - left,
-      bottom: row.bottom - button.bottom - bottom,
-      width: button.width,
-      height: button.height,
-    },
-  };
-}
 
 /** the row under the transport: the volume, or where the sound is when it is not here */
 export function FullscreenOutput() {
@@ -58,53 +37,20 @@ export function FullscreenOutput() {
   const eqActive = isEqActive(sound.eq.on, sound.eq.gains);
   const speedActive =
     Math.abs(sound.rate - 1) > 0.001 || Math.abs(sound.pitch) > 0.001;
-  const [open, setOpen] = useState<Panel | null>(null);
-  const [placement, setPlacement] = useState(NO_PLACEMENT);
-  const root = useRef<HTMLDivElement>(null);
-
-  const toggle = (panel: Panel) => (event: React.MouseEvent<HTMLElement>) => {
-    if (open !== panel && root.current)
-      setPlacement(placementOver(event.currentTarget, root.current));
-    setOpen(open === panel ? null : panel);
-  };
-
-  const available =
-    open === "output"
-      ? near
-      : !output && ready && (open !== "speed" || !speedLocked);
-  useEffect(() => {
-    if (open && !available) setOpen(null);
-  }, [open, available]);
-
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(null);
-    };
-    document.addEventListener("mousedown", away, true);
-    document.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("mousedown", away, true);
-      document.removeEventListener("keydown", escape, true);
-    };
-  }, [open]);
+  const { root, open, placement, toggle, close } = useFullscreenOutputPanel({
+    output: near,
+    eq: !output && ready,
+    speed: !output && ready && !speedLocked,
+  });
 
   return (
     <div ref={root} className="relative h-[24px] w-full">
       <AnimatePresence>
-        {open && available && (
+        {open && (
           <PlayerPopup key={open} glass placement={placement}>
             {open === "output" && <OutputPicker glass />}
             {open === "eq" && <EqualizerPicker />}
-            {open === "speed" && (
-              <SpeedPitchPicker onClose={() => setOpen(null)} />
-            )}
+            {open === "speed" && <SpeedPitchPicker onClose={close} />}
           </PlayerPopup>
         )}
       </AnimatePresence>
