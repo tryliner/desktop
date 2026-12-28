@@ -1,5 +1,6 @@
 import { api } from "@/shared/api";
 import {
+  activeRefreshes,
   applyMembership,
   bumpPlaylistGeneration,
   emit,
@@ -22,8 +23,8 @@ import {
 
 export {
   getPlaylistMembershipItemId,
+  isPlaylistMembershipReady,
   isTrackInPlaylist,
-  removeTrackFromPlaylistMembership,
 } from "./playlistMembershipState";
 
 export function ensurePlaylistMemberships(
@@ -35,7 +36,7 @@ export function ensurePlaylistMemberships(
     if (!id || seen.has(id)) continue;
     seen.add(id);
     knownPlaylistIds.add(id);
-    if (loaded.has(id) || loading.has(id)) continue;
+    if (loaded.has(id) || loading.has(id) || activeRefreshes.has(id)) continue;
     if (isExhausted(id)) {
       if (!options.retryFailed) continue;
       failedAttempts.delete(id);
@@ -50,6 +51,7 @@ export async function refreshPlaylistMembership(
 ): Promise<void> {
   const session = state.sessionGeneration;
   const generation = bumpPlaylistGeneration(playlistId);
+  activeRefreshes.set(playlistId, generation);
   failedAttempts.delete(playlistId);
   try {
     const response = await api.readUserPlaylist(playlistId);
@@ -61,6 +63,40 @@ export async function refreshPlaylistMembership(
       failedAttempts.set(playlistId, (failedAttempts.get(playlistId) ?? 0) + 1);
       emit();
     }
+  } finally {
+    if (activeRefreshes.get(playlistId) === generation) {
+      activeRefreshes.delete(playlistId);
+    }
+  }
+}
+
+function invalidateAndRevalidate(playlistId: string) {
+  const hadActiveRefresh = activeRefreshes.has(playlistId);
+  bumpPlaylistGeneration(playlistId);
+  emit();
+  if (hadActiveRefresh) void refreshPlaylistMembership(playlistId);
+}
+
+export function removeTrackFromPlaylistMembership(
+  playlistId: string,
+  trackId: string,
+) {
+  const map = membership.get(playlistId);
+  if (!map?.delete(trackId)) return;
+  invalidateAndRevalidate(playlistId);
+}
+
+export function removePlaylistItemFromMembership(
+  playlistId: string,
+  itemId: string,
+) {
+  const map = membership.get(playlistId);
+  if (!map) return;
+  for (const [trackId, id] of map) {
+    if (id !== itemId) continue;
+    map.delete(trackId);
+    invalidateAndRevalidate(playlistId);
+    return;
   }
 }
 
@@ -70,6 +106,7 @@ function resetMembership() {
   loaded.clear();
   failedAttempts.clear();
   playlistGenerations.clear();
+  activeRefreshes.clear();
   knownPlaylistIds.clear();
   loading.clear();
   discardPendingTasks();
@@ -78,7 +115,7 @@ function resetMembership() {
 
 function retryKnownPlaylists() {
   const ids = [...knownPlaylistIds].filter(
-    (id) => !loaded.has(id) && !loading.has(id),
+    (id) => !loaded.has(id) && !loading.has(id) && !activeRefreshes.has(id),
   );
   for (const id of ids) failedAttempts.delete(id);
   if (ids.length > 0) ensurePlaylistMemberships(ids);

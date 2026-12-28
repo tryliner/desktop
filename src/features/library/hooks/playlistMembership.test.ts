@@ -16,12 +16,12 @@ vi.mock("./usePlaylists", () => ({
 import {
   ensurePlaylistMemberships,
   refreshPlaylistMembership,
+  removeTrackFromPlaylistMembership,
   resetPlaylistMembership,
 } from "./playlistMembership";
 import {
   getPlaylistMembershipItemId,
   isTrackInPlaylist,
-  removeTrackFromPlaylistMembership,
 } from "./playlistMembershipState";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

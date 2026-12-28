@@ -16,6 +16,7 @@ import { useTranslation } from "@/languages";
 import {
   ensurePlaylistMemberships,
   getPlaylistMembershipItemId,
+  isPlaylistMembershipReady,
   isTrackInPlaylist,
   refreshPlaylistMembership,
   useAddPlaylistTrackList,
@@ -182,7 +183,7 @@ export default function AddToPlaylistModal() {
   };
 
   const handleToggleTrackInPlaylist = async (playlistId: string) => {
-    if (!track) return;
+    if (!track || !isPlaylistMembershipReady(playlistId)) return;
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
     const removing = isTrackInPlaylist(playlistId, track.id);
     setAddingTo(playlistId);
@@ -356,51 +357,58 @@ export default function AddToPlaylistModal() {
             </button>
           )}
           {playlists.length > 0 ? (
-            playlists.map((playlist) => (
-              <button
-                key={playlist.id}
-                type="button"
-                aria-pressed={
-                  track ? isTrackInPlaylist(playlist.id, track.id) : undefined
-                }
-                disabled={addingTo !== null}
-                onClick={() => handleAddToPlaylist(playlist.id)}
-                className="flex items-center gap-[12px] p-[8px] rounded-control transition-colors hover:bg-bg-elevated active:bg-border-alpha-14 text-left group w-full border-none bg-transparent cursor-pointer disabled:opacity-50"
-              >
-                <div className="relative h-[44px] w-[44px] rounded-lg bg-bg-elevated overflow-hidden shrink-0 flex items-center justify-center">
-                  {playlist.coverUrl ? (
-                    <CoverImage
-                      src={playlist.coverUrl}
-                      alt={playlist.title}
-                      fill
-                      sizes="44px"
-                      className="object-cover"
+            playlists.map((playlist) => {
+              const ready = isPlaylistMembershipReady(playlist.id);
+              return (
+                <button
+                  key={playlist.id}
+                  type="button"
+                  aria-pressed={
+                    track && ready
+                      ? isTrackInPlaylist(playlist.id, track.id)
+                      : undefined
+                  }
+                  disabled={addingTo !== null || (Boolean(track) && !ready)}
+                  onClick={() => handleAddToPlaylist(playlist.id)}
+                  className="flex items-center gap-[12px] p-[8px] rounded-control transition-colors hover:bg-bg-elevated active:bg-border-alpha-14 text-left group w-full border-none bg-transparent cursor-pointer disabled:opacity-50"
+                >
+                  <div className="relative h-[44px] w-[44px] rounded-lg bg-bg-elevated overflow-hidden shrink-0 flex items-center justify-center">
+                    {playlist.coverUrl ? (
+                      <CoverImage
+                        src={playlist.coverUrl}
+                        alt={playlist.title}
+                        fill
+                        sizes="44px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <PlaylistFill size={20} className="text-text-tertiary" />
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-[1px] min-w-0 flex-1">
+                    <span className="text-body font-[500] text-text-primary truncate">
+                      {playlist.title}
+                    </span>
+                    <span className="text-caption text-text-tertiary tabular-nums">
+                      {t("common.tracks", { count: playlist.trackCount })}
+                    </span>
+                  </div>
+
+                  {addingTo === playlist.id || (track && !ready) ? (
+                    <span className="h-[14px] w-[14px] animate-spin rounded-full border-[2px] border-text-tertiary border-t-text-primary shrink-0" />
+                  ) : track ? (
+                    <SavedMark
+                      saved={isTrackInPlaylist(playlist.id, track.id)}
                     />
                   ) : (
-                    <PlaylistFill size={20} className="text-text-tertiary" />
+                    <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full text-text-tertiary transition-colors group-hover:bg-border-alpha-14 group-hover:text-text-primary">
+                      <AddLine size={18} />
+                    </span>
                   )}
-                </div>
-
-                <div className="flex flex-col gap-[1px] min-w-0 flex-1">
-                  <span className="text-body font-[500] text-text-primary truncate">
-                    {playlist.title}
-                  </span>
-                  <span className="text-caption text-text-tertiary tabular-nums">
-                    {t("common.tracks", { count: playlist.trackCount })}
-                  </span>
-                </div>
-
-                {addingTo === playlist.id ? (
-                  <span className="h-[14px] w-[14px] animate-spin rounded-full border-[2px] border-text-tertiary border-t-text-primary shrink-0" />
-                ) : track ? (
-                  <SavedMark saved={isTrackInPlaylist(playlist.id, track.id)} />
-                ) : (
-                  <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full text-text-tertiary transition-colors group-hover:bg-border-alpha-14 group-hover:text-text-primary">
-                    <AddLine size={18} />
-                  </span>
-                )}
-              </button>
-            ))
+                </button>
+              );
+            })
           ) : (
             <div className="mx-[8px] flex flex-col items-center gap-[8px] rounded-control bg-bg-elevated/60 px-[12px] py-[24px] text-center">
               <span className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-bg-elevated text-text-tertiary">

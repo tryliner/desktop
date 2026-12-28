@@ -29,6 +29,7 @@ export {
   refreshPlaylistMembership,
   removeTrackFromPlaylistMembership,
   getPlaylistMembershipItemId,
+  isPlaylistMembershipReady,
   isTrackInPlaylist,
 } from "./playlistMembership";
 export {

@@ -9,6 +9,7 @@ export const loaded = new Set<string>();
 export const failedAttempts = new Map<string, number>();
 export const loading = new Map<string, Promise<Map<string, string>>>();
 export const playlistGenerations = new Map<string, number>();
+export const activeRefreshes = new Map<string, number>();
 export const knownPlaylistIds = new Set<string>();
 export const state = { sessionGeneration: 0 };
 
@@ -68,6 +69,7 @@ export function applyMembership(playlistId: string, map: Map<string, string>) {
 export function hydrateFromQueryCache(
   playlistId: string,
 ): Map<string, string> | null {
+  if (activeRefreshes.has(playlistId)) return null;
   const detail = queryCache.get<LibraryPlaylistDetail>(
     `playlist:detail:${playlistId}`,
   );
@@ -79,31 +81,6 @@ export function hydrateFromQueryCache(
   bumpPlaylistGeneration(playlistId);
   applyMembership(playlistId, map);
   return map;
-}
-
-export function removeTrackFromPlaylistMembership(
-  playlistId: string,
-  trackId: string,
-) {
-  const map = membership.get(playlistId);
-  if (!map?.delete(trackId)) return;
-  bumpPlaylistGeneration(playlistId);
-  emit();
-}
-
-export function removePlaylistItemFromMembership(
-  playlistId: string,
-  itemId: string,
-) {
-  const map = membership.get(playlistId);
-  if (!map) return;
-  for (const [trackId, id] of map) {
-    if (id !== itemId) continue;
-    map.delete(trackId);
-    bumpPlaylistGeneration(playlistId);
-    emit();
-    return;
-  }
 }
 
 export function getPlaylistMembershipItemId(
@@ -118,4 +95,8 @@ export function isTrackInPlaylist(
   trackId: string,
 ): boolean {
   return Boolean(membership.get(playlistId)?.has(trackId));
+}
+
+export function isPlaylistMembershipReady(playlistId: string): boolean {
+  return loaded.has(playlistId);
 }
