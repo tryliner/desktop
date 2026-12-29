@@ -1,12 +1,12 @@
 import { getAuthSession, getValidAccessToken } from "@/shared/api/auth-session";
 import { getApiBaseUrl } from "@/shared/api/baseUrl";
 import { buildRoute } from "@/shared/api/route";
-import type { ApiResponse, R2Plan } from "@/shared/contracts";
+import type { ApiResponse, LinerPlan } from "@/shared/contracts";
 import { isAbortError } from "@/shared/utils/abort";
 import { log } from "@/shared/utils/logger";
 
-/** A presigned R2 url of the track's audio (`source: "r2"` plan). */
-export type LinerAudioStream = R2Plan;
+/** A presigned url of the track's audio (`source: "liner"` plan). */
+export type LinerAudioStream = LinerPlan;
 
 type PlaybackPlan = ApiResponse<"POST /v1/tracks/:trackId/playback">;
 
@@ -25,8 +25,8 @@ function pause(ms: number, reason: string): void {
   );
 }
 
-// the api answers every lookup with a plan: an r2 url, or "play it from the
-// source yourself" with a reason. Budget, caps and a missing r2 come with
+// the api answers every lookup with a plan: a liner url, or "play it from the
+// source yourself" with a reason. Budget, caps and a missing storage come with
 // retryAfterSeconds, the time before asking again makes sense. Null means:
 // play from youtube / soundcloud
 export async function resolveLinerStream(
@@ -59,7 +59,8 @@ export async function resolveLinerStream(
     // 400 (an id the api does not take), 401, 500: play from the source
     if (!res.ok) return null;
     const plan = (await res.json()) as PlaybackPlan;
-    if (plan.source === "r2") return plan;
+    // r2 is what an api from before the rename says
+    if (plan.source !== "client") return plan;
     if (plan.retryAfterSeconds)
       pause(plan.retryAfterSeconds * 1000, plan.reason);
     return null;
@@ -70,8 +71,8 @@ export async function resolveLinerStream(
   }
 }
 
-// the api answered but r2 itself is unreachable for this client (tls mitm, blocked
-// cloudflare): stop handing out r2 urls for a while so retries go to youtube
+// the api answered but the storage itself is unreachable for this client (tls mitm, blocked
+// cloudflare): stop handing out liner urls for a while so retries go to youtube
 export function markLinerStreamFailed(reason: string): void {
-  pause(STREAM_FAILED_BACKOFF_MS, `r2 stream failed: ${reason}`);
+  pause(STREAM_FAILED_BACKOFF_MS, `liner stream failed: ${reason}`);
 }
