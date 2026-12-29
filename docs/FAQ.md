@@ -32,8 +32,16 @@ Terminal:
 xattr -dr com.apple.quarantine /Applications/Liner.app
 ```
 
-Right-click → **Open** on the app works as well. Updates on macOS are installed by
-downloading the new release.
+Right-click → **Open** on the app works as well.
+
+## About still shows an older version after a macOS update
+
+**Settings → About** shows the version of the running app. If an older copy is
+still running, opening the new one can bring the old window back to the front.
+
+1. Quit Liner with **⌘Q**. Closing the window can leave the app running.
+2. Open the new DMG and drag Liner into **Applications**. Choose **Replace** if prompted.
+3. Eject the disk image, open Liner from **Applications**, and check **Settings → About** again.
 
 ## I can't register ("429")
 
