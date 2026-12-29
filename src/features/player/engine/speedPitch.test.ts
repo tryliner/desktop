@@ -88,4 +88,20 @@ describe("Speed and Pitch Engine", () => {
     playerEngine.setIsReverbEnabled(false);
     expect(usePlayerStore.getState().isReverbEnabled).toBe(false);
   });
+
+  it("toggles and updates vocal remover settings cleanly", () => {
+    usePlayerStore.setState({
+      vocalRemoverEnabled: false,
+      vocalRemoverLevel: 0.85,
+    });
+
+    playerEngine.toggleVocalRemover();
+    expect(usePlayerStore.getState().vocalRemoverEnabled).toBe(true);
+
+    playerEngine.setVocalRemoverLevel(0.7);
+    expect(usePlayerStore.getState().vocalRemoverLevel).toBe(0.7);
+
+    playerEngine.setVocalRemoverEnabled(false);
+    expect(usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
+  });
 });

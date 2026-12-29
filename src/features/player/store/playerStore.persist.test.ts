@@ -195,4 +195,47 @@ describe("player store persistence under playback ticks", () => {
     expect(second.usePlayerStore.getState().currentTrack?.id).toBe("track-3");
     expect(second.usePlayerStore.getState().positionMs).toBe(0);
   });
+
+  it("persists vocal remover settings and clamps or recovers invalid values", async () => {
+    const first = await loadStore();
+    expect(first.usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
+    expect(first.usePlayerStore.getState().vocalRemoverLevel).toBe(0.85);
+    expect(first.usePlayerStore.getState().vocalRemoverMode).toBe("remove");
+
+    first.usePlayerStore.getState().toggleVocalRemover();
+    first.usePlayerStore.getState().setVocalRemoverLevel(1.4);
+    first.usePlayerStore.getState().setVocalRemoverMode("isolate");
+    expect(first.usePlayerStore.getState().vocalRemoverEnabled).toBe(true);
+    expect(first.usePlayerStore.getState().vocalRemoverLevel).toBe(1);
+    expect(first.usePlayerStore.getState().vocalRemoverMode).toBe("isolate");
+
+    first.usePlayerStore.getState().setVocalRemoverLevel(0.65);
+    first.flush();
+
+    const second = await loadStore();
+    expect(second.usePlayerStore.getState().vocalRemoverEnabled).toBe(true);
+    expect(second.usePlayerStore.getState().vocalRemoverLevel).toBe(0.65);
+    expect(second.usePlayerStore.getState().vocalRemoverMode).toBe("isolate");
+
+    second.usePlayerStore.getState().setVocalRemoverEnabled(false);
+    second.usePlayerStore.getState().setVocalRemoverLevel(-0.2);
+    expect(second.usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
+    expect(second.usePlayerStore.getState().vocalRemoverLevel).toBe(0);
+
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        state: {
+          vocalRemoverEnabled: "invalid",
+          vocalRemoverLevel: "bad",
+          vocalRemoverMode: "unknown",
+        },
+        version: 0,
+      }),
+    );
+    const third = await loadStore();
+    expect(third.usePlayerStore.getState().vocalRemoverEnabled).toBe(false);
+    expect(third.usePlayerStore.getState().vocalRemoverLevel).toBe(0.85);
+    expect(third.usePlayerStore.getState().vocalRemoverMode).toBe("remove");
+  });
 });

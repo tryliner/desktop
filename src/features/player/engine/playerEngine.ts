@@ -27,6 +27,7 @@ import {
   type PlaylistSource,
 } from "./playlistShuffle";
 import { pitchShifter } from "./pitchShifter";
+import type { VocalRemoverMode } from "./vocalRemover";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
 import {
   api,
@@ -1043,6 +1044,26 @@ class PlayerEngine {
   public setEqGains(gains: number[]): void {
     pitchShifter.resumeContext();
     usePlayerStore.getState().setEqGains(gains);
+  }
+
+  public setVocalRemoverEnabled(enabled: boolean): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().setVocalRemoverEnabled(enabled);
+  }
+
+  public setVocalRemoverLevel(level: number): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().setVocalRemoverLevel(level);
+  }
+
+  public setVocalRemoverMode(mode: VocalRemoverMode): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().setVocalRemoverMode(mode);
+  }
+
+  public toggleVocalRemover(): void {
+    pitchShifter.resumeContext();
+    usePlayerStore.getState().toggleVocalRemover();
   }
 
   public setTrackSpeedPitchSaved(saved: boolean): void {
