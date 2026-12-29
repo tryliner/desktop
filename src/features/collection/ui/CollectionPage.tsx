@@ -13,11 +13,13 @@ import {
 import CollectionPageSkeleton from "./CollectionPageSkeleton";
 import {
   AddLine,
+  CheckCircleLine,
   NewFolderLine,
   FolderCheckFill,
   ShareForwardLine,
   CheckLine,
   More1Fill,
+  PlaylistFill,
   PlaylistLine,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
@@ -46,7 +48,9 @@ import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "@/features/library";
 import { openShare } from "@/features/share/store/shareStore";
-import { useExternalItems } from "@/features/library/hooks";
+import { useExternalItems, usePlaylistsList } from "@/features/library/hooks";
+import { useTrackSelection } from "@/features/library/hooks/useTrackSelection";
+import SelectionActionBar from "@/features/library/ui/SelectionActionBar";
 import { useCollection } from "../hooks/useCollection";
 import { readCollectionPreview } from "../lib/collectionPreview";
 import {
@@ -98,6 +102,7 @@ function CollectionContent() {
 
   const { data: savedAlbums } = useExternalItems("album");
   const { data: savedPlaylists } = useExternalItems("playlist");
+  const { data: userPlaylistsData } = usePlaylistsList();
   const inLibrary =
     entityType === "album"
       ? savedAlbums.some((album) => album.id === decodedId)
@@ -185,6 +190,22 @@ function CollectionContent() {
     () =>
       search.matches ?? sortedTracks.map((track, index) => ({ track, index })),
     [search.matches, sortedTracks],
+  );
+  const orderedSelectionKeys = useMemo(
+    () => visibleTracks.map(({ track }, idx) => `${track.id}::${idx}`),
+    [visibleTracks],
+  );
+  const selection = useTrackSelection({ orderedKeys: orderedSelectionKeys });
+  const clearSelection = selection.clear;
+  useEffect(() => {
+    clearSelection();
+  }, [clearSelection, decodedId, type]);
+  const selectedTracks = useMemo(
+    () =>
+      visibleTracks
+        .filter(({ track }, idx) => selection.isSelected(`${track.id}::${idx}`))
+        .map(({ track }) => track),
+    [selection, visibleTracks],
   );
   // album track numbers follow the release order, whatever the sort
   const trackNumberById = useMemo(() => {
@@ -274,6 +295,61 @@ function CollectionContent() {
       trackIds: [...new Set(data.tracks.map((track) => track.id))],
     });
   };
+
+  const handleAddCollectionToPlaylist = useCallback(() => {
+    if (!data || data.tracks.length === 0) return;
+    useModalStore.getState().openAddToPlaylist({
+      id: decodedId || data.tracks[0].id,
+      title: data.title,
+      artists: data.artists?.map((a) => a.name).join(", ") || data.author || "",
+      coverUrl: data.coverUrl,
+      tracks: data.tracks,
+      sourceType: type === "playlist" ? "playlist" : "album",
+      sourceTitle: data.title,
+      sourceSubtitle:
+        data.artists?.map((a) => a.name).join(", ") || data.author || undefined,
+      sourceCoverUrl: data.coverUrl,
+      suggestedPlaylistTitle: data.title,
+      playlists: userPlaylistsData?.playlists ?? [],
+    });
+  }, [data, decodedId, type, userPlaylistsData?.playlists]);
+
+  const handleAddSelectedToQueue = useCallback(() => {
+    if (selectedTracks.length === 0) return;
+    for (const track of selectedTracks) {
+      playerEngine.addToQueue(track);
+    }
+    toast(t("common.added_to_queue"), "checkmark", {
+      description: t("common.tracks", { count: selectedTracks.length }),
+    });
+    selection.clear();
+  }, [selectedTracks, selection, t, toast]);
+
+  const handleAddSelectedToPlaylist = useCallback(() => {
+    if (selectedTracks.length === 0) return;
+    const first = selectedTracks[0];
+    useModalStore.getState().openAddToPlaylist({
+      id: first.id,
+      title: first.title,
+      artists: first.artists,
+      coverUrl: first.coverUrl || data?.coverUrl || "",
+      tracks: selectedTracks,
+      sourceType: "tracks",
+      sourceTitle: t("playlist.selection.selected_count", {
+        count: selectedTracks.length,
+      }),
+      sourceSubtitle: data?.title,
+      sourceCoverUrl: first.coverUrl || data?.coverUrl || "",
+      suggestedPlaylistTitle: data?.title,
+      playlists: userPlaylistsData?.playlists ?? [],
+    });
+  }, [
+    data?.coverUrl,
+    data?.title,
+    selectedTracks,
+    t,
+    userPlaylistsData?.playlists,
+  ]);
 
   const handleShare = () => {
     if (!decodedId) return;
@@ -488,6 +564,39 @@ function CollectionContent() {
                         sort={sort}
                         disabled={!data || data.tracks.length < 2}
                       />
+                      <Button
+                        variant="secondary"
+                        onClick={handleAddCollectionToPlaylist}
+                        disabled={!data || data.tracks.length === 0}
+                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 text-text-primary`}
+                        title={
+                          isAlbum
+                            ? t("common.add_album_to_playlist")
+                            : t("common.add_to_playlist")
+                        }
+                        aria-label={
+                          isAlbum
+                            ? t("common.add_album_to_playlist")
+                            : t("common.add_to_playlist")
+                        }
+                      >
+                        <PlaylistFill size={18} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={selection.toggleSelectionMode}
+                        disabled={!data || data.tracks.length === 0}
+                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 ${
+                          selection.isSelecting
+                            ? "!bg-text-primary !text-bg-canvas"
+                            : "text-text-primary"
+                        }`}
+                        title={t("playlist.selection.toggle")}
+                        aria-label={t("playlist.selection.toggle")}
+                        aria-pressed={selection.isSelecting}
+                      >
+                        <CheckCircleLine size={18} />
+                      </Button>
                       {!isDailyMix &&
                         (canSaveToLibrary || !isPersonalYoutube) && (
                           <DropdownMenu
@@ -555,52 +664,73 @@ function CollectionContent() {
                     />
                   ) : (
                     <div className="flex flex-col">
-                      {visibleTracks.map(({ track, index }) => (
-                        <SongCardWithMenu
-                          key={track.id}
-                          id={track.id}
-                          title={track.title}
-                          artists={track.artists}
-                          artistId={track.artistId}
-                          artistList={track.artistList}
-                          coverUrl={track.coverUrl || data.coverUrl}
-                          highlight={search.activeQuery || undefined}
-                          trackNumber={
-                            isAlbum
-                              ? (trackNumberById.get(track.id) ?? index + 1)
-                              : undefined
-                          }
-                          duration={
-                            track.durationMs
-                              ? `${Math.floor(track.durationMs / 60000)}:${Math.floor(
-                                  (track.durationMs % 60000) / 1000,
-                                )
-                                  .toString()
-                                  .padStart(2, "0")}`
-                              : undefined
-                          }
-                          durationMs={track.durationMs}
-                          explicit={track.explicit}
-                          unavailable={track.unavailable}
-                          unavailableReason={track.unavailableReason}
-                          hideArtists={
-                            albumArtists !== null &&
-                            track.artists === albumArtists
-                          }
-                          onPlay={() =>
-                            playerEngine.playTrack(
-                              track,
-                              sortedTracks,
-                              playbackContext,
-                              data.coverUrl,
-                            )
-                          }
-                        />
-                      ))}
+                      {visibleTracks.map(({ track, index }, rowIdx) => {
+                        const rowKey = `${track.id}::${rowIdx}`;
+                        return (
+                          <SongCardWithMenu
+                            key={rowKey}
+                            id={track.id}
+                            title={track.title}
+                            artists={track.artists}
+                            artistId={track.artistId}
+                            artistList={track.artistList}
+                            coverUrl={track.coverUrl || data.coverUrl}
+                            track={track}
+                            highlight={search.activeQuery || undefined}
+                            selectionMode={selection.isSelecting}
+                            selected={selection.isSelected(rowKey)}
+                            onToggleSelect={(e) =>
+                              selection.toggle(rowKey, rowIdx, {
+                                shiftKey: Boolean(e.shiftKey),
+                              })
+                            }
+                            trackNumber={
+                              isAlbum
+                                ? (trackNumberById.get(track.id) ?? index + 1)
+                                : undefined
+                            }
+                            duration={
+                              track.durationMs
+                                ? `${Math.floor(track.durationMs / 60000)}:${Math.floor(
+                                    (track.durationMs % 60000) / 1000,
+                                  )
+                                    .toString()
+                                    .padStart(2, "0")}`
+                                : undefined
+                            }
+                            durationMs={track.durationMs}
+                            explicit={track.explicit}
+                            unavailable={track.unavailable}
+                            unavailableReason={track.unavailableReason}
+                            hideArtists={
+                              albumArtists !== null &&
+                              track.artists === albumArtists
+                            }
+                            onPlay={() =>
+                              playerEngine.playTrack(
+                                track,
+                                sortedTracks,
+                                playbackContext,
+                                data.coverUrl,
+                              )
+                            }
+                          />
+                        );
+                      })}
                     </div>
                   )}
                 </section>
               </ListPanel>
+
+              <SelectionActionBar
+                visible={selection.isSelecting}
+                selectedCount={selection.selectedCount}
+                totalCount={visibleTracks.length}
+                onSelectAll={selection.selectAll}
+                onClear={selection.clear}
+                onAddToQueue={handleAddSelectedToQueue}
+                onAddToPlaylist={handleAddSelectedToPlaylist}
+              />
             </div>
           </div>
         )}

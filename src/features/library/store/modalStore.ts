@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { ImportReview } from "@/shared/api";
+import type { Track } from "@/shared/types/track";
 
 export interface LibraryItemDetail {
   id: string;
@@ -26,6 +27,14 @@ export interface TrackDetail {
   duration?: string;
   durationMs?: number;
   playlists?: PlaylistOption[];
+  track?: Track;
+  tracks?: Track[];
+  loadTracks?: () => Promise<Track[]>;
+  sourceTitle?: string;
+  sourceSubtitle?: string;
+  sourceCoverUrl?: string;
+  sourceType?: "track" | "tracks" | "album" | "playlist";
+  suggestedPlaylistTitle?: string;
 }
 
 export interface AlbumDetail {
@@ -53,6 +62,8 @@ export interface RemovePlaylistDetail {
   trackCoverUrl: string;
   playlistId?: string;
   playlistTitle?: string;
+  tracks?: Track[];
+  onRemoved?: (removedItemIds: string[]) => void;
 }
 
 interface ModalState {
@@ -136,7 +147,11 @@ export const useModalStore = create<ModalState>((set) => ({
   addToPlaylistOpen: false,
   addToPlaylistTrack: null,
   openAddToPlaylist: (track) =>
-    set({ addToPlaylistOpen: true, addToPlaylistTrack: track }),
+    set({
+      addToPlaylistOpen: true,
+      addToPlaylistTrack: track,
+      addToPlaylistAlbum: null,
+    }),
   addToPlaylistAlbum: null,
   openAddAlbumToPlaylist: (album) =>
     set({

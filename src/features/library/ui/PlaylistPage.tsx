@@ -36,6 +36,7 @@ import { useAuthStore } from "@/features/auth";
 import { userDisplayName } from "@/entities/user";
 import {
   AddLine,
+  CheckCircleLine,
   More1Fill,
   PlaylistFill,
   CheckLine,
@@ -64,11 +65,17 @@ import {
   usePlaylist,
   usePlaylistsList,
   useLikedTracks,
-  useReorderPlaylistTracks,
   reloadLikedTracks,
   usePlaylistVisibility,
   useCopyPlaylist,
 } from "../hooks";
+import { notifyLibraryChanged } from "../hooks/usePlaylists";
+import { useTrackSelection } from "../hooks/useTrackSelection";
+import {
+  computeMultiTrackReorder,
+  reorderTracksInPlaylistBatch,
+} from "../services/playlistBatchOperations";
+import SelectionActionBar from "./SelectionActionBar";
 import { statusOf } from "@/features/connectivity";
 import { useListReorder } from "@/shared/hooks";
 import { playerEngine, usePlayerStore } from "@/features/player";
@@ -82,8 +89,14 @@ import {
 } from "./TrackSearch";
 import { useTrackSort, TrackSortMenu } from "./TrackSort";
 
+function trackSelectionKey(track: Track, fallbackIndex: number): string {
+  return track.playlistItemId ?? `${track.id}::${fallbackIndex}`;
+}
+
 interface TrackItemProps {
   track: Track;
+  rowKey: string;
+  rowIndex: number;
   playlistId?: string;
   editable?: boolean;
   playlistTitle: string;
@@ -93,10 +106,15 @@ interface TrackItemProps {
   showReorderHandle?: boolean;
   onGrabStart?: (e: React.PointerEvent<HTMLDivElement>) => void;
   highlight?: string;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (key: string, index: number, e: React.MouseEvent) => void;
 }
 
 const TrackItem = memo(function TrackItem({
   track,
+  rowKey,
+  rowIndex,
   playlistId,
   editable,
   playlistTitle,
@@ -106,6 +124,9 @@ const TrackItem = memo(function TrackItem({
   showReorderHandle,
   onGrabStart,
   highlight,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: TrackItemProps) {
   const isCurrent = usePlayerStore(
     (state) => state.currentTrack?.id === track.id,
@@ -115,6 +136,13 @@ const TrackItem = memo(function TrackItem({
     const context = playlistId ? `playlist:${playlistId}` : playlistTitle;
     playerEngine.playTrack(track, allTracks, context, playlistCoverUrl);
   }, [track, allTracks, playlistId, playlistTitle, playlistCoverUrl]);
+
+  const handleToggleSelect = useCallback(
+    (e: React.MouseEvent) => {
+      onToggleSelect?.(rowKey, rowIndex, e);
+    },
+    [onToggleSelect, rowIndex, rowKey],
+  );
 
   return (
     <div style={style} data-reorder-item className="py-[2px]">
@@ -131,6 +159,10 @@ const TrackItem = memo(function TrackItem({
         playlistId={editable ? playlistId : undefined}
         playlistItemId={editable ? track.playlistItemId : undefined}
         playlistTitle={playlistTitle}
+        track={track}
+        selectionMode={selectionMode}
+        selected={selected}
+        onToggleSelect={onToggleSelect ? handleToggleSelect : undefined}
         showReorderHandle={showReorderHandle}
         onGrabStart={onGrabStart}
         highlight={highlight}
@@ -229,7 +261,10 @@ function LibraryPlaylistContent() {
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
-  const reorderTracks = useReorderPlaylistTracks();
+  const [reorderingBusy, setReorderingBusy] = useState(false);
+  const [reorderProgressLabel, setReorderProgressLabel] = useState<
+    string | null
+  >(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
 
@@ -337,6 +372,13 @@ function LibraryPlaylistContent() {
   const [optimisticTracks, setOptimisticTracks] = useState<Track[] | null>(
     null,
   );
+  const liveRevisionRef = useRef(viewData?.revision ?? 0);
+
+  useEffect(() => {
+    if (typeof viewData?.revision === "number") {
+      liveRevisionRef.current = viewData.revision;
+    }
+  }, [viewData?.revision]);
 
   useEffect(() => {
     setOptimisticTracks(null);
@@ -355,6 +397,28 @@ function LibraryPlaylistContent() {
     () =>
       search.matches ?? sortedTracks.map((track, index) => ({ track, index })),
     [search.matches, sortedTracks],
+  );
+
+  const orderedSelectionKeys = useMemo(
+    () =>
+      visibleTracks.map(({ track, index }) => trackSelectionKey(track, index)),
+    [visibleTracks],
+  );
+  const selection = useTrackSelection({ orderedKeys: orderedSelectionKeys });
+  const clearSelection = selection.clear;
+
+  useEffect(() => {
+    clearSelection();
+  }, [clearSelection, decodedId]);
+
+  const selectedTracks = useMemo(
+    () =>
+      visibleTracks
+        .filter(({ track, index }) =>
+          selection.isSelected(trackSelectionKey(track, index)),
+        )
+        .map(({ track }) => track),
+    [selection, visibleTracks],
   );
 
   // results start at the top, not wherever the full list was scrolled to
@@ -457,29 +521,196 @@ function LibraryPlaylistContent() {
     }
   }, [decodedId, isPublic, sharePlaylist, viewData?.title, viewData?.coverUrl]);
 
+  const commitReorder = useCallback(
+    async (nextList: Track[], announceProgress = false) => {
+      if (!decodedId || !viewData || !canEdit || reorderingBusy) return;
+      const previousTracks = currentTracks;
+      setOptimisticTracks(nextList);
+      setReorderingBusy(true);
+      try {
+        const res = await reorderTracksInPlaylistBatch({
+          playlistId: decodedId,
+          currentTracks: previousTracks,
+          nextTracks: nextList,
+          revision: liveRevisionRef.current,
+          onProgress: (p) => {
+            if (announceProgress && p.total > 1) {
+              setReorderProgressLabel(
+                t("playlist.batch.reordering_progress", {
+                  done: p.completed,
+                  total: p.total,
+                }),
+              );
+            }
+          },
+        });
+        liveRevisionRef.current = res.revision;
+        notifyLibraryChanged();
+        if (res.failedCount > 0) {
+          setOptimisticTracks(null);
+          toast(t("playlist.batch.reorder_failed"), "error");
+        } else if (announceProgress && res.movedCount > 1) {
+          toast(t("playlist.batch.reordered"), "checkmark");
+        }
+      } catch {
+        setOptimisticTracks(null);
+        toast(t("playlist.batch.reorder_failed"), "error");
+      } finally {
+        setReorderingBusy(false);
+        setReorderProgressLabel(null);
+      }
+    },
+    [canEdit, currentTracks, decodedId, reorderingBusy, t, toast, viewData],
+  );
+
   const handleReorderCommit = useCallback(
     (fromIndex: number, toIndex: number, movingTrack: Track) => {
       if (!decodedId || !viewData || !canEdit) return;
       if (fromIndex === toIndex || !movingTrack.playlistItemId) return;
 
+      const movingKey = trackSelectionKey(movingTrack, fromIndex);
+      if (selection.selectedCount > 1 && selection.isSelected(movingKey)) {
+        const selectedIdxList = currentTracks
+          .map((tr, i) =>
+            selection.isSelected(trackSelectionKey(tr, i)) ? i : -1,
+          )
+          .filter((i) => i >= 0);
+        const target = toIndex > fromIndex ? toIndex + 1 : toIndex;
+        const nextList = computeMultiTrackReorder(
+          currentTracks,
+          selectedIdxList,
+          target,
+        );
+        void commitReorder(nextList, true);
+        return;
+      }
+
       const nextList = [...currentTracks];
       const [item] = nextList.splice(fromIndex, 1);
       nextList.splice(toIndex, 0, item);
-
-      const nextItem = nextList[toIndex + 1];
-      const beforeItemId = nextItem ? (nextItem.playlistItemId ?? null) : null;
-
-      setOptimisticTracks(nextList);
-
-      reorderTracks.mutate({
-        playlistId: decodedId,
-        itemId: movingTrack.playlistItemId,
-        beforeItemId,
-        revision: viewData.revision,
-      });
+      void commitReorder(nextList, false);
     },
-    [currentTracks, decodedId, canEdit, reorderTracks, viewData],
+    [canEdit, commitReorder, currentTracks, decodedId, selection, viewData],
   );
+
+  const canReorderList = Boolean(
+    canEdit && decodedId && !isFiltering && !isSorted && !reorderingBusy,
+  );
+
+  const selectedPlaylistIndices = useMemo(() => {
+    if (!canReorderList) return [];
+    const out: number[] = [];
+    for (let i = 0; i < currentTracks.length; i++) {
+      if (selection.isSelected(trackSelectionKey(currentTracks[i], i))) {
+        out.push(i);
+      }
+    }
+    return out;
+  }, [canReorderList, currentTracks, selection]);
+
+  const canMoveUp =
+    canReorderList &&
+    selectedPlaylistIndices.length > 0 &&
+    selectedPlaylistIndices[0] > 0;
+  const canMoveDown =
+    canReorderList &&
+    selectedPlaylistIndices.length > 0 &&
+    selectedPlaylistIndices[selectedPlaylistIndices.length - 1] <
+      currentTracks.length - 1;
+
+  const handleMoveSelected = useCallback(
+    (mode: "top" | "up" | "down" | "bottom") => {
+      if (!canReorderList || selectedPlaylistIndices.length === 0) return;
+      let targetIndex: number;
+      if (mode === "top") {
+        targetIndex = 0;
+      } else if (mode === "bottom") {
+        targetIndex = currentTracks.length;
+      } else if (mode === "up") {
+        targetIndex = Math.max(0, selectedPlaylistIndices[0] - 1);
+      } else {
+        targetIndex = Math.min(
+          currentTracks.length,
+          selectedPlaylistIndices[selectedPlaylistIndices.length - 1] + 2,
+        );
+      }
+      const nextList = computeMultiTrackReorder(
+        currentTracks,
+        selectedPlaylistIndices,
+        targetIndex,
+      );
+      void commitReorder(nextList, true);
+    },
+    [canReorderList, commitReorder, currentTracks, selectedPlaylistIndices],
+  );
+
+  const handleToggleSelectRow = useCallback(
+    (key: string, index: number, e: React.MouseEvent) => {
+      selection.toggle(key, index, { shiftKey: Boolean(e.shiftKey) });
+    },
+    [selection],
+  );
+
+  const handleAddSelectedToQueue = useCallback(() => {
+    if (selectedTracks.length === 0) return;
+    for (const track of selectedTracks) {
+      playerEngine.addToQueue(track);
+    }
+    toast(t("common.added_to_queue"), "checkmark", {
+      description: t("common.tracks", { count: selectedTracks.length }),
+    });
+    selection.clear();
+  }, [selectedTracks, selection, t, toast]);
+
+  const handleAddSelectedToPlaylist = useCallback(() => {
+    if (selectedTracks.length === 0) return;
+    const first = selectedTracks[0];
+    useModalStore.getState().openAddToPlaylist({
+      id: first.id,
+      title: first.title,
+      artists: first.artists,
+      coverUrl: first.coverUrl || viewData?.coverUrl || "",
+      tracks: selectedTracks,
+      sourceType: "tracks",
+      sourceTitle: t("playlist.selection.selected_count", {
+        count: selectedTracks.length,
+      }),
+      sourceSubtitle: viewData?.title,
+      sourceCoverUrl: first.coverUrl || viewData?.coverUrl || "",
+      playlists: playlistList?.playlists ?? [],
+    });
+  }, [
+    playlistList?.playlists,
+    selectedTracks,
+    t,
+    viewData?.coverUrl,
+    viewData?.title,
+  ]);
+
+  const handleRemoveSelected = useCallback(() => {
+    if (!decodedId || !canEdit || selectedTracks.length === 0) return;
+    const first = selectedTracks[0];
+    useModalStore.getState().openRemoveFromPlaylist({
+      trackId: first.id,
+      playlistItemId: first.playlistItemId,
+      trackTitle: first.title,
+      trackArtists: first.artists,
+      trackCoverUrl: first.coverUrl || viewData?.coverUrl || "",
+      playlistId: decodedId,
+      playlistTitle: viewData?.title,
+      tracks: selectedTracks,
+      onRemoved: () => {
+        selection.clear();
+      },
+    });
+  }, [
+    canEdit,
+    decodedId,
+    selectedTracks,
+    selection,
+    viewData?.coverUrl,
+    viewData?.title,
+  ]);
 
   const {
     isDragging,
@@ -499,6 +730,14 @@ function LibraryPlaylistContent() {
     edgeThreshold: 80,
     maxScrollSpeed: 22,
   });
+
+  const isMultiDragging = Boolean(
+    isDragging &&
+    draggedItem &&
+    dragIndex !== null &&
+    selection.selectedCount > 1 &&
+    selection.isSelected(trackSelectionKey(draggedItem, dragIndex)),
+  );
 
   const [listScrollMargin, setListScrollMargin] = useState(0);
   const listShown =
@@ -523,9 +762,12 @@ function LibraryPlaylistContent() {
     estimateSize: () => 68,
     overscan: 25,
     getItemKey: (index) =>
-      visibleTracks[index]?.track.playlistItemId ??
-      visibleTracks[index]?.track.id ??
-      index,
+      visibleTracks[index]
+        ? trackSelectionKey(
+            visibleTracks[index].track,
+            visibleTracks[index].index,
+          )
+        : index,
   });
 
   const urlsToPreload = useMemo(() => {
@@ -952,6 +1194,21 @@ function LibraryPlaylistContent() {
                           {t("common.add_to_queue")}
                         </span>
                       </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={selection.toggleSelectionMode}
+                        disabled={currentTracks.length === 0}
+                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} !w-[52px] !p-0 ${
+                          selection.isSelecting
+                            ? "!bg-text-primary !text-bg-canvas"
+                            : "text-text-primary"
+                        }`}
+                        title={t("playlist.selection.toggle")}
+                        aria-label={t("playlist.selection.toggle")}
+                        aria-pressed={selection.isSelecting}
+                      >
+                        <CheckCircleLine size={18} />
+                      </Button>
                       <TrackSortMenu
                         sort={sort}
                         disabled={currentTracks.length < 2}
@@ -1103,17 +1360,22 @@ function LibraryPlaylistContent() {
                     {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                       const entry = visibleTracks[virtualRow.index];
                       if (!entry) return null;
-                      // original position; equals the row index whenever not filtering
                       const { track, index } = entry;
+                      const rowKey = trackSelectionKey(track, index);
+                      const isRowSelected = selection.isSelected(rowKey);
 
-                      const isThisDragged = isDragging && index === dragIndex;
+                      const isThisDragged =
+                        isDragging &&
+                        (index === dragIndex ||
+                          (isMultiDragging && isRowSelected));
 
                       let shiftY = 0;
                       if (
                         isDragging &&
                         dragIndex !== null &&
                         dropIndex !== null &&
-                        index !== dragIndex
+                        index !== dragIndex &&
+                        !isMultiDragging
                       ) {
                         if (dragIndex < dropIndex) {
                           if (index > dragIndex && index <= dropIndex)
@@ -1124,18 +1386,15 @@ function LibraryPlaylistContent() {
                         }
                       }
 
-                      // reordering a filtered view would be ambiguous, so it waits for the full list
                       const canReorder = Boolean(
-                        canEdit &&
-                        decodedId &&
-                        track.playlistItemId &&
-                        !isFiltering &&
-                        !isSorted,
+                        canReorderList && track.playlistItemId,
                       );
 
                       return (
                         <TrackItem
-                          key={track.playlistItemId ?? `${track.id}-${index}`}
+                          key={rowKey}
+                          rowKey={rowKey}
+                          rowIndex={virtualRow.index}
                           track={track}
                           playlistId={
                             isLikesMode ? undefined : (decodedId ?? undefined)
@@ -1146,6 +1405,9 @@ function LibraryPlaylistContent() {
                           allTracks={sortedTracks}
                           showReorderHandle={canReorder}
                           highlight={search.activeQuery || undefined}
+                          selectionMode={selection.isSelecting}
+                          selected={isRowSelected}
+                          onToggleSelect={handleToggleSelectRow}
                           onGrabStart={
                             canReorder && !isDragging
                               ? (e) => handleCardGrab(index, track, e)
@@ -1178,34 +1440,61 @@ function LibraryPlaylistContent() {
                     offsetY={grabOffset.y}
                     width={itemWidth}
                   >
-                    <SongCardWithMenu
-                      id={draggedItem.id}
-                      title={draggedItem.title}
-                      artists={draggedItem.artists}
-                      artistId={draggedItem.artistId}
-                      artistList={draggedItem.artistList}
-                      coverUrl={draggedItem.coverUrl || viewData.coverUrl}
-                      playlistId={
-                        canEdit ? (decodedId ?? undefined) : undefined
-                      }
-                      playlistItemId={draggedItem.playlistItemId}
-                      playlistTitle={viewData.title}
-                      duration={
-                        draggedItem.durationMs
-                          ? `${Math.floor(draggedItem.durationMs / 60000)}:${String(
-                              Math.floor(
-                                (draggedItem.durationMs % 60000) / 1000,
-                              ),
-                            ).padStart(2, "0")}`
-                          : undefined
-                      }
-                      durationMs={draggedItem.durationMs}
-                      explicit={draggedItem.explicit}
-                      className="bg-transparent"
-                    />
+                    <div className="relative">
+                      <SongCardWithMenu
+                        id={draggedItem.id}
+                        title={draggedItem.title}
+                        artists={draggedItem.artists}
+                        artistId={draggedItem.artistId}
+                        artistList={draggedItem.artistList}
+                        coverUrl={draggedItem.coverUrl || viewData.coverUrl}
+                        playlistId={
+                          canEdit ? (decodedId ?? undefined) : undefined
+                        }
+                        playlistItemId={draggedItem.playlistItemId}
+                        playlistTitle={viewData.title}
+                        duration={
+                          draggedItem.durationMs
+                            ? `${Math.floor(draggedItem.durationMs / 60000)}:${String(
+                                Math.floor(
+                                  (draggedItem.durationMs % 60000) / 1000,
+                                ),
+                              ).padStart(2, "0")}`
+                            : undefined
+                        }
+                        durationMs={draggedItem.durationMs}
+                        explicit={draggedItem.explicit}
+                        className="bg-transparent"
+                      />
+                      {isMultiDragging && (
+                        <span className="pointer-events-none absolute -top-[8px] -right-[8px] inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-text-primary px-[8px] text-[12px] font-[600] text-bg-canvas shadow-md tabular-nums">
+                          {selection.selectedCount}
+                        </span>
+                      )}
+                    </div>
                   </FloatingDragCard>
                 )}
               </ListPanel>
+
+              <SelectionActionBar
+                visible={selection.isSelecting}
+                selectedCount={selection.selectedCount}
+                totalCount={visibleTracks.length}
+                busy={reorderingBusy}
+                progressLabel={reorderProgressLabel}
+                canReorder={canReorderList}
+                canMoveUp={canMoveUp}
+                canMoveDown={canMoveDown}
+                onSelectAll={selection.selectAll}
+                onClear={selection.clear}
+                onMoveTop={() => handleMoveSelected("top")}
+                onMoveUp={() => handleMoveSelected("up")}
+                onMoveDown={() => handleMoveSelected("down")}
+                onMoveBottom={() => handleMoveSelected("bottom")}
+                onAddToQueue={handleAddSelectedToQueue}
+                onAddToPlaylist={handleAddSelectedToPlaylist}
+                onRemove={canEdit ? handleRemoveSelected : undefined}
+              />
             </div>
           </div>
         )}

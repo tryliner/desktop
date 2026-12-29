@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useState } from "react";
+import { CheckCircleLine } from "@mingcute/react";
 import SongCard from "./SongCard";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
@@ -6,7 +7,7 @@ import { usePlayerStore } from "../store/playerStore";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 
-import type { TrackArtist } from "@/shared/types";
+import type { Track, TrackArtist } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
 import { cn } from "@/shared/lib";
 
@@ -34,6 +35,10 @@ export interface SongCardWithMenuProps {
   playlistId?: string;
   playlistItemId?: string;
   playlistTitle?: string;
+  track?: Track;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (e: React.MouseEvent) => void;
   onNavigate?: () => void;
   compact?: boolean;
   icon?: React.ReactNode;
@@ -78,6 +83,10 @@ function SongCardWithMenu({
   playlistId,
   playlistItemId,
   playlistTitle,
+  track,
+  selectionMode,
+  selected,
+  onToggleSelect,
   onNavigate,
   compact,
   icon,
@@ -104,7 +113,7 @@ function SongCardWithMenu({
     return 0;
   }, [duration, durationMs]);
 
-  const menuItems = useSongMenuItems({
+  const baseMenuItems = useSongMenuItems({
     id,
     title,
     artists,
@@ -130,6 +139,22 @@ function SongCardWithMenu({
 
   const { t } = useTranslation();
   const { toast } = useToast();
+
+  const menuItems = useMemo(() => {
+    const isTrackItem = searchType === "track" || !searchType;
+    if (!onToggleSelect || !isTrackItem) return baseMenuItems;
+    return [
+      {
+        id: "toggle-select",
+        label: selected
+          ? t("playlist.selection.deselect")
+          : t("playlist.selection.select"),
+        icon: <CheckCircleLine size={15} />,
+        onClick: () => onToggleSelect({} as React.MouseEvent),
+      },
+      ...baseMenuItems,
+    ];
+  }, [baseMenuItems, onToggleSelect, searchType, selected, t]);
   const trackDoubleClickBehavior = usePlayerStore(
     (state) => state.trackDoubleClickBehavior,
   );
@@ -138,7 +163,7 @@ function SongCardWithMenu({
     if (!id) return;
     runTrackDoubleClick(
       trackDoubleClickBehavior,
-      {
+      track ?? {
         id,
         title,
         artists,
@@ -155,6 +180,7 @@ function SongCardWithMenu({
   }, [
     trackDoubleClickBehavior,
     id,
+    track,
     title,
     artists,
     artistId,
@@ -248,6 +274,9 @@ function SongCardWithMenu({
       onGrabStart={onGrabStart}
       trailingAction={trailingAction}
       showSource={showSource}
+      selectionMode={selectionMode}
+      selected={selected}
+      onToggleSelect={onToggleSelect}
     />
   );
 }

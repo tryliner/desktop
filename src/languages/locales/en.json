@@ -211,7 +211,8 @@
     "hidden_hint": "Radio, My Wave and your mixes skip it from now on",
     "recommended_again": "Back in your recommendations",
     "hide_failed": "Couldn't update your recommendations",
-    "users": "Users"
+    "users": "Users",
+    "done": "Done"
   },
   "home": {
     "speedDial": "Speed dial",
@@ -707,7 +708,50 @@
     "likes_empty": "No liked songs yet",
     "likes_load_failed": "Couldn't load your liked songs",
     "load_failed": "Couldn't load this playlist",
-    "load_failed_desc": "Check your connection and try again."
+    "load_failed_desc": "Check your connection and try again.",
+    "selection": {
+      "toggle": "Select tracks",
+      "select": "Select",
+      "deselect": "Deselect",
+      "select_all": "Select all",
+      "deselect_all": "Deselect all",
+      "selected_count_one": "{count} selected",
+      "selected_count_other": "{count} selected",
+      "top": "Top",
+      "bottom": "Bottom",
+      "move_top": "Move to top",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "move_bottom": "Move to bottom"
+    },
+    "batch": {
+      "add_new_only_one": "Add {count} new track",
+      "add_new_only_other": "Add {count} new tracks",
+      "added_tracks_one": "Added {count} track to playlist",
+      "added_tracks_other": "Added {count} tracks to playlist",
+      "added_with_skipped": "Added {added} tracks ({skipped} duplicates skipped)",
+      "adding_progress": "Adding tracks…",
+      "all_duplicates": "All {count} tracks were already in “{playlist}”",
+      "create_with_tracks": "Create a playlist and add {count} tracks in order",
+      "duplicates_all_title_one": "This track is already in “{playlist}”",
+      "duplicates_all_title_other": "All {count} tracks are already in “{playlist}”",
+      "duplicates_some_title": "{duplicates} of {total} tracks are already in “{playlist}”",
+      "failed_load_tracks": "Couldn't load tracks for this release.",
+      "loading_tracks": "Loading tracks…",
+      "partial_add_toast": "Added {added} tracks ({failed} failed)",
+      "partial_failure_summary": "{added} added · {skipped} skipped · {failed} failed",
+      "partial_failure_title_one": "{failed} track couldn't be added",
+      "partial_failure_title_other": "{failed} tracks couldn't be added",
+      "partial_remove_title": "{removed} removed, {failed} couldn't be removed",
+      "partial_remove_toast": "Removed {removed} tracks ({failed} failed)",
+      "remove_tracks_desc": "Remove {count} selected tracks from this playlist?",
+      "removed_tracks_one": "Removed {count} track",
+      "removed_tracks_other": "Removed {count} tracks",
+      "reorder_failed": "Couldn't save the new playlist order",
+      "reordered": "Playlist order updated",
+      "reordering_progress": "Reordering ({done}/{total})…",
+      "retry_failed": "Retry failed ({count})"
+    }
   },
   "search": {
     "placeholder": "Search tracks, artists, albums...",
