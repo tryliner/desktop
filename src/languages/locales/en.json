@@ -1443,6 +1443,19 @@
         "title": "Only pinned playlists",
         "description": "Show only the playlists you pinned. Liked songs always stay."
       }
+    },
+    "main_menu_appearance": {
+      "section": "Main menu background",
+      "wallpaper": "Custom wallpaper",
+      "wallpaper_desc": "Use a PNG, JPG, WebP, animated GIF, or MP4/WebM/MOV video behind the app.",
+      "choose": "Choose",
+      "change": "Change",
+      "remove": "Remove",
+      "loading": "Saving…",
+      "blur": "Background blur",
+      "blur_desc": "Set how soft the main menu background appears.",
+      "dim": "Background dim",
+      "dim_desc": "Darken the wallpaper to keep the app content readable."
     }
   },
   "toast": {
@@ -2050,5 +2063,52 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "wallpaper_frame": {
+    "title": "Wallpaper framing",
+    "description": "Position and zoom the wallpaper across the main window. Animated wallpapers pause while Liner is minimized.",
+    "focusX": "Horizontal position",
+    "focusY": "Vertical position",
+    "zoom": "Zoom",
+    "reset": "Reset framing"
+  },
+  "wallpaper_crop": {
+    "title": "Crop & frame wallpaper",
+    "description": "Drag the image or video to frame it, scroll to zoom, and save when it looks right.",
+    "canvas_label": "Interactive wallpaper crop preview",
+    "drag_hint": "Drag to pan · Scroll to zoom",
+    "preview_effects": "Preview blur & dim",
+    "badge_image": "IMAGE",
+    "badge_gif": "GIF",
+    "badge_video": "VIDEO",
+    "preset_center": "Center",
+    "preset_top": "Top",
+    "preset_bottom": "Bottom",
+    "choose_other": "Choose another file",
+    "apply": "Save wallpaper",
+    "add_video_gif": "Video / GIF",
+    "crop_btn": "Crop",
+    "click_to_crop": "Click to crop",
+    "open_editor": "Open visual crop"
+  },
+  "wallpaper_playlist": {
+    "mode_title": "Wallpaper mode",
+    "mode_desc": "Use a single image/video/GIF or rotate through a background playlist.",
+    "mode_single": "Single",
+    "mode_playlist": "Playlist",
+    "title": "Background playlist",
+    "description": "Add up to {max} PNG, JPG, WebP, or GIF images to cycle automatically behind the app.",
+    "count": "{count} / {max} images",
+    "add_images": "Add images",
+    "add_slot": "Add",
+    "clear": "Clear all",
+    "empty_cta": "Choose up to 15 images for your background playlist",
+    "empty_hint": "Select multiple PNG, JPG, WebP, or GIF files (up to {max})",
+    "interval_title": "Change background every",
+    "interval_desc": "Choose how often the background smoothly crossfades to the next image.",
+    "shuffle_title": "Shuffle playlist order",
+    "shuffle_desc": "Pick a random next image instead of cycling in order.",
+    "move_left": "Move earlier",
+    "move_right": "Move later"
   }
 }

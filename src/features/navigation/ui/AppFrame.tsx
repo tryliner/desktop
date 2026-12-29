@@ -67,11 +67,7 @@ import {
   CreatePlaylistModal,
   useModalStore,
 } from "@/features/library";
-import {
-  SettingsModal,
-  useEffectiveCoverGlow,
-  useMotionPrefsStore,
-} from "@/features/settings";
+import { SettingsModal, useMotionPrefsStore } from "@/features/settings";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
@@ -956,7 +952,6 @@ export default function AppFrame({ children }: AppFrameProps) {
       (document.documentElement.getAttribute("data-theme") === "dark" ||
         (!document.documentElement.getAttribute("data-theme") &&
           window.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
-  const coverGlow = useEffectiveCoverGlow();
 
   return (
     <div
@@ -1024,7 +1019,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                 "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
               )}
             >
-              {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
+              <DynamicBlurBackground isDark={isDark} />
               <div
                 ref={mainScrollRef}
                 className={`relative z-10 h-full ${
