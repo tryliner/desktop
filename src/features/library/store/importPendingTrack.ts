@@ -23,10 +23,16 @@ export function watchPendingTrackAfterImport(
     void (async () => {
       const translate = createTranslatorSync(getStoredLocale());
       try {
-        const { added } = await api.addPlaylistTrack(
+        const { added, duplicates } = await api.addPlaylistTrack(
           playlistId,
           pendingTrack.id,
         );
+        if (duplicates > 0) {
+          showToast(translate("common.track_already_in_playlist"), "error", {
+            description: pendingTrack.title || undefined,
+          });
+          return;
+        }
         if (added === 0) throw new Error("track was rejected");
         notifyLibraryChanged();
         showToast(translate("common.added_to_playlist"), "checkmark", {
