@@ -230,6 +230,7 @@
     "popularPlaylists": "Popular Playlists",
     "dailyMixes": "Your Mixes",
     "dailyMixesSubtitle": "Fresh playlists curated around your favorite artists and genres",
+    "fromYourYoutube": "From your YouTube",
     "load_failed": "Couldn't load your home feed",
     "myWave": "My Wave",
     "myWaveSubtitle": "Tuned to your vibe right now",
@@ -893,6 +894,10 @@
       "sync_library": {
         "title": "Sync library",
         "description": "Show playlists from your YouTube account in the library next to Liner playlists."
+      },
+      "home_feed": {
+        "title": "Show YouTube home feed",
+        "description": "Show recommendations from your YouTube account on the home page."
       },
       "sign_out_with_liner": {
         "title": "Sign out with Liner",

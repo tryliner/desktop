@@ -97,4 +97,11 @@ export {
   isPersonalYoutubeSystemPlaylist,
   type YoutubeAccountPlaylist,
 } from "./account/accountPlaylists";
+export {
+  fetchYoutubeAccountHomeFeed,
+  flattenYoutubeHomeFeed,
+  parseYoutubeHomeFeed,
+  type YoutubeHomeFeedItem,
+  type YoutubeHomeFeedShelf,
+} from "./account/accountHomeFeed";
 export { isAlbumPlaylistId } from "@liner/ytmusic";

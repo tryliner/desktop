@@ -234,6 +234,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   },
   {
     tabId: "Youtube",
+    titleKey: "settings.youtube.home_feed.title",
+    descKey: "settings.youtube.home_feed.description",
+  },
+  {
+    tabId: "Youtube",
     titleKey: "settings.youtube.sign_out_with_liner.title",
     descKey: "settings.youtube.sign_out_with_liner.description",
   },
