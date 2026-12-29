@@ -6,6 +6,7 @@ import { revealThemeChange } from "@/shared/lib";
 import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
 import { ThemePicker, type ThemeMode } from "./ThemePicker";
+import { HomeFeedSection } from "./HomeFeedSection";
 import { useAccentStore } from "../../store/accentStore";
 import { useMotionPrefsStore } from "../../store/motionPrefsStore";
 import { useSidebarPrefsStore } from "@/features/library";
@@ -198,6 +199,7 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
         ) : null}
       </SettingSection>
       <SidebarSection searchQuery={searchQuery} />
+      <HomeFeedSection searchQuery={searchQuery} />
     </div>
   );
 }

@@ -249,6 +249,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     titleKey: "settings.theme.title",
     descKey: "settings.theme.description",
   },
+  {
+    tabId: "Appearance",
+    titleKey: "home_feed.title",
+    descKey: "home_feed.description",
+  },
 
   // Storage
   {
