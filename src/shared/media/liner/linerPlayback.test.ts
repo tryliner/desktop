@@ -9,8 +9,8 @@ vi.mock("@/shared/api/baseUrl", () => ({
 }));
 vi.mock("@/shared/utils/logger", () => ({ log: vi.fn() }));
 
-const r2 = {
-  source: "r2",
+const stored = {
+  source: "liner",
   url: "https://r2.test/tracks/dQw4w9WgXcQ?sig=1",
   expiresAt: "2026-10-31T18:00:00.000Z",
   mimeType: "audio/webm",
@@ -38,8 +38,8 @@ describe("resolveLinerStream", () => {
   });
 
   it("returns the r2 plan", async () => {
-    globalThis.fetch = answer(200, r2);
-    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(r2);
+    globalThis.fetch = answer(200, stored);
+    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(stored);
   });
 
   it("plays from the source on a client plan and asks again next time", async () => {
@@ -67,8 +67,8 @@ describe("resolveLinerStream", () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
 
     vi.setSystemTime(Date.parse("2026-10-31T12:02:01.000Z"));
-    globalThis.fetch = answer(200, r2);
-    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(r2);
+    globalThis.fetch = answer(200, stored);
+    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(stored);
   });
 
   it("plays from the source on an error answer without pausing", async () => {
@@ -79,7 +79,7 @@ describe("resolveLinerStream", () => {
       message: "bad id",
     });
     await expect(resolveLinerStream("bad")).resolves.toBeNull();
-    globalThis.fetch = answer(200, r2);
-    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(r2);
+    globalThis.fetch = answer(200, stored);
+    await expect(resolveLinerStream("dQw4w9WgXcQ")).resolves.toEqual(stored);
   });
 });
