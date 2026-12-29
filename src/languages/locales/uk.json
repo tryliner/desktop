@@ -249,7 +249,13 @@
     "myWaveFamiliarHint": "Здебільшого треки, які ви вже любите",
     "myWaveBalancedHint": "Звична суміш улюбленого й нових знахідок",
     "myWaveFreshHint": "Здебільшого треки, яких ви ще не чули",
-    "myWavePlay": "Слухати"
+    "myWavePlay": "Слухати",
+    "charts": "Чарти Топ-50",
+    "chartsSubtitle": "Найпопулярніші треки за країнами та у світі",
+    "moodPlaylists": "Настрої та вайби",
+    "moodPlaylistsSubtitle": "Випадкові плейлисти під ваш настрій",
+    "genrePlaylists": "За жанрами",
+    "genrePlaylistsSubtitle": "Свіжі мікси різних жанрів та сцен"
   },
   "library": {
     "title": "Бібліотека",
@@ -2130,5 +2136,16 @@
     "kind_playlist": "Плейлист",
     "kind_artist": "Артист",
     "kind_profile": "Профіль"
+  },
+  "discover": {
+    "live_chart": "Чарт",
+    "mood_mix": "Мікс настрою",
+    "genre_mix": "Жанровий мікс",
+    "random_mix": "Випадковий мікс",
+    "new_mix": "Новий мікс",
+    "roll_new_mix": "Згенерувати новий випадковий мікс",
+    "save_as_playlist": "Зберегти як плейлист",
+    "moods_and_genres": "Швидкі мікси за настроєм і жанрами",
+    "random_mix_hint": "Натисніть, щоб згенерувати"
   }
 }

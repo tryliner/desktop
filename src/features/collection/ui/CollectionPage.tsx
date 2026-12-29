@@ -19,12 +19,19 @@ import {
   CheckLine,
   More1Fill,
   PlaylistLine,
+  Refresh1Line,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
 import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { preloadCoverArt } from "@/features/covers/lib/coverArt";
+import {
+  DiscoverCover,
+  isDiscoverPlaylistId,
+  nextSeedIdForDiscover,
+} from "@/features/discover";
+import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { playerEngine } from "@/features/player";
 import { ArtistAvatar } from "@/features/artist";
 import { AnimatePresence, motion } from "framer-motion";
@@ -48,7 +55,11 @@ import { useModalStore } from "@/features/library";
 import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import { useCollection } from "../hooks/useCollection";
-import { readCollectionPreview } from "../lib/collectionPreview";
+import {
+  collectionPath,
+  collectionPreviewState,
+  readCollectionPreview,
+} from "../lib/collectionPreview";
 import {
   useTrackSearch,
   TrackSearchField,
@@ -64,6 +75,7 @@ function CollectionContent() {
   const type = typeParam === "playlist" ? "playlist" : "album";
   const id = searchParams.get("id");
   const { t } = useTranslation();
+  const navigate = useStableNavigate();
 
   const location = useLocation();
   const preview = readCollectionPreview(location.state);
@@ -93,8 +105,27 @@ function CollectionContent() {
     (type === "playlist" &&
       (decodedId.startsWith("daily-mix") ||
         decodedId.startsWith("mix-") ||
+        decodedId.startsWith("daily_mix") ||
         (id && (id.startsWith("daily-mix") || id.startsWith("mix-"))))),
   );
+  const isDiscoverPlaylist = Boolean(
+    data?.isGeneratedMix ||
+    (type === "playlist" && isDiscoverPlaylistId(decodedId)),
+  );
+  const isGeneratedPlaylist = isDailyMix || isDiscoverPlaylist;
+
+  const handleRegenerateMix = useCallback(() => {
+    if (!decodedId || !data) return;
+    const nextId = nextSeedIdForDiscover(decodedId);
+    if (!nextId) return;
+    navigate(
+      collectionPath("playlist", nextId),
+      collectionPreviewState({
+        title: data.title,
+        subtitle: data.description || data.author,
+      }),
+    );
+  }, [data, decodedId, navigate]);
 
   const { data: savedAlbums } = useExternalItems("album");
   const { data: savedPlaylists } = useExternalItems("playlist");
@@ -335,7 +366,13 @@ function CollectionContent() {
                 <CoverBanner
                   colorSource={data.coverUrl}
                   artwork={
-                    data.coverUrl ? (
+                    data.discoverMeta ? (
+                      <DiscoverCover
+                        meta={data.discoverMeta}
+                        coverUrl={data.coverUrl || undefined}
+                        className="h-full w-full rounded-none"
+                      />
+                    ) : data.coverUrl ? (
                       <CoverImage
                         src={data.coverUrl}
                         alt={data.title}
@@ -431,6 +468,17 @@ function CollectionContent() {
                       >
                         <LuShuffle size={18} />
                       </Button>
+                      {data.canRegenerate && (
+                        <Button
+                          variant="secondary"
+                          onClick={handleRegenerateMix}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[18px] text-text-primary`}
+                          title={t("discover.new_mix") || "New mix"}
+                        >
+                          <Refresh1Line size={16} />
+                          <span>{t("discover.new_mix") || "New mix"}</span>
+                        </Button>
+                      )}
                     </>
                   }
                   trailingActions={
@@ -452,7 +500,7 @@ function CollectionContent() {
                         disabled={!data || data.tracks.length === 0}
                         className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[22px] ${
                           // optical centring: with three icon buttons beside it the label reads 1px right
-                          !isDailyMix ? "[&>*]:-translate-x-px" : ""
+                          !isGeneratedPlaylist ? "[&>*]:-translate-x-px" : ""
                         }`}
                       >
                         <AnimatePresence mode="wait">
@@ -488,7 +536,7 @@ function CollectionContent() {
                         sort={sort}
                         disabled={!data || data.tracks.length < 2}
                       />
-                      {!isDailyMix &&
+                      {!isGeneratedPlaylist &&
                         (canSaveToLibrary || !isPersonalYoutube) && (
                           <DropdownMenu
                             trigger={

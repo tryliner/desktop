@@ -8,13 +8,21 @@ import {
 import { playerRuntime } from "./playerRuntime";
 import {
   isDailyMixContext,
-  RADIO_QUEUE_SIZE,
-  WAVE_CONTEXT_PREFIX,
+  MY_WAVE_CONTEXT_ID,
   isRadioContext,
   isWaveContext,
+  shouldRefillMyWave,
   shouldRefillRadio,
-  similarBatchSize,
 } from "./radioMode";
+import {
+  freshRecommendations,
+  spaceArtists,
+} from "@/shared/utils/recommendationOrder";
+import {
+  generateMyWaveBatch,
+  resolveWaveSeedForArtist,
+} from "@/features/wave/myWaveEngine";
+import { useMyWaveStore, type WaveBalance } from "@/features/wave/myWaveStore";
 import {
   LazyShuffle,
   SHUFFLE_REFILL_AT,
@@ -75,13 +83,30 @@ const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
 export { usePlayerStore, type PlayerStatus, type RepeatMode, type PlayerState };
 
-function shuffleArray<T>(array: T[]): T[] {
+function shuffleArray(
+  array: Track[],
+  previous: readonly Track[] = [],
+): Track[] {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
-  return result;
+  return spaceArtists(result, previous);
+}
+
+function newRadioWaveId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `wave-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function toWaveBalance(
+  discovery?: WaveOptions["discovery"] | WaveBalance,
+): WaveBalance | undefined {
+  if (discovery === "familiar" || discovery === "balanced") return discovery;
+  if (discovery === "fresh" || discovery === "discovery") return "discovery";
+  return undefined;
 }
 
 function restoreOriginalRelativeOrder<T>(
@@ -385,7 +410,6 @@ export function withoutUnavailable(
 
 class PlayerEngine {
   private sessionId = 0;
-  private waveOptions: Pick<WaveOptions, "style" | "discovery"> = {};
   private lyricsLoadToken = 0;
   private lyricsAbort: AbortController | null = null;
   private currentLyricsTrackId: string | null = null;
@@ -394,8 +418,14 @@ class PlayerEngine {
   private playlistSource: PlaylistSource | null = null;
   private history = new PlaybackHistoryRecorder();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
+  private radioWaveId: string | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
-  private radioFetchInFlight: Promise<void> | null = null;
+  private radioFetchInFlight: { key: string; promise: Promise<void> } | null =
+    null;
+  private waveRefillInFlight: {
+    waveId: string;
+    promise: Promise<void>;
+  } | null = null;
   private consecutiveAutoSkips = 0;
   private lastPreloadKey: string | null = null;
   private inFlightLyricsPrefetches = new Map<string, Promise<void>>();
@@ -566,6 +596,7 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
+    this.radioWaveId = newRadioWaveId();
 
     if (context !== undefined) {
       store.setPlaybackContext(context);
@@ -600,7 +631,7 @@ class PlayerEngine {
       source.shuffle = new LazyShuffle(nextQueue.length, nextIndex);
       finalQueue = [
         nextQueue[nextIndex] ?? track,
-        ...drawShuffled(source, SHUFFLE_WINDOW),
+        ...drawShuffled(source, SHUFFLE_WINDOW, [track]),
       ];
       finalIndex = 0;
       this.originalUpcomingQueue = [];
@@ -614,7 +645,7 @@ class PlayerEngine {
       const upcoming = nextQueue.slice(nextIndex + 1);
 
       this.originalUpcomingQueue = [...upcoming];
-      const shuffledUpcoming = shuffleArray(upcoming);
+      const shuffledUpcoming = shuffleArray(upcoming, [selectedTrackItem]);
 
       finalQueue = [...played, selectedTrackItem, ...shuffledUpcoming];
       finalIndex = nextIndex;
@@ -674,7 +705,10 @@ class PlayerEngine {
       };
       this.playlistSource = source;
       this.originalUpcomingQueue = [];
-      finalQueue = [seedTrack, ...drawShuffled(source, SHUFFLE_WINDOW)];
+      finalQueue = [
+        seedTrack,
+        ...drawShuffled(source, SHUFFLE_WINDOW, [seedTrack]),
+      ];
     } else {
       const remaining = [
         ...tracks.slice(0, seedIndex),
@@ -682,7 +716,7 @@ class PlayerEngine {
       ];
       this.playlistSource = null;
       this.originalUpcomingQueue = [...remaining];
-      finalQueue = [seedTrack, ...shuffleArray(remaining)];
+      finalQueue = [seedTrack, ...shuffleArray(remaining, [seedTrack])];
     }
 
     store.setShuffle(true);
@@ -695,6 +729,7 @@ class PlayerEngine {
 
     this.sessionId += 1;
     const mySession = this.sessionId;
+    this.radioWaveId = newRadioWaveId();
 
     store.setQueue(finalQueue);
     store.setCurrentTrack(seedTrack, 0);
@@ -710,45 +745,91 @@ class PlayerEngine {
   }
 
   public async startWave(
-    options: Pick<WaveOptions, "style" | "discovery"> = {},
+    options: Pick<WaveOptions, "style" | "discovery"> & {
+      styleArtist?: string | null;
+      balance?: WaveBalance;
+    } = {},
   ): Promise<{ ok: true } | { ok: false; code?: string }> {
+    const waveStore = useMyWaveStore.getState();
+    const balance =
+      options.balance ?? toWaveBalance(options.discovery) ?? waveStore.balance;
+    if (balance !== waveStore.balance) {
+      waveStore.setBalance(balance);
+    }
+
     const store = usePlayerStore.getState();
     this.sessionId += 1;
     const mySession = this.sessionId;
-    let items: ApiRadioTrack[];
+    this.radioFetchInFlight = null;
+    this.waveRefillInFlight = null;
+    this.radioWaveId = newRadioWaveId();
+    const waveId = this.radioWaveId;
+
+    waveStore.setLoading(true, null);
+
     try {
-      items = (await api.getWave({ ...options, k: 20 })).items;
-    } catch (error) {
+      const seedTrack = options.styleArtist
+        ? await resolveWaveSeedForArtist(options.styleArtist)
+        : null;
+      const batch = await generateMyWaveBatch({
+        balance,
+        batchSize: 20,
+        waveId,
+        seedTrack,
+      });
+      if (mySession !== this.sessionId) {
+        useMyWaveStore.getState().setLoading(false, null);
+        return { ok: false };
+      }
+      const queue = batch.tracks.filter((t) => !isHiddenTrack(t));
+      const first = queue[0];
+      if (!first) {
+        useMyWaveStore.getState().setLoading(false, "empty");
+        return { ok: false };
+      }
+
+      store.setPlaybackContext(MY_WAVE_CONTEXT_ID);
+      if (store.repeat === "all") store.setRepeat("off");
+      if (store.shuffle) store.setShuffle(false);
+      store.setPlaybackContextCover(first.coverUrl ?? null);
+      this.masterPlaylist = [...queue];
+      this.originalUpcomingQueue = [];
+      this.playlistSource = null;
+
+      store.setQueue(queue);
+      store.setCurrentTrack(first, 0);
+      store.setPosition(0);
+      store.setDuration(first.durationMs ?? 0);
+      store.setStatus("loading", null);
+      useMyWaveStore.getState().setLoading(false, null);
+
+      if (playerRuntime) {
+        void playerRuntime.loadAndPlay(first);
+      }
+
       log(
-        "yellow",
-        "radio",
-        `my wave failed: ${error instanceof Error ? error.message : String(error)}`,
+        "green",
+        "wave",
+        `started My Wave (${balance}) with ${queue.length} tracks (${batch.familiarCount} familiar, ${batch.discoveryCount} discovery)`,
       );
+      this.maybeExtendQueue(mySession, first.id, 0, queue.length);
+      return { ok: true };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log("yellow", "wave", `failed to start My Wave: ${message}`);
+      useMyWaveStore.getState().setLoading(false, message);
       return {
         ok: false,
         code: error instanceof ApiError ? error.code : undefined,
       };
     }
-    if (mySession !== this.sessionId) return { ok: false };
-    const queue = items.map(toClientTrack).filter((t) => !isHiddenTrack(t));
-    const first = queue[0];
-    if (!first) return { ok: false };
+  }
 
-    this.waveOptions = options;
-    store.setPlaybackContext(`${WAVE_CONTEXT_PREFIX}${crypto.randomUUID()}`);
-    if (store.repeat === "all") store.setRepeat("off");
-    if (store.shuffle) store.setShuffle(false);
-    store.setPlaybackContextCover(first.coverUrl ?? null);
-    store.setQueue(queue);
-    this.originalUpcomingQueue = [];
-    this.playlistSource = null;
-    store.setCurrentTrack(first, 0);
-    store.setPosition(0);
-    store.setDuration(first.durationMs ?? 0);
-    store.setStatus("loading", null);
-    if (playerRuntime) void playerRuntime.loadAndPlay(first);
-    log("green", "radio", `started my wave with ${queue.length} tracks`);
-    return { ok: true };
+  public async startMyWave(options?: {
+    balance?: WaveBalance;
+  }): Promise<boolean> {
+    const result = await this.startWave(options);
+    return result.ok;
   }
 
   public async startRadioStation(track: Track): Promise<void> {
@@ -756,6 +837,8 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     this.sessionId += 1;
     const mySession = this.sessionId;
+    this.radioFetchInFlight = null;
+    this.radioWaveId = newRadioWaveId();
 
     store.setPlaybackContext(`radio:${track.id}`);
     // a station never loops back to its first track
@@ -776,17 +859,31 @@ class PlayerEngine {
     }
 
     try {
-      const batch = RADIO_QUEUE_SIZE - 1;
-      const response = await api.getRadio(track.id, { k: batch });
+      const response = await api.getRadio(track.id, { k: 40 });
       if (mySession !== this.sessionId) return;
-      const additions = response.items
-        .map(toClientTrack)
-        .filter((item) => item.id !== track.id && !isHiddenTrack(item));
+      const latestStore = usePlayerStore.getState();
+      const existing = latestStore.queue;
+      const additions = spaceArtists(
+        freshRecommendations(
+          response.items.map(toClientTrack),
+          existing,
+        ).filter((item) => !isHiddenTrack(item)),
+        existing,
+      ).slice(0, 20);
 
       if (additions.length > 0) {
-        const latestStore = usePlayerStore.getState();
-        const updatedQueue = [track, ...additions];
-        latestStore.setQueue(updatedQueue);
+        if (latestStore.shuffle) {
+          this.originalUpcomingQueue = [
+            ...existing.slice(latestStore.currentIndex + 1),
+            ...additions,
+          ];
+        }
+        latestStore.setQueue([
+          ...existing,
+          ...(latestStore.shuffle
+            ? shuffleArray(additions, existing)
+            : additions),
+        ]);
         const sample = additions
           .slice(0, 3)
           .map((t) => `"${t.title}" by ${t.artists || "Unknown"}`)
@@ -886,10 +983,35 @@ class PlayerEngine {
 
     if (
       nextIndex === null &&
-      isRadioContext(store.playbackContext) &&
+      isWaveContext(store.playbackContext) &&
       store.currentTrack
     ) {
-      // radio ran dry (refill not back yet / failed earlier): fetch now and carry on
+      const lengthBefore = store.queue.length;
+      const waitSession = this.sessionId;
+      store.setStatus("loading", null);
+      if (this.radioAppendTimeout) {
+        clearTimeout(this.radioAppendTimeout);
+        this.radioAppendTimeout = null;
+      }
+      await this.appendMyWaveTracks(waitSession);
+      if (
+        waitSession !== this.sessionId ||
+        usePlayerStore.getState().status !== "loading"
+      )
+        return;
+      if (usePlayerStore.getState().queue.length > lengthBefore) {
+        await this.skipNext(isAutoEnd);
+        return;
+      }
+    }
+
+    if (
+      nextIndex === null &&
+      (isRadioContext(store.playbackContext) || continuesWithSimilar(store)) &&
+      !isLocalTrackId(store.currentTrack?.id) &&
+      store.currentTrack
+    ) {
+      // radio or autoplay-similar ran dry: fetch now and carry on
       const lengthBefore = store.queue.length;
       const waitSession = this.sessionId;
       store.setStatus("loading", null);
@@ -898,7 +1020,11 @@ class PlayerEngine {
         this.radioAppendTimeout = null;
       }
       await this.appendSimilarTracksForSeed(waitSession, store.currentTrack.id);
-      if (waitSession !== this.sessionId) return;
+      if (
+        waitSession !== this.sessionId ||
+        usePlayerStore.getState().status !== "loading"
+      )
+        return;
       if (usePlayerStore.getState().queue.length > lengthBefore) {
         await this.skipNext(isAutoEnd);
         return;
@@ -1097,7 +1223,7 @@ class PlayerEngine {
 
       if (enabled) {
         this.originalUpcomingQueue = [...upcoming];
-        const shuffledUpcoming = shuffleArray(upcoming);
+        const shuffledUpcoming = shuffleArray(upcoming, [current]);
         store.setQueue([...played, current, ...shuffledUpcoming]);
       } else {
         const referenceList =
@@ -1212,6 +1338,8 @@ class PlayerEngine {
       this.radioAppendTimeout = null;
     }
     this.radioFetchInFlight = null;
+    this.waveRefillInFlight = null;
+    this.radioWaveId = null;
     this.lyricsAbort?.abort();
     this.lyricsAbort = null;
     this.lyricsLoadToken += 1;
@@ -1268,7 +1396,11 @@ class PlayerEngine {
     if (enabled) {
       source.shuffle = new LazyShuffle(source.tracks.length, at);
       usePlayerStore.setState({
-        queue: [current, ...extras, ...drawShuffled(source, SHUFFLE_WINDOW)],
+        queue: [
+          current,
+          ...extras,
+          ...drawShuffled(source, SHUFFLE_WINDOW, [current, ...extras]),
+        ],
         currentIndex: 0,
       });
     } else {
@@ -1303,7 +1435,7 @@ class PlayerEngine {
     if (ahead > SHUFFLE_REFILL_AT) return;
     store.setQueue([
       ...store.queue,
-      ...drawShuffled(source, SHUFFLE_REFILL_CHUNK),
+      ...drawShuffled(source, SHUFFLE_REFILL_CHUNK, store.queue),
     ]);
   }
 
@@ -1313,7 +1445,7 @@ class PlayerEngine {
     const store = usePlayerStore.getState();
     store.setQueue([
       ...store.queue,
-      ...drawShuffled(source, source.shuffle.remaining),
+      ...drawShuffled(source, source.shuffle.remaining, store.queue),
     ]);
   }
 
@@ -1532,7 +1664,7 @@ class PlayerEngine {
     return null;
   }
 
-  /** queue refill trigger: radio refills early (one track left), autoplay-similar on the last track */
+  /** queue refill trigger: My Wave refills at 3 left, radio at 1 left, autoplay-similar on the last track */
   private maybeExtendQueue(
     session: number,
     seedTrackId: string,
@@ -1540,13 +1672,87 @@ class PlayerEngine {
     queueLength: number,
   ): void {
     this.refillShuffleWindow();
-    const length = Math.max(
-      queueLength,
-      usePlayerStore.getState().queue.length,
-    );
-    const radio = isRadioContext(usePlayerStore.getState().playbackContext);
+    const state = usePlayerStore.getState();
+    const length = Math.max(queueLength, state.queue.length);
+    if (isWaveContext(state.playbackContext)) {
+      if (shouldRefillMyWave(length, index)) {
+        this.scheduleAppendMyWave(session);
+      }
+      return;
+    }
+    const radio = isRadioContext(state.playbackContext);
     const due = radio ? shouldRefillRadio(length, index) : index === length - 1;
     if (due) this.scheduleAppendSimilarTracks(session, seedTrackId);
+  }
+
+  private scheduleAppendMyWave(session: number): void {
+    if (this.radioAppendTimeout) {
+      clearTimeout(this.radioAppendTimeout);
+      this.radioAppendTimeout = null;
+    }
+
+    this.radioAppendTimeout = setTimeout(() => {
+      void this.appendMyWaveTracks(session);
+    }, 300);
+  }
+
+  private appendMyWaveTracks(session: number): Promise<void> {
+    const state = usePlayerStore.getState();
+    if (!isWaveContext(state.playbackContext)) return Promise.resolve();
+    if (!this.radioWaveId) this.radioWaveId = newRadioWaveId();
+    const waveId = this.radioWaveId;
+    if (this.waveRefillInFlight?.waveId === waveId) {
+      return this.waveRefillInFlight.promise;
+    }
+    const run = this.fetchAndAppendMyWaveTracks(session, waveId).finally(() => {
+      if (this.waveRefillInFlight?.promise === run) {
+        this.waveRefillInFlight = null;
+      }
+    });
+    this.waveRefillInFlight = { waveId, promise: run };
+    return run;
+  }
+
+  private async fetchAndAppendMyWaveTracks(
+    _session: number,
+    waveId: string,
+  ): Promise<void> {
+    const startState = usePlayerStore.getState();
+    if (!isWaveContext(startState.playbackContext)) return;
+    try {
+      const batch = await generateMyWaveBatch({
+        currentQueue: startState.queue,
+        seedTrack: startState.currentTrack,
+        batchSize: 16,
+        waveId,
+      });
+      const latest = usePlayerStore.getState();
+      if (
+        !isWaveContext(latest.playbackContext) ||
+        this.radioWaveId !== waveId
+      ) {
+        return;
+      }
+      const existingIds = new Set(latest.queue.map((t) => t.id));
+      const additions = batch.tracks.filter(
+        (t) => !existingIds.has(t.id) && !isHiddenTrack(t),
+      );
+      if (additions.length === 0) return;
+
+      log(
+        "green",
+        "wave",
+        `refilled My Wave with ${additions.length} tracks (${batch.familiarCount} familiar, ${batch.discoveryCount} discovery)`,
+      );
+      latest.setQueue([...latest.queue, ...additions]);
+      this.preloadNextTrack(usePlayerStore.getState());
+    } catch (error) {
+      log(
+        "yellow",
+        "wave",
+        `My Wave refill failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private scheduleAppendSimilarTracks(
@@ -1567,13 +1773,21 @@ class PlayerEngine {
     session: number,
     seedTrackId: string,
   ): Promise<void> {
-    if (this.radioFetchInFlight) return this.radioFetchInFlight;
+    if (session !== this.sessionId) return Promise.resolve();
+    const key = isRadioContext(usePlayerStore.getState().playbackContext)
+      ? (this.radioWaveId ?? String(session))
+      : String(session);
+    if (this.radioFetchInFlight?.key === key) {
+      return this.radioFetchInFlight.promise;
+    }
     const run = this.fetchAndAppendSimilarTracks(session, seedTrackId).finally(
       () => {
-        if (this.radioFetchInFlight === run) this.radioFetchInFlight = null;
+        if (this.radioFetchInFlight?.promise === run) {
+          this.radioFetchInFlight = null;
+        }
       },
     );
-    this.radioFetchInFlight = run;
+    this.radioFetchInFlight = { key, promise: run };
     return run;
   }
 
@@ -1592,52 +1806,61 @@ class PlayerEngine {
       .map((track) => track.id)
       .filter((id) => !isLocalTrackId(id));
 
-    const batch = similarBatchSize(currentState.queue.length);
-    let items: ApiRadioTrack[];
-    let source: RadioSource;
-    try {
-      if (isWaveContext(currentState.playbackContext)) {
-        items = (
-          await api.getWave({
-            ...this.waveOptions,
-            exclude: historyIds.slice(-300),
-            k: batch,
-          })
-        ).items;
-        source = "liner";
-      } else {
-        const response = await api.getRadio(seedTrackId, {
-          history: historyIds.slice(-20),
-          k: batch,
+    if (!this.radioWaveId) this.radioWaveId = newRadioWaveId();
+    const waveId = this.radioWaveId;
+
+    const alternate = radio
+      ? currentState.queue
+          .slice(-4)
+          .reverse()
+          .find(
+            (track) => track.id !== seedTrackId && !isLocalTrackId(track.id),
+          )
+      : undefined;
+    const seeds = alternate ? [seedTrackId, alternate.id] : [seedTrackId];
+
+    let additions: Track[] = [];
+    let source: RadioSource = "liner";
+    for (const seed of seeds) {
+      let items: ApiRadioTrack[];
+      try {
+        const response = await api.getRadio(seed, {
+          history: historyIds,
+          k: 40,
         });
         items = response.items;
         source = response.source;
+      } catch (error) {
+        log(
+          "yellow",
+          "radio",
+          `similar tracks fetch failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return;
       }
-    } catch (error) {
-      log(
-        "yellow",
-        "radio",
-        `similar tracks fetch failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return;
+
+      const latest = usePlayerStore.getState();
+      if (
+        radio
+          ? latest.playbackContext !== startContext ||
+            this.radioWaveId !== waveId
+          : session !== this.sessionId || !continuesWithSimilar(latest)
+      ) {
+        return;
+      }
+
+      additions = spaceArtists(
+        freshRecommendations(items.map(toClientTrack), latest.queue).filter(
+          (track) => !isHiddenTrack(track),
+        ),
+        latest.queue,
+      ).slice(0, 20);
+      if (additions.length > 0) break;
     }
 
-    const state = usePlayerStore.getState();
-    // radio: still valid while the same station plays (skipping within it is fine);
-    // anything else: only for the exact track session that asked
-    if (
-      radio
-        ? state.playbackContext !== startContext
-        : session !== this.sessionId
-    )
-      return;
-    if (!radio && !continuesWithSimilar(state)) return;
-
-    const queuedIds = new Set(state.queue.map((track) => track.id));
-    const additions = items
-      .map(toClientTrack)
-      .filter((track) => !queuedIds.has(track.id) && !isHiddenTrack(track));
     if (additions.length === 0) return;
+
+    const state = usePlayerStore.getState();
 
     const sample = additions
       .slice(0, 3)

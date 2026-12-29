@@ -23,9 +23,17 @@ function DailyMixCard({ mix, index }: DailyMixCardProps) {
     handleClick,
   } = useDailyMixActions(mix);
 
-  const subtitleText = mix.clusterArtists.join(", ");
+  const subtitleText =
+    (mix.clusterArtists && mix.clusterArtists.length > 0
+      ? mix.clusterArtists.join(", ")
+      : mix.description) || "";
 
-  const mixNumber = mix.title.match(/\d+/)?.[0] ?? String((index ?? 0) + 1);
+  const digitMatch = mix.title.match(/\d+/);
+  const mixNumber = digitMatch?.[0] ?? String((index ?? 0) + 1);
+  const namedLabel =
+    !digitMatch && mix.id.startsWith("mix-")
+      ? mix.title.replace(/\bmix\b/i, "").trim() || mix.title
+      : undefined;
 
   return (
     <div
@@ -38,6 +46,7 @@ function DailyMixCard({ mix, index }: DailyMixCardProps) {
       <DailyMixCover
         coverUrl={mix.coverUrl}
         mixNumber={mixNumber}
+        mixLabel={namedLabel}
         imageLoaded={imageLoaded}
         onLoad={() => setImageLoaded(true)}
       />

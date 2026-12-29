@@ -3,6 +3,10 @@ import { ApiError } from "../apiError";
 import { request } from "../http/request";
 import { rememberRadioOrigin } from "../radioOrigin";
 import { withCatalogTracks } from "../catalogTracks";
+import {
+  recommendationHistory,
+  recommendationHistoryOwner,
+} from "../recentRecommendationHistory";
 import { log } from "@/shared/utils/logger";
 import type {
   AlbumDetails,
@@ -38,9 +42,16 @@ export const catalogApi = {
     options?: { history?: string[]; k?: number },
   ): Promise<RadioResult> {
     const history = new Set(options?.history ?? []);
-    const keep = (response: RadioResponse): RadioResponse => ({
-      items: response.items.filter((item) => !history.has(item.id)),
-    });
+    const recent = recommendationHistory.recent(recommendationHistoryOwner());
+    const keep = (response: RadioResponse): RadioResponse => {
+      const available = response.items.filter((item) => !history.has(item.id));
+      return {
+        items: [
+          ...available.filter((item) => !recent.has(item.id)),
+          ...available.filter((item) => recent.has(item.id)),
+        ],
+      };
+    };
     const startedAt = performance.now();
     const fromFallback = (reason: string): Promise<RadioResult> =>
       clientCatalog

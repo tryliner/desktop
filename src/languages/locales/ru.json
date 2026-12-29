@@ -249,7 +249,13 @@
     "myWaveFamiliarHint": "В основном треки, которые вы уже любите",
     "myWaveBalancedHint": "Привычная смесь любимого и новых находок",
     "myWaveFreshHint": "В основном треки, которых вы ещё не слышали",
-    "myWavePlay": "Слушать"
+    "myWavePlay": "Слушать",
+    "charts": "Чарты Топ-50",
+    "chartsSubtitle": "Самые популярные треки по странам и во всём мире",
+    "moodPlaylists": "Настроения и вайбы",
+    "moodPlaylistsSubtitle": "Случайные плейлисты под ваше настроение",
+    "genrePlaylists": "По жанрам",
+    "genrePlaylistsSubtitle": "Свежие миксы разных жанров и сцен"
   },
   "library": {
     "title": "Библиотека",
@@ -2156,5 +2162,32 @@
     "kind_playlist": "Плейлист",
     "kind_artist": "Артист",
     "kind_profile": "Профиль"
+  },
+  "discover": {
+    "live_chart": "Чарт",
+    "mood_mix": "Микс настроения",
+    "genre_mix": "Жанровый микс",
+    "random_mix": "Случайный микс",
+    "new_mix": "Новый микс",
+    "roll_new_mix": "Собрать новый микс",
+    "moods_and_genres": "Быстрые миксы по настроению и жанрам",
+    "random_mix_hint": "Нажмите, чтобы собрать",
+    "save_as_playlist": "Сохранить как плейлист"
+  },
+  "wave": {
+    "subtitle": "Бесконечный поток на основе любимых треков и истории прослушиваний",
+    "based_on_artists": "На основе {artists} и похожих исполнителей",
+    "cold_start_subtitle": "Свежие треки для старта твоей персональной волны",
+    "live": "В эфире",
+    "play": "Запустить Мою волну",
+    "pause": "Пауза",
+    "refresh": "Обновить волну",
+    "balance_label": "Баланс открытий",
+    "balance": {
+      "familiar": "Знакомое",
+      "balanced": "Баланс",
+      "discovery": "Новое"
+    },
+    "load_failed": "Не удалось загрузить Мою волну"
   }
 }
