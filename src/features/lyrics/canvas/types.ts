@@ -1,4 +1,6 @@
 export type LineAlign = "start" | "end" | "center";
+export type LyricsMotionMode = "smooth" | "bounce" | "fade";
+export type { LyricsStyleId } from "./styles/catalog";
 
 export interface LyricToken {
   text: string;
@@ -49,6 +51,7 @@ export interface LineLayout {
 
 export interface LyricsTypography {
   family: string;
+  color?: string;
   size: number;
   weight: number;
   lineHeight: number;

@@ -44,7 +44,17 @@ export function paintLine(frame: SceneFrame, layout: LineLayout) {
       );
       return;
     }
-    drawLine(ctx, layout, top, timeMs, scene.typography, dpr, now, scene.timed);
+    drawLine(
+      ctx,
+      layout,
+      top,
+      timeMs,
+      scene.typography,
+      dpr,
+      now,
+      scene.timed,
+      scene.lyricsMotion,
+    );
   };
 }
 

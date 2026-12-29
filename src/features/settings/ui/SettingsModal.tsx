@@ -249,6 +249,21 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     titleKey: "settings.theme.title",
     descKey: "settings.theme.description",
   },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.lyrics_appearance.style",
+    descKey: "settings.lyrics_appearance.style_desc",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.lyrics_appearance.motion",
+    descKey: "settings.lyrics_appearance.motion_desc",
+  },
+  {
+    tabId: "Appearance",
+    titleKey: "settings.lyrics_appearance.opacity",
+    descKey: "settings.lyrics_appearance.opacity_desc",
+  },
 
   // Storage
   {

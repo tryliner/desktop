@@ -6,7 +6,11 @@ import { Notch } from "@/shared/ui";
 import { FullscreenTopNotch } from "./FullscreenTopNotch";
 import { LyricsNotchStatus } from "./LyricsNotchStatus";
 import { FullscreenFrameGlass } from "./FullscreenFrameGlass";
-import { useLyricsStore, LyricsNotchControls } from "@/features/lyrics";
+import {
+  useLyricsStore,
+  LyricsNotchControls,
+  LyricsStyleNotchButton,
+} from "@/features/lyrics";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlayerUiElements } from "./PlayerUiElements";
 import { DownLine } from "@mingcute/react";
@@ -186,6 +190,7 @@ export function FullscreenPlayer({
                 {showLyricsControls && (
                   <LyricsNotchControls hasLyrics={hasLyrics} />
                 )}
+                {hasLyrics && <LyricsStyleNotchButton />}
                 {isLyricsLoading && <LyricsNotchStatus kind="loading" />}
                 {isLyricsMissing && (
                   <LyricsNotchStatus
