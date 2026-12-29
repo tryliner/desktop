@@ -1,0 +1,86 @@
+[
+  {
+    "id": "myWave",
+    "label": "My Wave",
+    "description": "Personalized continuous music station.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "charts",
+    "label": "Top 50 charts",
+    "description": "Global and regional Top 50 song charts.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "moodPlaylists",
+    "label": "Mood mixes",
+    "description": "Generated playlists for different moods.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "genrePlaylists",
+    "label": "Genre mixes",
+    "description": "Generated playlists for different genres.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "dailyMixes",
+    "label": "Daily Mixes",
+    "description": "Personalized daily mixes with expanded track lists.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "lyricsPopup",
+    "label": "Lyrics overlay",
+    "description": "Floating lyrics, playback controls, effects and audio controls.",
+    "target": "LyricsPopup",
+    "defaultEnabled": true
+  },
+  {
+    "id": "wallpaper",
+    "label": "Custom wallpaper",
+    "description": "Image, GIF and video backgrounds with blur and framing.",
+    "target": "Appearance",
+    "defaultEnabled": true
+  },
+  {
+    "id": "localMusic",
+    "label": "Local music",
+    "description": "Local music library and imports.",
+    "target": "Local",
+    "defaultEnabled": true
+  },
+  {
+    "id": "discography",
+    "label": "Artist discography",
+    "description": "Full artist release lists with album and single filters.",
+    "target": "Home",
+    "defaultEnabled": true
+  },
+  {
+    "id": "playlistTools",
+    "label": "Playlist tools",
+    "description": "Bulk track selection and whole-album playlist actions.",
+    "target": "Library",
+    "defaultEnabled": true
+  },
+  {
+    "id": "tray",
+    "label": "Minimize to tray",
+    "description": "Keep Liner in the tray when minimizing or closing.",
+    "target": "Appearance",
+    "defaultEnabled": true
+  },
+  {
+    "id": "sleepTimer",
+    "label": "Sleep timer",
+    "description": "Stop playback after a duration or the current track.",
+    "target": "Playback",
+    "defaultEnabled": true
+  }
+]

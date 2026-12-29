@@ -28,7 +28,8 @@
     "electron:build:linux": "tsc -b && vite build && electron-builder --linux",
     "electron:build:win": "tsc -b && vite build && electron-builder --win",
     "electron:build:staging": "tsc -b && vite build --mode staging && electron-builder --win --publish never -c.appId=com.hkamori.liner.staging -c.productName=\"Liner Staging\" -c.nsis.shortcutName=\"Liner Staging\"",
-    "electron:build:mac": "tsc -b && vite build && electron-builder --mac"
+    "electron:build:mac": "tsc -b && vite build && electron-builder --mac",
+    "extensions:package": "node scripts/extensions/package.mjs"
   },
   "build": {
     "appId": "com.hkamori.liner",
@@ -56,6 +57,12 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "scripts/extensions/install.ps1",
+        "to": "extensions/install.ps1"
+      }
     ],
     "linux": {
       "executableName": "liner",

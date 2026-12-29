@@ -81,6 +81,15 @@ export interface LinerElectronApi {
   isFullScreen: () => Promise<boolean>;
   getRememberWindowBounds: () => Promise<boolean>;
   setRememberWindowBounds: (enabled: boolean) => Promise<boolean>;
+  applyExtensionSelection: (ids: string[]) => Promise<void>;
+  getExtensionStatus: () => Promise<{
+    enabledFeatures: string[];
+    installed: boolean;
+    supported: boolean;
+    configure: boolean;
+  }>;
+  openExtensionInstaller: (url: string) => Promise<void>;
+  onExtensionConfigure: (callback: () => void) => () => void;
   onWindowStateChange: (cb: (state: WindowState) => void) => () => void;
   onWindowRestored?: (cb: () => void) => () => void;
   onWindowMinimized?: (cb: () => void) => () => void;
@@ -227,6 +236,15 @@ const isHyprland = Boolean(
 );
 
 const api: LinerElectronApi = {
+  applyExtensionSelection: (ids) => ipcRenderer.invoke("extensions:apply", ids),
+  getExtensionStatus: () => ipcRenderer.invoke("extensions:status"),
+  openExtensionInstaller: (url) =>
+    ipcRenderer.invoke("extensions:open-installer", url),
+  onExtensionConfigure: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on("extensions:configure", listener);
+    return () => ipcRenderer.removeListener("extensions:configure", listener);
+  },
   platform: process.platform,
   isHyprland,
   minimize: () => ipcRenderer.invoke("window:minimize"),

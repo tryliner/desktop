@@ -13,6 +13,8 @@ import CollectionPage from "@/features/collection/ui/CollectionPage";
 import LoginPage from "@/features/auth/ui/LoginPage";
 import PlayerPage from "@/features/player/ui/FullscreenPlayer";
 import { FullscreenRouteContext } from "@/features/navigation/fullscreenRouteContext";
+import { extensionRouteAllowed } from "@/shared/extensions/routes";
+import { useExtensions } from "@/shared/extensions/store";
 import KeepAlivePage from "./KeepAlivePage";
 
 const KEPT_PAGES: ReadonlyArray<{ path: string; element: ReactElement }> = [
@@ -38,6 +40,7 @@ const PLAYER_PATH = "/player";
 
 export function AppRoutes() {
   const location = useLocation();
+  useExtensions((state) => state.enabled);
   const inFullscreenOverlay = useContext(FullscreenRouteContext);
   const shellLocationRef = useRef(location);
   if (location.pathname !== PLAYER_PATH) shellLocationRef.current = location;
@@ -48,15 +51,20 @@ export function AppRoutes() {
   const shellLocation = shellLocationRef.current;
   const { pathname, search } = shellLocation;
   const isKept = KEPT_PAGES.some((page) => page.path === pathname);
+  const blocked = !extensionRouteAllowed(pathname, search);
 
   return (
     <>
       {KEPT_PAGES.map(({ path, element }) => (
-        <Activity key={path} mode={pathname === path ? "visible" : "hidden"}>
+        <Activity
+          key={path}
+          mode={pathname === path && !blocked ? "visible" : "hidden"}
+        >
           {element}
         </Activity>
       ))}
-      {!isKept && (
+      {blocked && <Navigate to="/" replace />}
+      {!isKept && !blocked && (
         <div key={`${pathname}?${search}`} className="page-transition">
           <Routes location={shellLocation}>
             <Route path="/library/playlist" element={<PlaylistPage />} />

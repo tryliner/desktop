@@ -1,5 +1,6 @@
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import { useTranslation } from "@/languages";
+import { useExtensionEnabled } from "@/shared/extensions/store";
 import { useLocalTracks } from "../hooks/useLocalTracks";
 import LocalFilesCover from "./LocalFilesCover";
 
@@ -12,9 +13,10 @@ export default function LocalFilesCard({
 }: LocalFilesCardProps) {
   const { t } = useTranslation();
   const navigate = useStableNavigate();
+  const localMusicEnabled = useExtensionEnabled("localMusic");
   const { tracks, isLoading, isAvailable } = useLocalTracks();
 
-  if (!isAvailable) return null;
+  if (!isAvailable || !localMusicEnabled) return null;
 
   const open = () => navigate("/library/local");
   const count = isLoading ? null : t("common.songs", { count: tracks.length });

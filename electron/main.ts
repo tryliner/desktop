@@ -39,6 +39,10 @@ import {
   type MainNetResult,
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
+import {
+  extensionPackInstalled,
+  registerExtensionInstaller,
+} from "./extensions.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
@@ -625,6 +629,8 @@ if (!gotTheLock) {
       mainWindow.focus();
     }
     if (raw) deliverDeeplink(parseDeeplink(raw));
+    if (argv.includes("--liner-extensions"))
+      mainWindow?.webContents.send("extensions:configure");
   });
 
   // macos cold-start / running deeplink delivery
@@ -1400,6 +1406,10 @@ if (!gotTheLock) {
 
     onTrusted("edge:set-key", (_event, key: unknown) => setEdgeKey(key));
 
+    registerExtensionInstaller(() => {
+      app.relaunch();
+      shutdown.quit();
+    });
     const authSessions = registerAuthSessionIpc();
     overlayManager?.bindAuthSource(
       () => Boolean(authSessions.get()),
@@ -1753,6 +1763,12 @@ if (!gotTheLock) {
     });
 
     handleTrusted("updater:check-for-updates", async () => {
+      if (extensionPackInstalled) {
+        return {
+          available: false,
+          error: "Update this pack from Settings > Extensions.",
+        };
+      }
       if (!app.isPackaged) {
         return { available: false, error: "Updater is disabled in dev mode" };
       }
@@ -1781,6 +1797,12 @@ if (!gotTheLock) {
     });
 
     handleTrusted("updater:download-update", async () => {
+      if (extensionPackInstalled) {
+        return {
+          success: false,
+          error: "Update this pack from Settings > Extensions.",
+        };
+      }
       if (!app.isPackaged) {
         return { success: false, error: "Updater is disabled in dev mode" };
       }
@@ -1796,6 +1818,7 @@ if (!gotTheLock) {
     });
 
     handleTrusted("updater:quit-and-install", () => {
+      if (extensionPackInstalled) return false;
       setImmediate(() => {
         autoUpdater.quitAndInstall(false, true);
       });
@@ -1803,7 +1826,7 @@ if (!gotTheLock) {
     });
 
     // automatic update check after window initialization (packaged app only)
-    if (app.isPackaged && !UPDATES_DISABLED) {
+    if (app.isPackaged && !UPDATES_DISABLED && !extensionPackInstalled) {
       setTimeout(() => {
         autoUpdater.checkForUpdates().catch((err) => {
           console.error(
