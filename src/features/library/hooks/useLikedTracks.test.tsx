@@ -106,4 +106,53 @@ describe("useLikedTracks", () => {
     expect(hookResult?.isLoading).toBe(false);
     expect(hookResult?.data.tracks).toHaveLength(2);
   });
+
+  it("hydrates cached liked tracks from localStorage when offline on startup", async () => {
+    localStorage.setItem(
+      "liner_liked_tracks_v1",
+      JSON.stringify({
+        userId: "u1",
+        data: {
+          tracks: [
+            {
+              id: "track-cached",
+              title: "Cached Song",
+              artists: "Cached Artist",
+              coverUrl: "",
+              durationMs: 180000,
+              playCount: 0,
+            },
+          ],
+          total: 1,
+        },
+      }),
+    );
+
+    vi.resetModules();
+    const { useLikedTracks: useFreshLikedTracks } =
+      await import("./useLikedTracks");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi.listLikedTracks as any).mockRejectedValue(
+      new Error("net::ERR_INTERNET_DISCONNECTED"),
+    );
+
+    let hookResult: ReturnType<typeof useFreshLikedTracks> | undefined;
+
+    function TestComponent() {
+      hookResult = useFreshLikedTracks();
+      return <div>count: {hookResult.data.tracks.length}</div>;
+    }
+
+    await act(async () => {
+      root.render(<TestComponent />);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(hookResult?.isLoading).toBe(false);
+    expect(hookResult?.data.tracks).toHaveLength(1);
+    expect(hookResult?.data.tracks[0]?.id).toBe("track-cached");
+  });
 });

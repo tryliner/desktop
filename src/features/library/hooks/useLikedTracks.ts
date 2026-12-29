@@ -11,14 +11,64 @@ import type { Track } from "@/shared/types";
 
 type LikedData = { tracks: Track[]; total: number };
 const EMPTY: LikedData = { tracks: [], total: 0 };
+const SAVED_LIKED_KEY = "liner_liked_tracks_v1";
 let cache: LikedData = EMPTY;
 let loaded = false;
 let fetchedFromServer = false;
+let hasCachedData = false;
+let hydrated = false;
 let loadFailed = false;
 let request: Promise<void> | null = null;
 let reloadQueued = false;
 const listeners = new Set<() => void>();
 let view = { data: cache, isLoading: true, error: false };
+
+function sessionUserId(): string | null {
+  return getAuthSession()?.user?.id ?? null;
+}
+
+function readSavedLiked(): LikedData | null {
+  try {
+    const raw = localStorage.getItem(SAVED_LIKED_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { userId?: string; data?: LikedData };
+    const userId = sessionUserId();
+    return userId && saved.userId === userId && saved.data ? saved.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLiked() {
+  try {
+    const userId = sessionUserId();
+    if (!userId) return;
+    localStorage.setItem(
+      SAVED_LIKED_KEY,
+      JSON.stringify({ userId, data: cache }),
+    );
+  } catch {
+    return;
+  }
+}
+
+function forgetSavedLiked() {
+  try {
+    localStorage.removeItem(SAVED_LIKED_KEY);
+  } catch {
+    return;
+  }
+}
+
+function hydrateOnce() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  const saved = readSavedLiked();
+  if (!saved) return;
+  cache = saved;
+  hasCachedData = true;
+  view = buildView(false);
+}
 
 const optimisticOverrides = new Map<string, boolean>();
 const desiredLikes = new Map<string, boolean>();
@@ -71,12 +121,14 @@ function subscribe(listener: () => void) {
 }
 
 function snapshot() {
+  hydrateOnce();
   return view;
 }
 
 const SERVER_SNAPSHOT = { data: EMPTY, isLoading: true, error: false };
 
 function load(force = false): Promise<void> {
+  hydrateOnce();
   if (request) {
     if (force) reloadQueued = true;
     return request;
@@ -86,12 +138,14 @@ function load(force = false): Promise<void> {
     cache = EMPTY;
     loaded = false;
     fetchedFromServer = false;
+    hasCachedData = false;
+    forgetSavedLiked();
     emit(false);
     return Promise.resolve();
   }
   if (loaded && !force) return Promise.resolve();
 
-  if (!loaded) emit(true);
+  if (!loaded && !hasCachedData) emit(true);
 
   const startEpoch = likeEpoch;
   const owner = session.user?.id ?? null;
@@ -112,12 +166,14 @@ function load(force = false): Promise<void> {
     cache = { tracks, total: tracks.length };
     loaded = true;
     fetchedFromServer = true;
+    hasCachedData = true;
     loadFailed = false;
+    saveLiked();
     dropConfirmedOverrides(startEpoch);
   })()
     .catch(() => {
       if ((getAuthSession()?.user?.id ?? null) !== owner) return;
-      if (!fetchedFromServer) cache = EMPTY;
+      if (!fetchedFromServer && !hasCachedData) cache = EMPTY;
       loaded = fetchedFromServer;
       loadFailed = true;
     })
@@ -253,6 +309,8 @@ if (typeof window !== "undefined") {
       cache = EMPTY;
       loaded = false;
       fetchedFromServer = false;
+      hasCachedData = false;
+      forgetSavedLiked();
       optimisticOverrides.clear();
       likeSettledEpoch.clear();
       emit(false);
