@@ -24,11 +24,15 @@ describe("finalizeLocalImport", () => {
 
   it("shares a failure and clears it on a successful retry", async () => {
     const job = createLocalImportJob("spotify", "playlist");
+    let finish!: (value: typeof result) => void;
+    const pending = new Promise<typeof result>((resolve) => {
+      finish = resolve;
+    });
     const save = vi
       .mocked(finalizeImportedPlaylist)
       .mockReset()
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue(result);
+      .mockReturnValue(pending);
     const finalize = () => finalizeLocalImport(job.id, [track]);
     const attempts = await Promise.allSettled([finalize(), finalize()]);
     expect(attempts.map((attempt) => attempt.status)).toEqual([
@@ -36,8 +40,19 @@ describe("finalizeLocalImport", () => {
       "rejected",
     ]);
     expect(save).toHaveBeenCalledTimes(1);
-    await finalize();
+    const getJob = () => getLocalImportHandler().getJob(job.id);
+    expect(getJob()?.finishedAt).toBeDefined();
+    expect(getJob()?.error).toBeDefined();
+
+    const retry = finalize();
+    await vi.waitFor(() => expect(getJob()?.status).toBe("finalizing"));
+    expect(getJob()?.error).toBeUndefined();
+    expect(getJob()?.finishedAt).toBeUndefined();
+    const overlapping = finalize();
+    finish(result);
+    await Promise.all([retry, overlapping]);
+    expect(getJob()?.status).toBe("completed");
     expect(save).toHaveBeenCalledTimes(2);
-    expect(getLocalImportHandler().getJob(job.id)?.error).toBeUndefined();
+    expect(getJob()?.error).toBeUndefined();
   });
 });
