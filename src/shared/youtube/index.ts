@@ -92,9 +92,28 @@ export {
   type TvAudioStream,
   type TvProgressiveAudioStream,
 } from "./tv/tvAudio";
+export { fetchYoutubeAccountPlaylist } from "./account/accountPlaylistDetails";
+export {
+  clearYoutubePlaylistCache,
+  getYoutubePlaylistCacheBytes,
+  hashYoutubeAccountKey,
+  hasYoutubePlaylistChanged,
+  haveYoutubePlaylistsChanged,
+  normalizeYoutubePlaylistId,
+  peekCachedYoutubePlaylist,
+  peekCachedYoutubePlaylists,
+  readCachedYoutubePlaylist,
+  readCachedYoutubePlaylists,
+  writeCachedYoutubePlaylist,
+  writeCachedYoutubePlaylists,
+  type CachedYoutubePlaylist,
+  type CachedYoutubePlaylistList,
+} from "./account/accountPlaylistCache";
 export {
   fetchYoutubeAccountPlaylists,
+  isAccountPlaylistId,
   isPersonalYoutubeSystemPlaylist,
+  rememberAccountPlaylistIds,
   type YoutubeAccountPlaylist,
 } from "./account/accountPlaylists";
 export { isAlbumPlaylistId } from "@liner/ytmusic";

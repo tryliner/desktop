@@ -16,6 +16,10 @@ import { lyricsCache, removeStoredLyrics } from "@/features/lyrics";
 import { clearCoverRegistry } from "@/features/covers";
 import { useSearchHistoryStore } from "@/features/search/store/searchHistoryStore";
 import { debouncedStorage } from "@/shared/utils/storage";
+import {
+  clearYoutubePlaylistCache,
+  getYoutubePlaylistCacheBytes,
+} from "@/shared/youtube/account/accountPlaylistCache";
 
 export { DEFAULT_AUDIO_CACHE_LIMIT_BYTES, MIN_AUDIO_CACHE_LIMIT_BYTES };
 
@@ -110,6 +114,7 @@ async function clearStoredCovers(): Promise<void> {
 export async function clearSearchAndQueryCache(): Promise<void> {
   queryCache.clear();
   clearScreenCache();
+  await clearYoutubePlaylistCache();
   try {
     useSearchHistoryStore.getState().clearHistory();
     debouncedStorage.removeItem("liner_search_history");
@@ -287,6 +292,9 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   // 5. in-memory catalog cache added in queryCache.ts + linerDb artists
   try {
     metadataBytes += await linerDb.getTotalArtistBytes();
+  } catch {}
+  try {
+    metadataBytes += await getYoutubePlaylistCacheBytes();
   } catch {}
 
   // 6. localstorage inspection for covers, search and metadata
@@ -515,7 +523,9 @@ export async function clearStorageCategories(
   }
 
   if (set.has("metadata")) {
+    queryCache.clear();
     await linerDb.clearStore("artists");
+    await clearYoutubePlaylistCache();
     clearPersistedScreenCache();
     try {
       useSearchHistoryStore.getState().clearHistory();

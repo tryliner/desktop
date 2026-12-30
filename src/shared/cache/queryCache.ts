@@ -41,6 +41,14 @@ class QueryCacheStore {
     this.notify(key, data);
   }
 
+  public touch(key: string, staleTimeMs?: number, gcTimeMs?: number): void {
+    const record = this.store.get(key);
+    if (!record) return;
+    record.timestamp = Date.now();
+    if (staleTimeMs !== undefined) record.staleTimeMs = staleTimeMs;
+    if (gcTimeMs !== undefined) record.gcTimeMs = gcTimeMs;
+  }
+
   public delete(key: string): void {
     this.store.delete(key);
   }
