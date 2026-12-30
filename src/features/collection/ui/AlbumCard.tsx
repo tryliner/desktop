@@ -4,9 +4,12 @@ import {
   collectionPreviewState,
 } from "../lib/collectionPreview";
 import { prefetchCollection } from "../hooks/useCollection";
-import { memo, useCallback, useState, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
+import { PinFill, PinLine } from "@mingcute/react";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
+import { useSidebarPrefsStore } from "@/features/library";
+import { useTranslation } from "@/languages";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
@@ -38,6 +41,42 @@ function AlbumCard({
   menuItems,
 }: AlbumCardProps) {
   const navigate = useStableNavigate();
+  const { t } = useTranslation();
+  const isPinned = useSidebarPrefsStore((state) =>
+    id ? state.isItemPinned("album", id) : false,
+  );
+  const togglePinItem = useSidebarPrefsStore((state) => state.togglePinItem);
+  const resolvedMenuItems = useMemo(() => {
+    const provided = menuItems ?? [];
+    const hasPin = provided.some(
+      (item) =>
+        item.id === "pin" ||
+        item.id === "pin-to-sidebar" ||
+        item.id === "unpin-from-sidebar",
+    );
+    if (!id || hasPin) return provided;
+    const pinEntry: DropdownMenuItem = {
+      id: isPinned ? "unpin-from-sidebar" : "pin-to-sidebar",
+      label: t(isPinned ? "library.sidebar.unpin" : "library.sidebar.pin"),
+      icon: isPinned ? <PinLine size={15} /> : <PinFill size={15} />,
+      onClick: () =>
+        togglePinItem({
+          kind: "album",
+          id,
+          title,
+          subtitle: subtitle || undefined,
+          coverUrl: coverUrl || undefined,
+        }),
+    };
+    const firstDanger = provided.findIndex((item) => item.danger);
+    if (firstDanger === -1) return [...provided, pinEntry];
+    return [
+      ...provided.slice(0, firstDanger),
+      pinEntry,
+      ...provided.slice(firstDanger),
+    ];
+  }, [menuItems, id, isPinned, title, subtitle, coverUrl, togglePinItem, t]);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{
     x: number;
@@ -46,13 +85,13 @@ function AlbumCard({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
-      if (!menuItems || menuItems.length === 0) return;
+      if (resolvedMenuItems.length === 0) return;
       e.preventDefault();
       e.stopPropagation();
       setMenuPosition({ x: e.clientX, y: e.clientY });
       setMenuOpen(true);
     },
-    [menuItems],
+    [resolvedMenuItems],
   );
 
   const handleMenuOpenChange = useCallback((isOpen: boolean) => {
@@ -61,10 +100,10 @@ function AlbumCard({
   }, []);
 
   const menu =
-    menuItems && menuItems.length > 0 ? (
+    resolvedMenuItems.length > 0 ? (
       <DropdownMenu
         trigger={<span />}
-        items={menuItems}
+        items={resolvedMenuItems}
         open={menuOpen}
         onOpenChange={handleMenuOpenChange}
         position={menuPosition}

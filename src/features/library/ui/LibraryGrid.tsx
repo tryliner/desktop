@@ -103,9 +103,12 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
   const { t } = useTranslation();
   const { changeVisibility } = usePlaylistVisibility();
   const pinned = useSidebarPrefsStore((state) =>
-    state.pinnedPlaylistIds.includes(item.id),
+    item.kind === "playlist"
+      ? state.pinnedPlaylistIds.includes(item.id)
+      : state.isItemPinned(item.kind, item.id),
   );
   const togglePin = useSidebarPrefsStore((state) => state.togglePin);
+  const togglePinItem = useSidebarPrefsStore((state) => state.togglePinItem);
   return useMemo(() => {
     if (item.source) return [];
     const entityType =
@@ -146,7 +149,28 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
               onClick: () => togglePin(item.id),
             },
           ]
-        : [];
+        : item.kind === "album" || item.kind === "artist"
+          ? [
+              {
+                id: "pin",
+                label: t(
+                  pinned ? "library.sidebar.unpin" : "library.sidebar.pin",
+                ),
+                icon: pinned ? <PinLine size={15} /> : <PinFill size={15} />,
+                onClick: () =>
+                  togglePinItem({
+                    kind: item.kind === "artist" ? "artist" : "album",
+                    id: item.id,
+                    title: item.title,
+                    subtitle:
+                      item.kind === "album" && item.subtitle
+                        ? item.subtitle
+                        : undefined,
+                    coverUrl: item.imageUrl || undefined,
+                  }),
+              },
+            ]
+          : [];
     return [
       ...pin,
       ...visibility,
@@ -184,16 +208,19 @@ function useItemMenuItems(item: LibraryItemViewModel): DropdownMenuItem[] {
     changeVisibility,
     pinned,
     togglePin,
+    togglePinItem,
     t,
   ]);
 }
 
 function ItemBadge({ item }: { item: LibraryItemViewModel }) {
   const pinned = useSidebarPrefsStore((state) =>
-    state.pinnedPlaylistIds.includes(item.id),
+    item.kind === "playlist"
+      ? state.pinnedPlaylistIds.includes(item.id)
+      : state.isItemPinned(item.kind, item.id),
   );
   if (item.source) return <SourceBadge source={item.source} />;
-  if (pinned && item.kind === "playlist") {
+  if (pinned) {
     return <PinFill size={12} className="shrink-0 text-text-tertiary" />;
   }
   return null;

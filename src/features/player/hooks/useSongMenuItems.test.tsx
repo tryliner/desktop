@@ -6,23 +6,30 @@ import { act } from "react";
 import { useSongMenuItems, SongMenuContext } from "./useSongMenuItems";
 import { playerEngine } from "../engine/playerEngine";
 import { useHiddenStore } from "../store/hiddenStore";
+import { useSidebarPrefsStore } from "@/features/library/store/sidebarPrefsStore";
 import { useShareStore } from "@/features/share/store/shareStore";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("@/features/library", () => ({
-  usePlaylistsList: () => ({ data: { playlists: [] } }),
-  useToggleTrackLike: () => vi.fn(),
-  useIsTrackLiked: () => false,
-  useModalStore: {
-    getState: () => ({
-      openAddToPlaylist: vi.fn(),
-      openRemoveFromPlaylist: vi.fn(),
-      openAddToLibrary: vi.fn(),
-    }),
-  },
-}));
+vi.mock("@/features/library", async () => {
+  const sidebarStore = await vi.importActual<
+    typeof import("@/features/library/store/sidebarPrefsStore")
+  >("@/features/library/store/sidebarPrefsStore");
+  return {
+    usePlaylistsList: () => ({ data: { playlists: [] } }),
+    useToggleTrackLike: () => vi.fn(),
+    useIsTrackLiked: () => false,
+    useSidebarPrefsStore: sidebarStore.useSidebarPrefsStore,
+    useModalStore: {
+      getState: () => ({
+        openAddToPlaylist: vi.fn(),
+        openRemoveFromPlaylist: vi.fn(),
+        openAddToLibrary: vi.fn(),
+      }),
+    },
+  };
+});
 
 vi.mock("@/languages", () => ({
   useTranslation: () => ({
@@ -38,6 +45,8 @@ vi.mock("@/languages", () => ({
         "common.add_to_library": "Add to library",
         "common.share": "Share",
         "common.link_copied": "Link copied",
+        "library.sidebar.pin": "Pin to sidebar",
+        "library.sidebar.unpin": "Unpin from sidebar",
       };
       return dict[key] || key;
     },
@@ -56,6 +65,7 @@ describe("useSongMenuItems", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
+    useSidebarPrefsStore.setState({ pinnedItems: [], pinnedPlaylistIds: [] });
     vi.clearAllMocks();
     Object.assign(navigator, {
       clipboard: {
@@ -241,5 +251,90 @@ describe("useSongMenuItems", () => {
     expect(ids).toContain("hide-song");
     expect(ids).toContain("hide-artist");
     useHiddenStore.setState({ userId: null, items: [] });
+  });
+
+  it("pins and unpins tracks, albums, and artists in sidebarPrefsStore", () => {
+    const getTrackItems = renderHookHelper({
+      id: "track-pin-1",
+      title: "Tarde o temprano",
+      artists: "Nsqk",
+      artistId: "artist-1",
+      coverUrl: "https://covers.tryliner.fun/test.jpg",
+      durationMs: 185_000,
+    });
+
+    const pinTrack = getTrackItems().find(
+      (item) => item.id === "pin-to-sidebar",
+    );
+    expect(pinTrack?.label).toBe("Pin to sidebar");
+
+    act(() => {
+      pinTrack?.onClick();
+    });
+    expect(useSidebarPrefsStore.getState().pinnedItems).toEqual([
+      {
+        key: "track:track-pin-1",
+        kind: "track",
+        id: "track-pin-1",
+        title: "Tarde o temprano",
+        subtitle: "Nsqk",
+        artistId: "artist-1",
+        coverUrl: "https://covers.tryliner.fun/test.jpg",
+        durationMs: 185_000,
+      },
+    ]);
+
+    const unpinTrack = getTrackItems().find(
+      (item) => item.id === "unpin-from-sidebar",
+    );
+    expect(unpinTrack?.label).toBe("Unpin from sidebar");
+
+    act(() => {
+      unpinTrack?.onClick();
+    });
+    expect(useSidebarPrefsStore.getState().pinnedItems).toEqual([]);
+
+    const getAlbumItems = renderHookHelper({
+      id: "album-pin-1",
+      title: "ROY",
+      artists: "Nsqk",
+      coverUrl: "https://covers.tryliner.fun/album.jpg",
+      searchType: "album",
+    });
+    act(() => {
+      getAlbumItems()
+        .find((item) => item.id === "pin-to-sidebar")
+        ?.onClick();
+    });
+    expect(
+      useSidebarPrefsStore.getState().isItemPinned("album", "album-pin-1"),
+    ).toBe(true);
+
+    const getArtistItems = renderHookHelper({
+      id: "artist-pin-1",
+      title: "Nsqk",
+      artists: "",
+      coverUrl: "https://covers.tryliner.fun/artist.jpg",
+      searchType: "artist",
+    });
+    act(() => {
+      getArtistItems()
+        .find((item) => item.id === "pin-to-sidebar")
+        ?.onClick();
+    });
+    expect(
+      useSidebarPrefsStore.getState().isItemPinned("artist", "artist-pin-1"),
+    ).toBe(true);
+  });
+
+  it("keeps pin-to-sidebar available for local tracks", () => {
+    const items = renderHookHelper({
+      id: "local:abc123",
+      title: "Local Demo",
+      artists: "Local Artist",
+      coverUrl: "liner-local://cover/abc123",
+      durationMs: 90_000,
+    })();
+    expect(items.map((item) => item.id)).toContain("pin-to-sidebar");
   });
 });

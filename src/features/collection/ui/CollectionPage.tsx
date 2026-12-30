@@ -18,6 +18,8 @@ import {
   ShareForwardLine,
   CheckLine,
   More1Fill,
+  PinFill,
+  PinLine,
   PlaylistLine,
 } from "@mingcute/react";
 import { LuShuffle } from "react-icons/lu";
@@ -44,7 +46,7 @@ import {
 } from "@/shared/ui";
 import type { Track } from "@/shared/types";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "@/features/library";
+import { useModalStore, useSidebarPrefsStore } from "@/features/library";
 import { openShare } from "@/features/share/store/shareStore";
 import { useExternalItems } from "@/features/library/hooks";
 import { useCollection } from "../hooks/useCollection";
@@ -87,7 +89,12 @@ function CollectionContent() {
     return best;
   }, [type, data]);
   const entityType = type === "playlist" ? "playlist" : "album";
+  const isAlbum = type !== "playlist";
   const decodedId = id ? decodeURIComponent(id) : "";
+  const isPinned = useSidebarPrefsStore((state) =>
+    isAlbum && decodedId ? state.isItemPinned("album", decodedId) : false,
+  );
+  const togglePinItem = useSidebarPrefsStore((state) => state.togglePinItem);
   const isDailyMix = Boolean(
     data?.isDailyMix ||
     (type === "playlist" &&
@@ -275,6 +282,19 @@ function CollectionContent() {
     });
   };
 
+  const handleTogglePin = () => {
+    if (!data || !decodedId || !isAlbum) return;
+    const subtitle =
+      data.author ?? data.artists?.map((artist) => artist.name).join(", ");
+    togglePinItem({
+      kind: "album",
+      id: decodedId,
+      title: data.title,
+      subtitle: subtitle || undefined,
+      coverUrl: data.coverUrl || undefined,
+    });
+  };
+
   const handleShare = () => {
     if (!decodedId) return;
     openShare({
@@ -301,8 +321,6 @@ function CollectionContent() {
       </div>
     );
   }
-
-  const isAlbum = type !== "playlist";
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
@@ -514,6 +532,26 @@ function CollectionContent() {
                                         ? t("common.remove_from_library")
                                         : t("common.save_to_library"),
                                       onClick: handleSaveToLibrary,
+                                    },
+                                  ]
+                                : []),
+                              ...(isAlbum && decodedId
+                                ? [
+                                    {
+                                      id: isPinned
+                                        ? "unpin-from-sidebar"
+                                        : "pin-to-sidebar",
+                                      icon: isPinned ? (
+                                        <PinLine size={16} />
+                                      ) : (
+                                        <PinFill size={16} />
+                                      ),
+                                      label: t(
+                                        isPinned
+                                          ? "library.sidebar.unpin"
+                                          : "library.sidebar.pin",
+                                      ),
+                                      onClick: handleTogglePin,
                                     },
                                   ]
                                 : []),
