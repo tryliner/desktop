@@ -1294,6 +1294,10 @@ class PlayerEngine {
     return true;
   }
 
+  public hasUndrawnTracks(): boolean {
+    return (this.playlistSource?.shuffle?.remaining ?? 0) > 0;
+  }
+
   private refillShuffleWindow(): void {
     const source = this.playlistSource;
     if (!source?.shuffle || source.shuffle.remaining === 0) return;

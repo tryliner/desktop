@@ -26,6 +26,7 @@ export {
   type DefaultPlaybackContext,
   type RepeatMode,
 } from "./store/playerStore";
+export { queueTimeLeftMs } from "./lib/queueTimeLeft";
 export { useHiddenStore } from "./store/hiddenStore";
 export { usePlayerState } from "./hooks/usePlayerState";
 export { useAppIconSync } from "./hooks/useAppIconSync";

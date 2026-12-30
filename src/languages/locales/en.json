@@ -543,6 +543,8 @@
     "home": "In development",
     "home_subtitle": "Use search to listen to music",
     "queue_empty": "Queue is empty",
+    "queue_time_left": "{time} left",
+    "queue_ends_at": "ends at {time}",
     "no_lyrics": "No lyrics found",
     "back": "Back",
     "tracks": "tracks",
