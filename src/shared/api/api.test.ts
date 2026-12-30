@@ -137,6 +137,8 @@ describe("api", () => {
     await expect(
       api.readUserPlaylist(playlist.id, { etag: '"e1"' }),
     ).resolves.toEqual({ notModified: true });
+    const headers = new Headers(fetchMock.mock.calls[0][1].headers);
+    expect(headers.get("If-None-Match")).toBe('"e1"');
 
     reply(304);
     await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
@@ -144,12 +146,19 @@ describe("api", () => {
     );
   });
 
-  it("does not treat an empty playlist response as a cache hit", async () => {
-    reply(200, null);
-    await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
-      ApiError,
-    );
-  });
+  it.each([
+    [200, null],
+    [204, undefined],
+    [404, { code: "NOT_FOUND", message: "Playlist not found" }],
+  ] as const)(
+    "preserves status %i when no details are returned",
+    async (status, body) => {
+      reply(status, body);
+      await expect(
+        api.readUserPlaylist(playlist.id, { etag: '"e1"' }),
+      ).rejects.toMatchObject({ status });
+    },
+  );
 
   it("reads a playlist page without compact and keeps the details shape", async () => {
     const details = {
