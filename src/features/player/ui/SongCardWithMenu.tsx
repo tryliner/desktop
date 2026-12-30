@@ -53,6 +53,7 @@ export interface SongCardWithMenuProps {
   /** why it is `unavailable`: "Premium only" for "premium", else "Not out yet" */
   unavailableReason?: "premium";
   showSource?: boolean;
+  isSmartShuffle?: boolean;
 }
 
 function SongCardWithMenu({
@@ -90,6 +91,7 @@ function SongCardWithMenu({
   unavailable,
   unavailableReason,
   showSource,
+  isSmartShuffle,
 }: SongCardWithMenuProps) {
   const resolvedDurationMs = useMemo(() => {
     if (durationMs !== undefined) return durationMs;
@@ -248,6 +250,7 @@ function SongCardWithMenu({
       onGrabStart={onGrabStart}
       trailingAction={trailingAction}
       showSource={showSource}
+      isSmartShuffle={isSmartShuffle}
     />
   );
 }

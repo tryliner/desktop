@@ -7,6 +7,7 @@ import { ArtistLink } from "@/features/artist";
 import HighlightedText from "@/shared/ui/HighlightedText";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import SourceBadge from "@/shared/ui/SourceBadge";
+import { SmartShuffleBadge } from "./ShuffleModeIcon";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { isCoverReady } from "@/features/covers/lib/coverArt";
 import type { TrackArtist } from "@/shared/types";
@@ -45,6 +46,7 @@ export interface SongCardProps {
   hideArtists?: boolean;
   trailingAction?: React.ReactNode;
   showSource?: boolean;
+  isSmartShuffle?: boolean;
 }
 
 function SongCard({
@@ -78,6 +80,7 @@ function SongCard({
   hideArtists = false,
   trailingAction,
   showSource = false,
+  isSmartShuffle = false,
 }: SongCardProps) {
   const { t } = useTranslation();
   const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
@@ -219,6 +222,7 @@ function SongCard({
                 title
               )}
             </h3>
+            {isSmartShuffle && <SmartShuffleBadge size={13} />}
             {showSource && <SourceBadge trackId={id} />}
             {repostedBy && (
               <div

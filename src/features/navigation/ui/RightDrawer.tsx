@@ -252,6 +252,7 @@ const QueueList = memo(function QueueList({
               artistId={item.artistId}
               artistList={item.artistList}
               explicit={item.explicit}
+              isSmartShuffle={item.isSmartShuffle}
               durationMs={item.durationMs}
               coverUrl={
                 item.coverUrl ??
@@ -305,6 +306,7 @@ const QueueList = memo(function QueueList({
             artistId={draggedItem.artistId}
             artistList={draggedItem.artistList}
             explicit={draggedItem.explicit}
+            isSmartShuffle={draggedItem.isSmartShuffle}
             durationMs={draggedItem.durationMs}
             coverUrl={
               draggedItem.coverUrl ??
@@ -434,9 +436,10 @@ function RightDrawer({ room }: { room?: QueueRoomCardProps | null }) {
       <RightDrawerHeader
         trackCount={player.queue.length}
         shuffle={player.shuffle}
+        shuffleMode={player.shuffleMode}
         repeat={player.repeat}
         canClear={player.queue.length > 1}
-        onShuffleToggle={() => playerEngine.setShuffle(!player.shuffle)}
+        onShuffleToggle={() => playerEngine.cycleShuffleMode()}
         onRepeatCycle={() =>
           playerEngine.setRepeat(
             nextRepeatMode(

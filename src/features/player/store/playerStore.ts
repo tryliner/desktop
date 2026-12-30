@@ -29,6 +29,7 @@ import {
 export { debouncedStorage };
 
 export type RepeatMode = "off" | "all" | "one";
+export type ShuffleMode = "off" | "shuffle" | "smart";
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
 export type MiniPlayerStyle = "default" | "rounded";
 export type AudioQuality = "low" | "standard" | "high" | "lossless";
@@ -72,6 +73,7 @@ export interface SessionState {
   volume: number;
   repeat: RepeatMode;
   shuffle: boolean;
+  shuffleMode: ShuffleMode;
   audioQuality: AudioQuality;
   miniPlayerStyle: MiniPlayerStyle;
   accentVariant: AccentVariant;
@@ -128,6 +130,7 @@ export interface PlayerStore extends PlayerState {
   setPlaybackMode: (mode: "hls" | "mp3" | null) => void;
   setRepeat: (mode: RepeatMode) => void;
   setShuffle: (shuffle: boolean) => void;
+  setShuffleMode: (mode: ShuffleMode) => void;
   setVolume: (volume: number) => void;
   setCurrentTrack: (track: Track | null, index: number) => void;
   setQueue: (queue: Track[]) => void;
@@ -209,6 +212,7 @@ export const usePlayerStore = create<PlayerStore>()(
       volume: 1,
       repeat: "off",
       shuffle: false,
+      shuffleMode: "off",
       audioQuality: "high",
       miniPlayerStyle: "default",
       accentVariant: "default",
@@ -240,7 +244,10 @@ export const usePlayerStore = create<PlayerStore>()(
       setDuration: (durationMs) => set({ durationMs }),
       setPlaybackMode: (playbackMode) => set({ playbackMode }),
       setRepeat: (repeat) => set({ repeat }),
-      setShuffle: (shuffle) => set({ shuffle }),
+      setShuffle: (shuffle) =>
+        set({ shuffle, shuffleMode: shuffle ? "shuffle" : "off" }),
+      setShuffleMode: (shuffleMode) =>
+        set({ shuffleMode, shuffle: shuffleMode !== "off" }),
       setVolume: (volume) => set({ volume }),
       setCurrentTrack: (currentTrack, currentIndex) => {
         const prev = get().currentTrack;
@@ -568,10 +575,19 @@ export const usePlayerStore = create<PlayerStore>()(
       name: PLAYER_SESSION_STORAGE_KEY,
       storage: createIncrementalJSONStorage(debouncedStorage),
       merge: (persisted, current) => {
+        const persistedState = (persisted ?? {}) as Partial<PlayerStore>;
         const merged = {
           ...current,
-          ...((persisted ?? {}) as Partial<PlayerStore>),
+          ...persistedState,
         };
+        const validShuffleModes: ShuffleMode[] = ["off", "shuffle", "smart"];
+        if (
+          !persistedState.shuffleMode ||
+          !validShuffleModes.includes(persistedState.shuffleMode)
+        ) {
+          merged.shuffleMode = merged.shuffle ? "shuffle" : "off";
+        }
+        merged.shuffle = merged.shuffleMode !== "off";
         const resume = readResumePosition();
         if (resume && merged.currentTrack?.id === resume.trackId) {
           merged.positionMs = resume.positionMs;
@@ -670,6 +686,7 @@ export const usePlayerStore = create<PlayerStore>()(
           : {}),
         repeat: state.repeat,
         shuffle: state.shuffle,
+        shuffleMode: state.shuffleMode,
         volume: state.volume,
         audioQuality: state.audioQuality,
         miniPlayerStyle: state.miniPlayerStyle,
