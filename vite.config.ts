@@ -50,6 +50,11 @@ export default defineConfig(({ command, mode }) => {
             define: {
               __LINER_CHANNEL__: JSON.stringify(channel),
             },
+            build: {
+              rolldownOptions: {
+                external: ["dbus-next"],
+              },
+            },
           },
         },
         preload: {

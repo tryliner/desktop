@@ -25,6 +25,7 @@ export {
   type TrackDoubleClickBehavior,
   type DefaultPlaybackContext,
   type RepeatMode,
+  type PlayerState,
 } from "./store/playerStore";
 export { useHiddenStore } from "./store/hiddenStore";
 export { usePlayerState } from "./hooks/usePlayerState";

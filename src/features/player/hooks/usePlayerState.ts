@@ -10,6 +10,7 @@ const EMPTY_STATE: PlayerState = {
   currentTrack: null,
   positionMs: 0,
   durationMs: 0,
+  seekRevision: 0,
   volume: 1,
   repeat: "off",
   shuffle: false,

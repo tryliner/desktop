@@ -58,6 +58,7 @@ export interface TransportState {
 export interface TimelineState {
   positionMs: number;
   durationMs: number;
+  seekRevision: number;
 }
 
 export interface QueueState {
@@ -123,7 +124,7 @@ export type PlayerCommand =
 export interface PlayerStore extends PlayerState {
   dispatch: (command: PlayerCommand) => void;
   setStatus: (status: PlayerStatus, error?: string | null) => void;
-  setPosition: (positionMs: number) => void;
+  setPosition: (positionMs: number, explicitSeek?: boolean) => void;
   setDuration: (durationMs: number) => void;
   setPlaybackMode: (mode: "hls" | "mp3" | null) => void;
   setRepeat: (mode: RepeatMode) => void;
@@ -197,6 +198,7 @@ export const usePlayerStore = create<PlayerStore>()(
       // TimelineSlice
       positionMs: 0,
       durationMs: 0,
+      seekRevision: 0,
 
       // QueueSlice
       queue: [],
@@ -236,7 +238,11 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       setStatus: (status, error = null) => set({ status, error }),
-      setPosition: (positionMs) => set({ positionMs }),
+      setPosition: (positionMs, explicitSeek = false) =>
+        set((state) => ({
+          positionMs,
+          ...(explicitSeek ? { seekRevision: state.seekRevision + 1 } : {}),
+        })),
       setDuration: (durationMs) => set({ durationMs }),
       setPlaybackMode: (playbackMode) => set({ playbackMode }),
       setRepeat: (repeat) => set({ repeat }),

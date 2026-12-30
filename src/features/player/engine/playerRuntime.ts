@@ -811,6 +811,23 @@ export class PlayerRuntime {
     }
   }
 
+  public stopAtBeginning(): void {
+    this.cancelFade();
+    this.loadEpoch += 1;
+    this.loadAbortController?.abort();
+    this.loadAbortController = null;
+    this.backgroundCacheAbortController?.abort();
+    this.backgroundCacheAbortController = null;
+    if (!this.audio.paused) this.audio.pause();
+    try {
+      if (this.audio.readyState >= 1) this.audio.currentTime = 0;
+    } catch {}
+    this.audio.volume = Math.max(
+      0,
+      Math.min(1, usePlayerStore.getState().volume),
+    );
+  }
+
   public setPendingSeek(positionMs: number): void {
     this.pendingStartPositionMs = positionMs;
     usePlayerStore.getState().setPosition(positionMs);
