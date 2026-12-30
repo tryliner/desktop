@@ -13,6 +13,7 @@ vi.mock("@/shared/utils/logger", () => ({ log: vi.fn() }));
 const { catalogApi } = await import("./catalog");
 const { forgetRadioOrigins, radioPlayContext } = await import("../radioOrigin");
 const { ApiError } = await import("../apiError");
+const { useAudioPrefsStore } = await import("@/shared/config/audioPrefsStore");
 
 const track = (id: string) => ({
   id,
@@ -26,6 +27,7 @@ describe("catalogApi.getRadio", () => {
     clientRadio.mockReset();
     clientTracks.mockReset().mockResolvedValue(new Map());
     forgetRadioOrigins();
+    useAudioPrefsStore.getState().setPreferOfficialAudio(false);
   });
 
   it("plays our station and tags its tracks with the station id", async () => {
@@ -84,5 +86,21 @@ describe("catalogApi.getRadio", () => {
       provider: "soundcloud",
       reason: "empty answer",
     });
+  });
+
+  it("filters music videos out of radio when preferOfficialAudio is enabled", async () => {
+    useAudioPrefsStore.getState().setPreferOfficialAudio(true);
+    request.mockResolvedValueOnce({
+      stationId: "s3",
+      items: [track("atv1"), track("omv1")],
+    });
+    clientTracks.mockResolvedValueOnce(
+      new Map([
+        ["atv1", { ...track("atv1"), isMusicVideo: false }],
+        ["omv1", { ...track("omv1"), isMusicVideo: true }],
+      ]),
+    );
+    const result = await catalogApi.getRadio("seed");
+    expect(result.items.map((item) => item.id)).toEqual(["atv1"]);
   });
 });

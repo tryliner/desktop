@@ -8,6 +8,7 @@ import {
   type AudioOutputSnapshot,
 } from "@/features/player";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
+import { useAudioPrefsStore } from "../../store/audioPrefsStore";
 import { SettingRow, SettingSection, SegmentedControl } from "../controls";
 
 export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
@@ -42,6 +43,12 @@ export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
   );
   const setPauseOnDeviceChange = usePlayerStore(
     (state) => state.setPauseOnDeviceChange,
+  );
+  const preferOfficialAudio = useAudioPrefsStore(
+    (state) => state.preferOfficialAudio,
+  );
+  const setPreferOfficialAudio = useAudioPrefsStore(
+    (state) => state.setPreferOfficialAudio,
   );
   const canSelectOutput = mounted && supportsAudioOutputSelection();
 
@@ -100,6 +107,20 @@ export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
           <ToggleSwitch
             checked={autoplaySimilar}
             onChange={setAutoplaySimilar}
+          />
+        }
+      />
+
+      <SettingRow
+        title={t("settings.prefer_official_audio.title")}
+        description={t("settings.prefer_official_audio.description")}
+        titleKey="settings.prefer_official_audio.title"
+        descKey="settings.prefer_official_audio.description"
+        searchQuery={searchQuery}
+        control={
+          <ToggleSwitch
+            checked={preferOfficialAudio}
+            onChange={setPreferOfficialAudio}
           />
         }
       />

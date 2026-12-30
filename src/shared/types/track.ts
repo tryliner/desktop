@@ -19,6 +19,7 @@ export interface Track {
   plays?: number;
   explicit?: boolean;
   audioVariant?: TrackAudioVariant;
+  isMusicVideo?: boolean;
   /** listed on its album but not playable yet (an upcoming album): shown greyed out, skipped */
   unavailable?: boolean;
   /** why it is `unavailable`: "premium" for a Premium-only album; absent means not out yet */

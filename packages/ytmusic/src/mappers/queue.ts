@@ -4,6 +4,7 @@ import { getRuns, getText, runsToAlbum, runsToArtists } from "./text";
 import { isPlayCountText, playsFromRuns } from "./plays";
 import { coverFromThumbnail } from "./thumbnail";
 import { hasExplicitBadge, parseDurationMs } from "./track";
+import { extractMusicVideoType, isMusicVideoType } from "./musicVideo";
 
 function panelRenderer(raw: unknown): JsonRecord | undefined {
   return asRecord(asRecord(raw)?.playlistPanelVideoRenderer);
@@ -116,6 +117,7 @@ export function mapInnertubeRadioTrack(raw: unknown): Track | null {
   }
   const durationText =
     getText(renderer.lengthText) ?? getText(renderer.duration) ?? "";
+  const isMusicVideo = isMusicVideoType(extractMusicVideoType(renderer));
 
   return {
     id,
@@ -125,6 +127,7 @@ export function mapInnertubeRadioTrack(raw: unknown): Track | null {
     durationMs: parseDurationMs(durationText) ?? 0,
     cover: coverFromThumbnail(renderer.thumbnail),
     explicit: hasExplicitBadge(renderer),
+    ...(isMusicVideo !== undefined ? { isMusicVideo } : {}),
     ...playsOf(runs),
   };
 }
@@ -158,6 +161,7 @@ export function mapInnertubeTrackDetails(raw: unknown): TrackDetails | null {
       (text): text is string =>
         typeof text === "string" && /^\d{4}$/.test(text),
     );
+  const isMusicVideo = isMusicVideoType(extractMusicVideoType(renderer));
 
   return {
     id,
@@ -168,6 +172,7 @@ export function mapInnertubeTrackDetails(raw: unknown): TrackDetails | null {
     cover: coverFromThumbnail(renderer.thumbnail),
     releaseDate,
     explicit: hasExplicitBadge(renderer),
+    ...(isMusicVideo !== undefined ? { isMusicVideo } : {}),
     ...playsOf(runs),
   };
 }

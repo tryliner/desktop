@@ -3,6 +3,23 @@ import { asArray, asRecord, type JsonRecord } from "../json";
 import { getRuns, getText, runsToAlbum, runsToArtists } from "./text";
 import { isPlayCountText, playsFromRuns } from "./plays";
 import { coverFromThumbnail, videoThumbnailCover } from "./thumbnail";
+import {
+  extractMusicVideoType,
+  isMusicVideoRenderer,
+  isMusicVideoType,
+  musicVideoTypeFromEndpoint,
+  preferOfficialAudioTracks,
+  type AudioTrackCandidate,
+} from "./musicVideo";
+
+export {
+  extractMusicVideoType,
+  isMusicVideoRenderer,
+  isMusicVideoType,
+  musicVideoTypeFromEndpoint,
+  preferOfficialAudioTracks,
+  type AudioTrackCandidate,
+};
 
 export function hasExplicitBadge(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(hasExplicitBadge);
@@ -212,6 +229,7 @@ export function mapInnertubeTrack(
         ? fallbackArtists
         : fallbackArtistsFromColumn(renderer);
   const plays = playsFromRuns(metadataRuns);
+  const isMusicVideo = isMusicVideoType(extractMusicVideoType(renderer));
 
   return {
     id,
@@ -221,6 +239,7 @@ export function mapInnertubeTrack(
     durationMs: durationFromRuns([...metadataRuns, ...fixedRuns(renderer)]),
     cover: coverFromThumbnail(renderer.thumbnail) ?? videoThumbnailCover(id),
     explicit: hasExplicitBadge(renderer),
+    ...(isMusicVideo !== undefined ? { isMusicVideo } : {}),
     ...(plays !== undefined ? { plays } : {}),
   };
 }

@@ -1,7 +1,9 @@
-import { memo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { preferOfficialAudioTracks } from "@liner/ytmusic";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
 import { useTranslation } from "@/languages";
+import { useAudioPrefsStore } from "@/shared/config/audioPrefsStore";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 export interface SearchResultsListProps {
@@ -32,13 +34,20 @@ export const SearchResultsList = memo(function SearchResultsList({
   const { t } = useTranslation();
   const internalRef = useRef<HTMLDivElement>(null);
   const containerRef = scrollRef ?? internalRef;
+  const preferOfficialAudio = useAudioPrefsStore(
+    (state) => state.preferOfficialAudio,
+  );
+  const visibleItems = useMemo(
+    () => (preferOfficialAudio ? preferOfficialAudioTracks(items) : items),
+    [items, preferOfficialAudio],
+  );
 
   // accurate 64px card estimate with 6px gap prevents overlap and restores spacing
   const rowVirtualizer = useVirtualizer({
-    count: items.length,
+    count: visibleItems.length,
     getScrollElement: () => containerRef.current,
     estimateSize: () => 64,
-    getItemKey: (index) => items[index]?.id || index,
+    getItemKey: (index) => visibleItems[index]?.id || index,
     gap: 6,
     overscan: 5,
   });
@@ -57,7 +66,7 @@ export const SearchResultsList = memo(function SearchResultsList({
         }}
       >
         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-          const it = items[virtualRow.index];
+          const it = visibleItems[virtualRow.index];
           if (!it) return null;
 
           const isProfile = isUserSearchFilter || it._type === "profile";

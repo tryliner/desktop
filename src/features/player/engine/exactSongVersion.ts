@@ -34,7 +34,13 @@ function isExactSong(
   artist: { id?: string; name: string },
   rowVideoId: string,
 ): result is SongResult {
-  if (result.type !== "track" || result.id === rowVideoId) return false;
+  if (
+    result.type !== "track" ||
+    result.id === rowVideoId ||
+    result.isMusicVideo === true ||
+    result.audioVariant === "music-video"
+  )
+    return false;
   if (normalize(result.title) !== normalize(track.title)) return false;
   // an unknown length (null or 0) never proves the same recording
   if (

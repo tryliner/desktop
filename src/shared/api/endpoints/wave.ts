@@ -1,6 +1,8 @@
 import { call } from "../call";
 import { rememberRadioOrigin } from "../radioOrigin";
 import { withCatalogTracks } from "../catalogTracks";
+import { prefersOfficialAudio } from "@/shared/config/audioPrefsStore";
+import { preferOfficialAudioTracks } from "@liner/ytmusic";
 import type { ApiQuery, ApiResponse } from "@/shared/contracts";
 
 export type WaveBatch = ApiResponse<"GET /v1/me/wave">;
@@ -40,7 +42,13 @@ export const waveApi = {
           `wave:${res.batchId}`,
         );
         // the wave picks the tracks; what they are comes from the catalogs by id
-        return { ...res, items: await withCatalogTracks(res.items) };
+        const enriched = await withCatalogTracks(res.items);
+        return {
+          ...res,
+          items: prefersOfficialAudio()
+            ? preferOfficialAudioTracks(enriched)
+            : enriched,
+        };
       },
     );
   },

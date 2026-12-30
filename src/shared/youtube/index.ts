@@ -26,8 +26,11 @@ export {
 } from "./innertube/chunkedAudioDownload";
 export {
   coverFromThumbnail,
+  extractMusicVideoType,
   getSearchItems,
   hasExplicitBadge,
+  isMusicVideoRenderer,
+  isMusicVideoType,
   mapInnertubeAlbumDetails,
   mapInnertubeBrowseTracks,
   mapInnertubePlaylistDetails,
@@ -35,6 +38,7 @@ export {
   mapSearchResponse,
   parseDurationMs,
   parsePlayCount,
+  preferOfficialAudioTracks,
   toSquareArtworkUrl,
 } from "@liner/ytmusic";
 export { initClientVisitorSession } from "./session/visitorSession";

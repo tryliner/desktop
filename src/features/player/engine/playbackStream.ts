@@ -21,6 +21,7 @@ interface PlaybackStreamFormat {
   tvAuth?: boolean;
   itag?: number;
   resolvedVideoId?: string;
+  musicVideoType?: string;
 }
 
 export interface UrlPlaybackStream extends PlaybackStreamFormat {
@@ -47,7 +48,13 @@ export type PlaybackStream = UrlPlaybackStream | BufferedPlaybackStream;
 
 export type PlayableTrack = Pick<
   Track,
-  "id" | "title" | "artists" | "durationMs" | "artistList" | "audioVariant"
+  | "id"
+  | "title"
+  | "artists"
+  | "durationMs"
+  | "artistList"
+  | "audioVariant"
+  | "isMusicVideo"
 >;
 
 function toTimestamp(value: string | null | undefined): number | null {
@@ -70,6 +77,7 @@ export function fromInnertubeStream(
     tvAuth: false,
     expiresAtMs: toTimestamp(direct.expiresAt),
     ...(direct.contentLength ? { contentLength: direct.contentLength } : {}),
+    ...(direct.musicVideoType ? { musicVideoType: direct.musicVideoType } : {}),
   };
 }
 
