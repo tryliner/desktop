@@ -29,6 +29,7 @@ export {
 export { useHiddenStore } from "./store/hiddenStore";
 export { usePlayerState } from "./hooks/usePlayerState";
 export { useAppIconSync } from "./hooks/useAppIconSync";
+export { useSectionLoop } from "./hooks/useSectionLoop";
 export {
   useSongMenuItems,
   type SongMenuContext,

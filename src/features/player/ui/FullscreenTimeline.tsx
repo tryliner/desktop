@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePlayerState } from "../hooks/usePlayerState";
 import { playerEngine } from "../engine/playerEngine";
+import { SectionLoopMarkers } from "./SectionLoopMarkers";
 import { TimelineSlider, formatPlaybackTime } from "./TimelineSlider";
 
 export function FullscreenTimeline() {
@@ -19,7 +20,9 @@ export function FullscreenTimeline() {
         }}
         size="md"
         className="w-full"
-      />
+      >
+        <SectionLoopMarkers durationMs={player.durationMs} />
+      </TimelineSlider>
       <div className="flex items-center justify-between font-montserrat text-caption font-[500] tabular-nums text-white/70">
         <span>{formatPlaybackTime(scrubMs ?? player.positionMs)}</span>
         <span>{formatPlaybackTime(player.durationMs)}</span>

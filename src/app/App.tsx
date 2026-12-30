@@ -10,7 +10,11 @@ import {
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
-import { useAppIconSync, useHiddenStore } from "@/features/player";
+import {
+  useAppIconSync,
+  useHiddenStore,
+  useSectionLoop,
+} from "@/features/player";
 import { I18nProvider } from "@/languages";
 import { AuthLock, useAuthStore } from "@/features/auth";
 import { CoverSwRegistrar } from "@/features/covers";
@@ -30,6 +34,11 @@ import "./globals.css";
 
 function AppIconSync() {
   useAppIconSync();
+  return null;
+}
+
+function SectionLoopSync() {
+  useSectionLoop();
   return null;
 }
 
@@ -87,6 +96,7 @@ export default function App() {
         <GlobalTooltip />
         <ThemeSync />
         <AppIconSync />
+        <SectionLoopSync />
         <HiddenSync />
         <TouchBarSync />
         <OverlaySync />

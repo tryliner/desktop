@@ -31,6 +31,7 @@ import { toVolumeGain, toVolumeLevel } from "../engine/volume";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
 import { EqualizerPicker } from "./EqualizerPicker";
 import { isEqActive } from "../engine/equalizer";
+import { SectionLoopMarkers } from "./SectionLoopMarkers";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
 import { useHasPageBackdrop } from "@/features/settings/store/customizationStore";
@@ -805,7 +806,9 @@ function MiniPlayer({
                 trackActiveBg={
                   isLight ? "rgba(0, 0, 0, 0.18)" : "rgba(255, 255, 255, 0.34)"
                 }
-              />
+              >
+                <SectionLoopMarkers durationMs={durationMs} />
+              </TimelineSlider>
             </div>
           </div>
 
