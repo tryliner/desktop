@@ -90,9 +90,13 @@ export class LyricsCanvasRenderer {
     this.loop.poke();
   }
 
+  lineIndexAt(y: number): number | null {
+    return this.scene.lineAt(y, this.motion.position);
+  }
+
   lineStartAt(y: number): number | null {
     if (!this.scene.timed) return null;
-    const index = this.scene.lineAt(y, this.motion.position);
+    const index = this.lineIndexAt(y);
     return index === null ? null : this.scene.lines[index].startMs;
   }
 

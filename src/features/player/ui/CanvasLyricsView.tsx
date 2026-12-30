@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
-import { LyricsReportMenu } from "@/features/lyrics";
+import { LyricsReportMenu, lineText } from "@/features/lyrics";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -29,6 +29,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
   );
   const freeTimerRef = useRef<number | null>(null);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [menuLine, setMenuLine] = useState("");
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
@@ -61,6 +62,12 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
     return rendererRef.current?.lineStartAt(event.clientY - rect.top) ?? null;
   };
 
+  const lineTextAt = (clientY: number) => {
+    const top = canvasRef.current?.getBoundingClientRect().top ?? 0;
+    const index = rendererRef.current?.lineIndexAt(clientY - top) ?? null;
+    return index === null ? "" : lineText(lyrics[index]);
+  };
+
   const handleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
     if (isWindowDraggingActive()) return;
     const startMs = lineStartAt(event);
@@ -83,6 +90,7 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
       onContextMenu={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return;
         event.preventDefault();
+        setMenuLine(lineTextAt(event.clientY));
         setMenuAt({ x: event.clientX, y: event.clientY });
       }}
       className="relative flex flex-col flex-1 w-full h-full min-h-0"
@@ -118,7 +126,12 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
           )}
         />
       </>
-      <LyricsReportMenu position={menuAt} onClose={() => setMenuAt(null)} />
+      <LyricsReportMenu
+        position={menuAt}
+        line={menuLine}
+        lyrics={lyrics}
+        onClose={() => setMenuAt(null)}
+      />
     </div>
   );
 }
