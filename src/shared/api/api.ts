@@ -18,6 +18,7 @@ import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
 import { waveApi } from "./endpoints/wave";
+import { wrappedApi } from "./endpoints/wrapped";
 import type {
   ApiProfileModule,
   MyProfileResponse,
@@ -148,6 +149,7 @@ export const api = {
   ...sharesApi,
   ...hiddenApi,
   ...waveApi,
+  ...wrappedApi,
   ...profileApi,
   getMyProfile(): Promise<MyProfileResponse> {
     return request({

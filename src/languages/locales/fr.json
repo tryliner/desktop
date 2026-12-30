@@ -213,6 +213,7 @@
     "users": "Utilisateurs"
   },
   "home": {
+    "wrapped": "Votre {year}",
     "speedDial": "Accès rapide",
     "goodMorning": "Bonjour",
     "goodAfternoon": "Bon après-midi",

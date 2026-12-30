@@ -150,6 +150,7 @@
     "@iconify-json/basil": "^1.2.4",
     "@iconify-json/ph": "^1.2.2",
     "@liner/soundcloud": "workspace:*",
+    "@liner/wrapped": "workspace:*",
     "@liner/ytmusic": "workspace:*",
     "@svgr/core": "^8.1.0",
     "@svgr/plugin-jsx": "^8.1.0",

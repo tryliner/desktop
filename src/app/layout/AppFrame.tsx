@@ -24,6 +24,7 @@ import { RightDrawer } from "@/widgets/right-drawer";
 import { FullscreenRouteContext } from "@/features/navigation";
 import { DynamicBlurBackground } from "@/features/navigation";
 import { useGlobalShortcuts } from "@/app/useGlobalShortcuts";
+import { useWrappedStore, WrappedOverlay } from "@/features/wrapped";
 import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
 import { useWindowPresence } from "@/features/navigation";
 import { useWindowState } from "@/features/navigation";
@@ -225,7 +226,10 @@ export default function AppFrame({ children }: AppFrameProps) {
   useDisableButtonFocus();
   useWindowPresence();
 
+  const wrappedOpen = useWrappedStore((state) => state.report !== null);
+
   useGlobalShortcuts({
+    enabled: !wrappedOpen,
     searchOpen,
     openSearch,
     closeSearch,
@@ -431,6 +435,8 @@ export default function AppFrame({ children }: AppFrameProps) {
         </div>
       </div>
 
+      <WrappedOverlay />
+
       <AnimatePresence initial={false}>
         {fullscreenPlayerOpen ? (
           <motion.div
@@ -471,7 +477,7 @@ export default function AppFrame({ children }: AppFrameProps) {
       />
 
       <AppOverlays />
-      {isFullscreenPlayer && (
+      {(isFullscreenPlayer || wrappedOpen) && (
         <div
           data-theme="dark"
           className="dark absolute top-1.5 right-1.5 z-[80]"

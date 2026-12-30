@@ -5,6 +5,7 @@ export {
   ApiError,
   resolveApiErrorMessage,
 } from "./api";
+export type { WrappedReport } from "./endpoints/wrapped";
 export type {
   PublicPlaylistSearchItem,
   PublicProfileSearchItem,

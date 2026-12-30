@@ -211,6 +211,7 @@
     "users": "Usuarios"
   },
   "home": {
+    "wrapped": "Tu {year}",
     "speedDial": "Acceso rápido",
     "goodMorning": "Buenos días",
     "goodAfternoon": "Buenas tardes",

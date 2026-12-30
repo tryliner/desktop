@@ -8,6 +8,7 @@ export interface DailyMixesSectionProps {
   mixes: DailyMix[];
   headingMarginTop?: string;
   accentCoverUrl?: string;
+  lead?: React.ReactNode;
 }
 
 // the brand pistachio, its deep shade on the light theme
@@ -28,6 +29,7 @@ const accentWordStyle: React.CSSProperties = {
 function DailyMixesSection({
   mixes,
   headingMarginTop = "mt-[22px]",
+  lead,
 }: DailyMixesSectionProps) {
   const { t } = useTranslation();
 
@@ -60,6 +62,7 @@ function DailyMixesSection({
       </div>
 
       <ScrollableRow className="flex gap-[28px] px-[24px] mt-[22px] overflow-x-auto pb-[2px]">
+        {lead}
         {mixes.map((mix, index) => (
           <DailyMixCard
             key={`daily-mix-${mix.id}-${index}`}

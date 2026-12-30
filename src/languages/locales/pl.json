@@ -209,6 +209,7 @@
     "users": "Użytkownicy"
   },
   "home": {
+    "wrapped": "Twój {year}",
     "speedDial": "Szybki dostęp",
     "goodMorning": "Dzień dobry",
     "goodAfternoon": "Dzień dobry",

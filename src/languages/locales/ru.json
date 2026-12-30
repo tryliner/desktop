@@ -213,6 +213,7 @@
     "users": "Пользователи"
   },
   "home": {
+    "wrapped": "Ваш {year} год",
     "speedDial": "Быстрый доступ",
     "goodMorning": "Доброе утро",
     "goodAfternoon": "Добрый день",

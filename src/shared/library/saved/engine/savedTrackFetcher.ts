@@ -73,6 +73,13 @@ async function fromNetwork(
   }
 }
 
+export async function fetchTrackAudio(
+  track: Track,
+  signal: AbortSignal,
+): Promise<FetchedAudio> {
+  return (await fromAudioCache(track.id)) ?? (await fromNetwork(track, signal));
+}
+
 async function fetchCover(
   coverUrl: string | undefined,
 ): Promise<SavedTrackInput["cover"]> {
@@ -136,8 +143,7 @@ export async function saveTrackToDevice(
 ): Promise<{ record: SavedTrackRecord; source: SavedAudioSource } | null> {
   const bridge = window.linerElectron;
   if (!bridge) return null;
-  const fetched =
-    (await fromAudioCache(track.id)) ?? (await fromNetwork(track, signal));
+  const fetched = await fetchTrackAudio(track, signal);
   const [cover, lyrics] = await Promise.all([
     fetchCover(track.coverUrl),
     findLyrics(track).catch(() => null),

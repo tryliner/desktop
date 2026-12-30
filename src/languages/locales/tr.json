@@ -205,6 +205,7 @@
     "users": "Kullanıcılar"
   },
   "home": {
+    "wrapped": "{year} yılın",
     "speedDial": "Hızlı erişim",
     "goodMorning": "Günaydın",
     "goodAfternoon": "Tünaydın",

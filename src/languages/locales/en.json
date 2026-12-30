@@ -214,6 +214,7 @@
     "users": "Users"
   },
   "home": {
+    "wrapped": "Your {year}",
     "speedDial": "Speed dial",
     "goodMorning": "Good morning",
     "goodAfternoon": "Good afternoon",

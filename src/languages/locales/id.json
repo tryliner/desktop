@@ -202,6 +202,7 @@
     "users": "Pengguna"
   },
   "home": {
+    "wrapped": "{year} kamu",
     "speedDial": "Akses cepat",
     "goodMorning": "Selamat pagi",
     "goodAfternoon": "Selamat siang",

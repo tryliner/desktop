@@ -4,6 +4,7 @@
   "env": {
     "browser": true
   },
+  "ignorePatterns": ["packages/wrapped"],
   "rules": {
     "react/set-state-in-effect": "off",
     "react/refs": "off",
