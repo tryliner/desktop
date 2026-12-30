@@ -19,6 +19,7 @@ import { NotificationToastBridge } from "@/features/notifications";
 import { ShareModal, ShareToastBridge } from "@/features/share";
 import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
+import { useLyricsPopupSync } from "@/features/lyrics/hooks/useLyricsPopupSync";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
@@ -66,6 +67,11 @@ function OverlaySync() {
   return null;
 }
 
+function LyricsPopupSync() {
+  useLyricsPopupSync();
+  return null;
+}
+
 function DiscordSync() {
   useDiscordSync();
   useDiscordLinkWarmup();
@@ -90,6 +96,7 @@ export default function App() {
         <HiddenSync />
         <TouchBarSync />
         <OverlaySync />
+        <LyricsPopupSync />
         <DiscordSync />
         <AppleEmojiProvider>
           <I18nProvider>

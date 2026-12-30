@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lyric } from "@braccato/parsers";
 import { cn } from "@/shared/lib";
 import { isWindowDraggingActive } from "@/shared/hooks";
-import { LyricsReportMenu } from "@/features/lyrics";
+import { LyricsReportMenu, type LyricsClock } from "@/features/lyrics";
+import { useLyricsPopupPreferencesStore } from "@/features/lyrics/store/lyricsPopupPreferencesStore";
 import { useLyricsCanvas } from "../hooks/useLyricsCanvas";
 import { playerEngine } from "../engine/playerEngine";
 
@@ -11,9 +12,17 @@ const LINE_DELTA_PX = 40;
 
 export interface CanvasLyricsViewProps {
   lyrics: Lyric[];
+  clock?: LyricsClock;
+  onSeek?: (positionMs: number) => void;
+  textColor?: string;
 }
 
-export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
+export function CanvasLyricsView({
+  lyrics,
+  clock,
+  onSeek,
+  textColor,
+}: CanvasLyricsViewProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -29,10 +38,23 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
   );
   const freeTimerRef = useRef<number | null>(null);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const textGlow = useLyricsPopupPreferencesStore((state) => state.textGlow);
+  const glowSize = useLyricsPopupPreferencesStore((state) => state.glowSize);
+  const lyricsColor = useLyricsPopupPreferencesStore(
+    (state) => state.lyricsColor,
+  );
+  const useCustomLyricsColor = useLyricsPopupPreferencesStore(
+    (state) => state.useCustomLyricsColor,
+  );
+  const effectiveLyricsColor = useCustomLyricsColor
+    ? (textColor ?? lyricsColor)
+    : "#ffffff";
   const { rendererRef, edges, releasePin } = useLyricsCanvas(
     refs,
     lyrics,
     true,
+    clock,
+    effectiveLyricsColor,
   );
 
   const clearFreeTimer = () => {
@@ -66,7 +88,8 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
     const startMs = lineStartAt(event);
     if (startMs === null) return;
     releasePin();
-    playerEngine.seek(startMs, true);
+    if (onSeek) onSeek(startMs);
+    else playerEngine.seek(startMs, true);
     followAgain();
   };
 
@@ -87,7 +110,16 @@ export function CanvasLyricsView({ lyrics }: CanvasLyricsViewProps) {
       }}
       className="relative flex flex-col flex-1 w-full h-full min-h-0"
     >
-      <div ref={stageRef} className="absolute top-0 left-0">
+      <div
+        ref={stageRef}
+        className="absolute top-0 left-0"
+        style={{
+          filter:
+            textGlow && glowSize > 0
+              ? `drop-shadow(0 0 ${glowSize}px ${effectiveLyricsColor}cc) drop-shadow(0 0 ${glowSize * 1.6}px ${effectiveLyricsColor}70)`
+              : undefined,
+        }}
+      >
         <canvas
           ref={canvasRef}
           aria-hidden
