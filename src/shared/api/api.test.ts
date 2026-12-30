@@ -132,6 +132,25 @@ describe("api", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result).toMatchObject({ added: 500, rejected: 1 });
   });
+  it("only reuses a playlist for a conditional 304 response", async () => {
+    reply(304);
+    await expect(
+      api.readUserPlaylist(playlist.id, { etag: '"e1"' }),
+    ).resolves.toEqual({ notModified: true });
+
+    reply(304);
+    await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+  });
+
+  it("does not treat an empty playlist response as a cache hit", async () => {
+    reply(200, null);
+    await expect(api.readUserPlaylist(playlist.id)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+  });
+
   it("reads a playlist page without compact and keeps the details shape", async () => {
     const details = {
       playlist,
