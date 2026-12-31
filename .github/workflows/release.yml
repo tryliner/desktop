@@ -142,6 +142,8 @@ jobs:
       - name: Publish to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          # goes public only when somebody presses the button
+          draft: true
           generate_release_notes: true
           files: |
             artifacts/linux-packages/*.AppImage
