@@ -976,7 +976,7 @@ export type PlaybackMissReport = {
   }[];
 };
 
-export type PlaybackPlan = R2Plan | ClientPlan;
+export type PlaybackPlan = LinerPlan | ClientPlan;
 
 export type Playlist = {
   id: string;
@@ -1308,8 +1308,9 @@ export type PublicPlaylistSearchItem = {
   owner: PlaylistOwner;
 };
 
-export type R2Plan = {
-  source: "r2";
+export type LinerPlan = {
+  /** `liner`: play the url. Desktop releases that send no `x-api-version` know it as `r2`. */
+  source: "liner" | "r2";
   url: string;
   /** ISO 8601 time */
   expiresAt: string;

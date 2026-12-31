@@ -48,8 +48,8 @@ function formatSourceLine(stats: PlayerNerdStats): string {
   } else if (stats.source === "youtube") {
     parts.push("youtube", stats.clientName ?? "innertube");
     parts.push(stats.youtubeSignedIn ? "tv-auth:fallback" : "anon");
-  } else if (stats.source === "r2") {
-    parts.push("r2", "presigned");
+  } else if (stats.source === "liner") {
+    parts.push("liner", "presigned");
   } else if (stats.source === "soundcloud") {
     parts.push("soundcloud", "stream");
   } else if (stats.source === "local") {

@@ -8,7 +8,7 @@ import type { LinerAudioStream } from "@/shared/media/liner/linerPlayback";
 import type { Track } from "@/shared/types";
 
 export type PlaybackSource =
-  "r2" | "youtube" | "youtube-tv" | "soundcloud" | "local";
+  "liner" | "youtube" | "youtube-tv" | "soundcloud" | "local";
 
 interface PlaybackStreamFormat {
   mimeType: string;
@@ -138,7 +138,7 @@ export function fromLinerStream(
   const seconds = track.durationMs ? track.durationMs / 1000 : 0;
   return {
     url: stream.url,
-    source: "r2",
+    source: "liner",
     mimeType: stream.mimeType,
     codec: stream.codec ?? "opus",
     fromLiner: true,
