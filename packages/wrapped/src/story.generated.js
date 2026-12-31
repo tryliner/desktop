@@ -3117,7 +3117,7 @@ const swapPlaying = song => {
   const far = (y, blur) => ({ opacity: 0, transform: `translateY(${y}px)`, filter: `blur(${blur}px)` })
   const rest = { opacity: 1, transform: 'none', filter: 'blur(0px)' }
   parts(old).forEach((node, i) => anim(node, [rest, far(12, 6)], { duration: 260, delay: i * 40, easing: 'ease-in', fill: 'both' }))
-  parts(fresh).forEach((node, i) => anim(node, [far(-12, 6), rest], { duration: 420, delay: 140 + i * 40, easing: EASE.soft, fill: 'backwards' }))
+  parts(fresh).forEach((node, i) => anim(node, [far(-12, 6), rest], { duration: 420, delay: 80 + i * 40, easing: EASE.soft, fill: 'backwards' }))
   old.classList.add('gone')
   old.setAttribute('aria-hidden', 'true')
   setTimeout(() => old.remove(), 400)
