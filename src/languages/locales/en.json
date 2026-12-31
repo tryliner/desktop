@@ -1517,7 +1517,19 @@
     "overview_review": "{count} to review",
     "overview_matched": "Matched {count}",
     "overview_added": "Added {count}",
-    "overview_skipped": "Skipped {count}"
+    "overview_skipped": "Skipped {count}",
+    "filter_all": "All ({count})",
+    "filter_needs_review": "Needs review ({count})",
+    "filter_not_found": "Not found ({count})",
+    "copy_missing": "Copy missing songs",
+    "copied_missing_one": "Copied {count} missing song",
+    "copied_missing_other": "Copied {count} missing songs",
+    "copied_missing_plural": "Copied {count} missing songs",
+    "copy_track_name": "Copy name",
+    "copied_track_name": "Track name copied",
+    "copy_failed": "Could not copy to clipboard",
+    "search_in_liner": "Search in Liner",
+    "import_matched": "Import matched"
   },
   "error_screen": {
     "title": "Something went wrong",

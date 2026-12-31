@@ -222,7 +222,11 @@ export default function AppFrame({ children }: AppFrameProps) {
   const { isEdgeToEdge } = useWindowState();
 
   const searchOpen = useModalStore((state) => state.searchOpen);
+  const searchInitialQuery = useModalStore((state) => state.searchInitialQuery);
   const openSearch = useModalStore((state) => state.openSearch);
+  const consumeSearchInitialQuery = useModalStore(
+    (state) => state.consumeSearchInitialQuery,
+  );
   const closeSearch = useModalStore((state) => state.closeSearch);
   const toggleSearch = useModalStore((state) => state.toggleSearch);
   const openSettings = useModalStore((state) => state.openSettings);
@@ -306,6 +310,12 @@ export default function AppFrame({ children }: AppFrameProps) {
 
     setSearchScrollMask(`linear-gradient(to bottom, ${stops})`);
   }, []);
+
+  useEffect(() => {
+    if (!searchOpen || !searchInitialQuery) return;
+    setSearchQuery(searchInitialQuery);
+    consumeSearchInitialQuery();
+  }, [searchOpen, searchInitialQuery, consumeSearchInitialQuery]);
 
   useEffect(() => {
     if (!searchOpen) {

@@ -51,13 +51,18 @@ export default function ImportingPlaylistCard({
 
   const handleClick = () => {
     if (isAwaiting) {
-      const { reviewItems, approvedTracks } = useImportStore.getState();
+      const {
+        job: storeJob,
+        reviewItems,
+        approvedTracks,
+      } = useImportStore.getState();
+      const sameJob = storeJob?.id === job.id;
       useModalStore
         .getState()
         .openImportReview(
           job.id,
-          reviewItems ?? undefined,
-          approvedTracks ?? undefined,
+          sameJob ? (reviewItems ?? undefined) : undefined,
+          sameJob ? (approvedTracks ?? undefined) : undefined,
         );
     }
   };
