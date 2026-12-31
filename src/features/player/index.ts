@@ -13,6 +13,7 @@ export {
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
 export { DeviceIcon, OutputLabel, useRemoteOutput } from "./ui/OutputDevice";
+export { EqualizerPicker } from "./ui/EqualizerPicker";
 export { OutputPicker } from "./ui/OutputPicker";
 export {
   NO_PLACEMENT,
