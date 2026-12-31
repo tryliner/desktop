@@ -740,6 +740,8 @@ const pickLang = wanted => {
   return 'en'
 }
 const LANG = pickLang(ENV.lang || ENV.query.get('lang'))
+const HOUR12 = ENV.hour12 ?? new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true
+const meridiem = hour => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`
 
 const GENRES = {
   'Рэп': { en: 'Rap', uk: 'Реп' },
@@ -2886,7 +2888,7 @@ const skyline = (s, parent, hours) => {
     c.fillStyle = 'rgba(255,255,255,.72)'
     for (const hour of [0, 6, 12, 18, 23]) {
       c.textAlign = hour === 0 ? 'left' : hour === 23 ? 'right' : 'center'
-      c.fillText(String(hour).padStart(2, '0'), hour === 0 ? 2 : hour === 23 ? W - 2 : (hour + .5) * PITCH, TALL + 24)
+      c.fillText(HOUR12 ? (hour % 12 ? hour % 12 : meridiem(hour)) : String(hour).padStart(2, '0'), hour === 0 ? 2 : hour === 23 ? W - 2 : (hour + .5) * PITCH, TALL + 24)
     }
   }
   const run = s.frame(dt => {
@@ -2926,7 +2928,7 @@ fact('hour', 3, (root, s, api) => {
     title.replaceWith(next)
     title = next
     chart.light(value ?? null, instant)
-    const big = type(page, 'big', `${peak}:00`, { cls: 'under foot' })
+    const big = type(page, 'big', HOUR12 ? meridiem(peak) : `${peak}:00`, { cls: 'under foot' })
     big.style.marginLeft = 0
     const rows = [big, label(page, KIT.partOf(peak), 'under')]
     if (guessed) rows.push(note(page, T('hour_head').join(' '), 'dim under gap-s'))
