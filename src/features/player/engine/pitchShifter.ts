@@ -508,6 +508,12 @@ function buildGraph(
   };
 }
 
+export type TailStage = {
+  input: AudioNode;
+  setSemitones: (semitones: number) => void;
+  dispose: () => void;
+};
+
 export class PitchShifterController {
   private context: AudioContext | null = null;
   private sourceNode: MediaElementAudioSourceNode | null = null;
@@ -516,6 +522,7 @@ export class PitchShifterController {
   private isConnected = false;
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
   private preferredSinkId = "";
+  private keepAwake = false;
 
   public getContext(): AudioContext | null {
     return this.context;
@@ -638,6 +645,55 @@ export class PitchShifterController {
     }
   }
 
+  public createTailInput(semitones: number): TailStage | null {
+    const graph = this.graph;
+    if (!this.isConnected || !graph) return null;
+    const ctx = graph.ctx;
+    const input = ctx.createGain();
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    input.connect(dry);
+    dry.connect(graph.pitchStageOutput);
+    wet.gain.value = 0;
+    let shifter: HannPitchShifter | null = null;
+    const setSemitones = (next: number, immediate = false) => {
+      const active = Math.abs(next) >= 0.05;
+      const created = active && !shifter;
+      if (created) {
+        shifter = new HannPitchShifter(ctx);
+        input.connect(wet);
+        wet.connect(shifter.input);
+        shifter.output.connect(graph.pitchStageOutput);
+      }
+      shifter?.setPitchOffset(active ? next : 0);
+      if (immediate && !created) {
+        dry.gain.value = active ? 0 : 1;
+        wet.gain.value = active ? 1 : 0;
+        return;
+      }
+      const at = Math.max(ctx.currentTime, shifter?.startTime ?? 0);
+      dry.gain.setTargetAtTime(active ? 0 : 1, at, 0.015);
+      wet.gain.setTargetAtTime(active ? 1 : 0, at, 0.015);
+    };
+    setSemitones(semitones, true);
+    return {
+      input,
+      setSemitones: (next) => setSemitones(next),
+      dispose: () => {
+        input.disconnect();
+        dry.disconnect();
+        wet.disconnect();
+        shifter?.dispose();
+      },
+    };
+  }
+
+  public setKeepAwake(keepAwake: boolean): void {
+    this.keepAwake = keepAwake;
+    if (keepAwake) this.wakeContext();
+    else this.scheduleSuspend();
+  }
+
   public isAttached(): boolean {
     return this.isConnected;
   }
@@ -692,7 +748,7 @@ export class PitchShifterController {
     this.clearSuspendTimer();
     const audio = this.audio;
     const ctx = this.context;
-    if (!audio || !ctx || !audio.paused) return;
+    if (!audio || !ctx || !audio.paused || this.keepAwake) return;
     const delay = this.graph?.reverbConnected
       ? REVERB_TAIL_SUSPEND_MS
       : IDLE_SUSPEND_MS;

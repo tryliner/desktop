@@ -9,6 +9,7 @@ import {
 } from "@/features/player";
 import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { SettingRow, SettingSection, SegmentedControl } from "../controls";
+import { CrossfadeRow } from "./CrossfadeRow";
 
 export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
   const { t } = useTranslation();
@@ -103,6 +104,8 @@ export function PlaybackTab({ searchQuery }: { searchQuery?: string }) {
           />
         }
       />
+
+      <CrossfadeRow searchQuery={searchQuery} />
 
       <SettingRow
         title={t("settings.track_double_click.title")}

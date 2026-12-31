@@ -824,6 +824,13 @@
       "title": "Benzer parçaları otomatik çal",
       "description": "Sıra bittiğinde benzer şarkıları otomatik olarak ekler."
     },
+    "crossfade": {
+      "title": "Geçiş efekti",
+      "description": "Sıra kendiliğinden ilerlediğinde şarkının sonunu bir sonrakine yumuşakça geçirir.",
+      "duration": "Geçiş süresi",
+      "seconds": "{count} sn",
+      "seconds_plural": "{count} sn"
+    },
     "track_double_click": {
       "title": "Parçaya çift tıklama",
       "description": "Bir şarkı kartına çift tıkladığında ne olacağını seç.",

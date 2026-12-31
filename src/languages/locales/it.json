@@ -824,6 +824,13 @@
       "title": "Riproduci automaticamente brani simili",
       "description": "Aggiungi automaticamente brani simili quando la coda termina."
     },
+    "crossfade": {
+      "title": "Dissolvenza incrociata",
+      "description": "Sfuma la fine di un brano nel successivo quando la coda avanza da sola.",
+      "duration": "Durata della dissolvenza",
+      "seconds": "{count} s",
+      "seconds_plural": "{count} s"
+    },
     "track_double_click": {
       "title": "Doppio clic su un brano",
       "description": "Scegli cosa succede quando fai doppio clic sulla scheda di un brano.",

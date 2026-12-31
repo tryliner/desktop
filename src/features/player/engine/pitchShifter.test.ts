@@ -393,6 +393,44 @@ describe("audio effects graph idle cost", () => {
     expect(measure().suspended).toBe(true);
   });
 
+  it("stays awake while a crossfade tail plays after the main element pauses", async () => {
+    await start();
+    controller.setKeepAwake(true);
+    pause();
+    await settle();
+    expect(measure().suspended).toBe(false);
+    controller.setKeepAwake(false);
+    await settle();
+    expect(measure().suspended).toBe(true);
+  });
+
+  it("gives the tail its own pitch stage that it can tear down", async () => {
+    expect(controller.createTailInput(0)).toBeNull();
+    await start();
+    const neutral = controller.createTailInput(0);
+    expect(neutral).not.toBeNull();
+    expect(measure().runningSources).toBe(0);
+    const shifted = controller.createTailInput(3);
+    expect(measure().runningSources).toBeGreaterThan(0);
+    shifted!.dispose();
+    neutral!.dispose();
+    expect(measure().runningSources).toBe(0);
+  });
+
+  it("retunes the tail's existing shifter instead of rebuilding it", async () => {
+    await start();
+    const stage = controller.createTailInput(0)!;
+    expect(measure().runningSources).toBe(0);
+    stage.setSemitones(3);
+    const warm = measure().runningSources;
+    expect(warm).toBeGreaterThan(0);
+    stage.setSemitones(-2);
+    stage.setSemitones(0);
+    expect(measure().runningSources).toBe(warm);
+    stage.dispose();
+    expect(measure().runningSources).toBe(0);
+  });
+
   it("goes back to sleep when effects change while paused", async () => {
     await start();
     pause();
