@@ -366,6 +366,8 @@ export type FriendUser = {
 export type GateMember = {
   discordId: string;
   allowed: boolean;
+  /** gets the next version before everybody */
+  next: boolean;
 };
 
 export type HealthResponse = {
