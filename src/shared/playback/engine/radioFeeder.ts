@@ -84,9 +84,7 @@ export class RadioFeeder {
     seedTrackId: string,
   ): Promise<void> {
     const currentState = usePlayerStore.getState();
-    if (currentState.queueLocked || currentState.transportLocked) return;
     const radio = isRadioContext(currentState.playbackContext);
-    if (!radio && currentState.room && !currentState.room.host) return;
     if (!radio && !continuesWithSimilar(currentState)) return;
     if (isLocalTrackId(seedTrackId)) return;
     const startContext = currentState.playbackContext;
@@ -126,7 +124,6 @@ export class RadioFeeder {
     }
 
     const state = usePlayerStore.getState();
-    if (state.queueLocked || state.transportLocked) return;
     if (
       radio
         ? state.playbackContext !== startContext

@@ -27,19 +27,7 @@ export type AccentVariant =
   | "scanlines"
   | "vhs";
 
-export interface RoomSeat {
-  host: boolean;
-  control: boolean;
-  muted: boolean;
-  live: boolean;
-  playing: boolean;
-  name: string;
-  others: number;
-}
-
 export interface TransportState {
-  room: RoomSeat | null;
-  transportLocked: boolean;
   status: PlayerStatus;
   playbackMode: "hls" | "mp3" | null;
   error: string | null;
@@ -56,7 +44,6 @@ export interface QueueState {
   currentTrack: Track | null;
   playbackContext: string | null;
   playbackContextCover: string | null;
-  queueLocked: boolean;
 }
 
 export interface SessionState {
@@ -112,8 +99,6 @@ export type PlayerCommand =
   | { type: "TOGGLE_PLAY_PAUSE" };
 
 export interface PlayerStore extends PlayerState {
-  /** null outside a room. Room audio never replaces personal preferences. */
-  roomSpeedLocked: boolean | null;
   dispatch: (command: PlayerCommand) => void;
   setStatus: (status: PlayerStatus, error?: string | null) => void;
   setPosition: (positionMs: number) => void;
@@ -124,7 +109,6 @@ export interface PlayerStore extends PlayerState {
   setVolume: (volume: number) => void;
   setCurrentTrack: (track: Track | null, index: number) => void;
   setQueue: (queue: Track[]) => void;
-  setQueueLocked: (queueLocked: boolean) => void;
   setPlaybackContext: (context: string | null) => void;
   setPlaybackContextCover: (cover: string | null) => void;
   setAudioQuality: (quality: AudioQuality) => void;

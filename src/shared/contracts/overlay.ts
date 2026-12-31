@@ -28,8 +28,6 @@ export interface OverlayStatePayload {
   positionMs: number;
   positionAt?: number;
   playbackRate?: number;
-  transportLocked?: boolean;
-  face?: "play" | "pause" | "sound" | "muted";
   durationMs: number;
   volume: number;
   isLiked: boolean;

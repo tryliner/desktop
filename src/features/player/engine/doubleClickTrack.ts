@@ -15,7 +15,6 @@ export function runTrackDoubleClick(
   toast: ToastFn,
   t: (key: string) => string,
 ): void {
-  if (playerEngine.getSnapshot().transportLocked) return;
   const description = track.artists
     ? `${track.title} — ${track.artists}`
     : track.title;

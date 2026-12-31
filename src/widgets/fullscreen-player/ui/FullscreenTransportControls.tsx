@@ -55,10 +55,7 @@ export function FullscreenTransportControls() {
   const { t } = useTranslation();
 
   return (
-    <fieldset
-      disabled={player.transportLocked}
-      className="m-0 flex w-full min-w-0 items-center justify-center gap-[18px] border-0 p-0 disabled:opacity-35 disabled:[&>button]:pointer-events-none"
-    >
+    <div className="flex w-full items-center justify-center gap-[18px]">
       <button
         type="button"
         aria-label={
@@ -122,6 +119,6 @@ export function FullscreenTransportControls() {
           <Repeat size={24} />
         )}
       </button>
-    </fieldset>
+    </div>
   );
 }
