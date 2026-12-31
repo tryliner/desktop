@@ -66,10 +66,10 @@ const OUTPUT_SPRING = {
   mass: 0.8,
 } as const;
 
-const OUTPUT_FADE = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
+const OUTPUT_SLIDE = {
+  initial: { opacity: 0, width: 0 },
+  animate: { opacity: 1, width: "auto" },
+  exit: { opacity: 0, width: 0 },
   transition: { duration: 0.18, ease: "easeOut" },
 } as const;
 
@@ -674,15 +674,15 @@ function MiniPlayer({
               >
                 <Sidebar size={18} weight="Outline" />
               </button>
-              {/* one cell for both, as wide as the device button with the volume: the buttons
-                  around stay where they are when the sound moves to another device */}
-              <div className="grid items-center justify-items-end">
+              {/* as wide as what is in it: the buttons on the left slide over when the sound
+                  moves to another device, so a short device name leaves no hole */}
+              <div className="flex items-center justify-end">
                 <AnimatePresence initial={false}>
                   {remoteOutput ? (
                     <motion.div
                       key="remote"
-                      className="col-start-1 row-start-1 flex w-[126px] justify-end"
-                      {...OUTPUT_FADE}
+                      className="flex justify-end overflow-hidden"
+                      {...OUTPUT_SLIDE}
                     >
                       <button
                         ref={outputPillRef}
@@ -692,7 +692,7 @@ function MiniPlayer({
                         aria-expanded={outputOpen}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={() => toggleOutput(outputPillRef.current)}
-                        className="flex h-[30px] max-w-full cursor-pointer items-center rounded-full border-none bg-black/[0.06] px-[11px] text-[13px] font-[500] text-accent-brand-text transition-colors duration-150 hover:bg-black/[0.1] dark:bg-white/[0.1] dark:hover:bg-white/[0.15]"
+                        className="flex h-[30px] max-w-[126px] shrink-0 cursor-pointer items-center rounded-full border-none bg-black/[0.06] px-[11px] text-[13px] font-[500] text-accent-brand-text transition-colors duration-150 hover:bg-black/[0.1] dark:bg-white/[0.1] dark:hover:bg-white/[0.15]"
                       >
                         <OutputLabel
                           kind={remoteOutput.kind}
@@ -704,8 +704,8 @@ function MiniPlayer({
                   ) : (
                     <motion.div
                       key="here"
-                      className="col-start-1 row-start-1 flex items-center gap-[4px]"
-                      {...OUTPUT_FADE}
+                      className="flex items-center justify-end gap-[4px] overflow-hidden"
+                      {...OUTPUT_SLIDE}
                     >
                       <AnimatePresence initial={false}>
                         {outputNear && (
