@@ -45,6 +45,8 @@ function ListeningNowSection({
             artists={track.artists}
             artistId={track.artistId}
             artistList={track.artistList}
+            albumId={track.album?.id}
+            albumTitle={track.album?.title}
             coverUrl={track.coverUrl}
             duration={formatDuration(track.durationMs)}
             durationMs={track.durationMs}

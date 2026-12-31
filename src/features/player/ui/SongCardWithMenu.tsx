@@ -16,6 +16,8 @@ export interface SongCardWithMenuProps {
   artists: string;
   artistId?: string;
   artistList?: TrackArtist[];
+  albumId?: string;
+  albumTitle?: string;
   coverUrl: string;
   className?: string;
   onPlay?: () => void;
@@ -61,6 +63,8 @@ function SongCardWithMenu({
   artists,
   artistId,
   artistList,
+  albumId,
+  albumTitle,
   coverUrl,
   className,
   onPlay,
@@ -110,6 +114,8 @@ function SongCardWithMenu({
     artists,
     artistId,
     artistList,
+    albumId,
+    albumTitle,
     coverUrl,
     duration,
     durationMs: resolvedDurationMs,
@@ -147,6 +153,7 @@ function SongCardWithMenu({
         coverUrl,
         durationMs: resolvedDurationMs,
         playCount: 0,
+        ...(albumId ? { album: { id: albumId, title: albumTitle ?? "" } } : {}),
       },
       onPlay,
       toast,
@@ -159,6 +166,8 @@ function SongCardWithMenu({
     artists,
     artistId,
     artistList,
+    albumId,
+    albumTitle,
     coverUrl,
     resolvedDurationMs,
     onPlay,

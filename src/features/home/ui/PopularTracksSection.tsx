@@ -53,6 +53,8 @@ function TrackCard({
     artists: item.item.artists,
     artistId: item.item.artistId,
     artistList: item.item.artistList,
+    albumId: item.item.album?.id,
+    albumTitle: item.item.album?.title,
     coverUrl: item.item.coverUrl,
     durationMs: item.item.durationMs,
     searchType: "track",

@@ -143,6 +143,16 @@ export const SearchResultsList = memo(function SearchResultsList({
                   title={it.title || it.name || ""}
                   artistId={it.artistId ?? it.artist_id}
                   artistList={it.artistList}
+                  albumId={
+                    it._type === "track"
+                      ? (it.album?.id ?? it.albumId)
+                      : undefined
+                  }
+                  albumTitle={
+                    it._type === "track"
+                      ? (it.album?.title ?? it.albumTitle)
+                      : undefined
+                  }
                   artists={subtitle}
                   coverUrl={it.coverUrl || it.imageUrl || ""}
                   explicit={it.explicit}

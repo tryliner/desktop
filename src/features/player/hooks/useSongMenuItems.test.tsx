@@ -3,13 +3,17 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { useSongMenuItems, SongMenuContext } from "./useSongMenuItems";
 import { playerEngine } from "../engine/playerEngine";
 import { useHiddenStore } from "../store/hiddenStore";
+import { usePlayerStore } from "../store/playerStore";
 import { useShareStore } from "@/features/share/store/shareStore";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+const closeSearchMock = vi.fn();
 
 vi.mock("@/features/library", () => ({
   usePlaylistsList: () => ({ data: { playlists: [] } }),
@@ -20,6 +24,7 @@ vi.mock("@/features/library", () => ({
       openAddToPlaylist: vi.fn(),
       openRemoveFromPlaylist: vi.fn(),
       openAddToLibrary: vi.fn(),
+      closeSearch: closeSearchMock,
     }),
   },
 }));
@@ -34,6 +39,7 @@ vi.mock("@/languages", () => ({
         "common.like": "Like",
         "common.unlike": "Unlike",
         "common.add_to_playlist": "Add to playlist",
+        "common.go_to_album": "Go to album",
         "common.remove_from_playlist": "Remove from playlist",
         "common.add_to_library": "Add to library",
         "common.share": "Share",
@@ -241,5 +247,152 @@ describe("useSongMenuItems", () => {
     expect(ids).toContain("hide-song");
     expect(ids).toContain("hide-artist");
     useHiddenStore.setState({ userId: null, items: [] });
+  });
+
+  function renderInRouter(ctx: SongMenuContext, initialEntry = "/") {
+    let result: DropdownMenuItem[] = [];
+    let currentLocation = { pathname: "", search: "", state: null as unknown };
+    function TestComponent() {
+      const location = useLocation();
+      currentLocation = {
+        pathname: location.pathname,
+        search: location.search,
+        state: location.state,
+      };
+      result = useSongMenuItems(ctx);
+      return null;
+    }
+    act(() => {
+      root.render(
+        <MemoryRouter key={initialEntry} initialEntries={[initialEntry]}>
+          <TestComponent />
+        </MemoryRouter>,
+      );
+    });
+    return {
+      getItems: () => result,
+      getLocation: () => currentLocation,
+    };
+  }
+
+  it("includes go-to-album for tracks with albumId and navigates to the album page", () => {
+    usePlayerStore.setState({ fullscreen: true });
+    const onBeforeNavigate = vi.fn();
+    const { getItems, getLocation } = renderInRouter({
+      id: "track-1",
+      title: "Blinding Lights",
+      artists: "The Weeknd",
+      albumId: "MPREb_after_hours",
+      albumTitle: "After Hours",
+      coverUrl: "https://example.test/cover.jpg",
+      onBeforeNavigate,
+    });
+
+    const goToAlbum = getItems().find((item) => item.id === "go-to-album");
+    expect(goToAlbum).toBeDefined();
+    expect(goToAlbum?.label).toBe("Go to album");
+
+    act(() => {
+      goToAlbum?.onClick?.();
+    });
+
+    expect(onBeforeNavigate).toHaveBeenCalledTimes(1);
+    expect(closeSearchMock).toHaveBeenCalledTimes(1);
+    expect(usePlayerStore.getState().fullscreen).toBe(false);
+    expect(getLocation().pathname).toBe("/collection");
+    expect(getLocation().search).toBe("?type=album&id=MPREb_after_hours");
+    expect(getLocation().state).toEqual({
+      collectionPreview: {
+        coverUrl: "https://example.test/cover.jpg",
+        title: "After Hours",
+        subtitle: "The Weeknd",
+      },
+    });
+  });
+
+  it("includes go-to-album inside playlist track menus when albumId is present", () => {
+    const { getItems } = renderInRouter({
+      id: "track-2",
+      title: "Save Your Tears",
+      artists: "The Weeknd",
+      albumId: "MPREb_after_hours",
+      albumTitle: "After Hours",
+      coverUrl: "",
+      playlistId: "pl-1",
+      playlistItemId: "item-1",
+    });
+
+    expect(getItems().map((item) => item.id)).toContain("go-to-album");
+  });
+
+  it("omits go-to-album when albumId is missing, track is local, or item is not a track", () => {
+    const withoutAlbum = renderInRouter({
+      id: "track-3",
+      title: "Loose Single",
+      artists: "Artist",
+      coverUrl: "",
+    });
+    expect(withoutAlbum.getItems().map((i) => i.id)).not.toContain(
+      "go-to-album",
+    );
+
+    const localTrack = renderInRouter({
+      id: "local:abc123",
+      title: "Local Track",
+      artists: "Artist",
+      albumId: "MPREb_after_hours",
+      coverUrl: "",
+    });
+    expect(localTrack.getItems().map((i) => i.id)).not.toContain("go-to-album");
+
+    const albumEntity = renderInRouter({
+      id: "MPREb_after_hours",
+      title: "After Hours",
+      artists: "The Weeknd",
+      albumId: "MPREb_after_hours",
+      coverUrl: "",
+      searchType: "album",
+    });
+    expect(albumEntity.getItems().map((i) => i.id)).not.toContain(
+      "go-to-album",
+    );
+  });
+
+  it("hides go-to-album only when already viewing that exact album", () => {
+    const sameAlbum = renderInRouter(
+      {
+        id: "track-4",
+        title: "Heartless",
+        artists: "The Weeknd",
+        albumId: "MPREb_after_hours",
+        coverUrl: "",
+      },
+      "/collection?type=album&id=MPREb_after_hours",
+    );
+    expect(sameAlbum.getItems().map((i) => i.id)).not.toContain("go-to-album");
+
+    const otherAlbum = renderInRouter(
+      {
+        id: "track-4",
+        title: "Heartless",
+        artists: "The Weeknd",
+        albumId: "MPREb_after_hours",
+        coverUrl: "",
+      },
+      "/collection?type=album&id=MPREb_dawn_fm",
+    );
+    expect(otherAlbum.getItems().map((i) => i.id)).toContain("go-to-album");
+
+    const onPlaylist = renderInRouter(
+      {
+        id: "track-4",
+        title: "Heartless",
+        artists: "The Weeknd",
+        albumId: "MPREb_after_hours",
+        coverUrl: "",
+      },
+      "/collection?type=playlist&id=PL_123",
+    );
+    expect(onPlaylist.getItems().map((i) => i.id)).toContain("go-to-album");
   });
 });

@@ -77,15 +77,19 @@ export function playTrackProps(
 
 export function useTrackContextMenu(track: ProfileTrack) {
   const playable = track.playable;
+  const onLeave = useContext(LeaveProfileContext);
   const items = useSongMenuItems({
     id: playable?.id,
     title: playable?.title ?? track.title,
     artists: playable?.artists ?? track.artist,
     artistId: playable?.artistId,
     artistList: playable?.artistList,
+    albumId: playable?.album?.id,
+    albumTitle: playable?.album?.title,
     coverUrl: playable?.coverUrl ?? track.coverUrl ?? "",
     durationMs: playable?.durationMs,
     searchType: "track",
+    onBeforeNavigate: onLeave,
   });
   const [position, setPosition] = useState<{ x: number; y: number } | null>(
     null,

@@ -563,6 +563,8 @@ function CollectionContent() {
                           artists={track.artists}
                           artistId={track.artistId}
                           artistList={track.artistList}
+                          albumId={track.album?.id}
+                          albumTitle={track.album?.title}
                           coverUrl={track.coverUrl || data.coverUrl}
                           highlight={search.activeQuery || undefined}
                           trackNumber={

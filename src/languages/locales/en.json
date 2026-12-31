@@ -54,6 +54,7 @@
       "home": "Home",
       "search": "Search",
       "library": "Library",
+      "history": "History",
       "settings": "Settings"
     },
     "minimize": "Minimize",
@@ -177,6 +178,7 @@
     "like": "Like",
     "unlike": "Unlike",
     "add_to_playlist": "Add to playlist",
+    "go_to_album": "Go to album",
     "remove_from_playlist": "Remove from playlist",
     "no_items": "No items yet",
     "your_library_here": "Your library will appear here when items are added.",
@@ -2050,5 +2052,15 @@
     "kind_playlist": "Playlist",
     "kind_artist": "Artist",
     "kind_profile": "Profile"
+  },
+  "history": {
+    "title": "History",
+    "subtitle": "Songs you've played recently",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "load_more": "Load more",
+    "empty_title": "No listening history yet",
+    "empty_subtitle": "Tracks you play will show up here.",
+    "load_failed": "Couldn't load listening history"
   }
 }
