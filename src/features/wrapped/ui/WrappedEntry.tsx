@@ -5,7 +5,6 @@ import { useWrappedReport } from "@/features/wrapped/hooks/useWrappedReport";
 import { useWrappedStore } from "@/features/wrapped/store/wrappedStore";
 import { useTranslation } from "@/languages";
 import { mediaUrl } from "@/shared/api";
-import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useAccentStore } from "@/shared/preferences/accentStore";
 import { cardLight } from "../lib/cardLight";
 import WrappedCardArt from "./WrappedCardArt";
@@ -52,11 +51,10 @@ export default function WrappedEntry() {
   const { t } = useTranslation();
   const report = useWrappedReport();
   const show = useWrappedStore((state) => state.show);
-  const inRoom = usePlayerStore((state) => Boolean(state.room));
   const accent = useAccentStore((state) => state.accent);
   const { ray, year } = useMemo(() => cardLight(accent), [accent]);
 
-  if (!report || inRoom) return null;
+  if (!report) return null;
 
   const covers = report.tracks
     .flatMap(({ track }) => track.cover?.url ?? [])
