@@ -206,6 +206,8 @@
   },
   "home": {
     "wrapped": "{year} yılın",
+    "wrappedTitle": "Yılın özeti",
+    "wrappedSubtitle": "{year} şarkıları, sanatçıları ve dakikaları",
     "speedDial": "Hızlı erişim",
     "goodMorning": "Günaydın",
     "goodAfternoon": "Tünaydın",

@@ -203,6 +203,8 @@
   },
   "home": {
     "wrapped": "{year} kamu",
+    "wrappedTitle": "Rangkuman tahun",
+    "wrappedSubtitle": "Lagu, artis, dan menit di {year}",
     "speedDial": "Akses cepat",
     "goodMorning": "Selamat pagi",
     "goodAfternoon": "Selamat siang",

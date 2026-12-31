@@ -3,7 +3,6 @@ import PopularTracksSection from "@/features/home/ui/PopularTracksSection";
 import DailyMixesSection from "@/features/home/ui/DailyMixesSection";
 import MyWaveHero, { MyWaveBackdrop } from "@/features/home/ui/MyWaveHero";
 import { WrappedEntry } from "@/features/wrapped";
-import { DailyMixCover } from "@/features/home";
 import HomePageSkeleton, { MixesSectionSkeleton } from "./HomePageSkeleton";
 import { usePopularTracksAllTime } from "@/features/home/hooks/usePopularTracks";
 import { useListeningNow } from "@/features/home/hooks/useListeningNow";
@@ -17,15 +16,6 @@ import {
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
 import { useHomeBackdrop } from "@/features/home/hooks/useHomeBackdrop";
-
-const wrappedCover = (coverUrl: string | undefined, year: number) => (
-  <DailyMixCover
-    coverUrl={coverUrl}
-    mixNumber={year}
-    word="Wrapped"
-    imageLoaded={false}
-  />
-);
 
 export default function HomePage() {
   const [attempt, setAttempt] = useState(0);
@@ -101,7 +91,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
             <MyWaveHero />
             {!mixesLoading && !hasMixes && (
               <div className="flex px-[24px] pt-[22px] empty:hidden">
-                <WrappedEntry renderCover={wrappedCover} />
+                <WrappedEntry />
               </div>
             )}
             {mixesLoading ? (
@@ -111,7 +101,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
                 <div style={{ animation: "page-enter 200ms ease-out" }}>
                   <DailyMixesSection
                     mixes={dailyMixes}
-                    lead={<WrappedEntry renderCover={wrappedCover} />}
+                    lead={<WrappedEntry />}
                     headingMarginTop="mt-0"
                     accentCoverUrl={homeBackdrop.cover}
                   />

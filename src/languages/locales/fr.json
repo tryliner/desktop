@@ -214,6 +214,8 @@
   },
   "home": {
     "wrapped": "Ton {year}",
+    "wrappedTitle": "Bilan de l'année",
+    "wrappedSubtitle": "Titres, artistes et minutes de {year}",
     "speedDial": "Accès rapide",
     "goodMorning": "Bonjour",
     "goodAfternoon": "Bon après-midi",

@@ -214,6 +214,8 @@
   },
   "home": {
     "wrapped": "Твой {year}",
+    "wrappedTitle": "Итоги года",
+    "wrappedSubtitle": "Треки, артисты и минуты за {year}",
     "speedDial": "Быстрый доступ",
     "goodMorning": "Доброе утро",
     "goodAfternoon": "Добрый день",

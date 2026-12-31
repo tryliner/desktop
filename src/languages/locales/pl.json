@@ -210,6 +210,8 @@
   },
   "home": {
     "wrapped": "Twój {year}",
+    "wrappedTitle": "Podsumowanie roku",
+    "wrappedSubtitle": "Utwory, artyści i minuty z {year}",
     "speedDial": "Szybki dostęp",
     "goodMorning": "Dzień dobry",
     "goodAfternoon": "Dzień dobry",

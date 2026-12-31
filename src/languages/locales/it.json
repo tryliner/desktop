@@ -206,6 +206,8 @@
   },
   "home": {
     "wrapped": "Il tuo {year}",
+    "wrappedTitle": "Il riepilogo dell'anno",
+    "wrappedSubtitle": "Brani, artisti e minuti del {year}",
     "speedDial": "Accesso rapido",
     "goodMorning": "Buongiorno",
     "goodAfternoon": "Buon pomeriggio",

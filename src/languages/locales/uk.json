@@ -214,6 +214,8 @@
   },
   "home": {
     "wrapped": "Твій {year}",
+    "wrappedTitle": "Підсумки року",
+    "wrappedSubtitle": "Треки, артисти й хвилини за {year}",
     "speedDial": "Швидкий доступ",
     "goodMorning": "Доброго ранку",
     "goodAfternoon": "Доброго дня",

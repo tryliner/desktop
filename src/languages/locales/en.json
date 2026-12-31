@@ -215,6 +215,8 @@
   },
   "home": {
     "wrapped": "Your {year}",
+    "wrappedTitle": "Year in review",
+    "wrappedSubtitle": "Tracks, artists and minutes of {year}",
     "speedDial": "Speed dial",
     "goodMorning": "Good morning",
     "goodAfternoon": "Good afternoon",

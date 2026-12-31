@@ -212,6 +212,8 @@
   },
   "home": {
     "wrapped": "Seu {year}",
+    "wrappedTitle": "Retrospectiva do ano",
+    "wrappedSubtitle": "Músicas, artistas e minutos de {year}",
     "speedDial": "Acesso rápido",
     "goodMorning": "Bom dia",
     "goodAfternoon": "Boa tarde",

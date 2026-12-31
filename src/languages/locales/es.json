@@ -212,6 +212,8 @@
   },
   "home": {
     "wrapped": "Tu {year}",
+    "wrappedTitle": "Resumen del año",
+    "wrappedSubtitle": "Canciones, artistas y minutos de {year}",
     "speedDial": "Acceso rápido",
     "goodMorning": "Buenos días",
     "goodAfternoon": "Buenas tardes",
