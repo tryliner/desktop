@@ -2754,6 +2754,40 @@ export interface ApiRoutes {
       500: ErrorResponse;
     };
   };
+  "GET /v1/admin/tracks/:trackId/listen": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: TrackListen;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/tracks/:trackId/listen": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: TrackListen;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
   "GET /v1/auth/verify": {
     params: never;
     query: {
