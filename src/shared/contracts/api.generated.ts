@@ -4947,20 +4947,6 @@ export interface ApiRoutes {
       500: string;
     };
   };
-  "GET /link/room": {
-    params: never;
-    query: {
-      id: string;
-    };
-    body: never;
-    responses: {
-      200: string;
-      400: string;
-      404: string;
-      414: string;
-      500: string;
-    };
-  };
   "GET /link/artist": {
     params: never;
     query: {

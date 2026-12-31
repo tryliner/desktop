@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, memo, useCallback, useMemo } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { Back2Line } from "@mingcute/react";
 import { usePlayerState } from "@/shared/playback/usePlayerState";
 import { usePlayerStore } from "@/shared/playback/store/playerStore";
@@ -19,14 +19,9 @@ import {
 import { useListReorder } from "@/shared/hooks";
 import RightDrawerHeader from "./RightDrawerHeader";
 import { isReorderDragActive } from "@/shared/hooks/useListReorder";
-import { QueueRoom } from "./QueueRoom";
-import type { QueueRoomProps } from "./QueueRoomCard";
-import { RoomInvitesList, type RoomLobbyProps } from "./RoomInvitesList";
-import { ROOM_COLLAPSE_MOTION } from "../lib/roomMotion";
 import { useQueueMotion } from "../lib/useQueueMotion";
 
 const QUEUE_ITEM_HEIGHT = 68;
-const noop = () => {};
 const REMOVE_FADE_MS = 180;
 const REMOVE_SHIFT_DELAY_MS = 90;
 const REMOVE_SHIFT_MS = 260;
@@ -101,9 +96,6 @@ const QueueList = memo(function QueueList({
       playerEngine.reorderQueue(fromIndex, toIndex);
     },
     [skipMotionRef],
-  );
-  const locked = usePlayerStore(
-    (state) => state.queueLocked || state.transportLocked,
   );
   const [removingIndex, setRemovingIndex] = useState<number | null>(null);
   const [restoring, setRestoring] = useState<QueueRestore | null>(null);
@@ -274,14 +266,14 @@ const QueueList = memo(function QueueList({
                 (item as { cover_url?: string }).cover_url ??
                 ""
               }
-              showReorderHandle={!locked}
+              showReorderHandle
               onRemoveFromQueue={
-                locked || index <= currentIndex || removingIndex !== null
+                index <= currentIndex || removingIndex !== null
                   ? undefined
                   : () => handleRemove(index, item.id)
               }
               onGrabStart={
-                !locked && !isDragging && removingIndex === null
+                !isDragging && removingIndex === null
                   ? (e) => handleCardGrab(index, item, e)
                   : undefined
               }
@@ -337,12 +329,7 @@ const QueueList = memo(function QueueList({
   );
 });
 
-interface RightDrawerProps {
-  room?: QueueRoomProps | null;
-  lobby?: RoomLobbyProps | null;
-}
-
-function RightDrawer({ room, lobby }: RightDrawerProps) {
+function RightDrawer() {
   const player = usePlayerState();
   const { t } = useTranslation();
   const queueScrollRef = useRef<HTMLDivElement>(null);
@@ -406,12 +393,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
         trackCount={player.queue.length}
         shuffle={player.shuffle}
         repeat={player.repeat}
-        transportLocked={player.transportLocked}
-        canClear={
-          !player.transportLocked &&
-          !player.queueLocked &&
-          player.queue.length > 1
-        }
+        canClear={player.queue.length > 1}
         onShuffleToggle={() => playerEngine.setShuffle(!player.shuffle)}
         onRepeatCycle={() =>
           playerEngine.setRepeat(
@@ -422,30 +404,7 @@ function RightDrawer({ room, lobby }: RightDrawerProps) {
           )
         }
         onClear={() => playerEngine.clearQueue()}
-        onHostRoom={lobby?.onStart}
       />
-
-      <AnimatePresence initial={false}>
-        {room ? (
-          <motion.div
-            key="room"
-            {...ROOM_COLLAPSE_MOTION}
-            className="relative z-20 shrink-0 overflow-hidden"
-          >
-            <div className="px-[10px] pb-[6px]">
-              <QueueRoom room={room} />
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <div className="relative z-20 shrink-0 px-[10px]">
-        <RoomInvitesList
-          invites={lobby?.invites ?? []}
-          onAccept={lobby?.onAccept ?? noop}
-          onDecline={lobby?.onDecline ?? noop}
-        />
-      </div>
 
       <div className="flex-1 overflow-hidden relative z-10">
         <div

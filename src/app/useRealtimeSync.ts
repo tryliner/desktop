@@ -6,9 +6,6 @@ import {
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends";
 import { useNotificationsStore } from "@/features/notifications";
-import { useRoomsStore } from "@/features/rooms";
-import { bindRoomSound } from "./roomSound";
-import { useRoomPlayback } from "./useRoomPlayback";
 import { useSharesStore } from "@/features/share";
 import { playbackLink, startPlaybackLink } from "@/shared/playback/link";
 import { NowPlayingReporter } from "@/shared/realtime/nowPlayingReporter";
@@ -16,16 +13,6 @@ import { realtimeClient, sync } from "@/shared/realtime/realtime";
 import { bindSyncAdapters } from "./syncAdapters";
 
 export function useRealtimeSync(): void {
-  useEffect(
-    () =>
-      bindRoomSound(
-        useRoomsStore,
-        realtimeClient,
-        () => getAuthSession()?.user.id ?? null,
-      ),
-    [],
-  );
-  useRoomPlayback();
   useEffect(() => bindSyncAdapters(sync), []);
   useEffect(() => startPlaybackLink(), []);
   useEffect(() => {
@@ -38,7 +25,6 @@ export function useRealtimeSync(): void {
         userId = next;
         useNotificationsStore.getState().reset();
         useSharesStore.getState().reset();
-        useRoomsStore.getState().reset();
         sync.reset();
         playbackLink.reset();
         realtimeClient.stop();

@@ -23,12 +23,12 @@ export function soundOf(state: Store): PlaybackSound {
     reverb: state.isReverbEnabled,
     level: state.reverbLevel,
     keep: state.keepSpeedAcrossTracks,
-    own: state.roomSpeedLocked === null && !!override?.speedPitch,
+    own: !!override?.speedPitch,
     eq: {
       on: state.isEqEnabled,
       bands: EQ_BANDS,
       gains: state.eqGains,
-      own: state.roomSpeedLocked === null ? !!override?.eq : null,
+      own: !!override?.eq,
     },
   };
   if (JSON.stringify(next) !== JSON.stringify(last)) last = next;
@@ -63,7 +63,6 @@ export const withLink = (
 
 export function applySound(next: PlaybackSound): void {
   const store = usePlayerStore.getState();
-  if (store.roomSpeedLocked) return;
   const before = soundOf(store);
   pitchShifter.resumeContext();
   if (next.keep !== before.keep) store.setKeepSpeedAcrossTracks(next.keep);

@@ -27,7 +27,6 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
   className,
 }: SpeedPitchPickerProps) {
   const { t } = useTranslation();
-  const roomSpeedLocked = usePlayerStore((s) => s.roomSpeedLocked);
   const {
     sound: {
       rate: playbackRate,
@@ -40,8 +39,6 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
     },
   } = useSound();
   const currentTrackId = usePlayerStore((s) => s.currentTrack?.id);
-
-  if (roomSpeedLocked) return null;
 
   const toggleReverb = (enabled: boolean) => {
     if (enabled && reverbLevel < MIN_REVERB_ON_ENABLE) {
@@ -97,8 +94,7 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
         <OptionToggle
           title={t("player.keep_speed_across_tracks")}
           hint={t("player.keep_speed_hint")}
-          checked={roomSpeedLocked !== null || keepSpeedAcrossTracks}
-          disabled={roomSpeedLocked !== null}
+          checked={keepSpeedAcrossTracks}
           ariaLabel={t("player.keep_speed_across_tracks")}
           onChange={(keep) => playerEngine.setKeepSpeedAcrossTracks(keep)}
         />
@@ -148,7 +144,7 @@ export const SpeedPitchPicker = memo(function SpeedPitchPicker({
           }
           checked={isSavedForSong}
           ariaLabel={t("player.save_for_this_song")}
-          disabled={!currentTrackId || roomSpeedLocked !== null}
+          disabled={!currentTrackId}
           onChange={(saved) => playerEngine.setTrackSpeedPitchSaved(saved)}
         />
       </div>

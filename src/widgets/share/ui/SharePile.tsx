@@ -6,7 +6,6 @@ import { selectWaitingShares, useSharesStore } from "@/features/share";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import type { Share } from "@/shared/contracts";
-import { usePlayerStore } from "@/shared/playback/engine/playerEngine";
 import { useShareActions } from "../model/useShareActions";
 import { ShareCover } from "./ShareCover";
 
@@ -19,10 +18,8 @@ const FOOTER_BUTTON =
 
 function PileRow({ share }: { share: Share }) {
   const { t, locale } = useTranslation();
-  const { open, keep } = useShareActions();
-  const locked = usePlayerStore((state) => state.transportLocked);
+  const { open } = useShareActions();
   const isTrack = share.kind === "track";
-  const saves = isTrack && locked;
   const details = [
     personName(share.actor) || t("notifications.someone"),
     t(`share.kind_${share.kind}`).toLocaleLowerCase(locale),
@@ -47,15 +44,15 @@ function PileRow({ share }: { share: Share }) {
       </span>
       <button
         type="button"
-        onClick={() => (saves ? keep(share) : open(share))}
+        onClick={() => open(share)}
         className={cn(
           "h-[32px] shrink-0 cursor-pointer rounded-[9px] border-0 px-[12px] text-[13px] font-[600] transition-[background-color,opacity,scale] duration-150 active:scale-[0.96]",
-          isTrack && !saves
+          isTrack
             ? "bg-btn-primary-bg text-btn-primary-text hover:opacity-90"
             : "bg-fill text-text-primary hover:bg-fill-strong",
         )}
       >
-        {t(saves ? "share.keep" : isTrack ? "share.listen" : "share.open")}
+        {t(isTrack ? "share.listen" : "share.open")}
       </button>
     </div>
   );

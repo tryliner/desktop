@@ -135,7 +135,7 @@ export function useTouchBarSync() {
   const navigate = useNavigate();
   const location = useLocation();
   const isMac = window.linerElectron?.platform === "darwin";
-  const status = usePlayerStore((s) => (s.room?.muted ? "paused" : s.status));
+  const status = usePlayerStore((s) => s.status);
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const durationMs = usePlayerStore((s) => s.durationMs);
   const volume = usePlayerStore((s) => s.volume);
@@ -177,14 +177,12 @@ export function useTouchBarSync() {
             playerEngine.pause();
             break;
           case "next":
-            if (!usePlayerStore.getState().transportLocked)
-              void playerEngine.skipNext(!usePlayerStore.getState().room);
+            void playerEngine.skipNext(true);
             break;
           case "prev":
             void playerEngine.skipPrevious();
             break;
           case "seek":
-            if (usePlayerStore.getState().transportLocked) break;
             if (typeof action.payload?.positionMs === "number") {
               const targetMs = action.payload.positionMs;
               playerEngine.seek(targetMs);
