@@ -19,18 +19,12 @@ import { useTranslation } from "@/languages";
 import { useModalStore } from "../store/modalStore";
 import { LuGlobe, LuLock, LuTrash2 } from "react-icons/lu";
 import { usePlaylistVisibility } from "../hooks/usePlaylistVisibility";
+import {
+  usePlaylistDragReorder,
+  type PlaylistDragHandlers,
+} from "../hooks/usePlaylistDragReorder";
+import { GrabberIcon } from "@/shared/ui";
 import { More2Fill, PlaylistFill, AddLine, Search3Fill } from "@mingcute/react";
-
-interface LibraryGridProps {
-  items: LibraryItemViewModel[];
-  loadingMore: boolean;
-  hasMore: boolean;
-  hasSearchQuery: boolean;
-  activeTab: LibraryTab;
-  viewMode?: LibraryViewMode;
-  sentinelRef: (node: HTMLDivElement | null) => void;
-  prependNode?: React.ReactNode;
-}
 
 function collectionLink(item: LibraryItemViewModel) {
   const kind =
@@ -199,7 +193,13 @@ function ItemBadge({ item }: { item: LibraryItemViewModel }) {
   return null;
 }
 
-function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
+function LibraryItemCard({
+  item,
+  allowDrag = false,
+}: {
+  item: LibraryItemViewModel;
+  allowDrag?: boolean;
+}) {
   const menuItems = useItemMenuItems(item);
   const link = collectionLink(item);
 
@@ -229,11 +229,18 @@ function LibraryItemCard({ item }: { item: LibraryItemViewModel }) {
       onPointerDown={link.prefetch}
       badge={<ItemBadge item={item} />}
       menuItems={menuItems}
+      allowDrag={allowDrag}
     />
   );
 }
 
-function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
+function LibraryItemRow({
+  item,
+  drag,
+}: {
+  item: LibraryItemViewModel;
+  drag?: PlaylistDragHandlers;
+}) {
   const menuItems = useItemMenuItems(item);
   const link = collectionLink(item);
   const navigate = useStableNavigate();
@@ -257,6 +264,15 @@ function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
 
   return (
     <div
+      draggable={drag?.draggable ?? false}
+      onDragStart={drag?.onDragStart}
+      onDragOver={drag?.onDragOver}
+      onDragLeave={drag?.onDragLeave}
+      onDrop={drag?.onDrop}
+      onDragEnd={drag?.onDragEnd}
+      data-playlist-drag-id={drag?.draggable ? item.id : undefined}
+      data-dragging={drag?.isDragging ? "true" : undefined}
+      data-drop-edge={drag?.dropEdge ?? undefined}
       onContextMenu={handleContextMenu}
       onPointerDown={link.prefetch}
       onClick={() => {
@@ -267,8 +283,18 @@ function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
         }
         void openRelease(item.id, open, { trackCount: item.trackCount });
       }}
-      className="w-full flex items-center justify-between rounded-control p-[8px] outline-none transition-colors duration-150 ease-out cursor-pointer hover:bg-border-alpha-14 select-none"
+      className={`group/row relative w-full flex items-center justify-between rounded-control p-[8px] outline-none transition-all duration-150 ease-out cursor-pointer hover:bg-border-alpha-14 select-none ${
+        drag?.isDragging ? "opacity-45 scale-[0.99] cursor-grabbing" : ""
+      } ${drag?.dropEdge ? "bg-border-alpha-14 ring-1 ring-accent-brand-text/60" : ""}`}
     >
+      {drag?.dropEdge && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-[8px] right-[8px] h-[2px] rounded-full bg-accent-brand-text ${
+            drag.dropEdge === "before" ? "-top-[3px]" : "-bottom-[3px]"
+          }`}
+        />
+      )}
       <div className="flex items-center gap-[16px] min-w-0">
         <div
           className={`relative h-[48px] w-[48px] shrink-0 overflow-hidden bg-border-alpha-14 ${
@@ -327,6 +353,15 @@ function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
             {item.trackCount === 1
               ? `1 ${t("library.track")}`
               : `${item.trackCount.toLocaleString()} ${t("library.tracks")}`}
+          </span>
+        )}
+
+        {drag?.draggable && (
+          <span
+            title={t("library.drag_playlist_hint")}
+            className="flex items-center text-text-tertiary opacity-0 transition-opacity duration-150 group-hover/row:opacity-65 hover:!opacity-100 cursor-grab active:cursor-grabbing"
+          >
+            <GrabberIcon size={14} />
           </span>
         )}
 
@@ -456,6 +491,7 @@ interface LibraryGridProps {
   sentinelRef: (node: HTMLDivElement | null) => void;
   prependNode?: React.ReactNode;
   prependNodes?: React.ReactNode[];
+  onReorderPlaylist?: (fromId: string, toId: string) => void;
 }
 
 export default function LibraryGrid({
@@ -468,12 +504,23 @@ export default function LibraryGrid({
   sentinelRef,
   prependNode,
   prependNodes,
+  onReorderPlaylist,
 }: LibraryGridProps) {
   const prepends = useMemo(() => {
     if (prependNodes && prependNodes.length > 0) return prependNodes;
     if (prependNode) return [prependNode];
     return [];
   }, [prependNode, prependNodes]);
+
+  const canReorder =
+    (activeTab === "all" || activeTab === "playlists") &&
+    !hasSearchQuery &&
+    Boolean(onReorderPlaylist);
+  const { getHandlers } = usePlaylistDragReorder(
+    items,
+    canReorder,
+    onReorderPlaylist,
+  );
 
   if (items.length === 0 && prepends.length === 0) {
     return (
@@ -493,7 +540,11 @@ export default function LibraryGrid({
           </div>
         ))}
         {items.map((item) => (
-          <LibraryItemRow key={`${item.kind}:${item.id}`} item={item} />
+          <LibraryItemRow
+            key={`${item.kind}:${item.id}`}
+            item={item}
+            drag={getHandlers(item)}
+          />
         ))}
 
         {loadingMore
@@ -517,14 +568,42 @@ export default function LibraryGrid({
           {node}
         </div>
       ))}
-      {items.map((item) => (
-        <div
-          key={`${item.kind}:${item.id}`}
-          className="w-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        >
-          <LibraryItemCard item={item} />
-        </div>
-      ))}
+      {items.map((item) => {
+        const drag = getHandlers(item);
+        return (
+          <div
+            key={`${item.kind}:${item.id}`}
+            draggable={drag.draggable}
+            onDragStart={drag.onDragStart}
+            onDragOver={drag.onDragOver}
+            onDragLeave={drag.onDragLeave}
+            onDrop={drag.onDrop}
+            onDragEnd={drag.onDragEnd}
+            data-playlist-drag-id={drag.draggable ? item.id : undefined}
+            data-dragging={drag.isDragging ? "true" : undefined}
+            data-drop-edge={drag.dropEdge ?? undefined}
+            className={`relative w-full rounded-control transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              drag.draggable ? "select-none" : ""
+            } ${drag.isDragging ? "opacity-45 scale-[0.97]" : ""} ${
+              drag.dropEdge
+                ? "ring-2 ring-accent-brand-text/70 ring-offset-2 ring-offset-bg-primary"
+                : ""
+            }`}
+          >
+            {drag.dropEdge && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-0 bottom-0 w-[3px] rounded-full bg-accent-brand-text ${
+                  drag.dropEdge === "before"
+                    ? "-left-[13.5px]"
+                    : "-right-[13.5px]"
+                }`}
+              />
+            )}
+            <LibraryItemCard item={item} allowDrag={drag.draggable} />
+          </div>
+        );
+      })}
 
       {loadingMore
         ? Array.from({ length: 6 }, (_, index) => (

@@ -23,6 +23,10 @@ import ImportingPlaylistCard from "./ImportingPlaylistCard";
 import { LocalFilesCard } from "../local";
 import { CachedSongsCard, useCachedTracksStore } from "../cached";
 import { pinnedFirst, useSidebarPrefsStore } from "../store/sidebarPrefsStore";
+import {
+  applyOwnedPlaylistOrder,
+  useLibraryOrderStore,
+} from "../store/libraryOrderStore";
 import { SidebarVisibilityMenu } from "./SidebarVisibilityMenu";
 
 const PAGE_SIZE = 24;
@@ -210,6 +214,13 @@ function OnlineLibraryPage() {
   const setSidebarShowsLocal = useSidebarPrefsStore(
     (state) => state.setShowLocal,
   );
+  const playlistOrder = useLibraryOrderStore((state) => state.playlistOrder);
+  const reorderPlaylists = useLibraryOrderStore(
+    (state) => state.reorderPlaylists,
+  );
+  const resetPlaylistOrder = useLibraryOrderStore(
+    (state) => state.resetPlaylistOrder,
+  );
   const { data: likedCount, isLoading: likedCountLoading } =
     useLikedTrackCount();
   const openCreatePlaylist = useModalStore((state) => state.openCreatePlaylist);
@@ -279,9 +290,20 @@ function OnlineLibraryPage() {
             return haystack.includes(debouncedQuery);
           });
 
-    return pinnedFirst(sortByRecent(filtered), pinnedIds, (item) => item.id);
+    const sorted = pinnedFirst(
+      sortByRecent(filtered),
+      pinnedIds,
+      (item) => item.id,
+    );
+    return applyOwnedPlaylistOrder(
+      sorted,
+      playlistOrder,
+      (item) => item.kind === "playlist" && Boolean(item.isOwned),
+      (item) => item.id,
+    );
   }, [
     pinnedIds,
+    playlistOrder,
     activeTab,
     debouncedQuery,
     playlistItems,
@@ -295,6 +317,21 @@ function OnlineLibraryPage() {
   const visibleItems = useMemo(
     () => filteredItems.slice(0, activeState.visibleCount),
     [activeState.visibleCount, filteredItems],
+  );
+
+  const orderedOwnedPlaylistIds = useMemo(
+    () =>
+      filteredItems
+        .filter((item) => item.kind === "playlist" && Boolean(item.isOwned))
+        .map((item) => item.id),
+    [filteredItems],
+  );
+
+  const handleReorderPlaylist = useCallback(
+    (fromId: string, toId: string) => {
+      reorderPlaylists(orderedOwnedPlaylistIds, fromId, toId);
+    },
+    [orderedOwnedPlaylistIds, reorderPlaylists],
   );
 
   const hasMore = activeState.visibleCount < filteredItems.length;
@@ -389,6 +426,8 @@ function OnlineLibraryPage() {
 
   const importJob = useImportStore((state) => state.job);
   const showsPlaylists = activeTab === "playlists" || activeTab === "all";
+  const hasCustomOrder =
+    showsPlaylists && playlistOrder.length > 0 && playlistItems.length > 0;
   const isImporting =
     Boolean(importJob) &&
     (importJob?.status === "queued" ||
@@ -424,6 +463,9 @@ function OnlineLibraryPage() {
               onCreatePlaylist={
                 showsPlaylists ? () => openCreatePlaylist() : undefined
               }
+              onResetPlaylistOrder={
+                hasCustomOrder ? resetPlaylistOrder : undefined
+              }
             />
           </div>
         </header>
@@ -454,6 +496,11 @@ function OnlineLibraryPage() {
                   activeTab={activeTab}
                   viewMode={viewMode}
                   sentinelRef={sentinelRef}
+                  onReorderPlaylist={
+                    showsPlaylists && !hasSearchQuery
+                      ? handleReorderPlaylist
+                      : undefined
+                  }
                   prependNodes={
                     showsPlaylists && !hasSearchQuery
                       ? [
