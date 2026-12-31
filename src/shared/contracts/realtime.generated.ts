@@ -298,140 +298,6 @@ export interface RequestPayloads {
     term: number;
     reason: "needs_tap" | "unavailable" | "failed";
   };
-  "room.create": {
-    controlMode?: "host" | "members";
-    speedPitch?: {
-      playbackRate: number;
-      pitchSemitones: number;
-      isPitchLinked: boolean;
-    };
-    sound?: {
-      reverb: boolean;
-      level: number;
-      eq: {
-        on: boolean;
-        bands: number[];
-        gains: number[];
-      };
-    };
-  };
-  "room.leave": Record<string, unknown>;
-  "room.end": Record<string, unknown>;
-  "room.snapshot": Record<string, unknown>;
-  "room.invite": {
-    userId: string;
-  };
-  "room.invite.list": Record<string, unknown>;
-  "room.invite.cancel": {
-    userId: string;
-  };
-  "room.invite.busy": {
-    userIds: string[];
-  };
-  "room.invite.accept": {
-    roomId: string;
-    switch?: boolean;
-  };
-  "room.join": {
-    roomId: string;
-    switch?: boolean;
-  };
-  "room.invite.decline": {
-    roomId: string;
-  };
-  "room.request": {
-    userId: string;
-  };
-  "room.request.answer": {
-    userId: string;
-    accept: boolean;
-  };
-  "room.play": Record<string, unknown>;
-  "room.pause": Record<string, unknown>;
-  "room.speedPitch": {
-    playbackRate: number;
-    pitchSemitones: number;
-    isPitchLinked: boolean;
-  };
-  "room.sound": {
-    reverb: boolean;
-    level: number;
-    eq: {
-      on: boolean;
-      bands: number[];
-      gains: number[];
-    };
-  };
-  "room.mute": {
-    muted: boolean;
-  };
-  "room.seek": {
-    positionMs: number;
-  };
-  "room.skip": Record<string, unknown>;
-  "room.jump": {
-    itemId: string;
-    dropSkipped?: boolean;
-    positionMs?: number;
-  };
-  "room.queue.replace": {
-    roomId: string;
-    version: number;
-    playFirst: boolean;
-    total: number;
-    offset: number;
-    tracks: {
-      id: string;
-      title: string;
-      artists: {
-        id?: string;
-        name: string;
-      }[];
-      durationMs: number | null;
-      coverUrl?: string;
-      explicit?: boolean;
-    }[];
-    positionMs?: number;
-    playing?: boolean;
-  };
-  "room.queue.add": {
-    track: {
-      id: string;
-      title: string;
-      artists: {
-        id?: string;
-        name: string;
-      }[];
-      durationMs: number | null;
-      coverUrl?: string;
-      explicit?: boolean;
-    };
-    afterItemId?: string | null;
-  } | {
-    trackId: string;
-    afterItemId?: string | null;
-  };
-  "room.queue.move": {
-    itemId: string;
-    afterItemId: string | null;
-  };
-  "room.queue.remove": {
-    itemId: string;
-  };
-  "room.settings": {
-    controlMode: "host" | "members";
-  };
-  "room.kick": {
-    userId: string;
-  };
-  "room.member.control": {
-    userId: string;
-    control: "none" | "granted" | "forbidden";
-  };
-  "room.duration": {
-    itemId: string;
-    durationMs: number;
-  };
 }
 
 export type SyncTopic = 'playlists' | 'likes' | 'saved' | 'hidden' | 'profile' | 'notifications' | 'friends' | 'shares';
@@ -487,85 +353,6 @@ export interface TrackRef {
   coverUrl?: string;
   explicit?: boolean;
 }
-
-export interface RoomSpeedPitch {
-  playbackRate: number;
-  pitchSemitones: number;
-  isPitchLinked: boolean;
-}
-
-export interface RoomSound {
-  reverb: boolean;
-  level: number;
-  eq: { on: boolean; bands: number[]; gains: number[] };
-}
-
-export interface PlaybackState {
-  speedPitch: RoomSpeedPitch;
-  itemId: string | null;
-  positionMs: number;
-  serverTime: number;
-  playing: boolean;
-}
-
-export interface QueueItem {
-  itemId: string;
-  track: TrackRef;
-  addedBy: string;
-  addedAt: number;
-}
-
-export type MemberControl = 'none' | 'granted' | 'forbidden';
-
-export interface RoomMember {
-  userId: string;
-  displayName: string;
-  avatarUrl: string | null;
-  joinedAt: number;
-  online: boolean;
-  control: MemberControl;
-  muted: boolean;
-}
-
-export type ControlMode = 'host' | 'members';
-
-export interface RoomSettings {
-  controlMode: ControlMode;
-  maxMembers: number;
-}
-
-export interface RoomPerson {
-  userId: string;
-  displayName: string;
-  avatarUrl: string | null;
-}
-
-export interface RoomInvitee extends RoomPerson {
-  expiresAt: number;
-}
-
-export interface PendingRoomInvite {
-  roomId: string;
-  host: RoomPerson;
-  expiresAt: number;
-}
-
-export interface RoomView {
-  id: string;
-  version: number;
-  hostId: string;
-  hostOnline: boolean;
-  createdAt: number;
-  settings: RoomSettings;
-  members: RoomMember[];
-  invites: RoomInvitee[];
-  current: QueueItem | null;
-  queue: QueueItem[];
-  playback: PlaybackState;
-  sound: RoomSound;
-}
-
-export type RoomEndReason = 'host_left' | 'host_disconnected' | 'removed';
 
 /** The track of a now playing state as the catalog knows it; nothing in it comes from the listener. */
 export interface NowPlayingTrack {
@@ -679,15 +466,10 @@ export interface HelloResult {
   connectionId: string;
   serverTime: number;
   tokenExpiresAt: number;
-  room: RoomView | null;
 }
 
 export interface PlaybackResult {
   term: number;
-  version: number;
-}
-
-export interface VersionResult {
   version: number;
 }
 
@@ -717,35 +499,6 @@ export interface ClientResultMap {
   'playback.transfer': { term: number };
   'playback.claim': PlaybackResult;
   'playback.decline': Empty;
-  'room.create': { room: RoomView };
-  'room.leave': Empty;
-  'room.end': Empty;
-  'room.snapshot': { room: RoomView };
-  'room.join': { room: RoomView };
-  'room.invite': Empty;
-  'room.invite.accept': { room: RoomView };
-  'room.invite.decline': Empty;
-  'room.invite.list': { invites: PendingRoomInvite[] };
-  'room.invite.cancel': Empty;
-  'room.invite.busy': { busy: string[] };
-  'room.request': Empty;
-  'room.request.answer': Empty;
-  'room.play': VersionResult;
-  'room.pause': VersionResult;
-  'room.speedPitch': VersionResult;
-  'room.sound': VersionResult;
-  'room.mute': VersionResult;
-  'room.seek': VersionResult;
-  'room.skip': VersionResult;
-  'room.jump': VersionResult;
-  'room.queue.replace': VersionResult;
-  'room.queue.add': VersionResult & { itemId: string };
-  'room.queue.move': VersionResult;
-  'room.queue.remove': VersionResult;
-  'room.settings': VersionResult;
-  'room.kick': Empty;
-  'room.member.control': VersionResult;
-  'room.duration': VersionResult;
 }
 
 export type ClientRequestType = keyof ClientResultMap;
@@ -755,30 +508,6 @@ export type ClientPayload<T extends ClientRequestType> = RequestPayloads[T];
 export type ClientResult<T extends ClientRequestType> = ClientResultMap[T];
 
 export interface ServerEventMap {
-  'room.playback': {
-    roomId: string;
-    version: number;
-    current: QueueItem | null;
-    playback: PlaybackState;
-    sound: RoomSound;
-  };
-  'room.queue': { roomId: string; version: number; queue: QueueItem[]; complete?: boolean };
-  'room.members': {
-    roomId: string;
-    version: number;
-    hostId: string;
-    hostOnline: boolean;
-    members: RoomMember[];
-    invites: RoomInvitee[];
-  };
-  'room.settings': { roomId: string; version: number; settings: RoomSettings };
-  'room.joined': { room: RoomView };
-  'room.left': { roomId: string };
-  'room.ended': { roomId: string; reason: RoomEndReason };
-  'room.invited': PendingRoomInvite;
-  'room.invite.revoked': { roomId: string; reason: 'cancelled' | 'ended' };
-  'room.requested': { roomId: string; user: RoomPerson; expiresAt: number };
-  'room.request.answered': { roomId: string; accepted: boolean; room: RoomView | null };
   /** `nowPlaying` is null for a watcher the owner does not share their track with; `online` always shows */
   'np.changed': { userId: string; online: boolean; nowPlaying: NowPlaying | null };
   /** the same notification `GET /v1/me/notifications` lists */
@@ -817,15 +546,6 @@ export const ERROR_CODES = [
   'forbidden',
   'not_found',
   'rate_limited',
-  'room_full',
-  'room_not_found',
-  'not_in_room',
-  'already_in_room',
-  'not_friends',
-  'not_host',
-  'queue_full',
-  'item_not_found',
-  'nothing_to_play',
   'watch_limit',
   'conflict',
   'internal',

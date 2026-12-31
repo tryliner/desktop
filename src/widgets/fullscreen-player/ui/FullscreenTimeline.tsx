@@ -10,7 +10,6 @@ export function FullscreenTimeline() {
   return (
     <div className="flex w-full flex-col gap-[4px]">
       <TimelineSlider
-        disabled={player.transportLocked}
         positionMs={player.positionMs}
         durationMs={player.durationMs}
         onScrub={setScrubMs}

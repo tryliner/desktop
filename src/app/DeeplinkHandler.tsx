@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api, toClientTrack } from "@/shared/api";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { SharedProfileModal } from "@/widgets/profile";
-import { useRoomJoinLink } from "@/features/rooms";
 import { useAuthStore } from "@/entities/session";
 import {
   onOpenProfileRequest,
@@ -14,7 +13,7 @@ import { showToast } from "@/shared/ui";
 import { onOpenSharedRequest } from "@/shared/utils/openShared";
 
 interface DeeplinkTarget {
-  type: "artist" | "album" | "playlist" | "track" | "profile" | "room";
+  type: "artist" | "album" | "playlist" | "track" | "profile";
   id: string;
 }
 
@@ -31,8 +30,6 @@ export default function DeeplinkHandler() {
   useEffect(() => {
     setProfileUsername(null);
   }, [location.key]);
-
-  const joinRoom = useRoomJoinLink();
 
   const openProfile = useCallback((username: string) => {
     const mine = useAuthStore.getState().user?.username;
@@ -77,9 +74,6 @@ export default function DeeplinkHandler() {
             case "profile":
               openProfile(target.id);
               break;
-            case "room":
-              joinRoom(target.id);
-              break;
           }
         } catch {
           showToast(t("share.gone"), "error");
@@ -95,7 +89,7 @@ export default function DeeplinkHandler() {
       off?.();
       offShared();
     };
-  }, [navigate, openProfile, joinRoom, t]);
+  }, [navigate, openProfile, t]);
 
   useEffect(() => onOpenProfileRequest(openProfile), [openProfile]);
 

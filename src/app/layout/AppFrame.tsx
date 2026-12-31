@@ -46,13 +46,6 @@ import { useModalStore } from "@/shared/library/modalStore";
 import { SettingsModal } from "@/widgets/settings";
 import { useEffectiveCoverGlow } from "@/shared/preferences/customizationStore";
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
-import {
-  useRoomCard,
-  useRoomInviteToast,
-  useRoomJoined,
-  useRoomLobby,
-  useRoomMemberToasts,
-} from "@/features/rooms";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
 
@@ -94,10 +87,6 @@ export default function AppFrame({ children }: AppFrameProps) {
   const { pathname, search } = location;
   const navigate = useNavigate();
   const { isEdgeToEdge } = useWindowState();
-  const room = useRoomCard();
-  const roomLobby = useRoomLobby();
-  useRoomInviteToast();
-  useRoomMemberToasts();
 
   const searchOpen = useModalStore((state) => state.searchOpen);
   const openSearch = useModalStore((state) => state.openSearch);
@@ -199,7 +188,6 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const openRightPanel = useCallback(() => setQueuePopupOpen(true), []);
   const closeRightPanel = useCallback(() => setQueuePopupOpen(false), []);
-  useRoomJoined(openRightPanel);
 
   const isBackNavigableRoute =
     pathname === "/artist" ||
@@ -408,7 +396,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                     className="pointer-events-auto absolute top-0 bottom-0 right-0 z-[50]"
                     style={{ width: RIGHT_DRAWER_WIDTH }}
                   >
-                    <RightDrawer room={room} lobby={roomLobby} />
+                    <RightDrawer />
                   </motion.aside>
                 )}
               </AnimatePresence>

@@ -106,10 +106,6 @@ function MiniPlayer({
   const coverUrl = player.currentTrack?.coverUrl || "";
 
   const [speedOpen, setSpeedOpen] = useState(false);
-  const speedLocked = usePlayerStore((s) => s.roomSpeedLocked === true);
-  useEffect(() => {
-    if (speedLocked) setSpeedOpen(false);
-  }, [speedLocked]);
   const [speedPopupPlacement, setSpeedPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
   const [eqOpen, setEqOpen] = useState(false);
@@ -310,7 +306,7 @@ function MiniPlayer({
       className="relative h-[66px] w-full select-none"
     >
       <AnimatePresence>
-        {speedOpen && !speedLocked && (
+        {speedOpen && (
           <PlayerPopup
             key="speed-popup"
             popupRef={speedPopupRef}
@@ -470,9 +466,8 @@ function MiniPlayer({
           </div>
 
           <div className="col-start-2 flex h-full flex-col items-center justify-center gap-[2px] px-[16px] pointer-events-none">
-            <fieldset
-              disabled={player.transportLocked}
-              className="pointer-events-auto m-0 flex items-center gap-[8px] border-0 p-0 prevent-seek cursor-default disabled:opacity-35 disabled:[&>button]:pointer-events-none"
+            <div
+              className="pointer-events-auto flex items-center gap-[8px] prevent-seek cursor-default"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <button
@@ -571,13 +566,12 @@ function MiniPlayer({
                   <span className="absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full bg-current" />
                 )}
               </button>
-            </fieldset>
+            </div>
             <div
               className="pointer-events-auto w-full max-w-[460px] prevent-seek"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <TimelineSlider
-                disabled={player.transportLocked}
                 positionMs={player.positionMs}
                 durationMs={durationMs}
                 onSeek={(pos) => playerEngine.seek(pos)}
@@ -634,12 +628,8 @@ function MiniPlayer({
                 ref={speedToggleRef}
                 type="button"
                 aria-label={t("player.speed_pitch")}
-                disabled={speedLocked || !soundReady}
-                title={
-                  speedLocked
-                    ? t("player.room.control_forbidden")
-                    : `${t("player.speed_pitch")}: x${sound.rate.toFixed(2)}`
-                }
+                disabled={!soundReady}
+                title={`${t("player.speed_pitch")}: x${sound.rate.toFixed(2)}`}
                 className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   speedOpen || speedActive ? activeToggleClass : ""
                 }`}
@@ -654,8 +644,7 @@ function MiniPlayer({
                   setSpeedOpen((prev) => !prev);
                 }}
                 style={{
-                  cursor:
-                    speedLocked || !soundReady ? "not-allowed" : "pointer",
+                  cursor: soundReady ? "pointer" : "not-allowed",
                 }}
               >
                 <span

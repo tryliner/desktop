@@ -4,8 +4,6 @@ import { useShallow } from "zustand/react/shallow";
 import { personName } from "@/features/friends";
 import { selectWaitingShares, useSharesStore } from "@/features/share";
 import { useTranslation } from "@/languages";
-import { usePlayerStore } from "@/shared/playback/engine/playerEngine";
-import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
 import {
   TOAST_PERSISTENT,
   dismissToast,
@@ -43,11 +41,9 @@ export function ShareToastBridge() {
   const { t, locale } = useTranslation();
   const shares = useSharesStore(useShallow(selectWaitingShares));
   const freshId = useSharesStore((state) => state.freshId);
-  const locked = usePlayerStore((state) => state.transportLocked);
-  const { open, enqueue, keep } = useShareActions();
+  const { open, enqueue } = useShareActions();
   const [wantsAll, setWantsAll] = useState(false);
   const newest = shares[0];
-  const liked = useIsTrackLiked(newest?.itemId);
   const isPile = shares.length > 1;
 
   if (wantsAll && !isPile) setWantsAll(false);
@@ -94,31 +90,22 @@ export function ShareToastBridge() {
       return;
     }
 
-    const lead: ToastAction[] = [];
-    if (isTrack && locked) {
-      if (!liked) {
-        lead.push({
-          label: t("share.keep"),
-          keep: true,
-          onClick: () => keep(newest),
-        });
-      }
-    } else {
-      lead.push({
+    const lead: ToastAction[] = [
+      {
         label: t(isTrack ? "share.listen" : "share.open"),
         icon: isTrack ? <PlayIcon width={13} height={13} /> : undefined,
         primary: true,
         keep: true,
         onClick: () => open(newest),
-      });
-    }
+      },
+    ];
     if (isPile) {
       lead.push({
         label: t("share.show_all"),
         keep: true,
         onClick: () => setWantsAll(true),
       });
-    } else if (isTrack && !locked) {
+    } else if (isTrack) {
       lead.push({
         label: t("share.queue"),
         keep: true,
@@ -129,9 +116,7 @@ export function ShareToastBridge() {
     const name = personName(newest.actor) || t("notifications.someone");
     const tail = isPile
       ? t("share.and_more", { count: shares.length - 1 })
-      : isTrack && locked
-        ? t("share.host_plays")
-        : t(`share.kind_${newest.kind}`).toLocaleLowerCase(locale);
+      : t(`share.kind_${newest.kind}`).toLocaleLowerCase(locale);
 
     showToast(newest.title, {
       ...base,
@@ -140,20 +125,7 @@ export function ShareToastBridge() {
       art: <ShareCover share={newest} size={34} face={16} />,
       actions: lead,
     });
-  }, [
-    shares,
-    newest,
-    isPile,
-    freshId,
-    locked,
-    liked,
-    wantsAll,
-    t,
-    locale,
-    open,
-    enqueue,
-    keep,
-  ]);
+  }, [shares, newest, isPile, freshId, wantsAll, t, locale, open, enqueue]);
 
   return null;
 }

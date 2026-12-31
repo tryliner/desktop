@@ -3,7 +3,6 @@ import { useSharesStore } from "@/features/share";
 import { useTranslation } from "@/languages";
 import { api, toClientTrack } from "@/shared/api";
 import type { Share } from "@/shared/contracts";
-import { setTrackLiked } from "@/shared/library/useLikedTracks";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { showToast } from "@/shared/ui";
 import { requestOpenShared } from "@/shared/utils/openShared";
@@ -35,16 +34,5 @@ export function useShareActions() {
     [t],
   );
 
-  const keep = useCallback(
-    (share: Share) => {
-      setTrackLiked(share.itemId, true).then(
-        () => showToast(t("share.kept"), "checkmark"),
-        () => showToast(t("share.keep_failed"), "error"),
-      );
-      void useSharesStore.getState().close(share.id);
-    },
-    [t],
-  );
-
-  return { open, enqueue, keep };
+  return { open, enqueue };
 }

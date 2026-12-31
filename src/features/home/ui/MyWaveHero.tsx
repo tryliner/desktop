@@ -102,7 +102,6 @@ function MyWaveHero() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const playbackContext = usePlayerStore((state) => state.playbackContext);
   const playerStatus = usePlayerStore((state) => state.status);
-  const transportLocked = usePlayerStore((state) => state.transportLocked);
 
   const prefs = useWavePrefsStore();
   const setPrefs = useWavePrefsStore((state) => state.setPrefs);
@@ -225,10 +224,6 @@ function MyWaveHero() {
     if (userId) {
       setPrefs(userId, nextStyleId, nextDiscovery, nextArtists, nextLanguage);
     }
-    if (transportLocked) {
-      setSettingsOpen(false);
-      return;
-    }
     const ok = await startWave(
       nextStyleId,
       nextDiscovery,
@@ -288,7 +283,6 @@ function MyWaveHero() {
             type="button"
             variant="primary"
             aria-busy={starting}
-            disabled={transportLocked}
             onClick={handlePlayClick}
             className={`${HERO_BUTTON_CLASS} relative min-w-[132px] px-[22px] ${starting ? "pointer-events-none" : ""}`}
           >

@@ -1,28 +1,18 @@
-import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  Repeat,
-  RepeatOne,
-  Shuffle,
-  TrashBin2,
-  UsersGroupRounded,
-} from "@solar-icons/react";
+import type { ReactNode } from "react";
+import { Repeat, RepeatOne, Shuffle, TrashBin2 } from "@solar-icons/react";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 import type { RepeatMode } from "@/shared/playback/store/playerStoreTypes";
-import { ROOM_EASE } from "../lib/roomMotion";
 
 export interface RightDrawerHeaderProps {
   trackCount: number;
   shuffle: boolean;
   repeat: RepeatMode;
   canClear: boolean;
-  transportLocked: boolean;
   onShuffleToggle: () => void;
   onRepeatCycle: () => void;
   onClear: () => void;
-  onHostRoom?: () => Promise<void>;
 }
 
 interface QueueActionProps {
@@ -67,20 +57,11 @@ export function RightDrawerHeader({
   shuffle,
   repeat,
   canClear,
-  transportLocked,
   onShuffleToggle,
   onRepeatCycle,
   onClear,
-  onHostRoom,
 }: RightDrawerHeaderProps) {
   const { t } = useTranslation();
-  const [hosting, setHosting] = useState(false);
-
-  const hostRoom = () => {
-    if (!onHostRoom) return;
-    setHosting(true);
-    void onHostRoom().finally(() => setHosting(false));
-  };
   const RepeatIcon = repeat === "one" ? RepeatOne : Repeat;
 
   return (
@@ -95,30 +76,9 @@ export function RightDrawerHeader({
       </div>
 
       <div className="flex h-[40px] shrink-0 items-center gap-[2px]">
-        <AnimatePresence initial={false}>
-          {onHostRoom ? (
-            <motion.div
-              key="host-room"
-              initial={{ opacity: 0, scale: 0.9, width: 0 }}
-              animate={{ opacity: 1, scale: 1, width: "auto" }}
-              exit={{ opacity: 0, scale: 0.9, width: 0 }}
-              transition={{ duration: 0.28, ease: ROOM_EASE }}
-              className="flex shrink-0 items-center overflow-hidden"
-            >
-              <QueueAction
-                label={t("player.room.host_room")}
-                disabled={hosting}
-                onClick={hostRoom}
-              >
-                <UsersGroupRounded size={18} weight="Outline" />
-              </QueueAction>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
         <QueueAction
           label={shuffle ? t("player.shuffle_on") : t("player.shuffle_off")}
           active={shuffle}
-          disabled={transportLocked}
           onClick={onShuffleToggle}
         >
           <Shuffle size={18} weight="Outline" />
@@ -126,7 +86,6 @@ export function RightDrawerHeader({
         <QueueAction
           label={t(`player.repeat_${repeat}`)}
           active={repeat !== "off"}
-          disabled={transportLocked}
           onClick={onRepeatCycle}
         >
           <RepeatIcon size={18} weight="Outline" />

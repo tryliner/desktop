@@ -3,10 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AddLine, CheckLine } from "@mingcute/react";
 import { useToast } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
-import {
-  playerEngine,
-  usePlayerStore,
-} from "@/shared/playback/engine/playerEngine";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { useTranslation } from "@/languages";
 import type { Track } from "@/shared/types";
 
@@ -25,7 +22,6 @@ export function AddToQueueButton({
 }: AddToQueueButtonProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const locked = usePlayerStore((state) => state.transportLocked);
   const [addedToQueue, setAddedToQueue] = useState(false);
 
   const handleAddToQueue = useCallback(() => {
@@ -46,7 +42,7 @@ export function AddToQueueButton({
     <Button
       variant="secondary"
       onClick={handleAddToQueue}
-      disabled={disabled || locked}
+      disabled={disabled}
       className={className}
     >
       <AnimatePresence mode="wait">

@@ -48,14 +48,14 @@ export function setupMediaSessionActions() {
   });
 }
 
-export function syncMediaSessionState(status: string, muted = false) {
+export function syncMediaSessionState(status: string) {
   if (typeof navigator === "undefined" || !("mediaSession" in navigator))
     return;
   bestEffort(() => {
     navigator.mediaSession.playbackState =
-      !muted && (status === "playing" || status === "loading")
+      status === "playing" || status === "loading"
         ? "playing"
-        : muted || status === "paused"
+        : status === "paused"
           ? "paused"
           : "none";
     if (status === "idle") navigator.mediaSession.metadata = null;

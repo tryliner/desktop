@@ -21,13 +21,6 @@ const SHORT_PREFIXES: Record<ShareEntityType, string> = {
   track: "t",
 };
 
-export function buildRoomUrl(
-  roomId: string,
-  base: string = SHARE_BASE_URL,
-): string {
-  return `${base}/r/${encodeURIComponent(roomId)}`;
-}
-
 export function buildShareUrl(
   type: ShareEntityType,
   id: string,

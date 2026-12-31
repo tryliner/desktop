@@ -269,10 +269,10 @@ export function OverlayPlayer() {
     scrubTimerRef.current = null;
     scrubRef.current = null;
     setScrubMs(null);
-  }, [stateTrackId, state.transportLocked]);
+  }, [stateTrackId]);
 
   const handleWheel = (event: React.WheelEvent) => {
-    if (!state.track || state.transportLocked) return;
+    if (!state.track) return;
     // wheel up or right goes forward; a mouse notch (100px) moves 5 seconds
     const delta =
       Math.abs(event.deltaX) > Math.abs(event.deltaY)
@@ -579,7 +579,6 @@ export function OverlayPlayer() {
 
             <button
               type="button"
-              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -597,7 +596,6 @@ export function OverlayPlayer() {
 
             <button
               type="button"
-              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -624,7 +622,6 @@ export function OverlayPlayer() {
 
             <button
               type="button"
-              disabled={state.transportLocked}
               tabIndex={-1}
               onMouseDown={(e) => {
                 e.preventDefault();
