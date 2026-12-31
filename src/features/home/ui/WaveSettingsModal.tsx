@@ -11,10 +11,13 @@ import type { WaveArtist } from "./wave/WaveArtistAvatar";
 import WaveArtistPicker from "./wave/WaveArtistPicker";
 import WaveArtistsPill from "./wave/WaveArtistsPill";
 import WaveBackdrop from "./wave/WaveBackdrop";
+import WaveGenrePicker from "./wave/WaveGenrePicker";
+import WaveGenrePill from "./wave/WaveGenrePill";
 import { WaveChip } from "./wave/WaveChip";
 import WaveLanguagePicker, {
   type WaveLanguageId,
 } from "./wave/WaveLanguagePicker";
+import { isOutsideTaste, isWaveGenre } from "./wave/genres";
 import { WAVE_EASE, WAVE_PRESS } from "./wave/motion";
 
 export type WaveDiscoveryMode = "familiar" | "balanced" | "fresh";
@@ -33,6 +36,7 @@ export interface WaveSettingsModalProps {
   onClose: () => void;
   styleId: string | null;
   discovery: WaveDiscoveryMode;
+  onlyFresh?: boolean;
   styles: WaveStyleOption[];
   stylesStatus?: WaveStylesStatus;
   starting?: boolean;
@@ -44,6 +48,7 @@ export interface WaveSettingsModalProps {
     discovery: WaveDiscoveryMode,
     artists: WaveArtist[],
     language: WaveLanguageId | null,
+    onlyFresh: boolean,
   ) => void;
 }
 
@@ -61,25 +66,7 @@ const NEW_MUSIC_SHARE: Record<WaveDiscoveryMode, number> = {
   fresh: 85,
 };
 
-// as big as its button on purpose: a small icon rounds to pixels on its own and sits off centre
-function TuneGlyph() {
-  return (
-    <svg
-      aria-hidden
-      width="48"
-      height="32"
-      viewBox="-20 -10 60 40"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    >
-      <path d="M4 3v3M4 10v7M2 7.5h4M10 3v1M10 8v9M8 5.5h4M16 3v8M16 15v2M14 13h4" />
-    </svg>
-  );
-}
-
-type WaveView = "main" | "artists";
+type WaveView = "main" | "artists" | "genres";
 
 function WaveSettingsContent({
   view,
@@ -87,6 +74,7 @@ function WaveSettingsContent({
   onClose,
   styleId,
   discovery,
+  onlyFresh = false,
   styles,
   stylesStatus = "ready",
   starting = false,
@@ -111,10 +99,11 @@ function WaveSettingsContent({
   const [artistsSelected, setArtistsSelected] = useState(
     !!selectedArtists?.length,
   );
-  const [tuned, setTuned] = useState(false);
+  const [genre, setGenre] = useState(isWaveGenre(styleId) ? styleId : null);
 
   useEffect(() => {
     if (stylesStatus !== "ready" || draftStyleId === null) return;
+    if (isWaveGenre(draftStyleId)) return;
     if (!styles.some((item) => item.id === draftStyleId)) {
       setDraftStyleId(null);
     }
@@ -133,9 +122,13 @@ function WaveSettingsContent({
   const suggested = topArtists?.length ? topArtists.slice(0, 4) : artists;
   const picked = chosen ?? (newListener ? [] : suggested);
   const artistMode = (newListener || artistsSelected) && picked.length > 0;
-  const needsArtists = newListener && !artistMode;
   const activeStyleId = artistMode ? null : draftStyleId;
-  const picking = view === "artists";
+  const needsArtists = newListener && !artistMode && activeStyleId === null;
+  const ownGenre =
+    stylesStatus === "loading" || styles.some((item) => item.id === genre)
+      ? null
+      : genre;
+  const picking = view !== "main";
 
   const toggleArtist = (artist: WaveArtist) => {
     setArtistsSelected(true);
@@ -151,8 +144,18 @@ function WaveSettingsContent({
     setDraftStyleId(id);
   };
 
-  const newShare = NEW_MUSIC_SHARE[draftDiscovery];
+  const pickGenre = (id: string) => {
+    setGenre(id);
+    selectStyle(id);
+  };
+
+  const tasteKnown = stylesStatus === "ready" || newListener;
+  const freshLocked = tasteKnown
+    ? isOutsideTaste(activeStyleId, styles)
+    : onlyFresh && activeStyleId !== null && activeStyleId === styleId;
+  const newShare = NEW_MUSIC_SHARE[freshLocked ? "fresh" : draftDiscovery];
   const share = artistMode ? 100 - newShare : newShare;
+  const genreTitle = freshLocked ? activeStyleId : null;
   const notice =
     stylesStatus === "failed" ? t("wave_config.styles_failed") : null;
 
@@ -185,17 +188,25 @@ function WaveSettingsContent({
           ) : (
             <>
               <motion.div>
-                <div className="wave-share-axes relative flex h-[34px] items-center font-wave-headline text-wave-share proportional-nums leading-none tracking-[-0.005em]">
+                <div className="wave-share-axes relative flex h-[34px] items-center overflow-x-clip font-wave-headline text-wave-share proportional-nums leading-none tracking-[-0.005em]">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
-                      key={share}
+                      key={genreTitle ?? share}
+                      className={cn(
+                        "block whitespace-nowrap first-letter:uppercase",
+                        genreTitle && genreTitle.length > 14 && "text-[28px]",
+                      )}
                       initial={{ y: 8, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -8, opacity: 0 }}
                       transition={WAVE_EASE}
                     >
-                      {share}
-                      <span className="ml-[3px]">%</span>
+                      {genreTitle ?? (
+                        <>
+                          {share}
+                          <span className="ml-[3px]">%</span>
+                        </>
+                      )}
                     </motion.span>
                   </AnimatePresence>
                 </div>
@@ -204,7 +215,9 @@ function WaveSettingsContent({
                     text={t(
                       artistMode
                         ? "wave_config.from_artists"
-                        : "wave_config.new_music",
+                        : genreTitle
+                          ? "wave_config.new_to_you"
+                          : "wave_config.new_music",
                     )}
                   />
                 </div>
@@ -215,9 +228,11 @@ function WaveSettingsContent({
                   <WaveChip
                     key={mode}
                     selected={draftDiscovery === mode}
+                    muted={freshLocked}
+                    disabled={freshLocked}
                     pillId={`${pillId}-discovery`}
                     onClick={() => setDraftDiscovery(mode)}
-                    className="min-w-[81.5px] px-[9.5px]"
+                    className="min-w-[81.5px] px-[9.5px] transition-[background-color,color,opacity] disabled:pointer-events-none disabled:opacity-40"
                   >
                     <SwapText
                       capBox
@@ -317,7 +332,7 @@ function WaveSettingsContent({
 
           <motion.div
             className={cn(
-              "relative z-[1] flex items-center gap-[6.5px] pl-[2.5px]",
+              "relative z-[1] flex items-center gap-[6.5px]",
               newListener ? "mt-[18px]" : "mt-[10px]",
             )}
           >
@@ -329,27 +344,31 @@ function WaveSettingsContent({
               onSelect={() => setArtistsSelected(true)}
               onOpen={() => onViewChange("artists")}
             />
-            <button
-              type="button"
-              aria-pressed={tuned}
-              disabled={newListener}
-              aria-label={t("wave_config.tune")}
-              onClick={() => setTuned((value) => !value)}
-              className={cn(
-                "inline-flex h-[32px] w-[48px] cursor-pointer items-center justify-center rounded-full border-0 bg-wave-chip p-0 text-wave-text transition-[background-color,box-shadow] duration-200 wave-tune-glow hover:bg-wave-chip-hover disabled:pointer-events-none disabled:opacity-40",
-              )}
-            >
-              <TuneGlyph />
-            </button>
+            <WaveGenrePill
+              genre={ownGenre}
+              selected={ownGenre !== null && activeStyleId === ownGenre}
+              pillId={`${pillId}-style`}
+              onSelect={() => selectStyle(ownGenre)}
+              onOpen={() => onViewChange("genres")}
+            />
           </motion.div>
         </motion.div>
 
         <AnimatePresence>
-          {picking ? (
+          {view === "artists" ? (
             <WaveArtistPicker
+              key="artists"
               picked={picked}
               top={topArtists}
               onToggle={toggleArtist}
+            />
+          ) : null}
+          {view === "genres" ? (
+            <WaveGenrePicker
+              key="genres"
+              picked={activeStyleId}
+              onPick={pickGenre}
+              onDone={() => onViewChange("main")}
             />
           ) : null}
         </AnimatePresence>
@@ -419,10 +438,11 @@ function WaveSettingsContent({
                   onClick={() => {
                     if (starting || needsArtists) return;
                     onApply(
-                      newListener ? null : activeStyleId,
+                      activeStyleId,
                       draftDiscovery,
                       artistMode ? picked : [],
                       language,
+                      freshLocked,
                     );
                   }}
                   className={cn(
@@ -456,8 +476,8 @@ function WaveSettingsModal({ open, ...props }: WaveSettingsModalProps) {
         open={open}
         onOpenChange={(next) => {
           if (next || props.starting) return;
-          if (view === "artists") setView("main");
-          else props.onClose();
+          if (view === "main") props.onClose();
+          else setView("main");
         }}
         maxWidth={526}
         zoom={false}

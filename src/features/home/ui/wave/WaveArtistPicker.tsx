@@ -1,17 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  AddLine,
-  CheckFill,
-  CloseCircleFill,
-  CloseLine,
-  SearchLine,
-} from "@mingcute/react";
+import { AddLine, CheckFill, CloseLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { usePopularWaveArtists } from "../../hooks/usePopularWaveArtists";
 import { useWaveArtistSearch } from "../../hooks/useWaveArtistSearch";
 import WaveArtistAvatar, { type WaveArtist } from "./WaveArtistAvatar";
 import { WAVE_EASE, WAVE_SLIDE } from "./motion";
+import WaveSearchField from "./WaveSearchField";
 import { SCATTER_CAPACITY, scatter, type Spot } from "./scatter";
 
 const AVATAR_SIZE = 40;
@@ -113,20 +108,11 @@ export default function WaveArtistPicker({
   onToggle: (artist: WaveArtist) => void;
 }) {
   const { t } = useTranslation();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [kept, setKept] = useState(picked);
   const [seed] = useState(() => Math.random());
   const search = useWaveArtistSearch(query);
   const popular = usePopularWaveArtists();
-
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => inputRef.current?.focus({ preventScroll: true }),
-      120,
-    );
-    return () => window.clearTimeout(timer);
-  }, []);
 
   const fresh = picked.filter(
     (item) => !kept.some((artist) => artist.id === item.id),
@@ -202,42 +188,12 @@ export default function WaveArtistPicker({
         </motion.p>
       ) : null}
 
-      <motion.label
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={WAVE_EASE}
-        className="absolute right-[18.5px] bottom-[11.5px] left-[18.5px] flex h-[48px] cursor-text items-center rounded-full bg-wave-fill-raised pr-[14.5px] pl-[18.5px] transition-colors duration-200 focus-within:bg-wave-fill-hover"
-      >
-        <SearchLine size={17} className="shrink-0 text-wave-subtle" />
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("wave_config.search_artists")}
-          aria-label={t("wave_config.search_artists")}
-          spellCheck={false}
-          className="ml-[11px] h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-body font-[500] text-white outline-none placeholder:text-wave-subtle"
-        />
-        <AnimatePresence>
-          {query ? (
-            <motion.button
-              type="button"
-              aria-label={t("common.close")}
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus({ preventScroll: true });
-              }}
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={WAVE_EASE}
-              className="flex cursor-pointer border-0 bg-transparent p-0 text-wave-subtle hover:text-wave-text"
-            >
-              <CloseCircleFill size={17.5} />
-            </motion.button>
-          ) : null}
-        </AnimatePresence>
-      </motion.label>
+      <WaveSearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t("wave_config.search_artists")}
+        className="right-[18.5px]"
+      />
     </motion.div>
   );
 }
