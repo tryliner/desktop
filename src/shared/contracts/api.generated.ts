@@ -496,6 +496,16 @@ export type LikedTracksPage = {
   nextCursor: string | null;
 };
 
+export type LinerPlan = {
+  source: "liner" | "r2";
+  url: string;
+  /** ISO 8601 time */
+  expiresAt: string;
+  mimeType: string;
+  codec: string | null;
+  size: number;
+};
+
 export type ListeningSessions = {
   sessions: {
     sessionId: string;
@@ -1127,6 +1137,7 @@ export type ProfileIdentity = {
 export type ProfileLayout = {
   columns: LayoutModule[][];
   hidden: LayoutModule[][];
+  phone: string[] | null;
 };
 
 export type ProfileModule = {
@@ -1301,6 +1312,7 @@ export type ProfileView = {
   friendship: ProfileFriendship | null;
   columns: ProfileModule[][];
   hidden?: ProfileModule[][];
+  phone: string[];
 };
 
 export type Provider = "discord" | "google";
@@ -1308,17 +1320,6 @@ export type Provider = "discord" | "google";
 export type PublicPlaylistSearchItem = {
   playlist: Playlist;
   owner: PlaylistOwner;
-};
-
-export type LinerPlan = {
-  /** `liner`: play the url. Desktop releases that send no `x-api-version` know it as `r2`. */
-  source: "liner" | "r2";
-  url: string;
-  /** ISO 8601 time */
-  expiresAt: string;
-  mimeType: string;
-  codec: string | null;
-  size: number;
 };
 
 export type RadioFallbackReport = {
@@ -1622,6 +1623,11 @@ export type Track = {
   cover?: Cover;
   explicit?: boolean;
   audioVariant?: "music-video" | "premium-only";
+};
+
+export type TrackListen = {
+  url: string | null;
+  mimeType: string | null;
 };
 
 export type TurnstileConfig = {
@@ -2244,6 +2250,23 @@ export interface ApiRoutes {
       503: ErrorResponse;
     };
   };
+  "GET /v1/admin/tracks/:trackId/listen": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: TrackListen;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
   "GET /v1/admin/removals": {
     params: never;
     query: {
@@ -2293,6 +2316,23 @@ export interface ApiRoutes {
       401: ErrorResponse;
       403: ErrorResponse;
       404: ErrorResponse;
+      429: ErrorResponse;
+      500: ErrorResponse;
+      502: ErrorResponse;
+      503: ErrorResponse;
+    };
+  };
+  "GET /v1/moderator/tracks/:trackId/listen": {
+    params: {
+      trackId: string;
+    };
+    query: never;
+    body: never;
+    responses: {
+      200: TrackListen;
+      400: ErrorResponse;
+      401: ErrorResponse;
+      403: ErrorResponse;
       429: ErrorResponse;
       500: ErrorResponse;
       502: ErrorResponse;
@@ -2752,40 +2792,6 @@ export interface ApiRoutes {
       400: ErrorResponse;
       429: ErrorResponse;
       500: ErrorResponse;
-    };
-  };
-  "GET /v1/admin/tracks/:trackId/listen": {
-    params: {
-      trackId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: TrackListen;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      403: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      502: ErrorResponse;
-      503: ErrorResponse;
-    };
-  };
-  "GET /v1/moderator/tracks/:trackId/listen": {
-    params: {
-      trackId: string;
-    };
-    query: never;
-    body: never;
-    responses: {
-      200: TrackListen;
-      400: ErrorResponse;
-      401: ErrorResponse;
-      403: ErrorResponse;
-      429: ErrorResponse;
-      500: ErrorResponse;
-      502: ErrorResponse;
-      503: ErrorResponse;
     };
   };
   "GET /v1/auth/verify": {
@@ -3922,6 +3928,7 @@ export interface ApiRoutes {
         visibility?: "everyone" | "friends";
         settings?: Record<string, unknown>;
       })[][];
+      phone?: string[];
     };
     responses: {
       200: MyProfile;

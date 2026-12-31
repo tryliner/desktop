@@ -12,7 +12,6 @@ import {
 import { PlaybackSpeed, Tuning2 } from "@solar-icons/react";
 import { isEqActive } from "@/shared/playback/engine/equalizer";
 import { useSound } from "@/shared/playback/link/useSound";
-import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTranslation } from "@/languages";
 import { useOutputNear } from "@/shared/playback/link";
 import { useFullscreenOutputPanel } from "../model/useFullscreenOutputPanel";
@@ -33,14 +32,13 @@ export function FullscreenOutput() {
   const near = useOutputNear();
   const output = useRemoteOutput();
   const { sound, ready } = useSound();
-  const speedLocked = usePlayerStore((s) => s.roomSpeedLocked === true);
   const eqActive = isEqActive(sound.eq.on, sound.eq.gains);
   const speedActive =
     Math.abs(sound.rate - 1) > 0.001 || Math.abs(sound.pitch) > 0.001;
   const { root, open, placement, toggle, close } = useFullscreenOutputPanel({
     output: near,
     eq: !output && ready,
-    speed: !output && ready && !speedLocked,
+    speed: !output && ready,
   });
 
   return (
@@ -92,7 +90,7 @@ export function FullscreenOutput() {
               className={AUDIO_BUTTON}
               aria-label={t("player.speed_pitch")}
               aria-expanded={open === "speed"}
-              disabled={!ready || speedLocked}
+              disabled={!ready}
               onClick={toggle("speed")}
             >
               <PlaybackSpeed
