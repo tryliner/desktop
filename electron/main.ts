@@ -69,6 +69,8 @@ import {
 } from "./window-drag.js";
 import {
   createWindowStateStore,
+  ensureVisibleBounds,
+  isVisibleOnWorkAreas,
   restorableBounds,
   type WindowSnapshot,
 } from "./window-state.js";
@@ -156,25 +158,39 @@ let discordRpcManager: DiscordRpcManager | null = null;
 let poTokenService: PoTokenService | null = null;
 let windowStateStore: ReturnType<typeof createWindowStateStore> | null = null;
 
+function getDisplayWorkAreas(): Rectangle[] {
+  const primary = screen.getPrimaryDisplay();
+  const others = screen
+    .getAllDisplays()
+    .filter((display) => display.id !== primary.id);
+  return [primary.workArea, ...others.map((display) => display.workArea)];
+}
+
 function getWindowStateStore() {
   windowStateStore ??= createWindowStateStore(
     path.join(app.getPath("userData"), "window-state.json"),
+    getDisplayWorkAreas,
   );
   return windowStateStore;
 }
 
 function mainWindowSnapshot(): WindowSnapshot | null {
-  if (!mainWindow || mainWindow.isDestroyed()) return null;
-  if (windowFullscreen) {
-    return {
-      bounds: windowFullscreen.normal,
-      maximized: windowFullscreen.maximized,
-    };
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) {
+    return null;
   }
-  return {
-    bounds: mainWindow.getNormalBounds(),
-    maximized: mainWindow.isMaximized(),
-  };
+  const snapshot = windowFullscreen
+    ? {
+        bounds: windowFullscreen.normal,
+        maximized: windowFullscreen.maximized,
+      }
+    : {
+        bounds: mainWindow.getNormalBounds(),
+        maximized: mainWindow.isMaximized(),
+      };
+  if (!isVisibleOnWorkAreas(snapshot.bounds, getDisplayWorkAreas())) {
+    return null;
+  }
+  return snapshot;
 }
 
 // every helper process we spawn (tracert, icon cache refresh, ...) is tracked so
@@ -347,11 +363,71 @@ const DEFAULT_WINDOW_HEIGHT = 780;
 const MIN_WINDOW_WIDTH = 1100;
 const MIN_WINDOW_HEIGHT = 705;
 
+function fitMinimumToDisplay(targetBounds?: Rectangle) {
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) {
+    return;
+  }
+  const area = screen.getDisplayMatching(
+    targetBounds ?? mainWindow.getBounds(),
+  ).workArea;
+  const min = minimumSizeFor(
+    { width: MIN_WINDOW_WIDTH, height: MIN_WINDOW_HEIGHT },
+    area,
+  );
+  const [width, height] = mainWindow.getMinimumSize();
+  if (width !== min.width || height !== min.height) {
+    mainWindow.setMinimumSize(min.width, min.height);
+  }
+}
+
+function keepInsideWorkArea(clampResize = false) {
+  if (
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    mainWindow.isMinimized() ||
+    mainWindow.isMaximized() ||
+    isWindowFullscreen()
+  ) {
+    return;
+  }
+  const bounds = mainWindow.getBounds();
+  const visible = ensureVisibleBounds(bounds, getDisplayWorkAreas(), {
+    width: MIN_WINDOW_WIDTH,
+    height: MIN_WINDOW_HEIGHT,
+  });
+  if (visible) {
+    fitMinimumToDisplay(visible);
+    mainWindow.setBounds(visible);
+    return;
+  }
+  fitMinimumToDisplay(bounds);
+  if (!clampResize) return;
+  const area = screen.getDisplayMatching(bounds).workArea;
+  const next = clampResizeToArea(bounds, area);
+  if (
+    next.x !== bounds.x ||
+    next.y !== bounds.y ||
+    next.width !== bounds.width ||
+    next.height !== bounds.height
+  ) {
+    mainWindow.setBounds(next);
+  }
+}
+
+function restoreMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  keepInsideWorkArea();
+  mainWindow.setOpacity(1);
+  mainWindow.show();
+  mainWindow.focus();
+}
+
 function createWindow() {
   const windowState = getWindowStateStore();
   const restoredBounds = restorableBounds(
     windowState.get(),
-    screen.getAllDisplays().map((display) => display.workArea),
+    getDisplayWorkAreas(),
     { width: MIN_WINDOW_WIDTH, height: MIN_WINDOW_HEIGHT },
   );
   mainWindow = new BrowserWindow({
@@ -425,53 +501,19 @@ function createWindow() {
   // transparent windows "maximize" by filling the work area, so catch it on resize too
   mainWindow.on("resize", syncResizable);
 
-  const fitMinimumToDisplay = () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    const area = screen.getDisplayMatching(mainWindow.getBounds()).workArea;
-    const min = minimumSizeFor(
-      { width: MIN_WINDOW_WIDTH, height: MIN_WINDOW_HEIGHT },
-      area,
-    );
-    const [width, height] = mainWindow.getMinimumSize();
-    if (width !== min.width || height !== min.height) {
-      mainWindow.setMinimumSize(min.width, min.height);
-    }
-  };
-
-  const keepInsideWorkArea = () => {
-    if (
-      !mainWindow ||
-      mainWindow.isDestroyed() ||
-      mainWindow.isMaximized() ||
-      isWindowFullscreen()
-    ) {
-      return;
-    }
-    fitMinimumToDisplay();
-    const bounds = mainWindow.getBounds();
-    const area = screen.getDisplayMatching(bounds).workArea;
-    const next = clampResizeToArea(bounds, area);
-    if (
-      next.x !== bounds.x ||
-      next.y !== bounds.y ||
-      next.width !== bounds.width ||
-      next.height !== bounds.height
-    ) {
-      mainWindow.setBounds(next);
-    }
-  };
-
-  mainWindow.on("resized", keepInsideWorkArea);
-  mainWindow.on("moved", fitMinimumToDisplay);
-  screen.on("display-metrics-changed", fitMinimumToDisplay);
-  screen.on("display-added", fitMinimumToDisplay);
-  screen.on("display-removed", fitMinimumToDisplay);
+  const onDisplayChanged = () => keepInsideWorkArea();
+  const onDisplayAdded = () => fitMinimumToDisplay();
+  mainWindow.on("resized", () => keepInsideWorkArea(true));
+  mainWindow.on("moved", () => fitMinimumToDisplay());
+  screen.on("display-metrics-changed", onDisplayChanged);
+  screen.on("display-added", onDisplayAdded);
+  screen.on("display-removed", onDisplayChanged);
   mainWindow.once("closed", () => {
-    screen.off("display-metrics-changed", fitMinimumToDisplay);
-    screen.off("display-added", fitMinimumToDisplay);
-    screen.off("display-removed", fitMinimumToDisplay);
+    screen.off("display-metrics-changed", onDisplayChanged);
+    screen.off("display-added", onDisplayAdded);
+    screen.off("display-removed", onDisplayChanged);
   });
-  keepInsideWorkArea();
+  keepInsideWorkArea(true);
   if (restoredBounds && windowState.get().maximized) {
     mainWindow.maximize();
     syncResizable();
@@ -488,12 +530,18 @@ function createWindow() {
     mainWindow.webContents.send("window:minimized");
   });
   mainWindow.on("restore", () => {
+    keepInsideWorkArea();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setOpacity(1);
     broadcastWindowState();
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:restored");
   });
   mainWindow.on("hide", broadcastWindowState);
-  mainWindow.on("show", broadcastWindowState);
+  mainWindow.on("show", () => {
+    keepInsideWorkArea();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setOpacity(1);
+    broadcastWindowState();
+  });
 
   confineToApp(mainWindow.webContents);
 
@@ -567,8 +615,7 @@ function createWindow() {
   }
 
   mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
-    mainWindow?.focus();
+    restoreMainWindow();
   });
 
   mainWindow.webContents.on("did-start-loading", () => {
@@ -620,9 +667,7 @@ if (!gotTheLock) {
     if (!mainWindow || mainWindow.isDestroyed()) {
       createWindow();
     } else {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
+      restoreMainWindow();
     }
     if (raw) deliverDeeplink(parseDeeplink(raw));
   });
@@ -704,6 +749,7 @@ if (!gotTheLock) {
     handleTrusted("window:minimize", () => {
       // cannot minimize a native fullscreen window or under hyprland tiling wm
       if (!mainWindow || mainWindow.isFullScreen() || isHyprland) return;
+      windowStateStore?.flush(mainWindowSnapshot);
       mainWindow.minimize();
     });
 
