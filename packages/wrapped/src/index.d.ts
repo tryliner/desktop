@@ -4,6 +4,8 @@ export type WrappedTrackFile = { bytes: ArrayBuffer; lines?: { start: number; en
 export type MountOptions = {
   report: unknown
   lang?: string
+  /** the host already keeps the story clear of the notch and the home bar */
+  framed?: boolean
   loadTrack: (trackId: string) => Promise<WrappedTrackFile>
   saved?: WrappedProgress | null
   onProgress?: (progress: WrappedProgress) => void

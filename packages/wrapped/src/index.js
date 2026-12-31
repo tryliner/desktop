@@ -48,7 +48,7 @@ function analyser(createWorker = moduleWorker) {
   }
 }
 
-export function mountWrapped(host, { report, lang, loadTrack, onClose, onShare, createWorker, saved, onProgress }) {
+export function mountWrapped(host, { report, lang, framed, loadTrack, onClose, onShare, createWorker, saved, onProgress }) {
   addFonts()
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   shadow.innerHTML = `<style>${CSS}</style><div class="root">${MARKUP}</div>`
@@ -58,6 +58,7 @@ export function mountWrapped(host, { report, lang, loadTrack, onClose, onShare, 
     query: new URLSearchParams(),
     report,
     lang,
+    framed,
     close: onClose,
     saved,
     progress: onProgress,
