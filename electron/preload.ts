@@ -173,6 +173,7 @@ export interface LinerElectronApi {
   closeOverlay: () => void;
   onOverlayState: (cb: (state: OverlayStatePayload) => void) => () => void;
   getOverlayInitialState: () => Promise<OverlayStatePayload | null>;
+  getOverlaySettings?: () => Promise<OverlaySettings>;
   updateOverlaySettings: (settings: Partial<OverlaySettings>) => void;
   pauseOverlayShortcuts: (paused: boolean) => void;
   getShortcutStatus?: () => Promise<Record<string, string>>;
@@ -401,6 +402,7 @@ const api: LinerElectronApi = {
     };
   },
   getOverlayInitialState: () => ipcRenderer.invoke("overlay:get-initial-state"),
+  getOverlaySettings: () => ipcRenderer.invoke("overlay:get-settings"),
   updateOverlaySettings: (settings) => {
     ipcRenderer.send("overlay:update-settings", settings);
   },

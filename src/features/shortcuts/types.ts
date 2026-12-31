@@ -10,6 +10,7 @@ export interface GlobalShortcutsSettings {
   volumeDown: string;
   toggleMute: string;
   showMainWindow: string;
+  toggleOverlayClickThrough: string;
 }
 
 export const OPTIONAL_GLOBAL_ACTIONS = [
@@ -22,6 +23,7 @@ export const OPTIONAL_GLOBAL_ACTIONS = [
   "volumeDown",
   "toggleMute",
   "showMainWindow",
+  "toggleOverlayClickThrough",
 ] as const satisfies readonly (keyof GlobalShortcutsSettings)[];
 
 export type OptionalGlobalAction = (typeof OPTIONAL_GLOBAL_ACTIONS)[number];
@@ -71,6 +73,7 @@ export const DEFAULT_SHORTCUTS: ShortcutsSettings = {
     volumeDown: "",
     toggleMute: "",
     showMainWindow: "",
+    toggleOverlayClickThrough: "",
   },
   mainApp: {
     playPause: "Space",

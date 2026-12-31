@@ -71,6 +71,7 @@ export function OverlayPlayer() {
   });
 
   const [isInfoHovered, setIsInfoHovered] = useState(false);
+  const [clickThrough, setClickThrough] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [isShown, setIsShown] = useState(
     () => !window.linerElectron?.onOverlayVisibility,
@@ -89,6 +90,9 @@ export function OverlayPlayer() {
         anchorTimeRef.current = performance.now();
         setInterpolatedPosMs(pos);
         setState(initial);
+        if (typeof initial.clickThrough === "boolean") {
+          setClickThrough(initial.clickThrough);
+        }
         // the window may have been revealed before this page listened for it (a slow first
         // load): without this the timeline would stay still until the next show
         if (typeof initial.visible === "boolean") {
@@ -105,6 +109,9 @@ export function OverlayPlayer() {
     if (window.linerElectron?.onOverlayState) {
       const cleanupState = window.linerElectron.onOverlayState((newState) => {
         setState(newState);
+        if (typeof newState.clickThrough === "boolean") {
+          setClickThrough(newState.clickThrough);
+        }
       });
       return cleanupState;
     }
@@ -113,6 +120,20 @@ export function OverlayPlayer() {
   useEffect(() => {
     const signal = setTimeout(() => window.linerElectron?.overlayReady?.(), 0);
     return () => clearTimeout(signal);
+  }, []);
+
+  useEffect(() => {
+    void window.linerElectron?.getOverlaySettings?.().then((settings) => {
+      if (typeof settings?.clickThrough === "boolean") {
+        setClickThrough(settings.clickThrough);
+      }
+    });
+    if (!window.linerElectron?.onOverlaySettingsChanged) return;
+    return window.linerElectron.onOverlaySettingsChanged((patch) => {
+      if (typeof patch.clickThrough === "boolean") {
+        setClickThrough(patch.clickThrough);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -266,7 +287,7 @@ export function OverlayPlayer() {
   }, [stateTrackId]);
 
   const handleWheel = (event: React.WheelEvent) => {
-    if (!state.track) return;
+    if (clickThrough || !state.track) return;
     // wheel up or right goes forward; a mouse notch (100px) moves 5 seconds
     const delta =
       Math.abs(event.deltaX) > Math.abs(event.deltaY)
@@ -411,8 +432,14 @@ export function OverlayPlayer() {
     };
   }, [endDrag]);
 
+  useEffect(() => {
+    if (!clickThrough) return;
+    endDrag();
+    setIsInfoHovered(false);
+  }, [clickThrough, endDrag]);
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!USES_POINTER_DRAG || event.button !== 0) return;
+    if (clickThrough || !USES_POINTER_DRAG || event.button !== 0) return;
     if ((event.target as Element).closest("button")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     draggingRef.current = true;
@@ -420,16 +447,17 @@ export function OverlayPlayer() {
   };
 
   const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (state.openMainOnDoubleClick === false) return;
+    if (clickThrough || state.openMainOnDoubleClick === false) return;
     if ((event.target as Element).closest("button")) return;
     sendAction({ type: "focusMainWindow" });
   };
 
   return (
     <div
+      data-click-through={clickThrough ? "true" : "false"}
       className="relative flex h-screen w-screen select-none flex-col justify-start bg-transparent antialiased overflow-hidden font-sans p-1 m-0 border-0"
       style={
-        USES_POINTER_DRAG
+        USES_POINTER_DRAG || clickThrough
           ? undefined
           : ({ WebkitAppRegion: "drag" } as React.CSSProperties)
       }
@@ -448,7 +476,7 @@ export function OverlayPlayer() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        className="relative z-10 flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-[#0d0d10]"
+        className={`relative z-10 flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-[#0d0d10]${clickThrough ? " pointer-events-none" : ""}`}
         style={{
           height: "48px",
           willChange: "transform, opacity",

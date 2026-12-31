@@ -6,6 +6,7 @@ vi.mock("electron", () => ({
 
 const { globalShortcut } = await import("electron");
 const {
+  MEDIA_SHORTCUT_ACTIONS,
   MediaShortcuts,
   createHeldKeyFilter,
   mediaActionFromCompositor,
@@ -98,10 +99,35 @@ describe("media shortcuts", () => {
       nextTrack: "Control+Shift+Up",
     });
     shortcuts.register();
-    await vi.waitFor(() => expect(onStatus).toHaveBeenCalledTimes(9));
+    await vi.waitFor(() =>
+      expect(onStatus).toHaveBeenCalledTimes(MEDIA_SHORTCUT_ACTIONS.length),
+    );
 
     expect(onStatus).toHaveBeenCalledWith("playPause", "ok");
     expect(onStatus).toHaveBeenCalledWith("nextTrack", "taken");
+  });
+
+  it("sanitizes, maps, and triggers toggleOverlayClickThrough", () => {
+    expect(
+      sanitizeMediaBindings(
+        { toggleOverlayClickThrough: " alt+shift+c " },
+        (raw) => raw.toUpperCase(),
+      ),
+    ).toEqual({ toggleOverlayClickThrough: "ALT+SHIFT+C" });
+    expect(mediaActionFromCompositor("media-toggleOverlayClickThrough")).toBe(
+      "toggleOverlayClickThrough",
+    );
+
+    const onAction = vi.fn();
+    const shortcuts = new MediaShortcuts(() => null, onAction);
+    shortcuts.setBindings({ toggleOverlayClickThrough: "Alt+Shift+C" });
+    shortcuts.register();
+    const call = vi
+      .mocked(globalShortcut.register)
+      .mock.calls.find(([acc]) => acc === "Alt+Shift+C");
+    expect(call).toBeDefined();
+    call![1]();
+    expect(onAction).toHaveBeenCalledWith("toggleOverlayClickThrough");
   });
 });
 

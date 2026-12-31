@@ -16,6 +16,7 @@ interface OverlaySettingsState extends OverlaySettings {
   setMascot: (mascot: boolean) => void;
   setAutoShowOnBlur: (autoShowOnBlur: boolean) => void;
   setRememberPosition: (rememberPosition: boolean) => void;
+  setClickThrough: (clickThrough: boolean) => void;
   /** the lyrics tray under the overlay card (the overlay page gets it with the player state) */
   showLyrics: boolean;
   setShowLyrics: (showLyrics: boolean) => void;
@@ -32,6 +33,7 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   alwaysOnTop: true,
   autoShowOnBlur: false,
   rememberPosition: false,
+  clickThrough: false,
 };
 
 function notifyElectron(patch: Partial<OverlaySettings>) {
@@ -77,6 +79,10 @@ export const useOverlaySettingsStore = create<OverlaySettingsState>()(
       setRememberPosition: (rememberPosition) => {
         set({ rememberPosition });
         notifyElectron({ rememberPosition });
+      },
+      setClickThrough: (clickThrough) => {
+        set({ clickThrough });
+        notifyElectron({ clickThrough });
       },
       showLyrics: true,
       setShowLyrics: (showLyrics) => set({ showLyrics }),

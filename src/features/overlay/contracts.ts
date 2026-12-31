@@ -10,6 +10,8 @@ export interface OverlaySettings {
   autoShowOnBlur: boolean;
   /** show the overlay where it was last dragged instead of at the chosen corner */
   rememberPosition: boolean;
+  /** let mouse clicks pass through the overlay so it never steals focus over games */
+  clickThrough: boolean;
 }
 
 export interface OverlayTrackInfo {
@@ -40,6 +42,8 @@ export interface OverlayStatePayload {
   accent?: string;
   /** a double click on the card brings the main window up */
   openMainOnDoubleClick?: boolean;
+  /** whether mouse clicks pass through the overlay window */
+  clickThrough?: boolean;
 }
 
 export interface OverlayLyricWord {

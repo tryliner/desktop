@@ -135,6 +135,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
   },
   {
     tabId: "Shortcuts",
+    titleKey: "settings.shortcuts.toggle_overlay_click_through",
+    descKey: "settings.shortcuts.toggle_overlay_click_through_desc",
+  },
+  {
+    tabId: "Shortcuts",
     titleKey: "settings.shortcuts.quick_like_song",
     descKey: "settings.shortcuts.quick_like_song_desc",
   },
@@ -179,6 +184,11 @@ const SETTING_ITEMS: { tabId: TabId; titleKey: string; descKey?: string }[] = [
     tabId: "Overlay",
     titleKey: "settings.overlay.always_on_top.title",
     descKey: "settings.overlay.always_on_top.description",
+  },
+  {
+    tabId: "Overlay",
+    titleKey: "settings.overlay.click_through.title",
+    descKey: "settings.overlay.click_through.description",
   },
 
   // Discord
