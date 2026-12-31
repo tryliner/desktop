@@ -59,13 +59,18 @@ jobs:
           TOKEN: ${{ secrets.API_READ_TOKEN || github.token }}
           BRANCH: ${{ github.head_ref }}
         run: |
-          if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/tryliner/api.git" "$BRANCH" >/dev/null; then
+          # fork pull requests get no secrets, and github.token cannot read the private api repo
+          if ! git ls-remote "https://x-access-token:${TOKEN}@github.com/tryliner/api.git" HEAD >/dev/null 2>&1; then
+            echo "::warning::tryliner/api is not readable with this token, skipping the contract check"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/tryliner/api.git" "$BRANCH" >/dev/null; then
             echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
           else
             echo "ref=main" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout the api contract
+        if: steps.api.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           repository: tryliner/api
@@ -75,6 +80,7 @@ jobs:
           sparse-checkout: contract
 
       - name: Compare
+        if: steps.api.outputs.skip != 'true'
         working-directory: desktop
         env:
           LINER_API_DIR: ../api
