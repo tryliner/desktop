@@ -24,15 +24,7 @@
         version = pkgJson.version;
 
         # Fixed Output Derivation to fetch pnpm dependencies with network access
-        pnpmStore = pkgs.stdenv.mkDerivation {
-          pname = "liner-pnpm-store";
-          version = "1";
-
-          nativeBuildInputs = [
-            pkgs.nodejs_22
-            pkgs.pnpm
-          ];
-
+        pnpmStore = pkgs.runCommand "liner-pnpm-store" {
           # Allow network access for this derivation
           preferLocalBuild = true;
 
@@ -42,34 +34,34 @@
           # This hash will be updated on first build
           outputHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
-          buildPhase = ''
-            # Create a temporary directory for the project
-            mkdir -p $out/project
-            cd $out/project
+          # Make pnpm and node available
+          nativeBuildInputs = [ pkgs.nodejs_22 pkgs.pnpm ];
+        } ''
+          # Setup PATH to include pnpm and node
+          export PATH=${pkgs.pnpm}/bin:${pkgs.nodejs_22}/bin:$PATH
 
-            # Copy lockfiles and package.json for workspace
-            cp ${src}/pnpm-lock.yaml .
-            cp ${src}/package.json .
-            cp ${src}/pnpm-workspace.yaml .
-            # Copy all package.json files for workspace packages
-            find ${src}/packages -name "package.json" -exec cp --parents {} . \;
+          # Create a temporary directory for the project
+          mkdir -p $out/project
+          cd $out/project
 
-            # Configure pnpm to use our store directory
-            export PNPM_HOME=$out/store
-            export PNPM_STORE_PATH=$out/store
-            export PATH=$PNPM_HOME:$PATH
-            export HOME=$out/home
-            mkdir -p $HOME
+          # Copy lockfiles and package.json for workspace (use cp -r for dirs)
+          cp ${src}/pnpm-lock.yaml .
+          cp ${src}/package.json .
+          cp ${src}/pnpm-workspace.yaml .
+          # Copy all package.json files for workspace packages
+          mkdir -p packages
+          cp -r ${src}/packages/* packages/
 
-            # Fetch all dependencies (this has network access)
-            pnpm fetch --frozen-lockfile
-          '';
+          # Configure pnpm to use our store directory
+          export PNPM_HOME=$out/store
+          export PNPM_STORE_PATH=$out/store
+          export PATH=$PNPM_HOME:$PATH
+          export HOME=$out/home
+          mkdir -p $HOME
 
-          installPhase = ''
-            # The store is already in $out/store
-            # Nothing more to do - outputHash will capture the store contents
-          '';
-        };
+          # Fetch all dependencies (this has network access)
+          pnpm fetch --frozen-lockfile
+        '';
 
         desktopEntry = pkgs.writeText "liner.desktop" ''
           [Desktop Entry]
