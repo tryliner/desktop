@@ -23,6 +23,38 @@
         pkgJson = builtins.fromJSON (builtins.readFile "${src}/package.json");
         version = pkgJson.version;
 
+        # Fixed Output Derivation to fetch pnpm dependencies with network access
+        pnpmStore = pkgs.runCommand "liner-pnpm-store" {
+          # Allow network access for this derivation
+          preferLocalBuild = true;
+          # We need to output the hash for reproducibility
+          outputHashMode = "recursive";
+          outputHashAlgo = "sha256";
+          # This hash will be updated on first build
+          outputHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        } ''
+          # Create a temporary directory for the project
+          mkdir -p $out/project
+          cd $out/project
+
+          # Copy lockfiles and package.json for workspace
+          cp ${src}/pnpm-lock.yaml .
+          cp ${src}/package.json .
+          cp ${src}/pnpm-workspace.yaml .
+          # Copy all package.json files for workspace packages
+          find ${src}/packages -name "package.json" -exec cp --parents {} . \;
+
+          # Configure pnpm to use our store directory
+          export PNPM_HOME=$out/store
+          export PNPM_STORE_PATH=$out/store
+          export PATH=$PNPM_HOME:$PATH
+          export HOME=$out/home
+          mkdir -p $HOME
+
+          # Fetch all dependencies (this has network access)
+          pnpm fetch --frozen-lockfile
+        '';
+
         desktopEntry = pkgs.writeText "liner.desktop" ''
           [Desktop Entry]
           Name=Liner
@@ -59,7 +91,6 @@
           ];
 
           # We need to copy the pnpm-lock.yaml and package.json files to the build directory
-          # so pnpm can install deps from the lockfile
           preBuild = ''
             # Copy lockfiles and package.json for workspace
             cp ${src}/pnpm-lock.yaml .
@@ -67,6 +98,9 @@
             cp ${src}/pnpm-workspace.yaml .
             # Copy all package.json files for workspace packages
             find ${src}/packages -name "package.json" -exec cp --parents {} . \;
+
+            # Link the pre-fetched pnpm store
+            ln -s ${pnpmStore}/store $PWD/.pnpm-store
           '';
 
           buildPhase = ''
@@ -75,8 +109,8 @@
             export HOME=$PWD/.home
             mkdir -p $HOME
 
-            # Install dependencies using the lockfile
-            pnpm install --frozen-lockfile
+            # Install dependencies using the pre-fetched store (offline mode)
+            pnpm install --frozen-lockfile --offline
 
             # Build the app
             pnpm run build
@@ -131,9 +165,6 @@
               cp "$f" "$dir/liner.png"
             done
           '';
-
-          # Allow network access for pnpm install
-          preferLocalBuild = true;
 
           meta = with pkgs.lib; {
             description = "Liner Music Player";
