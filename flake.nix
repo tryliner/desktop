@@ -59,8 +59,8 @@
           export HOME=$out/home
           mkdir -p $HOME
 
-          # Fetch all dependencies (this has network access)
-          pnpm fetch --frozen-lockfile
+          # Install all dependencies (this has network access)
+          pnpm install --frozen-lockfile
         '';
 
         desktopEntry = pkgs.writeText "liner.desktop" ''
