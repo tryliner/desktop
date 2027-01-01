@@ -23,46 +23,6 @@
         pkgJson = builtins.fromJSON (builtins.readFile "${src}/package.json");
         version = pkgJson.version;
 
-        # Fixed Output Derivation to fetch pnpm dependencies with network access
-        pnpmStore = pkgs.runCommand "liner-pnpm-store" {
-          # Allow network access for this derivation
-          preferLocalBuild = true;
-
-          # We need to output the hash for reproducibility
-          outputHashMode = "recursive";
-          outputHashAlgo = "sha256";
-          # This hash will be updated on first build
-          outputHash = "sha256-/1tCENW1gRJo6Hy9T3JC8pfMbb76zBwm1oCLGl/kUDM=";
-
-          # Make pnpm and node available
-          nativeBuildInputs = [ pkgs.nodejs_22 pkgs.pnpm ];
-        } ''
-          # Setup PATH to include pnpm and node
-          export PATH=${pkgs.pnpm}/bin:${pkgs.nodejs_22}/bin:$PATH
-
-          # Create a temporary directory for the project
-          mkdir -p $out/project
-          cd $out/project
-
-          # Copy lockfiles and package.json for workspace (use cp -r for dirs)
-          cp ${src}/pnpm-lock.yaml .
-          cp ${src}/package.json .
-          cp ${src}/pnpm-workspace.yaml .
-          # Copy all package.json files for workspace packages
-          mkdir -p packages
-          cp -r ${src}/packages/* packages/
-
-          # Configure pnpm to use our store directory
-          export PNPM_HOME=$out/store
-          export PNPM_STORE_PATH=$out/store
-          export PATH=$PNPM_HOME:$PATH
-          export HOME=$out/home
-          mkdir -p $HOME
-
-          # Install all dependencies (this has network access)
-          pnpm install --frozen-lockfile
-        '';
-
         desktopEntry = pkgs.writeText "liner.desktop" ''
           [Desktop Entry]
           Name=Liner
@@ -98,6 +58,9 @@
             pkgs.at-spi2-core
           ];
 
+          # Allow network access for pnpm install (required for personal builds)
+          preferLocalBuild = true;
+
           # We need to copy the pnpm-lock.yaml and package.json files to the build directory
           preBuild = ''
             # Copy lockfiles and package.json for workspace
@@ -106,9 +69,6 @@
             cp ${src}/pnpm-workspace.yaml .
             # Copy all package.json files for workspace packages
             find ${src}/packages -name "package.json" -exec cp --parents {} . \;
-
-            # Link the pre-fetched pnpm store
-            ln -s ${pnpmStore}/store $PWD/.pnpm-store
           '';
 
           buildPhase = ''
@@ -117,8 +77,8 @@
             export HOME=$PWD/.home
             mkdir -p $HOME
 
-            # Install dependencies using the pre-fetched store (offline mode)
-            pnpm install --frozen-lockfile --offline
+            # Install dependencies (network access allowed via preferLocalBuild)
+            pnpm install --frozen-lockfile
 
             # Build the app
             pnpm run build
