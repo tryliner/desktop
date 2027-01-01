@@ -533,7 +533,8 @@ export async function clearStorageCategories(
             k.startsWith("liner:query:") ||
             k.startsWith("liner_search_") ||
             k.startsWith("search-cache") ||
-            k === "liner_search_history")
+            k === "liner_search_history" ||
+            k === "liner_liked_tracks_v1")
         ) {
           toRemove.push(k);
         }

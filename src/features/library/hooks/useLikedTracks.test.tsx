@@ -151,8 +151,70 @@ describe("useLikedTracks", () => {
       await Promise.resolve();
     });
 
+    expect(freshApi.listLikedTracks).toHaveBeenCalledTimes(1);
     expect(hookResult?.isLoading).toBe(false);
+    expect(hookResult?.error).toBe(true);
     expect(hookResult?.data.tracks).toHaveLength(1);
     expect(hookResult?.data.tracks[0]?.id).toBe("track-cached");
+  });
+
+  it("persists confirmed unlike even when follow-up refresh fails offline", async () => {
+    localStorage.removeItem("liner_liked_tracks_v1");
+    vi.resetModules();
+
+    const { useLikedTracks: useFreshLikedTracks, setTrackLiked } =
+      await import("./useLikedTracks");
+    const { api: freshApi } = await import("@/shared/api");
+    (freshApi as any).unlikeTrack = vi.fn().mockResolvedValue(undefined);
+    (freshApi.listLikedTracks as any).mockResolvedValueOnce({
+      items: [
+        { track: { id: "track-1", title: "Song 1", artists: "Artist 1" } },
+        { track: { id: "track-2", title: "Song 2", artists: "Artist 2" } },
+      ],
+      nextCursor: null,
+    });
+
+    let hookResult: ReturnType<typeof useFreshLikedTracks> | undefined;
+    function TestComponent() {
+      hookResult = useFreshLikedTracks();
+      return <div>count: {hookResult.data.tracks.length}</div>;
+    }
+
+    await act(async () => {
+      root.render(<TestComponent />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    (freshApi.listLikedTracks as any).mockRejectedValue(
+      new Error("net::ERR_INTERNET_DISCONNECTED"),
+    );
+
+    await act(async () => {
+      await setTrackLiked("track-1", false);
+    });
+
+    vi.resetModules();
+    const { useLikedTracks: useRehydrated } = await import("./useLikedTracks");
+    const { api: offlineApi } = await import("@/shared/api");
+    (offlineApi.listLikedTracks as any).mockRejectedValue(
+      new Error("net::ERR_INTERNET_DISCONNECTED"),
+    );
+
+    let rehydratedResult: ReturnType<typeof useRehydrated> | undefined;
+    function RehydratedComponent() {
+      rehydratedResult = useRehydrated();
+      return <div>count: {rehydratedResult.data.tracks.length}</div>;
+    }
+
+    await act(async () => {
+      root.render(<RehydratedComponent />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(rehydratedResult?.data.tracks.map((t) => t.id)).toEqual(["track-2"]);
   });
 });

@@ -12,6 +12,7 @@ import type { Track } from "@/shared/types";
 type LikedData = { tracks: Track[]; total: number };
 const EMPTY: LikedData = { tracks: [], total: 0 };
 const SAVED_LIKED_KEY = "liner_liked_tracks_v1";
+const MAX_PERSISTED_LIKED_TRACKS = 500;
 let cache: LikedData = EMPTY;
 let loaded = false;
 let fetchedFromServer = false;
@@ -43,9 +44,13 @@ function saveLiked() {
   try {
     const userId = sessionUserId();
     if (!userId) return;
+    const boundedTracks = cache.tracks.slice(0, MAX_PERSISTED_LIKED_TRACKS);
     localStorage.setItem(
       SAVED_LIKED_KEY,
-      JSON.stringify({ userId, data: cache }),
+      JSON.stringify({
+        userId,
+        data: { tracks: boundedTracks, total: cache.total },
+      }),
     );
   } catch {
     return;
@@ -225,16 +230,17 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
   let serverLiked = confirmed;
   let sent = false;
   let failure: unknown;
+  let knownTrack: Track | undefined;
   try {
     for (;;) {
       const wanted = desiredLikes.get(trackId);
       if (wanted === undefined || wanted === serverLiked) break;
       sent = true;
       if (wanted) {
-        const known = findKnownTrack(trackId);
+        knownTrack = findKnownTrack(trackId);
         await api.likeTrack(
           trackId,
-          known ? toContractTrack(known) : undefined,
+          knownTrack ? toContractTrack(knownTrack) : undefined,
         );
       } else {
         await api.unlikeTrack(trackId);
@@ -243,6 +249,20 @@ async function syncTrackLike(trackId: string, confirmed: boolean) {
     }
   } catch (error) {
     failure = error ?? new Error("like sync failed");
+  }
+  if (sent && serverLiked !== confirmed) {
+    if (serverLiked) {
+      if (knownTrack && !cache.tracks.some((t) => t.id === trackId)) {
+        const nextTracks = [knownTrack, ...cache.tracks];
+        cache = { tracks: nextTracks, total: nextTracks.length };
+        hasCachedData = true;
+      }
+    } else {
+      const nextTracks = cache.tracks.filter((t) => t.id !== trackId);
+      cache = { tracks: nextTracks, total: nextTracks.length };
+      hasCachedData = true;
+    }
+    saveLiked();
   }
   desiredLikes.delete(trackId);
   syncingLikes.delete(trackId);
