@@ -9,15 +9,15 @@
   outputs = { self, nixpkgs, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        pkgs = import nixpkgs { inherit system; config = { }; };
+        pkgs = import nixpkgs { inherit system; config = { allowUnfree = true; }; };
         lib = pkgs.lib;
 
         # Pull the upstream source directly from GitHub (no flake.nix there)
         src = pkgs.fetchFromGitHub {
           owner = "tryliner";
           repo = "desktop";
-          rev = "59bd6af94031b9b9b78d83e5b36e315d65589ccf"; # latest commit as of writing
-          sha256 = "sha256-IdSwbuk6YpXZX9Zk7N8wiwFuiwhUujfpz6+BsZ5TfH8=";
+          rev = "c886e2f6508e6920b64de137de129f05ff2f104b"; # v2.3.0
+          hash = "sha256-P2WczNR4OhEUgm0T+ez3qqWjRf6Y3x2D8mwvj8JJZEU=";
         };
 
         pkgJson = builtins.fromJSON (builtins.readFile "${src}/package.json");
@@ -34,89 +34,126 @@
           MimeType=x-scheme-handler/liner;
         '';
 
-        pnpm = pkgs.pnpm;
-        pnpmDepsFinal = pkgs.fetchPnpmDeps {
-          pname = "liner-deps";
-          version = version;
-          src = src;
-          pnpm = pnpm;
-          fetcherVersion = 5;
-          pnpmWorkspaces = [ "@liner/client" "@liner/soundcloud" "@liner/ytmusic" ];
-          hash = "sha256-BSb0vUudrTjadsdLH0THevsyBbQLS6n+MI6xB1EcBzM=";
-        };
-
         appPackage = pkgs.stdenv.mkDerivation {
           pname = "liner";
-          version = version;
+          inherit version;
           inherit src;
 
           nativeBuildInputs = [
-            pkgs.nodejs
-            pnpm
-            pkgs.pnpmConfigHook
+            pkgs.nodejs_22
+            pkgs.pnpm
             pkgs.makeWrapper
-            pkgs.copyDesktopItems
+            pkgs.electron_44-bin
           ];
 
-          pnpmDeps = pnpmDepsFinal;
-          dontConfigure = true;
+          buildInputs = [
+            pkgs.libnotify
+            pkgs.glib
+            pkgs.gtk3
+            pkgs.nss
+            pkgs.libsecret
+            pkgs.alsa-lib
+            pkgs.libXScrnSaver
+            pkgs.libxtst
+            pkgs.at-spi2-core
+          ];
 
-          env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
+          # We need to copy the pnpm-lock.yaml and package.json files to the build directory
+          # so pnpm can install deps from the lockfile
+          preBuild = ''
+            # Copy lockfiles and package.json for workspace
+            cp ${src}/pnpm-lock.yaml .
+            cp ${src}/package.json .
+            cp ${src}/pnpm-workspace.yaml .
+            # Copy all package.json files for workspace packages
+            find ${src}/packages -name "package.json" -exec cp --parents {} . \;
+          '';
 
           buildPhase = ''
-            runHook preBuild
-            export pnpmDeps=${pnpmDepsFinal}
-            pnpmConfigHook
+            export PNPM_HOME=$PWD/.pnpm-store
+            export PATH=$PNPM_HOME:$PATH
+            export HOME=$PWD/.home
+            mkdir -p $HOME
+
+            # Install dependencies using the lockfile
+            pnpm install --frozen-lockfile
+
+            # Build the app
             pnpm run build
-            runHook postBuild
+
+            # Build electron app (linux)
+            pnpm run electron:build:linux
           '';
 
           installPhase = ''
-            runHook preInstall
-            mkdir -p $out/lib/liner
-            cp -r dist dist-electron node_modules public package.json \
-                  vite.config.ts tsconfig*.json packages $out/lib/liner/
-            chmod -R u+w $out/lib/liner/node_modules
-            mkdir -p $out/bin
-            makeWrapper ${pkgs.electron_44-bin}/bin/electron $out/bin/liner \
-              --add-flags "$out/lib/liner"
+            # Find the built AppImage or unpacked app
+            APP_DIR=$(find release -type d -name "linux-unpacked" | head -1)
+            if [ -z "$APP_DIR" ]; then
+              # Try AppImage
+              APPIMAGE=$(find release -name "*.AppImage" | head -1)
+              if [ -n "$APPIMAGE" ]; then
+                mkdir -p linux-unpacked
+                cd linux-unpacked
+                # Extract AppImage
+                ../$APPIMAGE --appimage-extract > /dev/null 2>&1
+                cd ..
+                APP_DIR="linux-unpacked/squashfs-root"
+              fi
+            fi
 
-            # install tracked icons at every size upstream ships
+            if [ -z "$APP_DIR" ] || [ ! -d "$APP_DIR" ]; then
+              echo "Could not find built app directory"
+              find release -type f
+              exit 1
+            fi
+
+            mkdir -p $out/bin
+            mkdir -p $out/lib
+            mkdir -p $out/share/applications
+            mkdir -p $out/share/icons/hicolor
+
+            # Copy the app contents
+            cp -r $APP_DIR/* $out/lib/
+
+            # Create wrapper script
+            makeWrapper ${pkgs.electron_44-bin}/bin/electron $out/bin/liner \
+              --add-flags "$out/lib/resources/app.asar" \
+              --set-environment ELECTRON_RUN_AS_NODE=0
+
+            # Install desktop entry
+            cp ${desktopEntry} $out/share/applications/
+
+            # Install icons
             for f in ${src}/build/icons/*.png; do
               size="$(basename "$f" .png)"
               dir="$out/share/icons/hicolor/$size/apps"
               mkdir -p "$dir"
               cp "$f" "$dir/liner.png"
             done
-
-            install -Dm644 ${desktopEntry} $out/share/applications/liner.desktop
-
-            runHook postInstall
           '';
 
-          meta = with lib; {
-            description = "Liner music player";
+          # Allow network access for pnpm install
+          preferLocalBuild = true;
+
+          meta = with pkgs.lib; {
+            description = "Liner Music Player";
             homepage = "https://github.com/tryliner/desktop";
-            license = licenses.mit;
+            license = licenses.unfreeRedistributable; # Source-available, non-commercial license
+            maintainers = with maintainers; [ ];
             platforms = [ "x86_64-linux" ];
-            maintainers = [ ];
           };
         };
-      in
-      rec {
-        packages = rec {
-          default = liner;
-          liner = appPackage;
-        };
+
         apps = rec {
           default = liner;
           liner = flake-utils.lib.mkApp { drv = appPackage; };
         };
+
         devShells.default = pkgs.mkShell {
           name = "liner-dev";
           nativeBuildInputs = [
-            pkgs.nodejs
-            pnpm
+            pkgs.nodejs_22
+            pkgs.pnpm
             pkgs.pnpmConfigHook
             pkgs.electron_44-bin
             pkgs.makeWrapper
@@ -124,7 +161,16 @@
           shellHook = ''
             export NIX_ENFORCE_PURITY=0
             export ELECTRON_RUN_AS_NODE=0
+            echo "Liner dev shell ready. Run 'pnpm install' then 'pnpm dev'"
           '';
         };
-      });
+      in
+      {
+        packages = {
+          liner = appPackage;
+        };
+        inherit apps;
+        inherit devShells;
+      }
+    );
 }
