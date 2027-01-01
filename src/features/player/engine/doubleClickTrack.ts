@@ -1,6 +1,6 @@
 import type { Track } from "@/shared/types";
-import type { TrackDoubleClickBehavior } from "../store/playerStore";
-import { playerEngine } from "./playerEngine";
+import type { TrackDoubleClickBehavior } from "@/shared/playback/store/playerStoreTypes";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 
 type ToastFn = (
   message: string,

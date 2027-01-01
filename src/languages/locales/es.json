@@ -211,6 +211,9 @@
     "users": "Usuarios"
   },
   "home": {
+    "wrapped": "Tu {year}",
+    "wrappedTitle": "Resumen del año",
+    "wrappedSubtitle": "Canciones, artistas y minutos de {year}",
     "speedDial": "Acceso rápido",
     "goodMorning": "Buenos días",
     "goodAfternoon": "Buenas tardes",
@@ -463,7 +466,6 @@
     "next": "Siguiente",
     "repeat": "Repetir",
     "report_lyrics": {
-      "menu": "Informar sobre la letra",
       "title": "Informar sobre la letra",
       "wrong_song": "Canción equivocada",
       "wrong_song_hint": "Esta letra es de otra canción",
@@ -582,21 +584,7 @@
     "eq_preset_smooth": "Suave",
     "eq_preset_smooth_hint": "Suaviza agudos estridentes para sesiones largas de escucha",
     "eq_preset_rnb": "R&B",
-    "eq_preset_rnb_hint": "Voces sedosas sobre graves cálidos y redondeados",
-    "report_lyrics": {
-      "title": "Informar sobre la letra",
-      "wrong_song": "Canción equivocada",
-      "wrong_song_hint": "Esta letra es de otra canción",
-      "wrong_words": "Palabras incorrectas",
-      "wrong_words_hint": "Algunas palabras están mal o faltan",
-      "out_of_sync": "Desincronizada",
-      "out_of_sync_hint": "La letra va adelantada o atrasada",
-      "note": "Añade un detalle (opcional)",
-      "send": "Enviar",
-      "sent": "Gracias, los moderadores revisarán esta letra",
-      "error": "No se pudo enviar. Inténtalo de nuevo.",
-      "limit": "Demasiados avisos. Inténtalo más tarde."
-    }
+    "eq_preset_rnb_hint": "Voces sedosas sobre graves cálidos y redondeados"
   },
   "playlist": {
     "cover": {
@@ -625,7 +613,6 @@
     "made_public": "La lista ahora es pública",
     "made_private": "La lista ahora es privada",
     "visibility_failed": "No se pudo cambiar la visibilidad de la lista",
-    "share_private": "Haz pública la lista para compartirla",
     "playlist": "Lista de reproducción",
     "liked_songs": "Canciones que te gustan",
     "untitled_playlist": "Lista sin título",

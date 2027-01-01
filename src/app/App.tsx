@@ -3,30 +3,42 @@ import { ThemeProvider } from "next-themes";
 import {
   ToastProvider,
   AppleEmojiProvider,
-  RootErrorBoundary,
   GlobalTooltip,
   WindowAnimationContainer,
   OverlayScrollbar,
 } from "@/shared/ui";
 import { useWindowDrag } from "@/shared/hooks";
 import { useEffect } from "react";
-import { useAppIconSync, useHiddenStore } from "@/features/player";
+import { useAppIconSync } from "@/features/player";
+import { useHiddenStore } from "@/shared/playback/store/hiddenStore";
 import { I18nProvider } from "@/languages";
-import { AuthLock, useAuthStore } from "@/features/auth";
-import { CoverSwRegistrar } from "@/features/covers";
-import { useRealtimeSync } from "@/shared/realtime";
-import { NotificationToastBridge } from "@/features/notifications";
-import { ShareModal, ShareToastBridge } from "@/features/share";
-import { useTouchBarSync } from "@/features/touchbar";
-import { useOverlaySync } from "@/features/overlay";
-import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
+import { useAuthStore } from "@/entities/session";
+import AuthLock from "./AuthLock";
+import RootErrorBoundary from "./RootErrorBoundary";
+import { CoverSwRegistrar } from "./CoverSwRegistrar";
+import { useRealtimeSync } from "./useRealtimeSync";
+import { NotificationToastBridge } from "@/widgets/notifications";
+import { ShareModal, ShareToastBridge } from "@/widgets/share";
+import { useTouchBarSync } from "./useTouchBarSync";
+import { useOverlaySync } from "./useOverlaySync";
+import {
+  useDiscordLinkWarmup,
+  useDiscordPresenceReport,
+  useDiscordSync,
+} from "@/features/discord";
 import { AppRoutes } from "./routes";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
+import { ImportToastBridge } from "@/features/library";
+import { useModalStore } from "@/shared/library/modalStore";
 import { HumanCheckNotice } from "@/features/human-check";
-import { useThemeCustomizationSync } from "@/features/settings";
+import { useThemeCustomizationSync } from "@/shared/preferences/useThemeCustomizationSync";
 import "./globals.css";
+
+const toastBridges = [ImportToastBridge];
+
+const isSettingsOpen = () => Boolean(useModalStore.getState().settingsOpen);
 
 function AppIconSync() {
   useAppIconSync();
@@ -69,6 +81,7 @@ function OverlaySync() {
 function DiscordSync() {
   useDiscordSync();
   useDiscordLinkWarmup();
+  useDiscordPresenceReport();
   return null;
 }
 
@@ -93,7 +106,7 @@ export default function App() {
         <DiscordSync />
         <AppleEmojiProvider>
           <I18nProvider>
-            <ToastProvider>
+            <ToastProvider bridges={toastBridges} isInSettings={isSettingsOpen}>
               <RealtimeSync />
               <OverlayScrollbar />
               <NotificationToastBridge />

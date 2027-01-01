@@ -1,11 +1,9 @@
 import { AddLine, CheckLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import {
-  useIsTrackInAnyPlaylist,
-  useIsTrackLiked,
-  useLikeTrack,
-  useModalStore,
-} from "@/features/library";
+import { useIsTrackInAnyPlaylist } from "@/entities/playlist";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useToast } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 
@@ -28,7 +26,7 @@ export default function TrackSaveButton({
 }: TrackSaveButtonProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const likeTrack = useLikeTrack();
+  const toggleLike = useToggleTrackLike();
   const liked = useIsTrackLiked(id);
   const { inAnyPlaylist, ready } = useIsTrackInAnyPlaylist(id);
   const saved = liked || inAnyPlaylist;
@@ -57,7 +55,7 @@ export default function TrackSaveButton({
           return;
         }
         if (pending) return;
-        likeTrack.mutate(id, {
+        toggleLike(id, {
           onError: () => toast(t("common.error_something_wrong"), "error"),
         });
       }}

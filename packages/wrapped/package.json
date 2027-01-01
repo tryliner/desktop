@@ -1,0 +1,14 @@
+{
+  "name": "@liner/wrapped",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Liner Wrapped stories, built by liner/wrapped and copied here as they are",
+  "exports": {
+    ".": "./src/index.js",
+    "./worker": "./src/analyze.worker.js"
+  },
+  "files": [
+    "src"
+  ]
+}

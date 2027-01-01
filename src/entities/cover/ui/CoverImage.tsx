@@ -1,0 +1,103 @@
+import AppImage, { type ImageProps } from "./AppImage";
+import { useEffect, useState, useRef } from "react";
+import {
+  markCoverReady,
+  useCoverCrossOrigin,
+  useRenderedCoverSrc,
+} from "@/shared/cover/coverArt";
+import { loadCoverLocally } from "@/shared/cover/coverLocal";
+
+type CoverImageProps = Omit<ImageProps, "src" | "onError"> & {
+  src: string;
+};
+
+const RETRY_DELAYS_MS = [1000, 5000, 20000];
+
+export default function CoverImage({
+  src,
+  onLoad,
+  crossOrigin = "anonymous",
+  ...rest
+}: CoverImageProps) {
+  const centralSrc = useRenderedCoverSrc(src);
+  const registryCors = useCoverCrossOrigin(src);
+  const preferredCors = crossOrigin ? registryCors : undefined;
+  const [localFallback, setLocalFallback] = useState<string | undefined>(
+    undefined,
+  );
+  const [retryCount, setRetryCount] = useState(0);
+  const [corsMode, setCorsMode] =
+    useState<ImageProps["crossOrigin"]>(preferredCors);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setLocalFallback(undefined);
+    setRetryCount(0);
+    setCorsMode(preferredCors);
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, [src, preferredCors]);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+      }
+    };
+  }, []);
+
+  const effectiveSrc = localFallback || centralSrc || src;
+
+  const handleError = () => {
+    if (corsMode === "anonymous") {
+      setCorsMode(undefined);
+      return;
+    }
+
+    if (/\/(?:maxresdefault|sddefault)\.jpg(?:\?|$)/i.test(effectiveSrc)) {
+      const hqUrl = effectiveSrc.replace(
+        /\/(?:maxresdefault|sddefault)\.jpg(\?|$)/i,
+        "/hqdefault.jpg$1",
+      );
+      if (hqUrl !== effectiveSrc && hqUrl !== localFallback) {
+        setLocalFallback(hqUrl);
+        return;
+      }
+    }
+
+    const retryLater = (restart: boolean) => {
+      if (retryCount >= RETRY_DELAYS_MS.length) return;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = setTimeout(() => {
+        if (restart) setLocalFallback(src);
+        setRetryCount((prev) => prev + 1);
+      }, RETRY_DELAYS_MS[retryCount]);
+    };
+
+    const failedLocally = effectiveSrc.startsWith("data:");
+    if (failedLocally) {
+      retryLater(true);
+      return;
+    }
+    void loadCoverLocally(src).then((data) => {
+      if (data) setLocalFallback(data);
+      else retryLater(false);
+    });
+  };
+
+  return (
+    <AppImage
+      {...rest}
+      key={`${effectiveSrc}-${corsMode ?? "nocors"}-${retryCount}`}
+      src={effectiveSrc}
+      crossOrigin={corsMode}
+      onLoad={(event) => {
+        markCoverReady(src, effectiveSrc, corsMode !== "anonymous");
+        onLoad?.(event);
+      }}
+      onError={handleError}
+    />
+  );
+}

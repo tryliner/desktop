@@ -4,6 +4,8 @@ export type { AuthTokens, AuthUser };
 
 import { getApiBaseUrl } from "./baseUrl";
 import { buildRoute } from "./route";
+import { logger } from "@/shared/utils/logger";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const STORAGE_KEY = "liner_auth_session";
 const DEAD_REFRESH_CODES = new Set([
@@ -37,15 +39,18 @@ function readLocal(): AuthTokens | null {
 }
 
 function dropLocal(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {}
+  bestEffort(() => localStorage.removeItem(STORAGE_KEY));
+}
+
+const sessionListeners = new Set<() => void>();
+
+export function subscribeAuthSession(listener: () => void): () => void {
+  sessionListeners.add(listener);
+  return () => sessionListeners.delete(listener);
 }
 
 function emit() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("auth:changed"));
-  }
+  sessionListeners.forEach((listener) => listener());
 }
 
 function adopt(next: AuthTokens | null): void {
@@ -70,7 +75,7 @@ function loadFromMain(bridge: MainAuthBridge): AuthTokens | null {
   try {
     stored = bridge.get() as AuthTokens | null;
   } catch (err) {
-    console.error("[Auth] reading the stored session failed:", err);
+    logger.error("Auth", "reading the stored session failed:", err);
   }
   const legacy = readLocal();
   if (legacy) {
@@ -112,7 +117,7 @@ export function setAuthSession(next: AuthTokens | null): void {
     dropLocal();
     void bridge
       .set(next)
-      .catch((err) => console.error("[Auth] saving the session failed:", err));
+      .catch((err) => logger.error("Auth", "saving the session failed:", err));
   } else if (typeof window !== "undefined") {
     if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     else dropLocal();
@@ -120,23 +125,12 @@ export function setAuthSession(next: AuthTokens | null): void {
   emit();
 }
 
-/**
- * Returns the timestamp in milliseconds when the access token expires,
- * or null if unknown.
- */
 export function getSessionExpiryMs(s: AuthTokens | null): number | null {
-  // the server sends the access token's real exp as an iso string
   const t = s ? new Date(s.accessTokenExpiresAt).getTime() : NaN;
   return Number.isFinite(t) && t > 0 ? t : null;
 }
 
-/**
- * Returns a valid access token. If a refresh is already in progress, awaits it.
- * If the current access token is about to expire (< 120s) or already expired,
- * proactively triggers a single atomic session refresh and returns the fresh access token.
- */
 export async function getValidAccessToken(): Promise<string | null> {
-  // If a refresh is ALREADY in flight, await it to prevent concurrent requests from using stale tokens
   if (refreshPromise) {
     const refreshed = await refreshPromise;
     return refreshed?.accessToken ?? getAuthSession()?.accessToken ?? null;
@@ -146,12 +140,9 @@ export async function getValidAccessToken(): Promise<string | null> {
   if (!current?.accessToken) return null;
 
   const expiresAtMs = getSessionExpiryMs(current);
-  // If token expiry is known and expires in less than 2 minutes (120s), proactively refresh
   if (expiresAtMs !== null && expiresAtMs - Date.now() < 120_000) {
     const refreshed = await refreshAuthSession();
     if (refreshed?.accessToken) return refreshed.accessToken;
-    // If refresh failed (e.g. transient network glitch), but token is still within validity window,
-    // fallback to current token rather than failing immediately
     if (expiresAtMs > Date.now()) return current.accessToken;
     return null;
   }
@@ -176,7 +167,7 @@ export function refreshAuthSession(): Promise<AuthTokens | null> {
         ? await refreshInMain(bridge, current)
         : await refreshHere(current);
     } catch (err) {
-      console.error("[Auth] refreshAuthSession request failed:", err);
+      logger.error("Auth", "refreshAuthSession request failed:", err);
       return null;
     } finally {
       refreshPromise = null;
@@ -196,12 +187,14 @@ async function refreshInMain(
   });
   adopt(result.session as AuthTokens | null);
   if (result.outcome === "signed_out") {
-    console.warn(
-      `[Auth] signed out: refresh token rejected (${result.reason ?? "unknown"})`,
+    logger.warn(
+      "Auth",
+      `signed out: refresh token rejected (${result.reason ?? "unknown"})`,
     );
   } else if (result.outcome === "transient") {
-    console.warn(
-      `[Auth] refresh failed (${result.reason ?? "unknown"}), keeping the session`,
+    logger.warn(
+      "Auth",
+      `refresh failed (${result.reason ?? "unknown"}), keeping the session`,
     );
   }
   return result.outcome === "refreshed" || result.outcome === "rotated"
@@ -226,8 +219,9 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     }
 
     if (response.status !== 401 && response.status !== 403) {
-      console.warn(
-        `[Auth] refresh failed with ${response.status}, keeping the session`,
+      logger.warn(
+        "Auth",
+        `refresh failed with ${response.status}, keeping the session`,
       );
       return null;
     }
@@ -238,14 +232,14 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     const code = await rejectionCode(response);
     reason = [String(response.status), code].filter(Boolean).join(" ");
     if (DEAD_REFRESH_CODES.has(code)) {
-      console.warn(`[Auth] signed out: refresh token rejected (${reason})`);
+      logger.warn("Auth", `signed out: refresh token rejected (${reason})`);
       if (getAuthSession()?.refreshToken === current.refreshToken) {
         setAuthSession(null);
       }
       return null;
     }
   }
-  console.warn(`[Auth] refresh rejected (${reason}), keeping the session`);
+  logger.warn("Auth", `refresh rejected (${reason}), keeping the session`);
   return null;
 }
 

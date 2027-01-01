@@ -5,16 +5,16 @@ import {
   CoverCollage,
   pinnedFirst,
   useExternalItems,
-  usePlaylistsList,
   useSidebarPrefsStore,
 } from "@/features/library";
-import { useCachedTracksStore } from "@/features/library/cached";
+import { usePlaylistsList } from "@/entities/playlist";
+import { useCachedTracksStore } from "@/shared/library/cached/store/cachedTracksStore";
 import {
   useCachedCover,
   useLikesCover,
   useLocalFilesCover,
-} from "@/features/library/hooks/useLikesCover";
-import CoverImage from "@/features/covers/ui/CoverImage";
+} from "@/features/library";
+import { CoverImage } from "@/entities/cover";
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
@@ -86,7 +86,6 @@ function PlaylistCover({ urls, title }: { urls: string[]; title: string }) {
   return <PlaylistFill size={20} className="text-border-alpha-33" />;
 }
 
-// fades the list edge only on the side that has more to scroll
 function useScrollFade() {
   const ref = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ top: false, bottom: false });
@@ -126,8 +125,6 @@ const PINNED_CUTOUT = {
     "radial-gradient(circle at 36px 36px, transparent 10px, #000 10.5px)",
 };
 
-// 40px covers in the 52px nav panel: 6px from the sides and between covers,
-// radius one step under the panel's so the corners nest
 function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
   const { pathname, search } = useLocation();
   const fade = useScrollFade();
@@ -338,7 +335,6 @@ function OnlineSidebarLibrary() {
   return <SidebarLibraryList items={items} />;
 }
 
-/** Library shortcuts under the nav group, same set and order as the library page. */
 export function SidebarLibrary() {
   return <OnlineSidebarLibrary />;
 }

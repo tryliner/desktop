@@ -3,7 +3,7 @@ import {
   useCoverCrossOrigin,
   useCoverReady,
   useCoverSrc,
-} from "@/features/covers";
+} from "@/shared/cover/coverArt";
 import { usePageBackdropStore, type PageBackdropOptions } from "@/shared/lib";
 
 export type BackgroundCoverState =

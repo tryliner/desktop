@@ -1,27 +1,29 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { SkipNext, SkipPrevious } from "@solar-icons/react";
 import {
   PlayerMorphIcon,
   ICON_PLAY,
   ICON_PAUSE,
-} from "@/features/player/ui/morphPlayerIcons";
+} from "@/shared/ui/morphPlayerIcons";
 import { HeartFill, HeartLine } from "@mingcute/react";
-import {
-  CrossfadeCover,
-  TEXT_SWAP,
-  TRACK_SWAP_EASE,
-} from "@/features/player/ui/CrossfadeCover";
+import { CrossfadeCover, TRACK_SWAP_EASE } from "@/entities/cover";
 import { ScrollableText } from "@/shared/ui/ScrollableText";
-import { useDisableButtonFocus } from "@/features/navigation/hooks/useDisableButtonFocus";
-import type { OverlayAction, OverlayStatePayload } from "../contracts";
+import TextRoll from "@/shared/ui/TextRoll";
+import { useDisableButtonFocus } from "@/shared/hooks/useDisableButtonFocus";
+import type {
+  OverlayAction,
+  OverlayStatePayload,
+} from "@/shared/contracts/overlay";
 import {
+  keepLyrics,
   lyricCursor,
   sameCursor,
   type LyricCursor,
 } from "../lib/overlayLyrics";
 import { OverlayLyricsTray } from "./OverlayLyricsTray";
-import { useShortcutsStore, matchesShortcut } from "@/features/shortcuts";
+import { useShortcutsStore } from "@/shared/shortcuts/shortcutsStore";
+import { matchesShortcut } from "@/shared/shortcuts/shortcutMatching";
 import { isLocalTrackId } from "@/shared/media/local/localTrackIds";
 
 function sampledPositionMs({
@@ -47,7 +49,7 @@ const OVERLAY_CARD_TRANSITION = {
 
 // like, previous, play and next: one box and one icon size, so they sit evenly spaced
 const CONTROL_CLASS =
-  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 outline-none cursor-pointer transition-[color,transform] duration-150 active:scale-90";
+  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 outline-none cursor-pointer transition-[color,transform] duration-150 active:scale-90 disabled:pointer-events-none disabled:opacity-35";
 const CONTROL_ICON = 18;
 // the blurred backdrop changes slower than the cover tile: it fills the whole card
 const BACKDROP_FADE = { duration: 0.7, ease: TRACK_SWAP_EASE };
@@ -81,6 +83,13 @@ export function OverlayPlayer() {
   const [interpolatedPosMs, setInterpolatedPosMs] = useState(state.positionMs);
   const lastTrackIdRef = useRef<string | null>(null);
 
+  const receiveState = useCallback((next: OverlayStatePayload) => {
+    setState((prev) => ({
+      ...next,
+      lyrics: keepLyrics(prev.lyrics, next.lyrics),
+    }));
+  }, []);
+
   const pullLatestState = useCallback(() => {
     window.linerElectron?.getOverlayInitialState?.().then((initial) => {
       if (initial) {
@@ -88,7 +97,7 @@ export function OverlayPlayer() {
         anchorPosRef.current = pos;
         anchorTimeRef.current = performance.now();
         setInterpolatedPosMs(pos);
-        setState(initial);
+        receiveState(initial);
         // the window may have been revealed before this page listened for it (a slow first
         // load): without this the timeline would stay still until the next show
         if (typeof initial.visible === "boolean") {
@@ -97,18 +106,15 @@ export function OverlayPlayer() {
         }
       }
     });
-  }, []);
+  }, [receiveState]);
 
   useEffect(() => {
     pullLatestState();
 
     if (window.linerElectron?.onOverlayState) {
-      const cleanupState = window.linerElectron.onOverlayState((newState) => {
-        setState(newState);
-      });
-      return cleanupState;
+      return window.linerElectron.onOverlayState(receiveState);
     }
-  }, [pullLatestState]);
+  }, [pullLatestState, receiveState]);
 
   useEffect(() => {
     const signal = setTimeout(() => window.linerElectron?.overlayReady?.(), 0);
@@ -496,12 +502,13 @@ export function OverlayPlayer() {
             onMouseLeave={() => setIsInfoHovered(false)}
           >
             <div className="relative h-[38px] w-[38px] shrink-0 overflow-hidden rounded-[10px] bg-[#16161a]">
-              {/* the same crossfade as the mini player's cover */}
+              {/* the same turn as the mini player's cover */}
               {coverSrc ? (
                 <CrossfadeCover
                   url={coverSrc}
                   sizes="38px"
                   unoptimized
+                  turn={1}
                   placeholder={false}
                   imageClassName="object-cover pointer-events-none select-none"
                 />
@@ -512,30 +519,23 @@ export function OverlayPlayer() {
               )}
             </div>
 
-            {/* as in the mini player: the old title and artist leave upwards while the new ones
-                come in from below, in one grid cell so nothing reflows */}
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden">
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={state.track?.id ?? "none"}
-                  className="col-start-1 row-start-1 flex min-w-0 flex-col justify-center"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={TEXT_SWAP}
-                >
-                  <ScrollableText
-                    text={state.track?.title || "No track playing"}
-                    isParentHovered={isInfoHovered}
-                    className="text-body font-normal leading-[16px] text-white tracking-tight"
-                  />
-                  <ScrollableText
-                    text={state.track?.artist || ""}
-                    isParentHovered={isInfoHovered}
-                    className="mt-[1px] text-[11px] font-light leading-[14px] text-white/50"
-                  />
-                </motion.div>
-              </AnimatePresence>
+            {/* letters roll like in the mini player */}
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <TextRoll
+                id={state.track?.id ?? "none"}
+                className="flex flex-col justify-center"
+              >
+                <ScrollableText
+                  text={state.track?.title || "No track playing"}
+                  isParentHovered={isInfoHovered}
+                  className="text-body font-normal leading-[16px] text-white tracking-tight"
+                />
+                <ScrollableText
+                  text={state.track?.artist || ""}
+                  isParentHovered={isInfoHovered}
+                  className="mt-[1px] text-[11px] font-light leading-[14px] text-white/50"
+                />
+              </TextRoll>
             </div>
           </div>
 

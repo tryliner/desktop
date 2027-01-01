@@ -3,7 +3,7 @@ import TextInput from "@/shared/ui/TextInput";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogActions, DialogButton, DialogHeader } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useImportStore } from "../../store/importStore";
 import { resolveApiErrorMessage } from "@/shared/api";
 

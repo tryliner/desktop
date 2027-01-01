@@ -8,7 +8,8 @@ import {
   type TvDeviceCode,
 } from "@/shared/youtube";
 import { isAbortError } from "@/shared/utils/abort";
-import { playerRuntime, usePlayerStore } from "@/features/player";
+import { playerRuntime } from "@/shared/playback/engine/playerRuntime";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { announceYoutubeConnected } from "../lib/announceConnected";
 
 export type SignInPhase = "requesting" | "waiting" | "error";

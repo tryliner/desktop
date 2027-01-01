@@ -6,10 +6,11 @@ import {
   ICON_VOLUME_MUTE,
   ICON_VOLUME_LOW,
   ICON_VOLUME_HIGH,
-} from "./morphPlayerIcons";
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
-import { toVolumeGain, toVolumeLevel } from "../engine/volume";
+} from "@/shared/ui/morphPlayerIcons";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { toVolumeGain, toVolumeLevel } from "@/shared/playback/engine/volume";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface VolumePickerProps {
   className?: string;
@@ -114,9 +115,9 @@ export const VolumePicker = memo(function VolumePicker({
       const onPointerUp = (ev: PointerEvent) => {
         setIsDragging(false);
         setDragLevel(null);
-        try {
-          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId);
-        } catch {}
+        bestEffort(() =>
+          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId),
+        );
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
         window.removeEventListener("pointercancel", onPointerUp);
@@ -132,7 +133,6 @@ export const VolumePicker = memo(function VolumePicker({
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
       e.stopPropagation();
-      e.preventDefault();
       const delta = e.deltaY < 0 ? 0.04 : -0.04;
       const nextLevel = Math.min(1, Math.max(0, currentLevel + delta));
       updateVolume(nextLevel);

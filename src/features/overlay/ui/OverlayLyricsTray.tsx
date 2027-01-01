@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { TRACK_SWAP_EASE } from "@/features/player/ui/CrossfadeCover";
-import type { OverlayLyricLine, OverlayLyrics } from "../contracts";
+import { TRACK_SWAP_EASE } from "@/entities/cover";
+import type {
+  OverlayLyricLine,
+  OverlayLyrics,
+} from "@/shared/contracts/overlay";
 import type { LyricCursor } from "../lib/overlayLyrics";
 import { PixelMascot } from "./PixelMascot";
 

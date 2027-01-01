@@ -95,7 +95,8 @@ export const playlistsApi = {
         },
       },
     );
-    if (status === 304 || !body) return { notModified: true };
+    if (status === 304 && options.etag) return { notModified: true };
+    if (!body) throw new ApiError(status, "Missing playlist details.");
     return { notModified: false, etag, ...body };
   },
 

@@ -12,7 +12,6 @@ export function isAccountPlaylistId(playlistId: string): boolean {
   return accountPlaylistIds.has(playlistId.replace(/^VL/, ""));
 }
 
-/** True for account-scoped YouTube system playlists (`LM`, `SE`, `WL`, `LL`, `SS`) that cannot be shared or saved to Liner. */
 export function isPersonalYoutubeSystemPlaylist(playlistId: string): boolean {
   return PERSONAL_SYSTEM_PLAYLIST_RE.test(playlistId.trim());
 }

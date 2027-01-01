@@ -1,10 +1,12 @@
 import { useState, useRef, useCallback, memo } from "react";
 import { motion } from "framer-motion";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 export interface TimelineSliderProps {
   positionMs: number;
   durationMs: number;
   onSeek: (positionMs: number) => void;
+  disabled?: boolean;
   className?: string;
   trackClassName?: string;
   fillClassName?: string;
@@ -28,6 +30,7 @@ export const TimelineSlider = memo(function TimelineSlider({
   positionMs,
   durationMs,
   onSeek,
+  disabled = false,
   className = "",
   trackClassName = "",
   fillClassName = "",
@@ -48,8 +51,6 @@ export const TimelineSlider = memo(function TimelineSlider({
     isDragging && scrubPosition !== null
       ? scrubPosition
       : Math.min(Math.max(0, positionMs), duration || Infinity);
-  // while playing the fill follows whole seconds, each step eased in, instead
-  // of twitching on every position update
   const shownPosition = isDragging
     ? currentPosition
     : Math.floor(currentPosition / 1000) * 1000;
@@ -92,9 +93,9 @@ export const TimelineSlider = memo(function TimelineSlider({
         const finalPos = calculatePositionFromPointer(ev.clientX);
         setIsDragging(false);
         setScrubPosition(null);
-        try {
-          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId);
-        } catch {}
+        bestEffort(() =>
+          (e.target as HTMLElement).releasePointerCapture?.(ev.pointerId),
+        );
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
         window.removeEventListener("pointercancel", onPointerUp);
@@ -111,7 +112,7 @@ export const TimelineSlider = memo(function TimelineSlider({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (duration <= 0) return;
-      const step = 5000; // 5 seconds
+      const step = 5000;
       if (e.key === "ArrowRight") {
         e.preventDefault();
         onSeek(Math.min(duration, currentPosition + step));
@@ -150,7 +151,7 @@ export const TimelineSlider = memo(function TimelineSlider({
     lg: 1.3,
   }[size];
 
-  const isActive = isHovered || isDragging;
+  const isActive = !disabled && (isHovered || isDragging);
 
   const defaultTrackBg = trackBg ?? "rgba(255, 255, 255, 0.16)";
   const defaultTrackActiveBg = trackActiveBg ?? "rgba(255, 255, 255, 0.30)";
@@ -173,10 +174,11 @@ export const TimelineSlider = memo(function TimelineSlider({
         aria-valuemin={0}
         aria-valuemax={duration}
         aria-valuenow={currentPosition}
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onPointerDown={handlePointerDown}
-        className="relative flex h-full flex-1 items-center cursor-pointer outline-none"
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={disabled ? undefined : handleKeyDown}
+        onPointerDown={disabled ? undefined : handlePointerDown}
+        className="relative flex h-full flex-1 items-center cursor-pointer outline-none aria-disabled:cursor-default"
       >
         <motion.div
           ref={trackRef}

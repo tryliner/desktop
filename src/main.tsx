@@ -22,7 +22,7 @@ async function loadRoot(): Promise<React.ReactElement> {
   ] = await Promise.all([
     import("./app/mainWindowServices"),
     import("./app/App"),
-    import("@/shared/ui/RootErrorBoundary"),
+    import("@/app/RootErrorBoundary"),
     hydrateScreenCache(),
   ]);
   initMainWindowServices();

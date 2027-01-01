@@ -2,21 +2,19 @@ import { useCallback, useState } from "react";
 import { api } from "@/shared/api";
 import { isPersonalYoutubeSystemPlaylist } from "@/shared/youtube";
 import {
-  notifyLibraryChanged,
   evictPlaylistFromCache,
+  refreshPlaylistMembership,
   rememberCreatedPlaylist,
-} from "./usePlaylists";
+  removePlaylistItemFromMembership,
+} from "@/entities/playlist";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import {
   forgetSavedItem,
   rememberSavedItem,
   reloadSavedItems,
   type SavedItemInput,
 } from "./useExternalItems";
-import { setTrackLiked, toggleTrackLike } from "./useLikedTracks";
-import {
-  refreshPlaylistMembership,
-  removePlaylistItemFromMembership,
-} from "./playlistMembership";
+import { setTrackLiked } from "@/shared/library/useLikedTracks";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
@@ -31,7 +29,7 @@ function useMutation<T, R = unknown>(action: (input: T) => Promise<R>) {
       setIsPending(true);
       try {
         const result = await action(input);
-        notifyLibraryChanged();
+        refreshLibrary();
         return result;
       } finally {
         setIsPending(false);
@@ -213,24 +211,4 @@ export function useLikeTrack() {
 
 export function useUnlikeTrack() {
   return useTrackLikeMutation(false);
-}
-
-export function useToggleTrackLike() {
-  return useCallback(
-    (
-      trackId: string,
-      options?: {
-        onSuccess?: (liked: boolean) => void;
-        onError?: (error: unknown) => void;
-      },
-    ): boolean => {
-      const { liked, settled } = toggleTrackLike(trackId);
-      settled.then(
-        () => options?.onSuccess?.(liked),
-        (error) => options?.onError?.(error),
-      );
-      return liked;
-    },
-    [],
-  );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
+import { useOnlineFirstFriends } from "../hooks/useOnlineFirstFriends";
 import { FADE_MOTION } from "../lib/motion";
 import type { FriendPerson, FriendsTab } from "../model/types";
 import { friendsEvents, useFriendsStore } from "../store/useFriendsStore";
@@ -19,7 +20,6 @@ interface FriendsModalProps {
   onOpenProfile: (person: FriendPerson) => void;
 }
 
-const PRESENCE_REFRESH_MS = 20_000;
 const WATCH_LIMIT = 20;
 
 const personOfEntry = (entry: { user: FriendPerson }) => entry.user;
@@ -34,20 +34,12 @@ export function FriendsModal({
   const { t } = useTranslation();
   const [tab, setTab] = useState<FriendsTab>(initialTab);
   const state = useFriendsStore();
+  const ordered = useOnlineFirstFriends(open);
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
-    void useFriendsStore.getState().load();
   }, [open, initialTab]);
-
-  useEffect(() => {
-    if (!open) return;
-    const timer = setInterval(() => {
-      void useFriendsStore.getState().refreshPresence();
-    }, PRESENCE_REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,18 +69,18 @@ export function FriendsModal({
         <motion.div key={tab} {...FADE_MOTION}>
           {tab === "friends" ? (
             <PersonList
-              items={state.friends}
+              items={ordered.entries}
               personOf={personOfEntry}
               renderRow={(entry) => (
                 <FriendRow
                   key={entry.user.id}
                   entry={entry}
-                  live={state.friends.indexOf(entry) < WATCH_LIMIT}
+                  live={ordered.entries.indexOf(entry) < WATCH_LIMIT}
                   onRemove={state.remove}
                   onOpen={onOpenProfile}
                 />
               )}
-              status={state.friendsStatus}
+              status={ordered.status}
               hasMore={state.friendsCursor !== null}
               onLoadMore={state.loadMoreFriends}
               onRetry={state.load}

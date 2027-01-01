@@ -4,7 +4,7 @@ import { useTweenedNumber } from "@/shared/hooks";
 import { SegmentBar } from "@/shared/ui";
 import type { ImportJob } from "@/shared/contracts/imports";
 import type { LibraryViewMode } from "../types";
-import { useModalStore } from "../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useImportStore } from "../store/importStore";
 
 interface ImportingPlaylistCardProps {

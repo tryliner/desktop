@@ -1,9 +1,9 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import SongCard from "./SongCard";
+import SongCard from "@/features/player/ui/SongCard";
 import TrackSaveButton from "./TrackSaveButton";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { runTrackDoubleClick } from "../engine/doubleClickTrack";
-import { usePlayerStore } from "../store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 
@@ -23,7 +23,6 @@ export interface SongCardWithMenuProps {
   duration?: string;
   durationMs?: number;
   releaseDate?: string;
-  /** replaces the artists of the second line (artist pages) */
   subtitle?: React.ReactNode;
   explicit?: boolean;
   hideArtists?: boolean;
@@ -43,16 +42,9 @@ export interface SongCardWithMenuProps {
   highlight?: string;
   trailingAction?: React.ReactNode;
   showSaveState?: boolean;
-  /** play queue rows: adds "Remove from queue" to the card menu */
   onRemoveFromQueue?: () => void;
   onRemoveFromDevice?: () => void;
-  /**
-   * listed but not playable yet (a track of an upcoming album): greyed out, as youtube music
-   * shows it, with "Not out yet" in the row where the length goes, and nothing on it reacts
-   * (no play, no menu)
-   */
   unavailable?: boolean;
-  /** why it is `unavailable`: "Premium only" for "premium", else "Not out yet" */
   unavailableReason?: "premium";
   showSource?: boolean;
 }
@@ -187,7 +179,6 @@ function SongCardWithMenu({
 
   if (unavailable) {
     return (
-      // no tooltip: the app's tooltip floated off the row, so the note sits in the row itself
       <div aria-disabled className="cursor-default select-none">
         <SongCard
           id={id}

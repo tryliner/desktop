@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Flag1Line } from "@mingcute/react";
-import { usePlayerStore } from "@/features/player/store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTranslation } from "@/languages";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { ReportLyricsDialog, type ReportedTrack } from "./ReportLyricsDialog";

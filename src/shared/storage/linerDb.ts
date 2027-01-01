@@ -1,91 +1,25 @@
-import type { Track, TrackArtist } from "@/shared/types";
+import type { Track } from "@/shared/types";
+import { bestEffort, bestEffortAsync } from "@/shared/lib/bestEffort";
+
 import type {
-  LyricsCandidate,
-  LyricsSyncLevel,
-} from "@/shared/contracts/lyrics";
-import type { LyricsProviderOption } from "@/features/lyrics/store/lyricsStore";
-import {
-  shouldCacheLyricsCandidate,
-  compareLyricsCandidates,
-  mergeLyricsProvider,
-} from "@/features/lyrics";
-
-export interface CachedTrackRecord {
-  id: string;
-  title: string;
-  artists: string;
-  artistId?: string;
-  artistList?: TrackArtist[];
-  albumTitle?: string;
-  albumId?: string;
-  coverUrl?: string;
-  durationMs: number;
-  savedAt: number;
-}
-
-export interface CachedAudioRecord {
-  trackId: string;
-  blob: Blob;
-  mimeType: string;
-  byteSize: number;
-  savedAt: number;
-  lastPlayedAt?: number;
-}
-
-export type CachedAudioEntry = Pick<
+  CachedArtistRecord,
+  CachedAudioEntry,
   CachedAudioRecord,
-  "trackId" | "byteSize" | "savedAt" | "lastPlayedAt"
->;
-
-export interface CachedLyricsRecord {
-  trackId: string;
-  syncLevel: LyricsSyncLevel;
-  quality: number;
-  activeProvider: string;
-  availableProviders: LyricsProviderOption[];
-  rawLyrics: string;
-  rawFormat: string;
-  candidate: LyricsCandidate;
-  providers?: Record<string, LyricsCandidate>;
-  /** the server's ETag of the text, to revalidate it with If-None-Match */
-  etag?: string;
-  lastCheckedAt: number;
-  updatedAt: number;
-  userLocked?: boolean;
-  stale?: boolean;
-}
-
-export interface CachedArtistRecord {
-  id: string;
-  data: any;
-  savedAt: number;
-  lastCheckedAt: number;
-}
-
-const DB_NAME = "liner_db_v1";
-const DB_VERSION = 4;
+  CachedLyricsRecord,
+  CachedTrackRecord,
+} from "./linerDbTypes";
+import {
+  DB_NAME,
+  DB_VERSION,
+  rememberLimited,
+  upgradeLinerDb,
+} from "./linerDbSchema";
+export type * from "./linerDbTypes";
 
 const MEM_AUDIO_LIMIT = 3;
-// the memory maps only sit in front of indexeddb: cap them so a long session doesn't keep every record it saw
 const MEM_TRACK_LIMIT = 500;
 const MEM_LYRICS_LIMIT = 100;
 const MEM_ARTIST_LIMIT = 100;
-
-// keeps the most recently written entries; maps iterate in insertion order, so the first key is the oldest
-function rememberLimited<T>(
-  map: Map<string, T>,
-  key: string,
-  value: T,
-  limit: number,
-): void {
-  map.delete(key);
-  map.set(key, value);
-  while (map.size > limit) {
-    const oldest = map.keys().next().value;
-    if (oldest === undefined) break;
-    map.delete(oldest);
-  }
-}
 
 class LinerDb {
   private dbPromise: Promise<IDBDatabase> | null = null;
@@ -117,56 +51,8 @@ class LinerDb {
         return;
       }
 
-      request.onupgradeneeded = (event) => {
-        const db = request.result;
-
-        if (!db.objectStoreNames.contains("tracks")) {
-          const trackStore = db.createObjectStore("tracks", { keyPath: "id" });
-          trackStore.createIndex("savedAt", "savedAt", { unique: false });
-        }
-
-        if (!db.objectStoreNames.contains("audio")) {
-          const audioStore = db.createObjectStore("audio", {
-            keyPath: "trackId",
-          });
-          audioStore.createIndex("savedAt", "savedAt", { unique: false });
-          audioStore.createIndex("byteSize", "byteSize", { unique: false });
-          audioStore.createIndex("lastPlayedAt", "lastPlayedAt", {
-            unique: false,
-          });
-        } else {
-          const audioStore = request.transaction?.objectStore("audio");
-          if (audioStore && !audioStore.indexNames.contains("lastPlayedAt")) {
-            audioStore.createIndex("lastPlayedAt", "lastPlayedAt", {
-              unique: false,
-            });
-          }
-        }
-
-        if (!db.objectStoreNames.contains("lyrics")) {
-          const lyricsStore = db.createObjectStore("lyrics", {
-            keyPath: "trackId",
-          });
-          lyricsStore.createIndex("lastCheckedAt", "lastCheckedAt", {
-            unique: false,
-          });
-          lyricsStore.createIndex("syncLevel", "syncLevel", { unique: false });
-        } else if (event.oldVersion < 4) {
-          // clear legacy lyrics store on v4 migration
-          try {
-            request.transaction?.objectStore("lyrics").clear();
-          } catch {}
-        }
-
-        if (!db.objectStoreNames.contains("artists")) {
-          const artistStore = db.createObjectStore("artists", {
-            keyPath: "id",
-          });
-          artistStore.createIndex("lastCheckedAt", "lastCheckedAt", {
-            unique: false,
-          });
-        }
-      };
+      request.onupgradeneeded = (event) =>
+        upgradeLinerDb(request, event.oldVersion);
 
       request.onsuccess = () => {
         const db = request.result;
@@ -174,9 +60,7 @@ class LinerDb {
           this.dbPromise = null;
         };
         db.onversionchange = () => {
-          try {
-            db.close();
-          } catch {}
+          bestEffort(() => db.close());
           this.dbPromise = null;
         };
         db.onerror = () => {
@@ -198,7 +82,6 @@ class LinerDb {
     return this.dbPromise;
   }
 
-  // executes indexeddb transaction with one auto-reconnect retry and zero unhandled rejections
   private async runTransaction<T>(
     storeName: "tracks" | "audio" | "lyrics" | "artists",
     mode: IDBTransactionMode,
@@ -223,7 +106,6 @@ class LinerDb {
       } catch {
         this.handleDbError();
         if (attempt === 0) {
-          // retry once on fresh connection
           continue;
         }
       }
@@ -547,61 +429,11 @@ class LinerDb {
   }
 
   async putLyrics(record: CachedLyricsRecord): Promise<void> {
-    const providers: Record<string, LyricsCandidate> = {
-      ...record.providers,
-    };
-
-    if (record.candidate) mergeLyricsProvider(providers, record.candidate);
-
-    if (record.availableProviders) {
-      for (const opt of record.availableProviders) {
-        if (opt.candidate) mergeLyricsProvider(providers, opt.candidate);
-      }
-    }
-
-    const validCandidates = Object.values(providers).filter(
-      shouldCacheLyricsCandidate,
-    );
-    if (validCandidates.length === 0) {
-      return;
-    }
-
-    const validOptions: LyricsProviderOption[] = validCandidates
-      .map((c) => ({
-        provider: c.provider,
-        syncLevel: c.syncLevel,
-        quality: c.quality.total,
-        candidate: c,
-      }))
-      .sort((a, b) => compareLyricsCandidates(a.candidate, b.candidate));
-
-    const primaryCandidate =
-      record.candidate && shouldCacheLyricsCandidate(record.candidate)
-        ? record.candidate
-        : validOptions[0].candidate;
-
-    const sanitizedRecord: CachedLyricsRecord = {
-      ...record,
-      syncLevel: primaryCandidate.syncLevel,
-      quality: primaryCandidate.quality.total,
-      activeProvider: primaryCandidate.provider,
-      rawLyrics: primaryCandidate.lyrics.content,
-      rawFormat: primaryCandidate.lyrics.format,
-      candidate: primaryCandidate,
-      providers,
-      availableProviders: validOptions,
-    };
-
-    rememberLimited(
-      this.memLyrics,
-      record.trackId,
-      sanitizedRecord,
-      MEM_LYRICS_LIMIT,
-    );
+    rememberLimited(this.memLyrics, record.trackId, record, MEM_LYRICS_LIMIT);
 
     await this.runTransaction("lyrics", "readwrite", (store) => {
       return new Promise<void>((resolve, reject) => {
-        const req = store.put(sanitizedRecord);
+        const req = store.put(record);
         req.onsuccess = () => resolve();
         req.onerror = () => reject(req.error);
       });
@@ -768,10 +600,10 @@ class LinerDb {
 
   async close(): Promise<void> {
     if (this.dbPromise) {
-      try {
+      await bestEffortAsync(async () => {
         const db = await this.dbPromise;
-        db.close();
-      } catch {}
+        db?.close();
+      });
       this.dbPromise = null;
     }
   }

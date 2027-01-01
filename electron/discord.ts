@@ -4,6 +4,8 @@ import {
   type SetActivity,
 } from "@xhayper/discord-rpc";
 import { handleTrusted, onTrusted } from "./ipc-guard.js";
+import { bestEffort } from "./best-effort.js";
+import { logger } from "./logger.js";
 
 const SHARE_BASE_URL = "https://liner.wtf";
 
@@ -200,9 +202,7 @@ export class DiscordRpcManager {
 
     try {
       if (this.client) {
-        try {
-          this.client.destroy();
-        } catch {}
+        bestEffort(() => this.client?.destroy());
         this.client = null;
       }
 
@@ -215,7 +215,6 @@ export class DiscordRpcManager {
         this.isConnected = true;
         this.clearReconnectTimer();
 
-        // Push latest state if available
         if (this.latestPayload) {
           this.scheduleSync();
         }
@@ -280,7 +279,6 @@ export class DiscordRpcManager {
 
     this.settings = { ...this.settings, ...validatedPatch };
 
-    // If enabled state toggled
     if (this.settings.enabled !== oldEnabled) {
       if (this.settings.enabled) {
         this.connect();
@@ -288,9 +286,7 @@ export class DiscordRpcManager {
         this.clearReconnectTimer();
         this.clearSyncTimer();
         this.clearActivity();
-        try {
-          this.client?.destroy();
-        } catch {}
+        bestEffort(() => this.client?.destroy());
         this.client = null;
         this.isConnected = false;
         this.isConnecting = false;
@@ -298,7 +294,6 @@ export class DiscordRpcManager {
       return;
     }
 
-    // If flags like showTime, showArtwork changed, refresh current activity
     if (this.isConnected && this.latestPayload) {
       this.scheduleSync();
     }
@@ -356,24 +351,24 @@ export class DiscordRpcManager {
       let activityName = "Liner";
       let detailsText = title;
       let stateText = isPaused ? `${artist} (Paused)` : artist;
-      let rpcStatusDisplayType = StatusDisplayType.STATE; // 1 -> "Listening to [Artist]"
+      let rpcStatusDisplayType = StatusDisplayType.STATE;
 
       switch (this.settings.statusDisplayType) {
         case "title":
           activityName = title;
-          rpcStatusDisplayType = StatusDisplayType.DETAILS; // 2 -> "Listening to [Title]"
+          rpcStatusDisplayType = StatusDisplayType.DETAILS;
           detailsText = isPaused ? `${title} (Paused)` : title;
           stateText = artist;
           break;
         case "app":
           activityName = "Liner";
-          rpcStatusDisplayType = StatusDisplayType.NAME; // 0 -> "Listening to Liner"
+          rpcStatusDisplayType = StatusDisplayType.NAME;
           detailsText = title;
           stateText = isPaused ? `${artist} (Paused)` : artist;
           break;
         case "artist_title":
           activityName = `${artist} - ${title}`;
-          rpcStatusDisplayType = StatusDisplayType.STATE; // 1 -> "Listening to [Artist - Title]"
+          rpcStatusDisplayType = StatusDisplayType.STATE;
           detailsText = title;
           stateText = isPaused
             ? `${artist} - ${title} (Paused)`
@@ -381,7 +376,7 @@ export class DiscordRpcManager {
           break;
         case "title_artist":
           activityName = `${title} - ${artist}`;
-          rpcStatusDisplayType = StatusDisplayType.DETAILS; // 2 -> "Listening to [Title - Artist]"
+          rpcStatusDisplayType = StatusDisplayType.DETAILS;
           detailsText = isPaused
             ? `${title} - ${artist} (Paused)`
             : `${title} - ${artist}`;
@@ -390,7 +385,7 @@ export class DiscordRpcManager {
         case "artist":
         default:
           activityName = artist;
-          rpcStatusDisplayType = StatusDisplayType.STATE; // 1 -> "Listening to [Artist]"
+          rpcStatusDisplayType = StatusDisplayType.STATE;
           detailsText = title;
           stateText = isPaused ? `${artist} (Paused)` : artist;
           break;
@@ -398,14 +393,13 @@ export class DiscordRpcManager {
 
       const activity: SetActivity & { status_display_type?: number } = {
         name: sanitizeText(activityName) || "Liner",
-        type: 2, // 2 = ActivityType.Listening -> renders "Listening to" + live progress bar
+        type: 2,
         details: sanitizeText(detailsText),
         state: sanitizeText(stateText),
         statusDisplayType: rpcStatusDisplayType,
         status_display_type: rpcStatusDisplayType,
       };
 
-      // Timestamps (media timeline / live progress bar like Spotify)
       if (isPlaying && this.settings.showTime && dur > 0) {
         const now = Date.now();
         const elapsedSincePayload = Math.max(
@@ -420,7 +414,6 @@ export class DiscordRpcManager {
         activity.endTimestamp = new Date(now - currentPos + dur);
       }
 
-      // Large artwork (Album/Track cover)
       const coverImage = toDiscordImageUrl(track.coverUrl);
       if (this.settings.showArtwork && coverImage) {
         activity.largeImageKey = coverImage;
@@ -428,7 +421,6 @@ export class DiscordRpcManager {
           sanitizeText(track.album || track.title) || "Liner";
       }
 
-      // Small artwork (Artist photo badge)
       const artistImage = toDiscordImageUrl(payload.artistImageUrl);
       if (this.settings.showArtistSmallImage && artistImage) {
         const artistLabel = sanitizeText(track.artist) || "Artist";
@@ -440,7 +432,6 @@ export class DiscordRpcManager {
         }
       }
 
-      // Action buttons linking to song or tryliner.fun (Discord allows up to 2 buttons)
       const buttons: Array<{ label: string; url: string }> = [];
 
       if (this.settings.showButton && track.id) {
@@ -472,8 +463,8 @@ export class DiscordRpcManager {
       }
 
       await this.client.user.setActivity(activity);
-    } catch {
-      // Activity update dropped or rate-limited; gracefully ignored
+    } catch (error) {
+      logger.warn("discord", "activity update dropped:", error);
     }
   }
 
@@ -507,9 +498,7 @@ export class DiscordRpcManager {
 
   private clearActivity(): void {
     if (this.isConnected && this.client?.user) {
-      try {
-        void this.client.user.clearActivity();
-      } catch {}
+      bestEffort(() => void this.client?.user?.clearActivity());
     }
   }
 
@@ -518,9 +507,7 @@ export class DiscordRpcManager {
     this.clearReconnectTimer();
     this.clearSyncTimer();
     this.clearActivity();
-    try {
-      this.client?.destroy();
-    } catch {}
+    bestEffort(() => this.client?.destroy());
     this.client = null;
     this.isConnected = false;
     this.isConnecting = false;

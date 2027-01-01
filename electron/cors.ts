@@ -9,7 +9,6 @@ const CORS_HEADERS = new Set([
 
 const PREFLIGHT_STATUS_LINE = "HTTP/1.1 200 OK";
 
-// the liner api, covers proxy and share links, on the old and the new domain
 const LINER_DOMAINS = ["tryliner.fun", "liner.wtf"];
 
 function onDomain(host: string, domains: readonly string[]): boolean {
@@ -18,35 +17,26 @@ function onDomain(host: string, domains: readonly string[]): boolean {
   );
 }
 
-// hosts the renderer calls cross-origin (fetch, <audio crossorigin>, cors images
-// for the webgl/canvas cover effects). each entry also matches its subdomains.
 const OPEN_CORS_DOMAINS = [
   ...LINER_DOMAINS,
-  // innertube, tv oauth, player js, audio streams, thumbnails and avatars
   "youtube.com",
   "googlevideo.com",
   "ytimg.com",
   "ggpht.com",
   "googleusercontent.com",
-  // soundcloud api, client id scrape, progressive and hls streams, artwork
   "soundcloud.com",
   "sndcdn.com",
   "soundcloud.cloud",
-  // spotify import: token, pathfinder, web player js, short links, covers
   "spotify.com",
   "spotifycdn.com",
   "spotify.link",
   "scdn.co",
-  // deezer and apple music import, covers
   "deezer.com",
   "dzcdn.net",
   "music.apple.com",
   "mzstatic.com",
-  // artist avatars
   "genius.com",
-  // presigned liner audio urls
   "r2.cloudflarestorage.com",
-  // google fonts from index.html
   "fonts.googleapis.com",
   "fonts.gstatic.com",
 ];
@@ -100,8 +90,6 @@ const EDGE_EXPOSED_HEADERS = [
   "x-liner-instance",
 ];
 
-// what the renderer sends to the liner api beyond the cors-safelisted headers, used when the
-// server's answer does not echo the requested ones (an edge refusal of the preflight)
 const APP_REQUEST_HEADERS = "authorization, content-type, x-liner-user-agent";
 
 function credentialedPreflight(
@@ -155,9 +143,6 @@ export function withOpenCors(
   }
   if (ownCors && headers && allowsCredentials(headers))
     return { responseHeaders: headers };
-  // an api that does not grant credentials to the app's origin yet (production still lags
-  // staging here) would get the wildcard below, which a credentialed call refuses, so the
-  // preflight is answered for the app's own origin instead
   if (ownCors && origin && method === "OPTIONS")
     return credentialedPreflight(headers, origin);
   const responseHeaders: ResponseHeaders = {};

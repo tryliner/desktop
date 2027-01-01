@@ -33,5 +33,5 @@ export type {
   ProfileModuleInfo,
   ProfileUser,
   ProfileView,
-  R2Plan,
+  LinerPlan,
 } from "./api.generated";

@@ -1,8 +1,8 @@
 import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import { cn } from "@/shared/lib";
-import { useConnectionStatusStore } from "../store/connectionStatusStore";
-import type { ConnectionIssue } from "../lib/classify";
+import { useConnectionStatusStore } from "@/shared/connectivity/store/connectionStatusStore";
+import type { ConnectionIssue } from "@/shared/connectivity/lib/classify";
 import { issueLook, TONE_DOT } from "./issueLook";
 
 function tooltipKeyFor(issue: ConnectionIssue): string {

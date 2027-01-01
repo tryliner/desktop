@@ -10,8 +10,8 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { CloseCircleFill, Search2Line } from "@mingcute/react";
 import { useTranslation } from "@/languages";
-import { isMacPlatform } from "@/features/shortcuts";
-import { isBlockingOverlayOpen } from "@/features/navigation/utils/shortcutGuards";
+import { isMacPlatform } from "@/shared/shortcuts/shortcutMatching";
+import { isBlockingOverlayOpen } from "@/shared/shortcuts/shortcutGuards";
 import {
   filterTracks,
   type SearchableTrack,

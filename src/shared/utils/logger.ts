@@ -31,7 +31,6 @@ export function log(
   if (typeof console === "undefined") return;
   const config = COLOR_MAP[color] ?? COLOR_MAP.blue;
   if (typeof window !== "undefined") {
-    // browser devtools: solid filled badge with rounded corners
     console.log(
       `%c ${tag} %c ${message}`,
       `background:${config.bg};color:${config.text};font-weight:700;font-size:10px;padding:2px 6px;border-radius:4px;`,
@@ -39,7 +38,15 @@ export function log(
       ...args,
     );
   } else {
-    // terminal / node fallback: filled ansi background badge
     console.log(`${config.ansi} ${tag} \x1b[0m ${message}`, ...args);
   }
 }
+
+export const logger = {
+  info: (scope: string, message: string, ...args: unknown[]): void =>
+    console.info(`[${scope}] ${message}`, ...args),
+  warn: (scope: string, message: string, ...args: unknown[]): void =>
+    console.warn(`[${scope}] ${message}`, ...args),
+  error: (scope: string, message: string, ...args: unknown[]): void =>
+    console.error(`[${scope}] ${message}`, ...args),
+};

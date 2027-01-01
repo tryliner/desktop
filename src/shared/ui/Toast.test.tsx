@@ -2,7 +2,13 @@ import React, { act } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { TOAST_PERSISTENT, ToastProvider, showToast, useToast } from "./Toast";
+import {
+  TOAST_PERSISTENT,
+  ToastProvider,
+  dismissToast,
+  showToast,
+  useToast,
+} from "./Toast";
 
 // @ts-expect-error - act support flag in vitest browserless DOM environment
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -10,7 +16,15 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("framer-motion", () => {
   const cache: Record<string, any> = {};
   return {
-    useMotionValue: (value: number) => ({ get: () => value, stop: () => {} }),
+    useMotionValue: (value: number) => ({
+      get: () => value,
+      stop: () => {},
+      jump: () => {},
+      isAnimating: () => false,
+      on: () => () => {},
+    }),
+    useIsPresent: () => true,
+    animate: () => {},
     AnimatePresence: ({ children }: any) => <>{children}</>,
     motion: new Proxy(
       {},
@@ -129,23 +143,19 @@ describe("Toast Batches & Stacking", () => {
       '[data-testid="fire-toast-2"]',
     ) as HTMLButtonElement;
 
-    // Fire first toast
     await act(async () => {
       fire1.click();
     });
 
-    // Fire second toast to form a batch
     await act(async () => {
       fire2.click();
     });
 
-    // Both notification cards must exist simultaneously in the DOM
     expect(container.textContent).toContain("Second Title");
     expect(container.textContent).toContain("First Title");
     expect(container.textContent).toContain("Action 1");
     expect(container.textContent).toContain("Action 2");
 
-    // Check that top card has pointer-events-auto and background card has pointer-events-none
     const cards = container.querySelectorAll(".grid > div");
     expect(cards.length).toBe(2);
 
@@ -208,19 +218,16 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // Checkmark variant
     await act(async () => {
       showToast.checkmark("Checkmark title");
     });
     expect(container.textContent).toContain("Checkmark title");
 
-    // Loader variant
     await act(async () => {
       showToast.loader("Loader title", { description: "Processing..." });
     });
     expect(container.textContent).toContain("Loader title");
     expect(container.textContent).toContain("Processing...");
-    // Loader has animate-spin spinner svg
     expect(container.querySelector(".animate-spin")).not.toBeNull();
   });
 
@@ -237,7 +244,6 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // Card with button has pr-[5px] so top, bottom, and right padding all equal 5px
     await act(async () => {
       showToast("Custom card", {
         icon: <span data-testid="my-icon">★</span>,
@@ -251,15 +257,43 @@ describe("Toast Batches & Stacking", () => {
     );
     expect(btn).toBeDefined();
 
-    const card = container.querySelector(".grid > div") as HTMLElement;
-    expect(card.className).toContain("pr-[5px]");
-    expect(card.className).toContain("py-[5px]");
-    expect(card.className).toContain("pl-[12px]");
+    const row = btn!.parentElement!.parentElement!;
+    expect(row.className).toContain("pr-[5px]");
+    expect(row.className).toContain("pl-[12px]");
 
     await act(async () => {
       btn?.click();
     });
     expect(onButtonClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("dismisses a toast shown by id from outside the tree", async () => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+
+    await act(async () => {
+      showToast("Removable", "info", { id: "removable" });
+    });
+    expect(container.textContent).toContain("Removable");
+
+    await act(async () => {
+      dismissToast("removable");
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    expect(container.textContent).not.toContain("Removable");
+  });
+
+  it("drops toasts while no provider is mounted", () => {
+    expect(() => showToast("Nobody listens")).not.toThrow();
   });
 
   it("maintains the same baseline height and width when there is no button", async () => {
@@ -277,48 +311,9 @@ describe("Toast Batches & Stacking", () => {
       showToast("Plain notification");
     });
 
-    const card = container.querySelector(".grid > div") as HTMLElement;
-    expect(card.className).toContain("min-h-[38px]");
-    expect(card.style.minHeight).toBe("38px");
-  });
-
-  it("bridges active import jobs into the unified top-center notification deck", async () => {
-    const { useImportStore } =
-      await import("@/features/library/store/importStore");
-
-    await act(async () => {
-      root.render(
-        <MemoryRouter>
-          <ToastProvider>
-            <div>app</div>
-          </ToastProvider>
-        </MemoryRouter>,
-      );
-    });
-
-    await act(async () => {
-      useImportStore.setState({
-        job: {
-          id: "job-123",
-          source: "spotify",
-          sourceUrl: "https://open.spotify.com/playlist/test",
-          status: "running",
-          requiresDecision: false,
-          result: { imported: 15, total: 30, skipped: 0 },
-          createdAt: new Date().toISOString(),
-        },
-      });
-    });
-
-    const card = container.querySelector(".grid > div");
-    expect(card).toBeDefined();
-    expect(card?.textContent).toContain("15");
-    expect(card?.textContent).toContain("30");
-
-    // Clear import job
-    await act(async () => {
-      useImportStore.getState().reset();
-    });
+    const row = container.querySelector(".grid > div .flex") as HTMLElement;
+    expect(row.className).toContain("h-[40px]");
+    expect(row.className).toContain("pr-[14px]");
   });
 
   it("auto-clears multiple toasts sequentially without freezing when 3 or more are shown", async () => {
@@ -426,7 +421,6 @@ describe("Toast Batches & Stacking", () => {
       );
     });
 
-    // 4 permanent + 4 timed is over the limit of 6: two timed ones go, no note does
     await act(async () => {
       for (let i = 1; i <= 4; i++) {
         showToast(`Note ${i}`, { id: `note-${i}`, duration: TOAST_PERSISTENT });
@@ -439,7 +433,6 @@ describe("Toast Batches & Stacking", () => {
       showToast.dismiss("timed-3");
       showToast.dismiss("timed-4");
     });
-    // the deck draws three, newest on top
     expect(container.textContent).toContain("Note 4");
     expect(container.textContent).toContain("Note 2");
     expect(container.textContent).not.toContain("Timed");
@@ -488,6 +481,47 @@ describe("Toast Batches & Stacking", () => {
     expect(accept).toHaveBeenCalledTimes(1);
     expect(closed).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain("Kira");
+  });
+
+  it("keeps a toast whose action asks for it and swaps in its panel", async () => {
+    const opened = vi.fn();
+    const closed = vi.fn();
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ToastProvider>
+            <div>app</div>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+    });
+    const options = {
+      id: "pile",
+      duration: TOAST_PERSISTENT,
+      onDismiss: closed,
+      actions: [{ label: "View", keep: true, onClick: opened }],
+    };
+    await act(async () => {
+      showToast("12 new", options);
+    });
+    await act(async () => {
+      container.querySelector("button")!.click();
+    });
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(closed).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("12 new");
+
+    await act(async () => {
+      showToast("12 new", { ...options, panel: <p>All of them</p> });
+    });
+    expect(container.textContent).toContain("All of them");
+    expect(container.querySelector("[data-toast-panel]")).not.toBeNull();
+
+    await act(async () => {
+      showToast("Copied", "checkmark");
+    });
+    expect(container.textContent).toContain("Copied");
+    expect(container.textContent).toContain("All of them");
   });
 
   it("opens profile on toast click without dismissing the notification", async () => {

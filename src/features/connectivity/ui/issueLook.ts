@@ -4,7 +4,7 @@ import {
   WifiOffLine,
   YoutubeLine,
 } from "@mingcute/react";
-import type { ConnectionIssue } from "../lib/classify";
+import type { ConnectionIssue } from "@/shared/connectivity/lib/classify";
 
 export type IssueTone = "neutral" | "warning" | "danger";
 

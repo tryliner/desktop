@@ -6,6 +6,7 @@ import type {
   LocalLibraryUsage,
   LocalTrackRecord,
 } from "./types.js";
+import { bestEffortAsync } from "../best-effort.js";
 
 const ID_PATTERN = /^[a-f0-9]{20}$/;
 const LIBRARY_FOLDERS = ["audio", "covers"] as const;
@@ -16,9 +17,9 @@ async function folderBytes(folder: string): Promise<number> {
     let total = 0;
     for (const entry of entries) {
       if (!entry.isFile()) continue;
-      try {
+      await bestEffortAsync(async () => {
         total += (await fsp.stat(path.join(folder, entry.name))).size;
-      } catch {}
+      });
     }
     return total;
   } catch {
@@ -139,9 +140,9 @@ export class LocalTrackLibrary {
         bytes += await folderBytes(this.filePath(folder));
       }
       if (records.length > 0) {
-        try {
+        await bestEffortAsync(async () => {
           bytes += (await fsp.stat(this.indexPath)).size;
-        } catch {}
+        });
       }
       return { count: records.length, bytes };
     });

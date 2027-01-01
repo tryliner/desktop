@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TimeLine, AddLine, MinimizeLine, Refresh1Line } from "@mingcute/react";
-import { useLyricsStore } from "../store/lyricsStore";
+import { useLyricsStore } from "@/shared/lyrics/store/lyricsStore";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 

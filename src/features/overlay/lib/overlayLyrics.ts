@@ -2,7 +2,7 @@ import type {
   OverlayLyricLine,
   OverlayLyricWord,
   OverlayLyrics,
-} from "../contracts";
+} from "@/shared/contracts/overlay";
 
 /** the parts of a parsed synced line the overlay reads (see lyrics/engine/lyricsParser) */
 interface SourceLine {
@@ -72,6 +72,15 @@ export function wordGroups(pieces: readonly { text: string }[]): number[] {
     groups.push(group);
   });
   return groups;
+}
+
+export function keepLyrics(
+  before: OverlayLyrics | null | undefined,
+  next: OverlayLyrics | null | undefined,
+): OverlayLyrics | null | undefined {
+  return before && next && JSON.stringify(before) === JSON.stringify(next)
+    ? before
+    : next;
 }
 
 export interface LyricCursor {

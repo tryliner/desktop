@@ -1,4 +1,4 @@
-import { playerEngine } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
 import { fetchCollection } from "../hooks/useCollection";
 
 export interface ReleaseHint {

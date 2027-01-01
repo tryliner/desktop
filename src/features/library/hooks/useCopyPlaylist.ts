@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
-import { notifyLibraryChanged, rememberCreatedPlaylist } from "./usePlaylists";
+import { rememberCreatedPlaylist } from "@/entities/playlist";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 
 export function useCopyPlaylist() {
   const { t } = useTranslation();
@@ -20,11 +21,11 @@ export function useCopyPlaylist() {
         showToast(t("playlist.saved_to_library"), "checkmark", {
           description: copy.title,
         });
-        notifyLibraryChanged();
+        refreshLibrary();
       } catch (err) {
         if (err instanceof ApiError && err.status < 500) {
           showToast(t("playlist.save_failed"), "error");
-          notifyLibraryChanged();
+          refreshLibrary();
         }
       } finally {
         pending.current = false;

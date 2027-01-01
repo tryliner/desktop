@@ -46,13 +46,14 @@ const HELLO = {
   tokenExpiresAt: 2,
 };
 
-function build(tokens: (string | null)[] = ["token-1"]) {
+function build(tokens: (string | null)[] = ["token-1"], signedIn = false) {
   let call = 0;
   const token = vi.fn(
     async () => tokens[Math.min(call++, tokens.length - 1)] ?? null,
   );
   const client = new RealtimeClient({
     url: () => "wss://api.test/v1/realtime/ws",
+    signedIn: () => signedIn,
     token,
     device: { platform: "windows", clientVersion: "1.2.3" },
     createSocket: (url) => new FakeSocket(url) as unknown as WebSocket,
@@ -72,6 +73,19 @@ async function signedIn(client: RealtimeClient) {
 }
 
 describe("RealtimeClient", () => {
+  it("follows the clock of this computer when it is moved", async () => {
+    const { client } = build();
+    await signedIn(client);
+    const real = Date.now() + 30_000;
+    vi.setSystemTime(Date.now() - 60_000);
+    client.nudge();
+    await vi.advanceTimersByTimeAsync(80);
+    last().answer({ serverTime: real });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(Math.abs(client.serverNow() - real)).toBeLessThan(100);
+    client.stop();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     FakeSocket.all = [];
@@ -91,6 +105,7 @@ describe("RealtimeClient", () => {
         token: "token-1",
         platform: "windows",
         clientVersion: "1.2.3",
+        apiVersion: 2,
       },
     });
     expect(client.state).toBe("open");
@@ -111,9 +126,9 @@ describe("RealtimeClient", () => {
     last().receive({
       re: sent?.id,
       ok: false,
-      error: { code: "profile_private", message: "no" },
+      error: { code: "forbidden", message: "no" },
     });
-    await expect(refused).rejects.toMatchObject({ code: "profile_private" });
+    await expect(refused).rejects.toMatchObject({ code: "forbidden" });
     client.stop();
   });
 
@@ -128,11 +143,11 @@ describe("RealtimeClient", () => {
     const { client } = build();
     await signedIn(client);
     const seen = vi.fn();
-    const off = client.on("np.revoked", seen);
+    const off = client.on("np.changed", seen);
 
-    last().receive({ event: "np.revoked", payload: { userId: "u2" } });
+    last().receive({ event: "np.changed", payload: { userId: "u2" } });
     off();
-    last().receive({ event: "np.revoked", payload: { userId: "u3" } });
+    last().receive({ event: "np.changed", payload: { userId: "u3" } });
 
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen).toHaveBeenCalledWith({ userId: "u2" });
@@ -213,5 +228,49 @@ describe("RealtimeClient", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(FakeSocket.all).toHaveLength(1);
     expect(client.state).toBe("idle");
+  });
+
+  it("replaces a dead socket soon after the network comes back", async () => {
+    const { client } = build();
+    await signedIn(client);
+    const dead = last();
+    dead.close = vi.fn();
+
+    client.nudge();
+    expect(dead.sent[dead.sent.length - 1]).toMatchObject({ type: "ping" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    client.stop();
+  });
+
+  it("keeps a socket that answers the check", async () => {
+    const { client } = build();
+    await signedIn(client);
+    client.nudge();
+    last().answer({ serverTime: 1 });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(client.state).toBe("open");
+    client.stop();
+  });
+
+  it("gives up on a socket that never opens", async () => {
+    const { client } = build();
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    last().close = vi.fn();
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    client.stop();
+  });
+
+  it("tries again when a signed-in session got no token", async () => {
+    const { client } = build([null, "token-1"], true);
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeSocket.all).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    client.stop();
   });
 });

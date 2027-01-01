@@ -1,6 +1,5 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ProfileModalTestButton } from "@/features/profile";
 import { SidebarStatusBadge } from "@/features/connectivity";
 import { SidebarLibrary } from "./SidebarLibrary";
 import { SidebarNavItems } from "./SidebarNavItems";
@@ -9,9 +8,10 @@ import { SidebarSettingsButton } from "./SidebarSettingsButton";
 export interface SidebarProps {
   searchOpen: boolean;
   onSearchToggle: () => void;
+  profileButton: ReactNode;
 }
 
-function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
+function Sidebar({ searchOpen, onSearchToggle, profileButton }: SidebarProps) {
   return (
     <div className="h-full w-[56px] flex flex-col items-center gap-[6px]">
       {/* one panel for nav and library; hugs its content and scrolls the
@@ -50,7 +50,7 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
           so 12px from the window's left and bottom edges alike */}
       <div className="mt-auto shrink-0 flex flex-col items-center pb-[6px]">
         <SidebarStatusBadge />
-        <ProfileModalTestButton />
+        {profileButton}
       </div>
     </div>
   );

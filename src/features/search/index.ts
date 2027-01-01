@@ -24,13 +24,4 @@ export {
   type UseSearchProfilesOptions,
   type UseSearchProfilesResult,
 } from "./hooks/useSearchProfiles";
-export {
-  useSearchHistoryStore,
-  type SearchHistoryItem,
-  type SearchHistoryItemType,
-  type SearchHistoryState,
-} from "./store/searchHistoryStore";
-export {
-  SearchHistoryList,
-  type SearchHistoryListProps,
-} from "./ui/SearchHistoryList";
+export { ProfileAvatar } from "./ui/ProfileAvatar";

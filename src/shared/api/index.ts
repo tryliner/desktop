@@ -5,13 +5,16 @@ export {
   ApiError,
   resolveApiErrorMessage,
 } from "./api";
+export type { WrappedReport } from "./endpoints/wrapped";
 export type {
   PublicPlaylistSearchItem,
   PublicProfileSearchItem,
   HiddenItem,
   HiddenKind,
   WaveBatch,
+  WaveChoice,
   WaveDiscovery,
+  WaveLanguage,
   WaveOptions,
   WaveStyle,
 } from "./api";
@@ -103,6 +106,7 @@ export type {
 
 export {
   getAuthSession,
+  subscribeAuthSession,
   setAuthSession,
   getSessionExpiryMs,
   refreshAuthSession,

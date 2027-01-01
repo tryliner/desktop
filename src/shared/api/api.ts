@@ -18,6 +18,7 @@ import { lyricsApi } from "./endpoints/lyrics";
 import { playlistsApi } from "./endpoints/playlists";
 import { profileApi } from "./endpoints/profile";
 import { waveApi } from "./endpoints/wave";
+import { wrappedApi } from "./endpoints/wrapped";
 import type {
   ApiProfileModule,
   MyProfileResponse,
@@ -41,7 +42,9 @@ export type {
 export type { HiddenItem, HiddenKind } from "./endpoints/hidden";
 export type {
   WaveBatch,
+  WaveChoice,
   WaveDiscovery,
+  WaveLanguage,
   WaveOptions,
   WaveStyle,
 } from "./endpoints/wave";
@@ -146,6 +149,7 @@ export const api = {
   ...sharesApi,
   ...hiddenApi,
   ...waveApi,
+  ...wrappedApi,
   ...profileApi,
   getMyProfile(): Promise<MyProfileResponse> {
     return request({

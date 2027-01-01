@@ -87,7 +87,7 @@ describe("toClientTrack", () => {
   it("renders ArtistLink and tests click behavior", async () => {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
-      await import("../../features/artist/ui/ArtistLink");
+      await import("@/entities/artist/ui/ArtistLink");
     const { MemoryRouter } = await import("react-router-dom");
     const { act } = await import("react");
 
@@ -132,13 +132,12 @@ describe("toClientTrack", () => {
       root.unmount();
     });
     document.body.removeChild(container);
-    // the first test pays for the cold import of the artist link graph
   }, 20_000);
 
   async function renderArtistLink(name: string) {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
-      await import("../../features/artist/ui/ArtistLink");
+      await import("@/entities/artist/ui/ArtistLink");
     const { MemoryRouter } = await import("react-router-dom");
     const { act } = await import("react");
 

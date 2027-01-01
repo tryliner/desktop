@@ -7,7 +7,7 @@ const { fetchCollection, playTrack, clearQueue } = vi.hoisted(() => ({
 }));
 
 vi.mock("../hooks/useCollection", () => ({ fetchCollection }));
-vi.mock("@/features/player", () => ({
+vi.mock("@/shared/playback/engine/playerEngine", () => ({
   playerEngine: { playTrack, clearQueue },
 }));
 

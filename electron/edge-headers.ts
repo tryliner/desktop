@@ -6,10 +6,14 @@ export const EDGE_HOSTS = [
   "api.liner.wtf",
 ];
 
-// cloudflare zones whose cf_clearance the edge hosts accept
 const EDGE_ZONES = ["tryliner.fun", "liner.wtf"];
 
-export const EDGE_REQUEST_URLS = EDGE_HOSTS.map((host) => `*://${host}/*`);
+export const EDGE_REQUEST_URLS = EDGE_HOSTS.flatMap((host) => [
+  `*://${host}/*`,
+  `wss://${host}/*`,
+]);
+
+const EDGE_PROTOCOLS = new Set(["https:", "wss:"]);
 
 const EDGE_KEY_HEADER = "x-liner-edge";
 const CLEARANCE_COOKIE = "cf_clearance";
@@ -59,7 +63,7 @@ function originOfPage(referrer: string | undefined): string | undefined {
 export function isEdgeUrl(url: string): boolean {
   try {
     const { protocol, hostname } = new URL(url);
-    return protocol === "https:" && EDGE_HOSTS.includes(hostname);
+    return EDGE_PROTOCOLS.has(protocol) && EDGE_HOSTS.includes(hostname);
   } catch {
     return false;
   }

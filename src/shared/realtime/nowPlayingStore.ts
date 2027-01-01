@@ -8,7 +8,7 @@ import type { NowPlaying } from "./protocol";
  * `private`: the owner hides their activity (or the profile) from this viewer.
  */
 export interface WatchedListener {
-  status: "loading" | "ready" | "private" | "failed";
+  status: "loading" | "ready" | "failed";
   online: boolean;
   nowPlaying: NowPlaying | null;
   /** local time the state arrived: the progress of a playing track counts on from here */
@@ -81,11 +81,6 @@ export function createNowPlayingStore(client: RealtimeClient) {
       });
     } catch (error) {
       if (!viewers.has(userId)) return;
-      if (error instanceof RealtimeError && error.code === "profile_private") {
-        stopRetry(userId);
-        put(userId, { status: "private", ...UNKNOWN });
-        return;
-      }
       put(userId, { status: "failed", ...UNKNOWN });
       // the socket closed under the request: its reopen asks again
       if (!(error instanceof RealtimeError && error.code === "closed")) {
@@ -101,10 +96,6 @@ export function createNowPlayingStore(client: RealtimeClient) {
       online: event.online,
       nowPlaying: event.nowPlaying,
     });
-  });
-  client.on("np.revoked", (event) => {
-    if (!viewers.has(event.userId)) return;
-    put(event.userId, { status: "private", online: false, nowPlaying: null });
   });
   client.onOpen(() => {
     for (const userId of viewers.keys()) {

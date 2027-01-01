@@ -12,6 +12,7 @@ import { finalizeImportedPlaylist } from "./finalizeImport";
 
 interface LocalImportRecord {
   job: ImportJob;
+  saving?: Promise<{ finalized: boolean }>;
   reviewItems: ImportReview[];
 }
 
@@ -85,10 +86,33 @@ export async function finalizeLocalImport(
   const record = records.get(jobId);
   if (!record) throw new Error("Import was not found.");
   if (record.job.status === "completed") return { finalized: true };
+  if (record.saving) return record.saving;
+
+  record.saving = Promise.resolve().then(() =>
+    saveLocalImport(record, tracks, title, description),
+  );
+  try {
+    return await record.saving;
+  } finally {
+    delete record.saving;
+  }
+}
+
+async function saveLocalImport(
+  record: LocalImportRecord,
+  tracks: Track[],
+  title?: string,
+  description?: string,
+): Promise<{ finalized: boolean }> {
+  const jobId = record.job.id;
   if (!tracks.some((track) => Boolean(track?.id)))
     throw failImportWithNoMatches(jobId);
   const total = record.job.result?.total ?? tracks.length;
-  updateLocalImportJob(jobId, { status: "finalizing" });
+  updateLocalImportJob(jobId, {
+    status: "finalizing",
+    error: undefined,
+    finishedAt: undefined,
+  });
   try {
     const { playlistId, saved, overLimit } = await finalizeImportedPlaylist(
       title || record.job.title || "Imported playlist",

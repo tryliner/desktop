@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Sidebar,
   SkipNext,
@@ -8,9 +8,6 @@ import {
   MaximizeSquare3,
   PlaybackSpeed,
   Tuning2,
-  VolumeCross,
-  VolumeSmall,
-  VolumeLoud,
   Repeat,
   RepeatOne,
   Shuffle,
@@ -19,28 +16,41 @@ import { HeartFill, HeartLine } from "@mingcute/react";
 import { LuActivity } from "react-icons/lu";
 import StatsForNerdsModal from "./StatsForNerdsModal";
 
-import { PlayerMorphIcon, ICON_PLAY, ICON_PAUSE } from "./morphPlayerIcons";
+import {
+  PlayerMorphIcon,
+  ICON_PLAY,
+  ICON_PAUSE,
+} from "@/shared/ui/morphPlayerIcons";
 
-import { usePlayerState } from "../hooks/usePlayerState";
-import { playerEngine } from "../engine/playerEngine";
-import { isRadioContext, nextRepeatMode } from "../engine/radioMode";
+import { useOutputNear } from "@/shared/playback/link";
+import { useSound } from "@/shared/playback/link/useSound";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
+import { useTrackTurn } from "@/shared/playback/useTrackTurn";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import {
+  isRadioContext,
+  nextRepeatMode,
+} from "@/shared/playback/engine/radioMode";
 import { useTranslation } from "@/languages";
-import { useIsTrackLiked, useToggleTrackLike } from "@/features/library/hooks";
-import { usePlayerStore } from "../store/playerStore";
-import { toVolumeGain, toVolumeLevel } from "../engine/volume";
+import { useIsTrackLiked } from "@/shared/library/useIsTrackLiked";
+import { useToggleTrackLike } from "@/shared/library/useLikedTracks";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
+import { toVolumeLevel } from "@/shared/playback/engine/volume";
 import { SpeedPitchPicker } from "./SpeedPitchPicker";
+import { CoverWithOutput } from "./OutputBadge";
+import { DeviceIcon, OutputLabel, useRemoteOutput } from "./OutputDevice";
+import { OutputPicker } from "./OutputPicker";
 import { EqualizerPicker } from "./EqualizerPicker";
-import { isEqActive } from "../engine/equalizer";
+import { isEqActive } from "@/shared/playback/engine/equalizer";
 import { TimelineSlider } from "./TimelineSlider";
 import { useTheme } from "next-themes";
-import { useHasPageBackdrop } from "@/features/settings/store/customizationStore";
-import { useMotionPrefsStore } from "@/features/settings/store/motionPrefsStore";
-import { ArtistAvatar, ArtistLink } from "@/features/artist";
+import { useHasPageBackdrop } from "@/shared/preferences/customizationStore";
+import { ArtistAvatar, ArtistLink } from "@/entities/artist";
 import { isLocalTrackId } from "@/shared/media/local";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
-import { ExplicitBadge, ScrollableText } from "@/shared/ui";
+import { ExplicitBadge, ScrollableText, TextRoll } from "@/shared/ui";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
-import { CrossfadeCover, TEXT_SWAP } from "./CrossfadeCover";
+import { CrossfadeCover } from "@/entities/cover";
 
 export interface MiniPlayerProps {
   onQueueOpenChange?: (open: boolean) => void;
@@ -49,293 +59,31 @@ export interface MiniPlayerProps {
   embedded?: boolean;
 }
 
-// the eq and speed icons grow a little while their popup is open. A css transition, not a
-// framer motion.div: framer kept an inline transform on the icon, which put it on its own
-// compositing layer inside the glass bar, and chromium drew the bar's backdrop blur around that
-// layer as a hard-edged box when the button was hovered.
-const ICON_POP_CLASS =
-  "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
-
-// the eq / speed popup opens like the search popup: its background grows out of the
-// toggle that opened it and shrinks back into it, the content fades in on top.
-// Critically damped (damping = 2 * sqrt(stiffness * mass)) so it doesn't overshoot.
-const POPUP_SPRING = {
+const OUTPUT_SPRING = {
   type: "spring",
   stiffness: 520,
   damping: 41,
   mass: 0.8,
 } as const;
-// with the grow turned off in settings: the plain rise and fade they had before
-const POPUP_SLIDE_HIDDEN = { opacity: 0, y: 10, scale: 0.985 } as const;
-const POPUP_SLIDE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
-const POPUP_WIDTH = 300;
-// mirrors bottom-[76px] on the popup
-const POPUP_BOTTOM = 76;
 
-/** where the popup sits, and the toggle's rect relative to the popup's bottom left */
-interface PopupPlacement {
-  style: React.CSSProperties;
-  from: { left: number; bottom: number; width: number; height: number };
-}
+const OUTPUT_SLIDE = {
+  initial: { opacity: 0, width: 0 },
+  animate: { opacity: 1, width: "auto" },
+  exit: { opacity: 0, width: 0 },
+  transition: { duration: 0.18, ease: "easeOut" },
+} as const;
 
-const NO_PLACEMENT: PopupPlacement = {
-  style: {},
-  from: { left: 0, bottom: 0, width: 0, height: 0 },
-};
+const ICON_POP_CLASS =
+  "flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
-function PlayerPopup({
-  placement,
-  popupRef,
-  children,
-}: {
-  placement: PopupPlacement;
-  popupRef: React.Ref<HTMLDivElement>;
-  children: React.ReactNode;
-}) {
-  const reduceMotion = useReducedMotion();
-  const popupMorph = useMotionPrefsStore((state) => state.popupMorph);
-  const morph = popupMorph && !reduceMotion;
-  const collapsed = { ...placement.from, borderRadius: 8, opacity: 0 };
-  const hidden = reduceMotion
-    ? { opacity: 0 }
-    : morph
-      ? undefined
-      : POPUP_SLIDE_HIDDEN;
-  return (
-    <motion.div
-      ref={popupRef}
-      initial={hidden ?? false}
-      animate={hidden && (reduceMotion ? { opacity: 1 } : POPUP_SLIDE_SHOWN)}
-      exit={hidden}
-      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-      className="absolute bottom-[76px] z-[92] prevent-seek"
-      style={{ ...placement.style, width: POPUP_WIDTH }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <motion.div
-        aria-hidden="true"
-        initial={morph ? collapsed : false}
-        animate={{
-          left: 0,
-          bottom: 0,
-          width: "100%",
-          height: "100%",
-          borderRadius: 14,
-          opacity: 1,
-        }}
-        exit={
-          morph
-            ? {
-                ...collapsed,
-                transition: {
-                  ...POPUP_SPRING,
-                  opacity: { duration: 0.1, delay: 0.12 },
-                },
-              }
-            : undefined
-        }
-        transition={{ ...POPUP_SPRING, opacity: { duration: 0.08 } }}
-        className="absolute bg-bg-panel border border-border-primary/50"
-      />
-      <motion.div
-        initial={morph ? { opacity: 0, filter: "blur(6px)" } : false}
-        animate={{
-          opacity: 1,
-          filter: "blur(0px)",
-          transition: { duration: 0.16, ease: "easeOut", delay: 0.07 },
-        }}
-        exit={
-          morph
-            ? {
-                opacity: 0,
-                filter: "blur(6px)",
-                transition: { duration: 0.08, ease: "easeIn" },
-              }
-            : undefined
-        }
-        className="relative p-[16px]"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-const VOLUME_WHEEL_STEP = 0.04;
-const VOLUME_KEY_STEP = 0.05;
-const DEFAULT_VOLUME_RESTORE = 0.7;
-
-const clampVolumeLevel = (level: number) => Math.min(1, Math.max(0, level));
-
-/**
- * Inline Spotify-style horizontal volume control: mute toggle button +
- * draggable/wheel-scrollable horizontal level bar.
- */
-function HorizontalVolumeControl({
-  volumeLevel,
-  isLight,
-  iconButtonClass,
-  onInteract,
-}: {
-  volumeLevel: number;
-  isLight: boolean;
-  iconButtonClass: string;
-  onInteract: () => void;
-}) {
-  const { t } = useTranslation();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const restoreLevelRef = useRef(
-    volumeLevel > 0 ? volumeLevel : DEFAULT_VOLUME_RESTORE,
-  );
-  const [dragLevel, setDragLevel] = useState<number | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
-
-  const effectiveLevel = dragLevel ?? volumeLevel;
-  const percent = Math.round(effectiveLevel * 100);
-  const isActive = isHovered || dragLevel !== null;
-
-  const applyLevel = useCallback((next: number) => {
-    const clamped = clampVolumeLevel(next);
-    if (clamped > 0) restoreLevelRef.current = clamped;
-    playerEngine.setVolume(toVolumeGain(clamped));
-    return clamped;
-  }, []);
-
-  const levelAt = useCallback(
-    (clientX: number) => {
-      const rect = trackRef.current?.getBoundingClientRect();
-      if (!rect || rect.width === 0) return effectiveLevel;
-      return clampVolumeLevel((clientX - rect.left) / rect.width);
-    },
-    [effectiveLevel],
-  );
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onInteract();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragLevel(applyLevel(levelAt(event.clientX)));
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragLevel === null) return;
-    setDragLevel(applyLevel(levelAt(event.clientX)));
-  };
-
-  const handlePointerUp = () => {
-    if (dragLevel === null) return;
-    setDragLevel(null);
-  };
-
-  const handleWheel = (event: React.WheelEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-    applyLevel(
-      effectiveLevel +
-        (event.deltaY < 0 ? VOLUME_WHEEL_STEP : -VOLUME_WHEEL_STEP),
-    );
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? effectiveLevel + VOLUME_KEY_STEP
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? effectiveLevel - VOLUME_KEY_STEP
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? 1
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    applyLevel(next);
-  };
-
-  const toggleMute = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    onInteract();
-    if (effectiveLevel > 0) {
-      restoreLevelRef.current = effectiveLevel;
-      applyLevel(0);
-    } else {
-      applyLevel(restoreLevelRef.current || DEFAULT_VOLUME_RESTORE);
-    }
-  };
-
-  return (
-    <div
-      className="flex items-center gap-[4px]"
-      onWheel={handleWheel}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <button
-        type="button"
-        aria-label="Volume"
-        title={`${t("player.volume") || "Volume"}: ${percent}%`}
-        className={`${iconButtonClass} !w-[28px]`}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={toggleMute}
-      >
-        {effectiveLevel === 0 ? (
-          <VolumeCross size={18} weight="Outline" />
-        ) : effectiveLevel < 0.33 ? (
-          <VolumeSmall size={18} weight="Outline" />
-        ) : (
-          <VolumeLoud size={18} weight="Outline" />
-        )}
-      </button>
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label={t("player.volume") || "Volume"}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onKeyDown={handleKeyDown}
-        className="relative flex h-[20px] w-[80px] items-center cursor-pointer touch-none outline-none"
-      >
-        <motion.div
-          ref={trackRef}
-          initial={false}
-          animate={{
-            scaleY: isActive ? 1.5 : 1,
-            backgroundColor: isActive
-              ? isLight
-                ? "rgba(0, 0, 0, 0.18)"
-                : "rgba(255, 255, 255, 0.34)"
-              : isLight
-                ? "rgba(0, 0, 0, 0.1)"
-                : "rgba(255, 255, 255, 0.18)",
-          }}
-          transition={{
-            type: "spring",
-            stiffness: 400,
-            damping: 30,
-            mass: 0.8,
-          }}
-          className="relative h-[4px] w-full overflow-hidden rounded-full origin-center"
-        >
-          <div
-            className={`absolute inset-0 rounded-full transition-colors duration-200 ${
-              isLight ? "bg-accent-brand-text" : "bg-accent-brand"
-            }`}
-            style={{
-              transform: `translateX(${percent - 100}%)`,
-            }}
-          />
-        </motion.div>
-      </div>
-    </div>
-  );
-}
+import {
+  PlayerPopup,
+  NO_PLACEMENT,
+  POPUP_WIDTH,
+  POPUP_BOTTOM,
+  type PopupPlacement,
+} from "./PlayerPopup";
+import { HorizontalVolumeControl } from "./HorizontalVolumeControl";
 
 function MiniPlayer({
   onQueueOpenChange,
@@ -344,6 +92,7 @@ function MiniPlayer({
   embedded = false,
 }: MiniPlayerProps) {
   const player = usePlayerState();
+  const turn = useTrackTurn();
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme
@@ -362,6 +111,25 @@ function MiniPlayer({
   const [eqOpen, setEqOpen] = useState(false);
   const [eqPopupPlacement, setEqPopupPlacement] =
     useState<PopupPlacement>(NO_PLACEMENT);
+  const outputNear = useOutputNear();
+  const remoteOutput = useRemoteOutput();
+  const { sound, ready: soundReady } = useSound();
+  const speedActive =
+    Math.abs(sound.rate - 1) > 0.001 || Math.abs(sound.pitch) > 0.001;
+  const [outputOpen, setOutputOpen] = useState(false);
+  const [outputPopupPlacement, setOutputPopupPlacement] =
+    useState<PopupPlacement>(NO_PLACEMENT);
+  const outputPopupRef = useRef<HTMLDivElement>(null);
+  const outputToggleRef = useRef<HTMLButtonElement>(null);
+  const outputPillRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!outputNear) setOutputOpen(false);
+  }, [outputNear]);
+  useEffect(() => {
+    if (soundReady) return;
+    setEqOpen(false);
+    setSpeedOpen(false);
+  }, [soundReady]);
   const miniPlayerRootRef = useRef<HTMLDivElement>(null);
   const speedPopupRef = useRef<HTMLDivElement>(null);
   const speedToggleRef = useRef<HTMLButtonElement>(null);
@@ -372,12 +140,7 @@ function MiniPlayer({
   const volumeLevel = toVolumeLevel(player.volume);
   const isLocal = isLocalTrackId(currentTrack?.id);
   const isLiked = useIsTrackLiked(currentTrack?.id);
-  const eqActive = isEqActive(player.isEqEnabled, player.eqGains);
-  const activeTrackOverride = player.currentTrack?.id
-    ? player.trackAudioOverrides?.[player.currentTrack.id]
-    : undefined;
-  const hasTrackEqOverride = Boolean(activeTrackOverride?.eq);
-  const hasTrackSpeedOverride = Boolean(activeTrackOverride?.speedPitch);
+  const eqActive = isEqActive(sound.eq.on, sound.eq.gains);
   const toggleLike = useToggleTrackLike();
 
   const handleLikeToggle = useCallback(() => {
@@ -433,7 +196,6 @@ function MiniPlayer({
     [currentTrack, trackMenuItems.length],
   );
 
-  // off -> all (loop the whole queue/playlist) -> one (loop the track) -> off
   const repeatIcon = useMemo(() => {
     if (player.repeat === "one")
       return <RepeatOne size={18} weight="Outline" />;
@@ -447,9 +209,6 @@ function MiniPlayer({
   const iconButtonClass =
     "inline-flex h-[30px] w-[30px] items-center justify-center rounded-control text-text-secondary transition-colors duration-150 hover:bg-black/[0.05] dark:hover:bg-white/[0.09] hover:text-text-primary active:scale-[0.96] border-none bg-transparent cursor-pointer";
 
-  // measured in the click handler, before the popup mounts: positioning it in an
-  // effect afterwards moved it on its first open, and framer flew the active
-  // preset / tab pills in from the unpositioned spot outside the card
   const popupPlacementFor = (toggle: HTMLElement | null): PopupPlacement => {
     const root = miniPlayerRootRef.current;
     if (!toggle || !root) return NO_PLACEMENT;
@@ -471,6 +230,14 @@ function MiniPlayer({
         height: toggleRect.height,
       },
     };
+  };
+
+  const toggleOutput = (toggle: HTMLElement | null) => {
+    setSpeedOpen(false);
+    setEqOpen(false);
+    onQueueOpenChange?.(false);
+    if (!outputOpen) setOutputPopupPlacement(popupPlacementFor(toggle));
+    setOutputOpen((prev) => !prev);
   };
 
   useEffect(() => {
@@ -495,6 +262,14 @@ function MiniPlayer({
           setEqOpen(false);
         }
       }
+
+      if (
+        outputOpen &&
+        !outputPopupRef.current?.contains(target) &&
+        !outputToggleRef.current?.contains(target) &&
+        !outputPillRef.current?.contains(target)
+      )
+        setOutputOpen(false);
     };
 
     const onDocumentKeyDown = (event: KeyboardEvent) => {
@@ -509,6 +284,11 @@ function MiniPlayer({
           event.stopPropagation();
           setEqOpen(false);
         }
+        if (outputOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOutputOpen(false);
+        }
       }
     };
 
@@ -518,7 +298,7 @@ function MiniPlayer({
       document.removeEventListener("mousedown", onDocumentPointerDown, true);
       document.removeEventListener("keydown", onDocumentKeyDown, true);
     };
-  }, [eqOpen, speedOpen]);
+  }, [eqOpen, outputOpen, speedOpen]);
 
   return (
     <div
@@ -545,6 +325,18 @@ function MiniPlayer({
             placement={eqPopupPlacement}
           >
             <EqualizerPicker />
+          </PlayerPopup>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {outputOpen && outputNear && (
+          <PlayerPopup
+            key="output-popup"
+            popupRef={outputPopupRef}
+            placement={outputPopupPlacement}
+          >
+            <OutputPicker />
           </PlayerPopup>
         )}
       </AnimatePresence>
@@ -590,75 +382,70 @@ function MiniPlayer({
               role="button"
               tabIndex={0}
               aria-label="Open player"
-              className="relative h-[50px] w-[50px] shrink-0 overflow-hidden rounded-[8px] cursor-pointer pointer-events-auto prevent-seek"
+              className="relative h-[50px] w-[50px] shrink-0 cursor-pointer pointer-events-auto prevent-seek"
               onClick={onFullscreenOpen}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <CrossfadeCover url={coverUrl} />
+              <CoverWithOutput>
+                <CrossfadeCover url={coverUrl} turn={turn} />
+              </CoverWithOutput>
             </div>
-            {/* old title and artist leave upwards while the new ones come in
-                from below; both share one grid cell so nothing reflows */}
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] pointer-events-none">
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={player.currentTrack?.id ?? "none"}
-                  className="col-start-1 row-start-1 flex min-w-0 flex-col"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={TEXT_SWAP}
+            <div className="min-w-0 pointer-events-none">
+              <TextRoll
+                id={player.currentTrack?.id ?? "none"}
+                direction={turn}
+                className="flex flex-col"
+              >
+                <p
+                  className="m-0 flex min-w-0 items-center gap-[6px] text-[15px] font-[400] text-text-primary pointer-events-none"
+                  style={{
+                    lineHeight: "17px",
+                    letterSpacing: "0",
+                  }}
                 >
-                  <p
-                    className="m-0 flex min-w-0 items-center gap-[6px] text-[15px] font-[400] text-text-primary pointer-events-none"
-                    style={{
-                      lineHeight: "17px",
-                      letterSpacing: "0",
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Open player"
+                    className="block min-w-0 cursor-pointer pointer-events-auto prevent-seek"
+                    onClick={onFullscreenOpen}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onFullscreenOpen?.();
+                      }
                     }}
                   >
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Open player"
-                      className="block min-w-0 cursor-pointer pointer-events-auto prevent-seek"
-                      onClick={onFullscreenOpen}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onFullscreenOpen?.();
-                        }
-                      }}
-                    >
-                      <ScrollableText text={trackTitle} />
-                    </span>
-                  </p>
-                  <p
-                    className="m-0 mt-[3px] flex min-w-0 items-center gap-[5px] text-body font-[300] text-text-tertiary pointer-events-none"
-                    style={{
-                      lineHeight: "15px",
-                    }}
-                  >
-                    {player.currentTrack?.explicit && (
-                      <ExplicitBadge size="md" className="-translate-y-px" />
-                    )}
-                    {!isLocal && (
-                      <ArtistAvatar
-                        artistId={player.currentTrack?.artistId}
-                        artistList={player.currentTrack?.artistList}
-                        size={15}
-                        className="-translate-y-px"
-                      />
-                    )}
-                    <ArtistLink
-                      name={trackArtists}
+                    <ScrollableText text={trackTitle} />
+                  </span>
+                </p>
+                <p
+                  className="m-0 mt-[3px] flex min-w-0 items-center gap-[5px] text-body font-[300] text-text-tertiary pointer-events-none"
+                  style={{
+                    lineHeight: "15px",
+                  }}
+                >
+                  {player.currentTrack?.explicit && (
+                    <ExplicitBadge size="md" className="-translate-y-px" />
+                  )}
+                  {!isLocal && (
+                    <ArtistAvatar
                       artistId={player.currentTrack?.artistId}
                       artistList={player.currentTrack?.artistList}
-                      plain={isLocal}
-                      className="text-text-tertiary pointer-events-auto"
+                      size={15}
+                      className="-translate-y-px"
                     />
-                  </p>
-                </motion.div>
-              </AnimatePresence>
+                  )}
+                  <ArtistLink
+                    name={trackArtists}
+                    artistId={player.currentTrack?.artistId}
+                    artistList={player.currentTrack?.artistList}
+                    plain={isLocal}
+                    className="text-text-tertiary pointer-events-auto"
+                  />
+                </p>
+              </TextRoll>
             </div>
             {!isLocal && (
               <button
@@ -724,10 +511,6 @@ function MiniPlayer({
                 }}
                 style={{ cursor: "pointer" }}
               >
-                {/* keep the morph icon mounted through the loading state
-                    (spinner overlays it) — swapping it out on "loading" would
-                    remount MorphIcon when the track starts, which skips the
-                    play -> pause morph animation. */}
                 <span className="relative flex h-[16px] w-[16px] items-center justify-center">
                   <span
                     className={`absolute inset-0 flex items-center justify-center ${
@@ -771,7 +554,6 @@ function MiniPlayer({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() =>
                   playerEngine.setRepeat(
-                    // radio has no repeat-all: it refills instead of looping
                     nextRepeatMode(
                       player.repeat,
                       isRadioContext(player.playbackContext),
@@ -819,7 +601,8 @@ function MiniPlayer({
                 type="button"
                 aria-label={t("player.equalizer")}
                 title={t("player.equalizer")}
-                className={`${iconButtonClass} ${
+                disabled={!soundReady}
+                className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
                   eqOpen || eqActive ? activeToggleClass : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -830,13 +613,13 @@ function MiniPlayer({
                     setEqPopupPlacement(popupPlacementFor(eqToggleRef.current));
                   setEqOpen((prev) => !prev);
                 }}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: soundReady ? "pointer" : "not-allowed" }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${eqOpen ? "scale-[1.08]" : ""}`}
                 >
                   <Tuning2 size={18} weight={eqActive ? "Bold" : "Outline"} />
-                  {hasTrackEqOverride && (
+                  {sound.eq.own && (
                     <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
                   )}
                 </span>
@@ -844,14 +627,11 @@ function MiniPlayer({
               <button
                 ref={speedToggleRef}
                 type="button"
-                aria-label="Speed and Pitch"
-                title={`${t("player.speed_pitch")}: x${(player.playbackRate ?? 1).toFixed(2)}`}
-                className={`${iconButtonClass} ${
-                  speedOpen ||
-                  Math.abs((player.playbackRate ?? 1) - 1) > 0.001 ||
-                  Math.abs(player.pitchSemitones ?? 0) > 0.001
-                    ? activeToggleClass
-                    : ""
+                aria-label={t("player.speed_pitch")}
+                disabled={!soundReady}
+                title={`${t("player.speed_pitch")}: x${sound.rate.toFixed(2)}`}
+                className={`${iconButtonClass} disabled:opacity-40 disabled:cursor-not-allowed ${
+                  speedOpen || speedActive ? activeToggleClass : ""
                 }`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => {
@@ -863,21 +643,18 @@ function MiniPlayer({
                     );
                   setSpeedOpen((prev) => !prev);
                 }}
-                style={{ cursor: "pointer" }}
+                style={{
+                  cursor: soundReady ? "pointer" : "not-allowed",
+                }}
               >
                 <span
                   className={`relative ${ICON_POP_CLASS} ${speedOpen ? "scale-[1.08]" : ""}`}
                 >
                   <PlaybackSpeed
                     size={18}
-                    weight={
-                      Math.abs((player.playbackRate ?? 1) - 1) > 0.001 ||
-                      Math.abs(player.pitchSemitones ?? 0) > 0.001
-                        ? "Bold"
-                        : "Outline"
-                    }
+                    weight={speedActive ? "Bold" : "Outline"}
                   />
-                  {hasTrackSpeedOverride && (
+                  {sound.own && (
                     <span className="absolute -right-[2px] -top-[2px] h-[5px] w-[5px] rounded-full bg-accent-primary" />
                   )}
                 </span>
@@ -897,15 +674,74 @@ function MiniPlayer({
               >
                 <Sidebar size={18} weight="Outline" />
               </button>
-              <HorizontalVolumeControl
-                volumeLevel={volumeLevel}
-                isLight={isLight}
-                iconButtonClass={iconButtonClass}
-                onInteract={() => {
-                  setSpeedOpen(false);
-                  setEqOpen(false);
-                }}
-              />
+              {/* as wide as what is in it: the buttons on the left slide over when the sound
+                  moves to another device, so a short device name leaves no hole */}
+              <div className="flex items-center justify-end">
+                <AnimatePresence initial={false}>
+                  {remoteOutput ? (
+                    <motion.div
+                      key="remote"
+                      className="flex justify-end overflow-hidden"
+                      {...OUTPUT_SLIDE}
+                    >
+                      <button
+                        ref={outputPillRef}
+                        type="button"
+                        aria-label={remoteOutput.text}
+                        title={remoteOutput.text}
+                        aria-expanded={outputOpen}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => toggleOutput(outputPillRef.current)}
+                        className="flex h-[30px] max-w-[126px] shrink-0 cursor-pointer items-center rounded-full border-none bg-black/[0.06] px-[11px] text-[13px] font-[500] text-accent-brand-text transition-colors duration-150 hover:bg-black/[0.1] dark:bg-white/[0.1] dark:hover:bg-white/[0.15]"
+                      >
+                        <OutputLabel
+                          kind={remoteOutput.kind}
+                          text={remoteOutput.name}
+                          size={16}
+                        />
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="here"
+                      className="flex items-center justify-end gap-[4px] overflow-hidden"
+                      {...OUTPUT_SLIDE}
+                    >
+                      <AnimatePresence initial={false}>
+                        {outputNear && (
+                          <motion.button
+                            ref={outputToggleRef}
+                            type="button"
+                            initial={{ opacity: 0, scale: 0.6, width: 0 }}
+                            animate={{ opacity: 1, scale: 1, width: 30 }}
+                            exit={{ opacity: 0, scale: 0.6, width: 0 }}
+                            transition={OUTPUT_SPRING}
+                            aria-label={t("player.output.title")}
+                            title={t("player.output.title")}
+                            className={`${iconButtonClass} ${outputOpen ? activeToggleClass : ""}`}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={() =>
+                              toggleOutput(outputToggleRef.current)
+                            }
+                          >
+                            <DeviceIcon size={18} />
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
+                      <HorizontalVolumeControl
+                        compact={outputNear}
+                        volumeLevel={volumeLevel}
+                        isLight={isLight}
+                        iconButtonClass={iconButtonClass}
+                        onInteract={() => {
+                          setSpeedOpen(false);
+                          setEqOpen(false);
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <button
                 type="button"
                 aria-label={t("player.open_player")}

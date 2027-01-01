@@ -5,19 +5,17 @@ export interface SharedTarget {
   id: string;
 }
 
-const OPEN_SHARED_EVENT = "liner:open-shared";
+const sharedListeners = new Set<(target: SharedTarget) => void>();
 
 export function requestOpenShared(target: SharedTarget): void {
-  window.dispatchEvent(
-    new CustomEvent<SharedTarget>(OPEN_SHARED_EVENT, { detail: target }),
-  );
+  for (const listener of sharedListeners) listener(target);
 }
 
 export function onOpenSharedRequest(
   handler: (target: SharedTarget) => void,
 ): () => void {
-  const listener = (event: Event) =>
-    handler((event as CustomEvent<SharedTarget>).detail);
-  window.addEventListener(OPEN_SHARED_EVENT, listener);
-  return () => window.removeEventListener(OPEN_SHARED_EVENT, listener);
+  sharedListeners.add(handler);
+  return () => {
+    sharedListeners.delete(handler);
+  };
 }

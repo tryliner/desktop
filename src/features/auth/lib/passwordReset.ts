@@ -1,5 +1,5 @@
 import { api, ApiError } from "@/shared/api";
-import { getAuthErrorCode } from "../store/authStore";
+import { getAuthErrorCode } from "@/entities/session";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

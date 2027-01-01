@@ -8,13 +8,13 @@ import {
   RightLine,
 } from "@mingcute/react";
 import type { Lyric } from "@braccato/parsers";
-import { useLyricsStore } from "../store/lyricsStore";
+import { useLyricsStore } from "@/shared/lyrics/store/lyricsStore";
 import {
   LyricsProviderIsland,
   useOffsetControlVisible,
 } from "./LyricsProviderIsland";
 import { ReportLyricsDialog, type ReportedTrack } from "./ReportLyricsDialog";
-import { usePlayerStore } from "@/features/player/store/playerStore";
+import { usePlayerStore } from "@/shared/playback/store/playerStore";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import type { LyricsSyncLevel } from "@/shared/contracts/lyrics";

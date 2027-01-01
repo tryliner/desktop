@@ -41,7 +41,7 @@ vi.mock("@/languages", () => ({
   }),
 }));
 
-vi.mock("@/shared/utils/cacheManager", () => ({
+vi.mock("@/shared/storage/manager/cacheManager", () => ({
   formatStorageBytes: (bytes: number) => `${bytes} B`,
 }));
 

@@ -1,33 +1,6 @@
-export { playerRuntime, type PlayerNerdStats } from "./engine/playerRuntime";
-export {
-  playerEngine,
-  type PlayerStatus,
-  type PlayerStatus as PlaybackStatus,
-} from "./engine/playerEngine";
-export { toVolumeGain, toVolumeLevel } from "./engine/volume";
-export {
-  listAudioOutputDevices,
-  supportsAudioOutputSelection,
-  SYSTEM_DEFAULT_DEVICE_ID,
-  type AudioOutputDevice,
-  type AudioOutputSnapshot,
-} from "./engine/audioOutput";
-export {
-  isRadioContext,
-  isWaveContext,
-  nextRepeatMode,
-} from "./engine/radioMode";
-export {
-  usePlayerStore,
-  type AccentVariant,
-  type AudioQuality,
-  type MiniPlayerStyle,
-  type TrackDoubleClickBehavior,
-  type DefaultPlaybackContext,
-  type RepeatMode,
-} from "./store/playerStore";
-export { useHiddenStore } from "./store/hiddenStore";
-export { usePlayerState } from "./hooks/usePlayerState";
+export { playerEngine } from "@/shared/playback/engine/playerEngine";
+export { isWaveContext } from "@/shared/playback/engine/radioMode";
+export { usePlayerStore } from "@/shared/playback/store/playerStore";
 export { useAppIconSync } from "./hooks/useAppIconSync";
 export {
   useSongMenuItems,
@@ -36,19 +9,22 @@ export {
 
 export { default as MiniPlayer, type MiniPlayerProps } from "./ui/MiniPlayer";
 export {
-  FullscreenPlayer,
-  default as PlayerPage,
-  type FullscreenPlayerProps,
-} from "./ui/FullscreenPlayer";
-export { PlayerUiElements } from "./ui/PlayerUiElements";
-export { KawarpWrapper } from "./ui/KawarpWrapper";
-export { default as SongCard, type SongCardProps } from "./ui/SongCard";
-export {
   default as SongCardWithMenu,
   type SongCardWithMenuProps,
 } from "./ui/SongCardWithMenu";
+export { DeviceIcon, OutputLabel, useRemoteOutput } from "./ui/OutputDevice";
+export { EqualizerPicker } from "./ui/EqualizerPicker";
+export { OutputPicker } from "./ui/OutputPicker";
+export {
+  NO_PLACEMENT,
+  PlayerPopup,
+  POPUP_WIDTH,
+  type PopupPlacement,
+} from "./ui/PlayerPopup";
 export { VolumePicker, type VolumePickerProps } from "./ui/VolumePicker";
 export {
   SpeedPitchPicker,
   type SpeedPitchPickerProps,
 } from "./ui/SpeedPitchPicker";
+export { TimelineSlider } from "./ui/TimelineSlider";
+export { formatPlaybackTime } from "./ui/TimelineSlider";

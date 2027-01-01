@@ -1,4 +1,4 @@
-import { getAuthSession } from "./auth-session";
+import { getAuthSession, subscribeAuthSession } from "./auth-session";
 
 export interface EdgeKeyAnswer {
   key: string;
@@ -66,10 +66,10 @@ export function heldEdgeKey(): string | null {
 export function initEdgeKey(fetchEdgeKey: FetchEdgeKey): () => void {
   fetcher = fetchEdgeKey;
   const onAuthChange = () => void refreshEdgeKey();
-  window.addEventListener("auth:changed", onAuthChange);
+  const stopFollowing = subscribeAuthSession(onAuthChange);
   void refreshEdgeKey();
   return () => {
-    window.removeEventListener("auth:changed", onAuthChange);
+    stopFollowing();
     if (timer) clearTimeout(timer);
     timer = null;
     fetcher = null;

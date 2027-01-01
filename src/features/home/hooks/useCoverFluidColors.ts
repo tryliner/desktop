@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadCoverElement } from "@/features/covers/lib/coverArt";
+import { loadCoverElement } from "@/entities/cover/lib/coverArt";
 import {
   extractColorsFromImage,
   DEFAULT_FLUID_COLORS,

@@ -7,6 +7,7 @@ import type {
 import { searchRaw, videoThumbnailCover } from "@/shared/youtube";
 import { cleanSoundCloudMetadata } from "./artistTitle";
 import { evaluateImportedTrack, type MatchDecision } from "./evaluate";
+import { logger } from "@/shared/utils/logger";
 
 export type TrackMatchOutcome =
   | { status: "approved"; track: Track; score: number }
@@ -59,7 +60,7 @@ export async function findCatalogMatch(
     } catch (error) {
       if (signal?.aborted) throw error;
       searchFailed = true;
-      console.warn("[import] catalog search failed", { query, filter, error });
+      logger.warn("import", "catalog search failed", { query, filter, error });
       return [];
     }
   };

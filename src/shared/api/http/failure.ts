@@ -1,10 +1,10 @@
 import {
   isConnectivityFailure,
   isPlaybackPath,
-  recordConnectivityFailure,
   statusOf,
   stripQuery,
-} from "@/features/connectivity";
+} from "./failureKind";
+import { reportRequestFailure } from "./failureSink";
 import { ApiError } from "../apiError";
 
 export interface RequestTrace {
@@ -22,7 +22,7 @@ export function recordFailure(
   status: number,
   code?: string,
 ): void {
-  recordConnectivityFailure({
+  reportRequestFailure({
     method: trace.method,
     path: stripQuery(trace.path),
     status,

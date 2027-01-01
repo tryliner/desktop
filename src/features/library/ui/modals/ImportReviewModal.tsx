@@ -11,9 +11,9 @@ import {
   TimeLine,
 } from "@mingcute/react";
 import Dialog from "@/shared/ui/Dialog";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 import { useImportStore } from "../../store/importStore";
 import {
   api,
@@ -23,7 +23,8 @@ import {
   type ImportReview,
   type ImportReviewDecision,
 } from "@/shared/api";
-import { playerEngine, usePlayerState } from "@/features/player";
+import { playerEngine } from "@/shared/playback/engine/playerEngine";
+import { usePlayerState } from "@/shared/playback/usePlayerState";
 import {
   useToast,
   DialogActions,
@@ -32,7 +33,8 @@ import {
 } from "@/shared/ui";
 import { useTweenedNumber } from "@/shared/hooks";
 import { cn } from "@/shared/lib";
-import { notifyLibraryChanged } from "../../hooks/usePlaylists";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
+import { logger } from "@/shared/utils/logger";
 
 function formatDuration(ms?: number): string {
   if (!ms || ms <= 0) return "";
@@ -118,7 +120,6 @@ export default function ImportReviewModal() {
 
   const listRef = useRef<HTMLDivElement>(null);
 
-  // estimate size with 10px gap matches card height + spacing
   const rowVirtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => listRef.current,
@@ -182,7 +183,9 @@ export default function ImportReviewModal() {
             setLoading(false);
             return;
           }
-        } catch {}
+        } catch (error) {
+          logger.warn("import-review", "load attempt failed:", error);
+        }
         if (attempts < 6) {
           await new Promise((r) => setTimeout(r, 400));
         }
@@ -219,7 +222,7 @@ export default function ImportReviewModal() {
             reviewItems: null,
             approvedTracks: null,
           });
-          notifyLibraryChanged();
+          refreshLibrary();
           close();
         }
       }
@@ -281,7 +284,7 @@ export default function ImportReviewModal() {
         reviewItems: null,
         approvedTracks: null,
       });
-      if (res.finalized) notifyLibraryChanged();
+      if (res.finalized) refreshLibrary();
       close();
     } catch (err) {
       const msg = resolveApiErrorMessage(err, t, "import.status_failed");
@@ -317,7 +320,7 @@ export default function ImportReviewModal() {
         reviewItems: null,
         approvedTracks: null,
       });
-      if (res.finalized) notifyLibraryChanged();
+      if (res.finalized) refreshLibrary();
       close();
     } catch (err) {
       const msg = resolveApiErrorMessage(err, t, "import.status_failed");
@@ -367,7 +370,6 @@ export default function ImportReviewModal() {
       maxWidth={540}
     >
       <div className="flex flex-col gap-[16px] px-[20px] pb-[20px] min-h-0">
-        {/* Header */}
         <div className="flex items-start justify-between gap-[12px]">
           <div className="flex flex-col gap-[4px] min-w-0 flex-1">
             <h2 className="m-0 text-heading font-[500] text-text-primary flex items-center gap-[8px]">
@@ -436,7 +438,6 @@ export default function ImportReviewModal() {
           />
         )}
 
-        {/* Content list */}
         <div
           ref={listRef}
           className="flex-1 min-h-[140px] max-h-[460px] overflow-y-auto overscroll-contain -mx-[8px] px-[8px]"
@@ -488,7 +489,6 @@ export default function ImportReviewModal() {
                       !isApproved && "opacity-60 hover:opacity-100",
                     )}
                   >
-                    {/* Original track row */}
                     <div className="flex items-start justify-between gap-[10px]">
                       <div className="flex flex-col min-w-0 flex-1">
                         <span className="text-body font-[500] text-text-primary truncate">
@@ -505,7 +505,6 @@ export default function ImportReviewModal() {
                         </span>
                       </div>
 
-                      {/* Reason Badge */}
                       <div className="shrink-0">
                         <span
                           className={cn(
@@ -526,7 +525,6 @@ export default function ImportReviewModal() {
                       </div>
                     </div>
 
-                    {/* Proposed candidate */}
                     {proposed ? (
                       (() => {
                         const isThisCurrent = currentTrack?.id === proposed.id;
@@ -555,7 +553,6 @@ export default function ImportReviewModal() {
                                   />
                                 )}
 
-                                {/* Quick Play/Pause overlay */}
                                 <div
                                   className={`absolute inset-0 flex items-center justify-center bg-black/45 text-white transition-opacity duration-150 ${
                                     isThisCurrent
@@ -608,7 +605,6 @@ export default function ImportReviewModal() {
                               </div>
                             </div>
 
-                            {/* Decision: the settings segmented look */}
                             <div className="inline-flex h-[30px] shrink-0 items-center rounded-item bg-fill p-[3px]">
                               {(
                                 [
@@ -677,7 +673,6 @@ export default function ImportReviewModal() {
           )}
         </div>
 
-        {/* Footer actions */}
         <DialogActions className="mt-[4px]">
           <DialogButton type="button" onClick={close} disabled={submitting}>
             {t("common.close")}

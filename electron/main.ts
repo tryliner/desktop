@@ -2,27 +2,22 @@ import {
   app,
   BrowserWindow,
   globalShortcut,
-  shell,
   screen,
-  session,
-  nativeImage,
   powerSaveBlocker,
-  net as electronNet,
 } from "electron";
-import { fetchCoverData } from "./cover-fetch.js";
+import { registerAppIconIpc } from "./app-icon-ipc.js";
+import { registerPlaybackDeviceIpc } from "./playback-device-ipc.js";
+import { installSessionHooks } from "./session-hooks.js";
+import { registerDownloadsIpc } from "./downloads-ipc.js";
+import { registerCacheStorageIpc } from "./cache-storage-ipc.js";
+import { registerCoverIpc } from "./cover-ipc.js";
+import { registerNetDiagnoseIpc } from "./net-diagnose-ipc.js";
+import { registerUpdaterIpc } from "./updater-ipc.js";
+import { killSpawnedChildren } from "./spawn-tracker.js";
 import type { Display, Rectangle } from "electron";
-import { autoUpdater } from "electron-updater";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
-import dns from "node:dns";
-import net from "node:net";
-import tls from "node:tls";
-import https from "node:https";
-import {
-  execFile as nodeExecFile,
-  type ChildProcess,
-} from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   DEEP_LINK_SCHEME,
@@ -30,35 +25,17 @@ import {
   parseDeeplink,
   type DeeplinkTarget,
 } from "./deeplink.js";
-import {
-  MAIN_NET_HOST_RE,
-  MAIN_NET_MAX_HOSTS,
-  MAIN_NET_TRACE_MAX_HOPS,
-  maskIp,
-  parseTraceOutput,
-  type MainNetResult,
-} from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
 import { detectCompositor } from "./compositor/index.js";
 import { createSleepBlocker } from "./sleep-blocker.js";
-import { keepsOwnCors, needsOpenCors, withOpenCors } from "./cors.js";
-import { UPDATES_DISABLED, useChannelData } from "./channel.js";
+import { devProfileArgs, useChannelData } from "./channel.js";
 import {
   applyStorageLocation,
   setupStorageLocation,
 } from "./storage-location.js";
-import {
-  EDGE_REQUEST_URLS,
-  isEdgeUrl,
-  rememberOrigin,
-  setEdgeKey,
-  takeOrigin,
-  watchClearance,
-  withEdgeHeaders,
-} from "./edge-headers.js";
 import { createShutdown } from "./shutdown.js";
 import {
   clampResizeToArea,
@@ -83,49 +60,26 @@ import {
 import { setupNetProbe } from "./netprobe/ipc.js";
 import { registerLocalTrackScheme } from "./local-tracks/protocol.js";
 import { attachZoomControls } from "./zoom.js";
-import {
-  YOUTUBE_REQUEST_URLS,
-  youtubeOriginFor,
-} from "./youtube/request-origin.js";
+import { logger } from "./logger.js";
+import { bestEffort } from "./best-effort.js";
 
-// root error handling for main process
 process.on("uncaughtException", (error) => {
-  console.error("\x1b[41;37m main error \x1b[0m uncaught exception:", error);
+  logger.error("main error", "uncaught exception:", error);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("\x1b[41;37m main error \x1b[0m unhandled rejection:", reason);
+  logger.error("main error", "unhandled rejection:", reason);
 });
 
-function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-/** a node error's code (ENOTFOUND, ECONNRESET…) when it has one, else its message */
-function errorCode(err: unknown): string {
-  const code = (err as NodeJS.ErrnoException | null)?.code;
-  return typeof code === "string" && code ? code : errorText(err);
-}
-
-// gpu & performance switches (keeps cpu low inside vms / budget laptops)
 app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.commandLine.appendSwitch("enable-zero-copy");
 app.commandLine.appendSwitch("ignore-gpu-blocklist");
 app.commandLine.appendSwitch("enable-native-gpu-memory-buffers");
-// grayscale antialiasing instead of coloured subpixel (ClearType-style) text,
-// the soft macOS look; macOS itself has dropped subpixel text already
 if (process.platform !== "darwin") {
   app.commandLine.appendSwitch("disable-lcd-text");
 }
-// forces resilient http/1.1 to prevent chromium err_http2_ping_failed on dropped network frames
 app.commandLine.appendSwitch("disable-http2");
-// one enable-features switch: appending it twice keeps only the last value
 const enabledFeatures: string[] = [];
-// liner never opens a camera, but enumerating audio outputs (output device
-// picker) makes chromium start a separate video capture utility process that
-// then idles at ~60 MB for the whole session. hosted in the browser process it
-// costs a few MB instead. windows only: that is where it was measured, and
-// chromium ran it in-process there for years
 if (process.platform === "win32") {
   enabledFeatures.push("RunVideoCaptureServiceInBrowserProcess");
 }
@@ -176,17 +130,6 @@ function mainWindowSnapshot(): WindowSnapshot | null {
     maximized: mainWindow.isMaximized(),
   };
 }
-
-// every helper process we spawn (tracert, icon cache refresh, ...) is tracked so
-// quitting can kill whatever is still running instead of leaving orphans behind
-const spawnedChildren = new Set<ChildProcess>();
-const execFile = ((...args: Parameters<typeof nodeExecFile>) => {
-  const child = nodeExecFile(...args);
-  spawnedChildren.add(child);
-  child.once("exit", () => spawnedChildren.delete(child));
-  child.once("error", () => spawnedChildren.delete(child));
-  return child;
-}) as typeof nodeExecFile;
 
 let fullscreenReturn: { bounds: Rectangle; maximized: boolean } | null = null;
 let windowFullscreen: {
@@ -280,14 +223,11 @@ function unmaximizeWindow() {
   syncResizable();
 }
 
-// single owner of "the app is going away": releases the overlay, shortcuts,
-// helper processes and every window, then quits and force-exits if that stalls
 const shutdown = createShutdown({
   cleanup: [
     () => touchBarManager?.unregisterShortcut(),
     () => overlayManager?.dispose(),
     () => {
-      // drop the discord ipc socket so presence clears and nothing keeps the process alive
       discordRpcManager?.destroy();
       discordRpcManager = null;
     },
@@ -296,17 +236,9 @@ const shutdown = createShutdown({
       poTokenService = null;
     },
     () => globalShortcut.unregisterAll(),
-    () => {
-      for (const child of spawnedChildren) {
-        try {
-          child.kill();
-        } catch {}
-      }
-      spawnedChildren.clear();
-    },
+    () => killSpawnedChildren(),
     () => windowStateStore?.flush(mainWindowSnapshot),
     () => {
-      // destroy() skips close handlers, so a hidden or stuck window cannot veto the quit
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) win.destroy();
       }
@@ -317,9 +249,6 @@ const shutdown = createShutdown({
   watchdogMs: 4000,
 });
 
-// liner:// deeplink support (share links bounce here from link.tryliner.fun)
-
-// cold-start url arrives before the window exists, stash it until renderer is ready
 let pendingDeeplink: DeeplinkTarget | null = findDeeplinkArg(process.argv)
   ? parseDeeplink(findDeeplinkArg(process.argv)!)
   : null;
@@ -363,8 +292,6 @@ function createWindow() {
     }),
     minWidth: MIN_WINDOW_WIDTH,
     minHeight: MIN_WINDOW_HEIGHT,
-    // macos only reveals the menu bar on hover in native fullscreen for titled windows,
-    // so keep the native frame there with its title bar and traffic lights hidden
     ...(process.platform === "darwin"
       ? { titleBarStyle: "hidden" as const }
       : { frame: false }),
@@ -377,21 +304,17 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
-      // the preload only needs electron's sandbox-safe modules (contextBridge, ipcRenderer,
-      // webUtils) and process.env/platform; the hidden youtube worker runs it sandboxed too
       sandbox: true,
       devTools: !app.isPackaged,
-      backgroundThrottling: false, // keeps audio timer and playback ticks running when app is in background or another workspace
+      backgroundThrottling: false,
       webSecurity: true,
     },
   });
 
-  // the custom window controls replace the native traffic lights
   if (process.platform === "darwin")
     mainWindow.setWindowButtonVisibility(false);
   mainWindow.on("focus", () => poTokenService?.warm());
 
-  // sync window state changes to renderer
   const broadcastWindowState = () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.send("window:state-changed", {
@@ -403,8 +326,6 @@ function createWindow() {
 
   notifyWindowState = broadcastWindowState;
 
-  // no edge resizing while maximized / fullscreen: the top edge would otherwise show the
-  // resize cursor and grabbing it to drag the window down resizes it instead
   const onMaximizeStateChanged = () => {
     syncResizable();
     broadcastWindowState();
@@ -422,7 +343,6 @@ function createWindow() {
       mainWindow?.setWindowButtonVisibility(false),
     );
   }
-  // transparent windows "maximize" by filling the work area, so catch it on resize too
   mainWindow.on("resize", syncResizable);
 
   const fitMinimumToDisplay = () => {
@@ -498,38 +418,36 @@ function createWindow() {
   confineToApp(mainWindow.webContents);
 
   mainWindow.webContents.on("render-process-gone", (_event, details) => {
-    console.error(
-      `\x1b[41;37m crash \x1b[0m renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode})`,
+    logger.error(
+      "crash",
+      `renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode})`,
     );
   });
 
   mainWindow.webContents.on("unresponsive", () => {
-    console.warn(
-      "\x1b[43;30m window \x1b[0m window is temporarily unresponsive",
-    );
+    logger.warn("window", "window is temporarily unresponsive");
   });
 
   mainWindow.webContents.on("responsive", () => {
-    console.log("\x1b[42;30m window \x1b[0m window became responsive");
+    logger.info("window", "window became responsive");
   });
 
   mainWindow.webContents.on("console-message", (_event, level, message) => {
-    // clean devtools format directives for terminal readability
     const cleanMsg = message.replace(/%c/g, "").trim();
     if (!app.isPackaged) {
-      try {
+      bestEffort(() => {
         fs.appendFileSync(
           path.join(process.cwd(), "renderer.log"),
           `[${level}] ${cleanMsg}\n`,
         );
-      } catch {}
+      });
     }
     if (level >= 3) {
-      console.error(`\x1b[41;37m renderer error \x1b[0m ${cleanMsg}`);
+      logger.error("renderer error", `${cleanMsg}`);
     } else if (level === 2) {
-      console.warn(`\x1b[43;30m renderer warn \x1b[0m ${cleanMsg}`);
+      logger.warn("renderer warn", `${cleanMsg}`);
     } else if (process.env.VITE_DEV_SERVER_URL) {
-      console.log(`\x1b[44;37m renderer \x1b[0m ${cleanMsg}`);
+      logger.info("renderer", `${cleanMsg}`);
     }
   });
 
@@ -579,10 +497,8 @@ function createWindow() {
     poTokenService?.destroy();
     mainWindow = null;
     if (process.platform === "darwin") {
-      // macOS keeps the app alive without windows; the overlay can be rebuilt on activate
       overlayManager?.destroy();
     } else {
-      // closing the main window (title bar button, taskbar, alt+f4) ends the whole app
       shutdown.quit();
     }
   });
@@ -596,21 +512,17 @@ function createWindow() {
 useChannelData(app);
 applyStorageLocation();
 
-// Single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
-  console.warn(
-    "\n\x1b[33m[Liner]\x1b[0m Another instance of Liner is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Liner application first.\n",
+  logger.warn(
+    "Liner",
+    "another instance of Liner is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Liner application first.",
   );
   app.quit();
 } else {
   app.on("second-instance", (_event, argv) => {
-    // running instance gets here when xdg-open / os launches liner:// again
     const raw = findDeeplinkArg(argv);
     if (shutdown.isQuitting()) {
-      // this process is on its way out and can no longer show a window; the new
-      // launch already handed over to us and exited, so start a fresh instance
-      // once we are gone instead of swallowing the launch
       app.relaunch({
         args: process.argv.slice(1).filter((a) => !a.startsWith("--inspect")),
       });
@@ -627,18 +539,16 @@ if (!gotTheLock) {
     if (raw) deliverDeeplink(parseDeeplink(raw));
   });
 
-  // macos cold-start / running deeplink delivery
   app.on("open-url", (event, url) => {
     event.preventDefault();
     deliverDeeplink(parseDeeplink(url));
   });
 
   app.whenReady().then(() => {
-    // register liner:// so browsers / xdg-open route share links to us
-    // (on linux the packaged .desktop carries the mime handler too)
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
         path.resolve(process.argv[1]!),
+        ...devProfileArgs(),
       ]);
     } else {
       app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
@@ -688,7 +598,6 @@ if (!gotTheLock) {
       overlayManager?.noteMainPresence();
       poTokenService?.warm();
     });
-    // pointer reached the window controls: build the overlay before a minimize
     onTrusted("overlay:warm", (event) => {
       if (event.sender !== mainWindow?.webContents) return;
       overlayManager?.warmForMinimize();
@@ -700,16 +609,13 @@ if (!gotTheLock) {
       process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland"),
     );
 
-    // window controls
     handleTrusted("window:minimize", () => {
-      // cannot minimize a native fullscreen window or under hyprland tiling wm
       if (!mainWindow || mainWindow.isFullScreen() || isHyprland) return;
       mainWindow.minimize();
     });
 
     handleTrusted("window:toggle-maximize", () => {
       if (!mainWindow) return;
-      // on macos, frameless windows enter native fullscreen mode
       if (process.platform === "darwin") {
         mainWindow.setFullScreen(!mainWindow.isFullScreen());
       } else {
@@ -756,464 +662,18 @@ if (!gotTheLock) {
       return app.getVersion();
     });
 
-    let lastIconBytes: Buffer | null = null;
-    // serialize fs work on the icon theme so rapid accent switches cannot
-    // leave an install and a remove interleaved
-    let linuxIconTask: Promise<void> = Promise.resolve();
+    registerAppIconIpc(() => mainWindow);
 
-    // linux dash/taskbar/launcher icons come from the freedesktop icon theme,
-    // not from the window (wayland has no window-icon protocol at all, and
-    // gnome ignores _NET_WM_ICON), so persist the rendered branding icon into
-    // the user-level hicolor theme and refresh caches best-effort.
-    //
-    // sizes mirror every one the .deb ships in /usr/share/icons/hicolor so the
-    // dock keeps exact-match resolution across the whole range (an
-    // exact 48px hit beats a themed lookup into our 512px icon).
-    const HICON_SIZES = [16, 32, 48, 64, 128, 256, 512] as const;
+    registerPlaybackDeviceIpc();
 
-    const linuxDataHome = () =>
-      process.env.XDG_DATA_HOME && path.isAbsolute(process.env.XDG_DATA_HOME)
-        ? process.env.XDG_DATA_HOME
-        : path.join(os.homedir(), ".local", "share");
+    installSessionHooks();
 
-    const appIconPaths = (iconName: string) =>
-      HICON_SIZES.map((size) => {
-        const dir = path.join(
-          linuxDataHome(),
-          "icons",
-          "hicolor",
-          `${size}x${size}`,
-          "apps",
-        );
-        return { size, dir, file: path.join(dir, `${iconName}.png`) };
-      });
+    registerDownloadsIpc();
 
-    const refreshLinuxIconCaches = () => {
-      const dataHome = linuxDataHome();
-      const tryOnce = (cmd: string, args: string[]) => {
-        try {
-          // missing binaries (and their output) are ignored quietly
-          execFile(cmd, args, { timeout: 5000 }, () => {});
-        } catch {}
-      };
-      // gtk's icon cache is the only one our injected files affect;
-      // update-desktop-database rebuilds the MIME cache and never touches
-      // icons
-      tryOnce("gtk-update-icon-cache", [
-        "-f",
-        "-t",
-        path.join(dataHome, "icons", "hicolor"),
-      ]);
-    };
+    registerCacheStorageIpc();
 
-    // electron-builder writes `desktopName` into the packaged package.json
-    // (syncDesktopName) and uses it for /usr/share/applications/<name>.desktop
-    // and the Icon= key; app.getDesktopFileName() doesn't exist in this
-    // Electron, so read the field Electron would.
-    const resolveLinuxDesktopIconName = async (): Promise<string> => {
-      try {
-        const raw = await fs.promises.readFile(
-          path.join(app.getAppPath(), "package.json"),
-          "utf8",
-        );
-        const desktopName = JSON.parse(raw)?.desktopName as unknown;
-        if (typeof desktopName === "string" && desktopName.trim()) {
-          return desktopName.trim();
-        }
-      } catch {}
-      return "liner";
-    };
-
-    const installLinuxAppIcon = async (iconName: string, png: Buffer) => {
-      const source = nativeImage.createFromBuffer(png);
-      if (source.isEmpty()) return;
-      for (const { size, dir, file } of appIconPaths(iconName)) {
-        await fs.promises.mkdir(dir, { recursive: true });
-        // the incoming bitmap IS 512px; keep its exact bytes there and
-        // downscale for every other directory in the theme
-        if (size === 512) {
-          await fs.promises.writeFile(file, png);
-        } else {
-          await fs.promises.writeFile(
-            file,
-            source
-              .resize({ width: size, height: size, quality: "best" })
-              .toPNG(),
-          );
-        }
-      }
-      refreshLinuxIconCaches();
-    };
-
-    const removeLinuxAppIcon = async (iconName: string) => {
-      let removedAny = false;
-      for (const { file } of appIconPaths(iconName)) {
-        try {
-          // only real removals (and the cache refresh) matter; force keeps
-          // an already-missing file silent
-          await fs.promises.access(file);
-          removedAny = true;
-          await fs.promises.rm(file, { force: true });
-        } catch {}
-      }
-      if (removedAny) refreshLinuxIconCaches();
-    };
-
-    handleTrusted(
-      "app:set-icon",
-      async (_event, dataUrl: string, options?: { isDefault?: boolean }) => {
-        if (!mainWindow || !dataUrl) return;
-        try {
-          const icon = nativeImage.createFromDataURL(dataUrl);
-          if (!icon.isEmpty()) {
-            mainWindow.setIcon(icon);
-            // macos: only override the dock for a non-stock icon. a runtime
-            // bitmap replaces the bundle icon, so the system can no longer
-            // apply its dark/tinted/clear icon styles (macOS 26+) and the dock
-            // tile falls back to the plain full-colour image.
-            if (
-              process.platform === "darwin" &&
-              app.dock &&
-              !options?.isDefault
-            ) {
-              app.dock.setIcon(icon);
-            }
-            // linux: apply to the icon dash/taskbar actually shows. only in the
-            // packaged app so dev runs do not pollute the user's icon theme.
-            if (process.platform === "linux" && app.isPackaged) {
-              const png = /^data:image\/png;base64,(.+)$/.exec(dataUrl)?.[1];
-              if (png) {
-                const bytes = Buffer.from(png, "base64");
-                // chain onto the previous icon task so a fast accent switch
-                // (e.g. spotify then default) cannot interleave install/remove
-                const runIconTask = async () => {
-                  try {
-                    if (options?.isDefault) {
-                      // branding back to stock: drop the injected icon and let the
-                      // packaged system icon win again
-                      lastIconBytes = null;
-                      await removeLinuxAppIcon(
-                        await resolveLinuxDesktopIconName(),
-                      );
-                    } else if (!lastIconBytes || !lastIconBytes.equals(bytes)) {
-                      lastIconBytes = bytes;
-                      await installLinuxAppIcon(
-                        await resolveLinuxDesktopIconName(),
-                        bytes,
-                      );
-                    }
-                  } catch (err) {
-                    console.error(
-                      "\x1b[41;37m icon \x1b[0m set-icon error:",
-                      err,
-                    );
-                  }
-                };
-                linuxIconTask = linuxIconTask.then(runIconTask);
-              }
-            }
-          }
-        } catch (err) {
-          console.error("\x1b[41;37m icon \x1b[0m set-icon error:", err);
-        }
-      },
-    );
-
-    watchClearance(session.defaultSession);
-    session.defaultSession.webRequest.onBeforeSendHeaders(
-      {
-        urls: [
-          ...YOUTUBE_REQUEST_URLS,
-          "*://api.music.apple.com/*",
-          "*://amp-api.music.apple.com/*",
-          ...EDGE_REQUEST_URLS,
-        ],
-      },
-      (details, callback) => {
-        if (isEdgeUrl(details.url)) {
-          rememberOrigin(details.id, details.requestHeaders);
-          callback({ requestHeaders: withEdgeHeaders(details.requestHeaders) });
-          return;
-        }
-        const requestHeaders: Record<string, string> = {};
-        let userAgentOverride: string | undefined;
-        for (const [name, value] of Object.entries(details.requestHeaders)) {
-          const lower = name.toLowerCase();
-          if (lower === "x-liner-user-agent") {
-            userAgentOverride = value;
-          } else if (lower !== "origin" && lower !== "referer") {
-            requestHeaders[name] = value;
-          }
-        }
-        const origin = details.url.includes("music.apple.com/")
-          ? "https://music.apple.com"
-          : youtubeOriginFor(details.url);
-        requestHeaders["Origin"] = origin;
-        requestHeaders["Referer"] = `${origin}/`;
-        if (userAgentOverride) {
-          for (const name of Object.keys(requestHeaders)) {
-            if (name.toLowerCase() === "user-agent")
-              delete requestHeaders[name];
-          }
-          requestHeaders["User-Agent"] = userAgentOverride;
-        }
-        callback({ requestHeaders });
-      },
-    );
-
-    // other hosts keep their own cors headers. dev builds also talk to a
-    // local api (see .env.example)
-    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-      const cors = needsOpenCors(details.url, !app.isPackaged)
-        ? withOpenCors(
-            details.responseHeaders,
-            details.method,
-            keepsOwnCors(details.url, !app.isPackaged),
-            isEdgeUrl(details.url)
-              ? takeOrigin(
-                  details.id,
-                  details.referrer || details.webContents?.getURL(),
-                )
-              : undefined,
-          )
-        : {};
-      callback(cors);
-    });
-
-    let lastSavedExportPath: string | null = null;
-
-    session.defaultSession.on("will-download", (_event, item) => {
-      item.once("done", (_e, state) => {
-        if (state === "completed") {
-          lastSavedExportPath = item.getSavePath();
-        }
-      });
-    });
-
-    const revealExportOrDownloads = async () => {
-      try {
-        if (lastSavedExportPath && fs.existsSync(lastSavedExportPath)) {
-          shell.showItemInFolder(lastSavedExportPath);
-          return true;
-        }
-        const error = await shell.openPath(app.getPath("downloads"));
-        return error === "";
-      } catch (err) {
-        console.error(
-          "\x1b[41;37m shell \x1b[0m open-export-folder error:",
-          err,
-        );
-        return false;
-      }
-    };
-
-    handleTrusted("shell:open-downloads", () => revealExportOrDownloads());
-
-    handleTrusted("shell:open-export-folder", () => revealExportOrDownloads());
-
-    // locates provider path where cache is collected
-    const getCacheDirectory = () => {
-      const userData = app.getPath("sessionData");
-      const subCache = path.join(userData, "Cache");
-      if (fs.existsSync(subCache)) return subCache;
-      return userData;
-    };
-
-    // recursively sums folder size in bytes safely
-    const getDirectorySizeSafe = async (dirPath: string): Promise<number> => {
-      let total = 0;
-      try {
-        if (!fs.existsSync(dirPath)) return 0;
-        const entries = await fs.promises.readdir(dirPath, {
-          withFileTypes: true,
-        });
-        for (const entry of entries) {
-          const full = path.join(dirPath, entry.name);
-          if (entry.isDirectory()) {
-            total += await getDirectorySizeSafe(full);
-          } else if (entry.isFile()) {
-            const s = await fs.promises.stat(full);
-            total += s.size;
-          }
-        }
-      } catch {}
-      return total;
-    };
-
-    // recursively deletes all files and subdirectories inside dirPath safely
-    const clearDirectoryContentsSafe = async (
-      dirPath: string,
-    ): Promise<void> => {
-      try {
-        if (!fs.existsSync(dirPath)) return;
-        const entries = await fs.promises.readdir(dirPath, {
-          withFileTypes: true,
-        });
-        for (const entry of entries) {
-          const full = path.join(dirPath, entry.name);
-          try {
-            await fs.promises.rm(full, { recursive: true, force: true });
-          } catch {}
-        }
-      } catch {}
-    };
-
-    // recursively clears all *.indexeddb.blob directories within IndexedDB folder
-    const clearIndexedDbBlobsSafe = async (idbDir: string): Promise<void> => {
-      try {
-        if (!fs.existsSync(idbDir)) return;
-        const entries = await fs.promises.readdir(idbDir, {
-          withFileTypes: true,
-        });
-        for (const entry of entries) {
-          if (entry.isDirectory() && entry.name.endsWith(".indexeddb.blob")) {
-            await clearDirectoryContentsSafe(path.join(idbDir, entry.name));
-            try {
-              await fs.promises.rm(path.join(idbDir, entry.name), {
-                recursive: true,
-                force: true,
-              });
-            } catch {}
-          }
-        }
-      } catch {}
-    };
-
-    handleTrusted("storage:get-cache-stats", async () => {
-      try {
-        const userData = app.getPath("sessionData");
-        const cachePath = getCacheDirectory();
-
-        const [
-          sessionCache,
-          diskHttpCache,
-          diskCodeCache,
-          swCache,
-          idbCache,
-          lsCache,
-          blobCache,
-        ] = await Promise.all([
-          session.defaultSession.getCacheSize().catch(() => 0),
-          getDirectorySizeSafe(path.join(userData, "Cache")),
-          getDirectorySizeSafe(path.join(userData, "Code Cache")),
-          getDirectorySizeSafe(path.join(userData, "Service Worker")),
-          getDirectorySizeSafe(path.join(userData, "IndexedDB")),
-          getDirectorySizeSafe(path.join(userData, "Local Storage")),
-          getDirectorySizeSafe(path.join(userData, "blob_storage")),
-        ]);
-
-        const httpCacheSize = Math.max(sessionCache, diskHttpCache);
-
-        return {
-          cacheSize: httpCacheSize + diskCodeCache,
-          httpCacheSize,
-          codeCacheSize: diskCodeCache,
-          serviceWorkerSize: swCache,
-          indexedDbSize: idbCache,
-          localStorageSize: lsCache,
-          blobStorageSize: blobCache,
-          cachePath,
-        };
-      } catch (err) {
-        console.error(
-          "\x1b[41;37m storage \x1b[0m get-cache-stats error:",
-          err,
-        );
-        return {
-          cacheSize: 0,
-          httpCacheSize: 0,
-          codeCacheSize: 0,
-          serviceWorkerSize: 0,
-          indexedDbSize: 0,
-          localStorageSize: 0,
-          blobStorageSize: 0,
-          cachePath: app.getPath("sessionData"),
-        };
-      }
-    });
-
-    handleTrusted("shell:open-cache-folder", async () => {
-      try {
-        const cachePath = getCacheDirectory();
-        await shell.openPath(cachePath);
-        return true;
-      } catch (err) {
-        console.error(
-          "\x1b[41;37m shell \x1b[0m open-cache-folder error:",
-          err,
-        );
-        return false;
-      }
-    });
-
-    handleTrusted("storage:clear-covers-cache", async () => {
-      try {
-        await session.defaultSession.clearStorageData({
-          storages: ["serviceworkers", "cachestorage"],
-        });
-        const userData = app.getPath("sessionData");
-        await clearDirectoryContentsSafe(path.join(userData, "Service Worker"));
-        return true;
-      } catch (err) {
-        console.error(
-          "\x1b[41;37m storage \x1b[0m clear-covers-cache error:",
-          err,
-        );
-        return false;
-      }
-    });
-
-    handleTrusted(
-      "storage:clear-audio-cache",
-      async (_event, clearEntireDb?: boolean) => {
-        try {
-          const userData = app.getPath("sessionData");
-          if (clearEntireDb) {
-            await session.defaultSession
-              .clearStorageData({
-                storages: ["indexdb"],
-              })
-              .catch(() => {});
-          }
-          await clearIndexedDbBlobsSafe(path.join(userData, "IndexedDB"));
-          await clearDirectoryContentsSafe(path.join(userData, "blob_storage"));
-          await session.defaultSession.clearCache().catch(() => {});
-          return true;
-        } catch (err) {
-          console.error(
-            "\x1b[41;37m storage \x1b[0m clear-audio-cache error:",
-            err,
-          );
-          return false;
-        }
-      },
-    );
-
-    // clears chromium http and v8 code cache
-    handleTrusted("storage:clear-http-cache", async () => {
-      try {
-        await session.defaultSession.clearCache();
-        await session.defaultSession.clearCodeCaches({});
-        const userData = app.getPath("sessionData");
-        await clearDirectoryContentsSafe(path.join(userData, "Cache"));
-        await clearDirectoryContentsSafe(path.join(userData, "Code Cache"));
-        return true;
-      } catch (err) {
-        console.error(
-          "\x1b[41;37m storage \x1b[0m clear-http-cache error:",
-          err,
-        );
-        return false;
-      }
-    });
-
-    // manual window move for windows/macos, anchored on the system cursor.
-    // linux uses css app-region instead (see useWindowDrag): wayland ignores setPosition.
-    // moves go through setBounds with the size locked at drag start: setPosition
-    // on scaled / mixed-dpi windows displays rounds the size and grows the window
-    // (see window-drag.ts)
     let dragStartCursor: { x: number; y: number } | null = null;
-    let dragging = false; // between the renderer's drag-start and drag-end
+    let dragging = false;
     let dragStartBounds: {
       x: number;
       y: number;
@@ -1227,15 +687,12 @@ if (!gotTheLock) {
       dragStartBounds = mainWindow.getBounds();
     };
 
-    // drag-to-top snap (windows only). the custom drag bypasses aero snap, so we
-    // mirror it: touching the top edge arms it, dropping there maximizes instantly.
-    // a windows 11 exclusive (elsewhere dragging to the top just moves the window)
     const winBuild =
       process.platform === "win32"
         ? Number(os.release().split(".")[2] ?? 0)
         : 0;
     const snapEnabled = winBuild >= 22000;
-    const SNAP_RELEASE_PX = 24; // armed snap holds until the cursor is this far below the edge
+    const SNAP_RELEASE_PX = 24;
     let snapArmed = false;
     let snapDisplay: Display | null = null;
     const armSnap = (display: Display) => {
@@ -1263,8 +720,6 @@ if (!gotTheLock) {
       snapDisplay = null;
       const area = display.workArea;
       const from = mainWindow.getBounds();
-      // park the window inside the target display first (same size, no resize) so
-      // electron maximizes onto the display under the cursor
       const parked = {
         ...from,
         x:
@@ -1284,8 +739,6 @@ if (!gotTheLock) {
 
     const trackSnap = (cursor: { x: number; y: number }) => {
       const display = screen.getDisplayNearestPoint(cursor);
-      // arms on the very top edge; once armed it holds until the cursor clearly
-      // leaves (like windows), so a small wobble doesn't flicker it away
       const holding =
         snapArmed &&
         snapDisplay?.id === display.id &&
@@ -1297,8 +750,6 @@ if (!gotTheLock) {
       }
     };
 
-    // dragging a maximized window out: restore it under the cursor instead of
-    // jumping back to wherever it was before maximize (instant, like windows)
     const restoreForDrag = () => {
       if (!mainWindow) return;
       const maximized = mainWindow.getBounds();
@@ -1316,7 +767,6 @@ if (!gotTheLock) {
         targetUnderCursor(restoredSize ?? mainWindow.getBounds()),
       );
       syncResizable();
-      // the drag continues from where the window landed
       if (dragging) beginDrag();
     };
 
@@ -1394,11 +844,7 @@ if (!gotTheLock) {
       if (snapEnabled) trackSnap(cursor);
     });
 
-    handleTrusted("covers:fetch-local", (_event, url: unknown) =>
-      fetchCoverData(url, (target, init) => electronNet.fetch(target, init)),
-    );
-
-    onTrusted("edge:set-key", (_event, key: unknown) => setEdgeKey(key));
+    registerCoverIpc();
 
     const authSessions = registerAuthSessionIpc();
     overlayManager?.bindAuthSource(
@@ -1408,411 +854,9 @@ if (!gotTheLock) {
 
     createWindow();
 
-    // offline-dump diagnostics: real dns + tcp from the user machine.
-    // hosts come from the renderer but are re-validated here.
-    handleTrusted(
-      "net:diagnose",
-      async (_event, hosts: unknown): Promise<MainNetResult> => {
-        const list = (
-          Array.isArray(hosts)
-            ? hosts.filter(
-                (h): h is string =>
-                  typeof h === "string" && MAIN_NET_HOST_RE.test(h),
-              )
-            : []
-        ).slice(0, MAIN_NET_MAX_HOSTS);
+    registerNetDiagnoseIpc();
 
-        const timed = async <T>(
-          fn: () => Promise<T>,
-        ): Promise<{ ok: boolean; ms: number; value?: T; error?: string }> => {
-          const start = Date.now();
-          try {
-            return { ok: true, ms: Date.now() - start, value: await fn() };
-          } catch (err) {
-            return {
-              ok: false,
-              ms: Date.now() - start,
-              error: errorCode(err).slice(0, 120),
-            };
-          }
-        };
-
-        const dnsChecks = await Promise.all(
-          list.map(async (host) => {
-            const r = await timed(() => dns.promises.lookup(host));
-            return {
-              host,
-              ok: r.ok,
-              ...(r.value ? { addresses: [r.value.address] } : {}),
-              ms: r.ms,
-              ...(!r.ok ? { error: r.error } : {}),
-            };
-          }),
-        );
-
-        const tcpChecks = await Promise.all(
-          list.map(
-            (host) =>
-              new Promise<{
-                host: string;
-                port: number;
-                ok: boolean;
-                ms: number;
-                error?: string;
-              }>((resolve) => {
-                const start = Date.now();
-                const done = (ok: boolean, error?: string) =>
-                  resolve({
-                    host,
-                    port: 443,
-                    ok,
-                    ms: Date.now() - start,
-                    ...(error ? { error } : {}),
-                  });
-                const sock = new net.Socket();
-                sock.setTimeout(5000);
-                sock.once("connect", () => {
-                  sock.destroy();
-                  done(true);
-                });
-                sock.once("timeout", () => {
-                  sock.destroy();
-                  done(false, "timed out");
-                });
-                sock.once("error", (err) => {
-                  sock.destroy();
-                  done(false, errorCode(err).slice(0, 120));
-                });
-                sock.connect(443, host);
-              }),
-          ),
-        );
-
-        // tls handshake with verification off on purpose: a portal or proxy
-        // still answers, and its (untrusted) cert + failed authorized flag
-        // is exactly the evidence support needs.
-        type TlsCheck = {
-          host: string;
-          ok: boolean;
-          protocol?: string;
-          authorized?: boolean;
-          subject?: string;
-          issuer?: string;
-          ms: number;
-          error?: string;
-        };
-        const tlsChecks = await Promise.all(
-          list.map(
-            (host) =>
-              new Promise<TlsCheck>((resolve) => {
-                const start = Date.now();
-                const done = (patch: Omit<TlsCheck, "host" | "ms">) =>
-                  resolve({ host, ms: Date.now() - start, ...patch });
-                let sock: tls.TLSSocket;
-                try {
-                  sock = tls.connect(
-                    {
-                      host,
-                      port: 443,
-                      servername: host,
-                      rejectUnauthorized: false,
-                      timeout: 5000,
-                    },
-                    () => {
-                      // an empty object when the server sent no certificate
-                      const cert: Partial<tls.PeerCertificate> =
-                        sock.getPeerCertificate();
-                      // a field with several values comes as an array
-                      const one = (value: string | string[] | undefined) =>
-                        Array.isArray(value) ? value.join(", ") : value;
-                      const subject =
-                        one(cert.subject?.CN) ||
-                        JSON.stringify(cert.subject || {}).slice(0, 120) ||
-                        undefined;
-                      const issuer =
-                        one(cert.issuer?.O) ||
-                        one(cert.issuer?.CN) ||
-                        JSON.stringify(cert.issuer || {}).slice(0, 120) ||
-                        undefined;
-                      const protocol = sock.getProtocol() || undefined;
-                      const authorized = sock.authorized;
-                      sock.destroy();
-                      done({
-                        ok: true,
-                        protocol,
-                        authorized,
-                        ...(subject ? { subject } : {}),
-                        ...(issuer ? { issuer } : {}),
-                      });
-                    },
-                  );
-                } catch (err) {
-                  done({ ok: false, error: errorText(err).slice(0, 120) });
-                  return;
-                }
-                sock!.once("error", (err) => {
-                  sock.destroy();
-                  done({ ok: false, error: errorCode(err).slice(0, 120) });
-                });
-                sock!.once("timeout", () => {
-                  sock.destroy();
-                  done({ ok: false, error: "timed out" });
-                });
-              }),
-          ),
-        );
-
-        // control endpoints outside our infra: if these pass but ours fail,
-        // the break is past the user's lan, not on their machine.
-        type ControlCheck = {
-          name: string;
-          ok: boolean;
-          status?: number;
-          detail?: string;
-          ms: number;
-          error?: string;
-        };
-        const fetchControl = (
-          name: string,
-          url: string,
-          pick?: (body: string) => string | undefined,
-        ): Promise<ControlCheck> =>
-          new Promise((resolve) => {
-            const start = Date.now();
-            const done = (patch: Omit<ControlCheck, "name" | "ms">) =>
-              resolve({ name, ms: Date.now() - start, ...patch });
-            let req: ReturnType<typeof https.get>;
-            try {
-              req = https.get(
-                url,
-                {
-                  timeout: 6000,
-                  headers: { "user-agent": "liner-connectivity/1.0" },
-                },
-                (res) => {
-                  let body = "";
-                  res.on("data", (chunk) => {
-                    if (body.length < 2048)
-                      body += chunk.toString().slice(0, 2048 - body.length);
-                  });
-                  res.on("end", () => {
-                    const detail = pick?.(body);
-                    done({
-                      ok: (res.statusCode ?? 0) < 400,
-                      status: res.statusCode,
-                      ...(detail ? { detail } : {}),
-                    });
-                  });
-                },
-              );
-            } catch (err) {
-              done({ ok: false, error: errorText(err).slice(0, 120) });
-              return;
-            }
-            req!.once("timeout", () => {
-              req.destroy(new Error("timed out"));
-            });
-            req!.once("error", (err) => {
-              done({ ok: false, error: errorCode(err).slice(0, 120) });
-            });
-          });
-
-        const controls = await Promise.all([
-          fetchControl("google", "https://www.google.com/generate_204"),
-          fetchControl(
-            "cloudflare",
-            "https://cloudflare.com/cdn-cgi/trace",
-            (body) => {
-              // egress fingerprint for support: masked exit ip + colo, nothing else
-              const ip = /^ip=(.+)$/m.exec(body)?.[1]?.trim();
-              const loc = /^loc=(.+)$/m.exec(body)?.[1]?.trim();
-              return ip
-                ? `ip ${maskIp(ip)}${loc ? ` · ${loc}` : ""}`
-                : loc
-                  ? loc
-                  : undefined;
-            },
-          ),
-        ]);
-
-        // best-effort system traceroute to the api host, shows the dying hop.
-        // unprivileged udp mode, skipped quietly when the tool is missing.
-        const traceHost = list[0];
-        let trace: MainNetResult["trace"] = null;
-        if (traceHost) {
-          const start = Date.now();
-          const isWin = process.platform === "win32";
-          const cmd = isWin ? "tracert" : "traceroute";
-          const args = isWin
-            ? [
-                "-d",
-                "-w",
-                "1000",
-                "-h",
-                String(MAIN_NET_TRACE_MAX_HOPS),
-                traceHost,
-              ]
-            : [
-                "-n",
-                "-w",
-                "1",
-                "-q",
-                "1",
-                "-m",
-                String(MAIN_NET_TRACE_MAX_HOPS),
-                traceHost,
-              ];
-          trace = await new Promise((resolve) => {
-            execFile(
-              cmd,
-              args,
-              { timeout: 30000, maxBuffer: 16 * 1024 },
-              (err, stdout) => {
-                const hops = parseTraceOutput(String(stdout || ""));
-                if (err?.code === "ENOENT") {
-                  resolve({
-                    host: traceHost,
-                    ok: false,
-                    hops: [],
-                    ms: Date.now() - start,
-                    error: "traceroute not installed",
-                  });
-                } else {
-                  resolve({
-                    host: traceHost,
-                    ok: hops.length > 0,
-                    hops,
-                    ms: Date.now() - start,
-                    ...(!err ? {} : { error: errorCode(err).slice(0, 120) }),
-                  });
-                }
-              },
-            );
-          });
-        }
-
-        let resolvers: string[] | undefined;
-        try {
-          resolvers = dns.getServers();
-        } catch {
-          resolvers = undefined;
-        }
-
-        return {
-          dns: dnsChecks.map((d) => ({
-            ...d,
-            ...(resolvers ? { resolvers } : {}),
-          })),
-          tcp: tcpChecks,
-          tls: tlsChecks,
-          controls,
-          trace,
-          platform: `${process.platform} ${process.arch}`,
-        };
-      },
-    );
-
-    // updater config: production github releases only, no prereleases or auto-install on close
-    autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = false;
-    autoUpdater.allowPrerelease = false;
-    autoUpdater.allowDowngrade = false;
-
-    autoUpdater.on("update-available", (info) => {
-      mainWindow?.webContents.send("updater:update-available", {
-        version: info.version,
-        releaseDate: info.releaseDate,
-        releaseNotes:
-          typeof info.releaseNotes === "string" ? info.releaseNotes : undefined,
-      });
-    });
-
-    autoUpdater.on("download-progress", (progressObj) => {
-      mainWindow?.webContents.send("updater:download-progress", {
-        percent: Math.round(progressObj.percent * 10) / 10,
-        transferred: progressObj.transferred,
-        total: progressObj.total,
-        bytesPerSecond: progressObj.bytesPerSecond,
-      });
-    });
-
-    autoUpdater.on("update-downloaded", (info) => {
-      mainWindow?.webContents.send("updater:update-downloaded", {
-        version: info.version,
-      });
-    });
-
-    autoUpdater.on("error", (err) => {
-      console.error(
-        "\x1b[31m updater \x1b[0m autoUpdater error:",
-        err?.message || err,
-      );
-      mainWindow?.webContents.send("updater:error", {
-        message: err?.message || "Update check failed",
-      });
-    });
-
-    handleTrusted("updater:check-for-updates", async () => {
-      if (!app.isPackaged) {
-        return { available: false, error: "Updater is disabled in dev mode" };
-      }
-      if (UPDATES_DISABLED) {
-        return { available: false, error: "Updates are off in this build" };
-      }
-      try {
-        const result = await autoUpdater.checkForUpdates();
-        return {
-          available: Boolean(
-            result?.updateInfo?.version &&
-            result.updateInfo.version !== app.getVersion(),
-          ),
-          version: result?.updateInfo?.version,
-          releaseNotes:
-            typeof result?.updateInfo?.releaseNotes === "string"
-              ? result.updateInfo.releaseNotes
-              : undefined,
-        };
-      } catch (err) {
-        return {
-          available: false,
-          error: errorText(err) || "Failed to check for updates",
-        };
-      }
-    });
-
-    handleTrusted("updater:download-update", async () => {
-      if (!app.isPackaged) {
-        return { success: false, error: "Updater is disabled in dev mode" };
-      }
-      try {
-        await autoUpdater.downloadUpdate();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: errorText(err) || "Failed to download update",
-        };
-      }
-    });
-
-    handleTrusted("updater:quit-and-install", () => {
-      setImmediate(() => {
-        autoUpdater.quitAndInstall(false, true);
-      });
-      return true;
-    });
-
-    // automatic update check after window initialization (packaged app only)
-    if (app.isPackaged && !UPDATES_DISABLED) {
-      setTimeout(() => {
-        autoUpdater.checkForUpdates().catch((err) => {
-          console.error(
-            "\x1b[31m updater \x1b[0m background check error:",
-            err?.message || err,
-          );
-        });
-      }, 4000);
-    }
+    registerUpdaterIpc(() => mainWindow);
 
     app.on("activate", () => {
       if (
@@ -1831,6 +875,5 @@ app.on("window-all-closed", () => {
   }
 });
 
-// covers every other way out: cmd+q, the updater's quitAndInstall, os shutdown
 app.on("before-quit", () => shutdown.begin());
 app.on("will-quit", () => shutdown.begin());

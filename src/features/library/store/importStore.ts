@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { ImportJob, ImportReview } from "@/shared/api";
 import type { ImportSource, Track } from "@/shared/contracts";
-import { notifyLibraryChanged } from "../hooks/usePlaylists";
+import { refreshLibrary } from "@/shared/cache/libraryCache";
 import { detectImportSource } from "../services/import";
 import {
   runClientImport,
@@ -14,7 +14,7 @@ import {
   onLocalImportJobChange,
   updateLocalImportJob,
 } from "../services/import/manager/localImportJobs";
-import { useModalStore, type TrackDetail } from "./modalStore";
+import { useModalStore, type TrackDetail } from "@/shared/library/modalStore";
 import { watchPendingTrackAfterImport } from "./importPendingTrack";
 
 export interface ActiveImportState {
@@ -157,7 +157,7 @@ export const useImportStore = create<ActiveImportState>((set, get) => ({
           outcome.description,
         );
         set({ isPolling: false });
-        notifyLibraryChanged();
+        refreshLibrary();
       } catch (error) {
         if (controller.signal.aborted) return;
         const message = errorMessage(error);

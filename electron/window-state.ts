@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Rect } from "./window-drag.js";
+import { logger } from "./logger.js";
 
 export type SavedWindowState = {
   remember: boolean;
@@ -94,7 +95,7 @@ export function createWindowStateStore(filePath: string) {
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
       fs.writeFileSync(filePath, JSON.stringify(state));
     } catch (error) {
-      console.warn("window state save failed", error);
+      logger.warn("window-state", "save failed", error);
     }
   }
 

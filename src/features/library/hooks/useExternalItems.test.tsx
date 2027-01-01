@@ -12,6 +12,7 @@ vi.mock("@/shared/api", () => ({
   mediaUrl: (url: string) => url,
   toMaxQualityAvatarUrl: (url: string) => url,
   getAuthSession: () => null,
+  subscribeAuthSession: () => () => undefined,
 }));
 
 const artistsResponse = {
@@ -24,7 +25,6 @@ const artistsResponse = {
       },
       savedAt: "2026-10-20T10:00:00.000Z",
     },
-    // an old row that holds nothing but the id
     { id: "a2", snapshot: null, savedAt: "2026-10-19T10:00:00.000Z" },
   ],
 };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { LuCheck, LuCopy } from "react-icons/lu";
 import { useTranslation } from "@/languages";
-import { useIsTrackCached } from "@/features/library/cached/hooks/useIsTrackCached";
+import { useIsTrackCached } from "@/shared/library/cached/hooks/useIsTrackCached";
 import {
   DialogActions,
   DialogButton,
@@ -13,8 +13,9 @@ import { cn } from "@/shared/lib";
 import {
   listAudioOutputDevices,
   SYSTEM_DEFAULT_DEVICE_ID,
-} from "../engine/audioOutput";
-import { playerRuntime, type PlayerNerdStats } from "../engine/playerRuntime";
+} from "@/shared/playback/engine/audioOutput";
+import { playerRuntime } from "@/shared/playback/engine/playerRuntime";
+import { type PlayerNerdStats } from "@/shared/playback/engine/nerdStats";
 
 interface StatsForNerdsModalProps {
   open: boolean;
@@ -47,8 +48,8 @@ function formatSourceLine(stats: PlayerNerdStats): string {
   } else if (stats.source === "youtube") {
     parts.push("youtube", stats.clientName ?? "innertube");
     parts.push(stats.youtubeSignedIn ? "tv-auth:fallback" : "anon");
-  } else if (stats.source === "r2") {
-    parts.push("r2", "presigned");
+  } else if (stats.source === "liner") {
+    parts.push("liner", "presigned");
   } else if (stats.source === "soundcloud") {
     parts.push("soundcloud", "stream");
   } else if (stats.source === "local") {

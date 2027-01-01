@@ -1,3 +1,4 @@
+import { bestEffort, bestEffortAsync } from "@/shared/lib/bestEffort";
 export interface ScreenCacheEntry<T = unknown> {
   data: T;
   savedAt: number;
@@ -113,17 +114,17 @@ async function flush(): Promise<void> {
   if (pendingWrites.size === 0) return;
   const batch = [...pendingWrites];
   pendingWrites.clear();
-  try {
+  await bestEffortAsync(async () => {
     const store = (await openDb())
       .transaction(STORE, "readwrite")
       .objectStore(STORE);
     for (const [key, entry] of batch) {
-      try {
+      bestEffort(() => {
         if (entry) store.put(entry, key);
         else store.delete(key);
-      } catch {}
+      });
     }
-  } catch {}
+  });
 }
 
 export function readScreenCache<T>(

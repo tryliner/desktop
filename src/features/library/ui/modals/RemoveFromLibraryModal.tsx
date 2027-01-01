@@ -7,10 +7,10 @@ import {
   DialogHeader,
 } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useRemoveExternalItem } from "../../hooks";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 
 function RemoveFromLibraryModalContent() {
   const { toast } = useToast();
@@ -85,7 +85,6 @@ function RemoveFromLibraryModalContent() {
           }
         />
 
-        {/* Target item preview */}
         {detail && (
           <div className="flex items-center gap-[14px] p-[10px] rounded-[14px] bg-fill mb-[20px]">
             <div

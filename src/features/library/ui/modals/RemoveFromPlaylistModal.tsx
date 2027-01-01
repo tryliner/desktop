@@ -6,10 +6,10 @@ import {
   DialogHeader,
 } from "@/shared/ui";
 import Dialog from "@/shared/ui/Dialog";
-import CoverImage from "@/features/covers/ui/CoverImage";
+import { CoverImage } from "@/entities/cover";
 import { useRemovePlaylistTracks } from "../../hooks";
 import { useTranslation } from "@/languages";
-import { useModalStore } from "../../store/modalStore";
+import { useModalStore } from "@/shared/library/modalStore";
 
 export default function RemoveFromPlaylistModal() {
   const { toast } = useToast();
@@ -50,7 +50,6 @@ export default function RemoveFromPlaylistModal() {
           description={t("common.remove_track_from_playlist_desc")}
         />
 
-        {/* Track preview */}
         {detail && (
           <div className="flex items-center gap-[14px] p-[10px] rounded-[14px] bg-fill mb-[20px]">
             <div className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-control bg-border-alpha-14">

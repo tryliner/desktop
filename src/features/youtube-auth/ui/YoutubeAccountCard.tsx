@@ -7,7 +7,7 @@ import {
   ConfirmPill,
   accountCardActionClassName,
 } from "@/shared/ui";
-import { AppImage } from "@/features/covers";
+import { AppImage } from "@/entities/cover";
 import { signOutYoutube } from "@/shared/youtube";
 import { useYoutubeAccount } from "../hooks/useYoutubeAccount";
 import { useYoutubeSignInStore } from "../store/youtubeSignInStore";

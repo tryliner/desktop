@@ -1,7 +1,7 @@
 import { DiscordFill } from "@mingcute/react";
 import { getTranslationsForAllLocales, useTranslation } from "@/languages";
 import { AccountCard, ToggleSwitch } from "@/shared/ui";
-import { AppImage } from "@/features/covers";
+import { AppImage } from "@/entities/cover";
 import { useDiscordStatus } from "../hooks/useDiscordStatus";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 

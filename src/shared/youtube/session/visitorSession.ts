@@ -1,11 +1,12 @@
 import { createVisitorDataStore } from "@liner/ytmusic";
+import { logger } from "@/shared/utils/logger";
 
 const store = createVisitorDataStore({
   userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
   log: (message, error) =>
     error
-      ? console.warn(`[VisitorSession] ${message}`, error)
-      : console.info(`[VisitorSession] ${message}`),
+      ? logger.warn("VisitorSession", message, error)
+      : logger.info("VisitorSession", message),
 });
 
 export function getClientVisitorData(): Promise<string> {
@@ -16,7 +17,6 @@ export function resetClientVisitorData(): void {
   store.reset();
 }
 
-/** Warms the visitor data up in the background on app launch. */
 export function initClientVisitorSession(): void {
   void store.get().catch(() => {});
 }

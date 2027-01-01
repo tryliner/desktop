@@ -2,7 +2,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   getCoverElement,
   preloadCoverArt,
-} from "@/features/covers/lib/coverArt";
+} from "@/entities/cover/lib/coverArt";
 import {
   readScreenCache,
   subscribeScreenCache,

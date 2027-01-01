@@ -29,6 +29,8 @@ export {
   type ToastVariant,
   type ToastAction,
   type ToastCallable,
+  type ToastBridge,
+  type ToastBridgeProps,
 } from "./Toast";
 export {
   default as DropdownMenu,
@@ -42,17 +44,8 @@ export {
   default as ScrollableText,
   type ScrollableTextProps,
 } from "./ScrollableText";
+export { default as TextRoll } from "./TextRoll";
 export { default as Tooltip, type TooltipProps } from "./Tooltip";
-export {
-  default as RootErrorBoundary,
-  RootErrorBoundary as ErrorBoundary,
-  type RootErrorBoundaryProps,
-  type FallbackProps,
-} from "./RootErrorBoundary";
-export {
-  default as RootErrorFallback,
-  type RootErrorFallbackProps,
-} from "./RootErrorFallback";
 export {
   default as CircleDitherCanvas,
   type CircleDitherCanvasProps,
@@ -77,12 +70,6 @@ export {
   type EntityHeroProps,
 } from "./EntityHero";
 export { default as EntityHeroSkeleton } from "./EntityHeroSkeleton";
-export {
-  default as CoverBanner,
-  CoverBannerSkeleton,
-  BANNER_TITLE_CLASS,
-  type CoverBannerProps,
-} from "./CoverBanner";
 export { default as Slider, type SliderProps } from "./Slider";
 export { default as GlobalTooltip } from "./GlobalTooltip";
 export {
@@ -112,3 +99,4 @@ export {
   type UsageSegment,
 } from "./UsageOverview";
 export { OverlayScrollbar, overlayScrollbar } from "./OverlayScrollbar";
+export { MORPH_FADE, MorphHeight, MorphLabel } from "./Morph";

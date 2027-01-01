@@ -3,12 +3,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 
-const session = vi.hoisted(() => ({ userId: "user-a" }));
+const session = vi.hoisted(() => ({
+  userId: "user-a",
+  listeners: new Set<() => void>(),
+}));
 const getDailyMixes = vi.hoisted(() => vi.fn());
 
 vi.mock("@/shared/api", () => ({
   api: { getDailyMixes },
   getAuthSession: () => ({ user: { id: session.userId } }),
+  subscribeAuthSession: (listener: () => void) => {
+    session.listeners.add(listener);
+    return () => session.listeners.delete(listener);
+  },
   mediaUrl: (url: string) => url,
   toClientTrack: (track: any) => ({
     id: track.id,
@@ -96,7 +103,7 @@ describe("useDailyMixes account switch", () => {
 
     session.userId = "user-d";
     await act(async () => {
-      window.dispatchEvent(new Event("auth:changed"));
+      session.listeners.forEach((listener) => listener());
     });
     expect(container.textContent).toBe("user-d mix");
   });

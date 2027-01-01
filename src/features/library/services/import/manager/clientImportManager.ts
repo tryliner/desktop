@@ -11,6 +11,7 @@ import {
   type ClientImportedTrack,
 } from "../index";
 import { findCatalogMatch } from "@/shared/media/matching";
+import { logger } from "@/shared/utils/logger";
 
 const SEARCH_CONCURRENCY = 4;
 const PROGRESS_THROTTLE_MS = 120;
@@ -139,7 +140,7 @@ async function matchPlaylist(
       const outcome = await findCatalogMatch(track, options.signal).catch(
         (error: unknown) => {
           if (options.signal?.aborted) throw error;
-          console.warn("[import] catalog lookup failed", {
+          logger.warn("import", "catalog lookup failed", {
             title: track.title,
             artists: track.artists,
             error,

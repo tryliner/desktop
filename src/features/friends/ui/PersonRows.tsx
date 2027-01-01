@@ -2,9 +2,8 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { More2Fill } from "@mingcute/react";
 import UserCheckIcon from "~icons/ph/user-check-bold";
-import UserPlusIcon from "~icons/ph/user-plus-bold";
 import UserMinusIcon from "~icons/ph/user-minus-bold";
-import GameControllerIcon from "~icons/ph/game-controller-bold";
+import UserPlusIcon from "~icons/ph/user-plus-bold";
 import ClockIcon from "~icons/ph/clock-bold";
 import CheckIcon from "~icons/ph/check-bold";
 import XIcon from "~icons/ph/x-bold";
@@ -38,9 +37,11 @@ export function personName(person: FriendPerson): string {
 function PersonAvatar({
   person,
   online,
+  dimmed = false,
 }: {
   person: FriendPerson;
   online?: boolean;
+  dimmed?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -48,7 +49,10 @@ function PersonAvatar({
       <UserAvatar
         user={person}
         size={40}
-        className="shrink-0 border-0 bg-bg-panel"
+        className={cn(
+          "shrink-0 border-0 bg-bg-panel transition-[opacity,filter] duration-300",
+          dimmed && "opacity-45 saturate-50",
+        )}
       />
       {online ? (
         <span
@@ -85,6 +89,7 @@ interface RowFrameProps {
   onOpen?: (person: FriendPerson) => void;
   highlighted?: boolean;
   online?: boolean;
+  dimmed?: boolean;
   children: ReactNode;
 }
 
@@ -93,6 +98,7 @@ function RowFrame({
   onOpen,
   highlighted,
   online,
+  dimmed,
   children,
 }: RowFrameProps) {
   return (
@@ -106,7 +112,7 @@ function RowFrame({
         highlighted ? "bg-fill-subtle" : "hover:bg-fill-subtle",
       )}
     >
-      <PersonAvatar person={person} online={online} />
+      <PersonAvatar person={person} online={online} dimmed={dimmed} />
       <PersonText person={person} />
       {children}
     </motion.div>
@@ -182,123 +188,6 @@ export function FriendRow({
           }
         />
       </div>
-    </RowFrame>
-  );
-}
-
-export type SendState = "idle" | "sending" | "sent";
-
-interface SendRowProps {
-  entry: FriendEntry;
-  state: SendState;
-  onSend: (userId: string) => void;
-}
-
-export function SendRow({ entry, state, onSend }: SendRowProps) {
-  const { t } = useTranslation();
-  const sent = state === "sent";
-  return (
-    <RowFrame person={entry.user} online={entry.online}>
-      <button
-        type="button"
-        disabled={state !== "idle"}
-        onClick={() => onSend(entry.user.id)}
-        className={cn(
-          PILL_CLASS,
-          sent
-            ? "bg-emerald-500/12 text-emerald-600 disabled:opacity-100 dark:bg-emerald-400/12 dark:text-emerald-400"
-            : "bg-fill text-text-primary hover:bg-fill-strong",
-        )}
-      >
-        {sent ? (
-          <CheckIcon width={14} height={14} className="shrink-0" />
-        ) : null}
-        {t(sent ? "share.sent" : "share.send")}
-      </button>
-    </RowFrame>
-  );
-}
-
-interface RoomMemberRowProps {
-  person: FriendPerson;
-  isHost: boolean;
-  hasControl: boolean;
-  onToggleControl: (userId: string) => void;
-  onRemove: (userId: string) => void;
-  onOpen?: (person: FriendPerson) => void;
-}
-
-export function RoomMemberRow({
-  person,
-  isHost,
-  hasControl,
-  onToggleControl,
-  onRemove,
-  onOpen,
-}: RoomMemberRowProps) {
-  const { t } = useTranslation();
-  const [menuOpen, setMenuOpen] = useState(false);
-  return (
-    <RowFrame person={person} onOpen={onOpen} highlighted={menuOpen}>
-      {isHost ? (
-        <span className="shrink-0 text-caption font-[500] text-text-tertiary">
-          {t("player.room.host")}
-        </span>
-      ) : null}
-      {!isHost && hasControl ? (
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-[5px] text-caption font-[500] text-text-tertiary transition-opacity duration-150 group-hover:opacity-0",
-            menuOpen && "opacity-0",
-          )}
-        >
-          <GameControllerIcon width={13} height={13} />
-          {t("player.room.has_control")}
-        </span>
-      ) : null}
-      {isHost ? null : (
-        <div
-          onClick={stop}
-          className={cn(
-            "absolute top-1/2 right-2 -translate-y-1/2 opacity-0 transition-opacity duration-150 group-hover:opacity-100",
-            menuOpen && "opacity-100",
-          )}
-        >
-          <DropdownMenu
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            align="end"
-            items={[
-              {
-                id: "control",
-                label: t(
-                  hasControl
-                    ? "player.room.revoke_control"
-                    : "player.room.give_control",
-                ),
-                icon: <GameControllerIcon width={15} height={15} />,
-                onClick: () => onToggleControl(person.id),
-              },
-              {
-                id: "remove",
-                label: t("player.room.remove_member"),
-                icon: <UserMinusIcon width={15} height={15} />,
-                danger: true,
-                onClick: () => onRemove(person.id),
-              },
-            ]}
-            trigger={
-              <button
-                type="button"
-                aria-label={t("player.room.remove_member")}
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-tertiary transition-colors duration-150 ease-out hover:text-text-primary active:scale-[0.96]"
-              >
-                <More2Fill size={18} />
-              </button>
-            }
-          />
-        </div>
-      )}
     </RowFrame>
   );
 }

@@ -1,4 +1,5 @@
 import { untilAborted } from "@/shared/utils/abort";
+import { notifyYoutubeAuthChanged } from "./signInRequest";
 import { getTvOauthClient } from "./tvOauthClient";
 import {
   pollTvDeviceToken,
@@ -11,6 +12,8 @@ import {
   YoutubeAuthError,
   type YoutubeAuthTokens,
 } from "./tvTokens";
+import { logger } from "@/shared/utils/logger";
+import { bestEffort } from "@/shared/lib/bestEffort";
 
 const STORAGE_KEY = "liner_youtube_tv_session";
 const PAGE_ID_STORAGE_KEY = "liner_youtube_page_id";
@@ -44,14 +47,8 @@ function readLocal(): YoutubeAuthTokens | null {
   }
 }
 
-function notifyChanged(): void {
-  globalThis.dispatchEvent?.(new Event("youtube-auth:changed"));
-}
-
 function dropLocal(): void {
-  try {
-    globalThis.localStorage?.removeItem(STORAGE_KEY);
-  } catch {}
+  bestEffort(() => globalThis.localStorage?.removeItem(STORAGE_KEY));
 }
 
 function load(): YoutubeAuthTokens | null {
@@ -61,7 +58,7 @@ function load(): YoutubeAuthTokens | null {
   try {
     stored = bridge.get() as YoutubeAuthTokens | null;
   } catch (err) {
-    console.error("[YouTube] reading the stored session failed:", err);
+    logger.error("YouTube", "reading the stored session failed:", err);
   }
 
   const legacy = readLocal();
@@ -71,7 +68,7 @@ function load(): YoutubeAuthTokens | null {
       void bridge
         .set(legacy)
         .catch((err) =>
-          console.error("[YouTube] saving the session failed:", err),
+          logger.error("YouTube", "saving the session failed:", err),
         );
       stored = legacy;
     }
@@ -87,7 +84,7 @@ function save(next: YoutubeAuthTokens | null): void {
     void bridge
       .set(next)
       .catch((err) =>
-        console.error("[YouTube] saving the session failed:", err),
+        logger.error("YouTube", "saving the session failed:", err),
       );
   } else {
     try {
@@ -98,7 +95,7 @@ function save(next: YoutubeAuthTokens | null): void {
       return;
     }
   }
-  notifyChanged();
+  notifyYoutubeAuthChanged();
 }
 
 function storePageId(next: string | null): void {
@@ -125,7 +122,7 @@ export function getYoutubePageId(): string | null {
 export function selectYoutubePageId(next: string | null): void {
   if (next === getYoutubePageId()) return;
   storePageId(next);
-  notifyChanged();
+  notifyYoutubeAuthChanged();
 }
 
 export function getYoutubeSessionKey(): string | null {

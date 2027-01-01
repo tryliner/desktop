@@ -91,6 +91,7 @@ interface PersonListProps<T> {
   onRetry: () => void;
   emptyTitle: string;
   emptyText: string;
+  searchPlaceholder?: string;
 }
 
 export function PersonList<T>({
@@ -103,6 +104,7 @@ export function PersonList<T>({
   onRetry,
   emptyTitle,
   emptyText,
+  searchPlaceholder,
 }: PersonListProps<T>) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -133,7 +135,7 @@ export function PersonList<T>({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("friends.search")}
+          placeholder={searchPlaceholder ?? t("friends.search")}
           spellCheck={false}
           className="min-w-0 flex-1 border-0 bg-transparent p-0 text-label font-[500] text-text-primary outline-none placeholder:text-text-tertiary"
         />

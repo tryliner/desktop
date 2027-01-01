@@ -17,6 +17,7 @@ import {
   recordFetchFailure,
   type RequestTrace,
 } from "./failure";
+import { logger } from "@/shared/utils/logger";
 
 export interface RequestInput {
   method: string;
@@ -26,7 +27,6 @@ export interface RequestInput {
   signal?: AbortSignal;
   allowRefresh?: boolean;
   timeoutMs?: number;
-  /** "include" sends the cloudflare edge cookie on auth calls */
   credentials?: RequestCredentials;
   onResponse?: (res: Response) => void;
   edgeRetry?: boolean;
@@ -59,7 +59,7 @@ async function dropRejectedSession(
   const current = getAuthSession();
   if (!current) return;
   if (sentToken && current.accessToken !== sentToken) return;
-  console.warn("[Auth] signed out: the api rejected the session");
+  logger.warn("Auth", "signed out: the api rejected the session");
   setAuthSession(null);
 }
 

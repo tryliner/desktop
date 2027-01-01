@@ -1,11 +1,15 @@
 import { call } from "../call";
 import type { ApiBody, ApiResponse } from "@/shared/contracts";
 
-export type SharedItem = Omit<ApiBody<"POST /v1/me/shares">, "userId">;
+export type SharedItem = Omit<
+  ApiBody<"POST /v1/me/shares">,
+  "userId" | "title"
+> & { title: string };
 
 export const sharesApi = {
   async sendShare(userId: string, item: SharedItem): Promise<void> {
-    await call("POST /v1/me/shares", { body: { userId, ...item } });
+    const { kind, itemId } = item;
+    await call("POST /v1/me/shares", { body: { userId, kind, itemId } });
   },
 
   listShares(): Promise<ApiResponse<"GET /v1/me/shares">> {

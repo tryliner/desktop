@@ -8,6 +8,7 @@ import type {
   SavedTrackRecord,
   SavedTracksPartUsage,
 } from "./types.js";
+import { bestEffortAsync } from "../best-effort.js";
 
 const KEY_PATTERN = /^[a-f0-9]{20}$/;
 const LIBRARY_FOLDERS = ["audio", "covers", "lyrics"] as const;
@@ -46,9 +47,9 @@ async function folderBytes(folder: string): Promise<number> {
     let total = 0;
     for (const entry of entries) {
       if (!entry.isFile()) continue;
-      try {
+      await bestEffortAsync(async () => {
         total += (await fsp.stat(path.join(folder, entry.name))).size;
-      } catch {}
+      });
     }
     return total;
   } catch {
@@ -204,16 +205,16 @@ export class SavedTrackLibrary {
         bytes += await folderBytes(this.filePath(folder));
       }
       if (records.length > 0) {
-        try {
+        await bestEffortAsync(async () => {
           bytes += (await fsp.stat(this.indexPath)).size;
-        } catch {}
+        });
       }
       let freeBytes: number | null = null;
-      try {
+      await bestEffortAsync(async () => {
         await fsp.mkdir(this.root, { recursive: true });
         const stats = await fsp.statfs(this.root);
         freeBytes = Number(stats.bavail) * Number(stats.bsize);
-      } catch {}
+      });
       return { count: records.length, bytes, freeBytes };
     });
   }
@@ -234,9 +235,9 @@ export class SavedTrackLibrary {
             : []),
         ];
         for (const file of files) {
-          try {
+          await bestEffortAsync(async () => {
             bytes += (await fsp.stat(file)).size;
-          } catch {}
+          });
         }
       }
       return { count: records.length, bytes };

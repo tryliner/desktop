@@ -8,12 +8,9 @@ interface TooltipTargetData {
 }
 
 interface ActiveTooltip extends TooltipTargetData {
-  // one per show, so a text change on the same target updates in place
-  // instead of fading out and back in
   id: number;
 }
 
-// follows the pointer over its element, up and to its left (CursorFloat), trailing it smoothly
 function GlobalTooltipPortal({ text }: TooltipTargetData) {
   return (
     <CursorFloat className="z-[9999]">
@@ -35,12 +32,6 @@ function GlobalTooltipPortal({ text }: TooltipTargetData) {
   );
 }
 
-/**
- * Global lightweight tooltip manager:
- * 1. Proactively intercepts and neutralizes native HTML `title` attributes across the app,
- *    preventing Chromium's default OS tooltip from ever showing up.
- * 2. Displays a clean, custom, theme-consistent floating tooltip for `[title]` and `[data-tooltip]`.
- */
 export function GlobalTooltip() {
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(
     null,
@@ -72,7 +63,6 @@ export function GlobalTooltip() {
     if (typeof window === "undefined" || typeof document === "undefined")
       return;
 
-    // Helper to strip title attribute and store in data-tooltip
     const neutralizeElement = (el: HTMLElement) => {
       const raw = el.getAttribute("title");
       if (raw && raw.trim()) {
@@ -85,8 +75,6 @@ export function GlobalTooltip() {
       }
     };
 
-    // the hovered element's text changed while its tooltip is up (a volume
-    // percent, a toggled label): show the new text without waiting for a re-hover
     const refreshText = (el: HTMLElement) => {
       if (el !== currentTargetRef.current) return;
       const text = el.getAttribute("data-tooltip")?.trim();
@@ -112,10 +100,8 @@ export function GlobalTooltip() {
       }
     };
 
-    // Strip titles initially
     neutralizeSubtree(document.body);
 
-    // Observe future DOM insertions or title mutations
     const observer = new MutationObserver((mutations) => {
       for (let i = 0; i < mutations.length; i++) {
         const mutation = mutations[i];
@@ -147,7 +133,6 @@ export function GlobalTooltip() {
       const rawTarget = e.target as HTMLElement | null;
       if (!rawTarget) return;
 
-      // Immediately neutralize any title on hover (in case it wasn't stripped yet)
       const targetWithTitle = rawTarget.closest<HTMLElement>("[title]");
       if (targetWithTitle) {
         neutralizeElement(targetWithTitle);
@@ -174,7 +159,6 @@ export function GlobalTooltip() {
         if (currentTargetRef.current !== target) return;
         const rect = target.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
-        // read again: the text may have changed during the open delay
         const text = target.getAttribute("data-tooltip")?.trim();
         if (!text) return;
 

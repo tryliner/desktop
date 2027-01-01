@@ -9,13 +9,19 @@ const openAddToPlaylist = vi.fn();
 const likeMutate = vi.fn();
 const toast = vi.fn();
 
-vi.mock("@/features/library", () => ({
+vi.mock("@/shared/library/useIsTrackLiked", () => ({
   useIsTrackLiked: () => liked,
+}));
+vi.mock("@/entities/playlist", () => ({
   useIsTrackInAnyPlaylist: () => ({
     inAnyPlaylist,
     ready: membershipReady,
   }),
-  useLikeTrack: () => ({ mutate: likeMutate }),
+}));
+vi.mock("@/shared/library/useLikedTracks", () => ({
+  useToggleTrackLike: () => likeMutate,
+}));
+vi.mock("@/shared/library/modalStore", () => ({
   useModalStore: {
     getState: () => ({ openAddToPlaylist }),
   },

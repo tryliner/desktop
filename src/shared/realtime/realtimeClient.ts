@@ -4,6 +4,7 @@ import {
   type ClientPayload,
   type ClientRequestType,
   type ClientResult,
+  type HelloResult,
   type ServerError,
   type ServerEventMap,
   type ServerEventType,
@@ -11,6 +12,9 @@ import {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const PING_INTERVAL_MS = 30_000;
+const PROBE_TIMEOUT_MS = 4_000;
+const CONNECT_TIMEOUT_MS = 10_000;
+const DEAD_SOCKET = 1006;
 const BACKOFF_START_MS = 1_000;
 const BACKOFF_MAX_MS = 30_000;
 
@@ -31,6 +35,7 @@ export interface RealtimeClientOptions {
   url: () => string | null;
   /** a valid access token, null when signed out */
   token: () => Promise<string | null>;
+  signedIn: () => boolean;
   /** sent with `hello`: what the api records about this desktop */
   device: { platform: string; clientVersion: string };
   createSocket?: (url: string) => WebSocket;
@@ -58,13 +63,16 @@ export class RealtimeClient {
   private counter = 0;
   private attempt = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
+  private probing = false;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private readonly pending = new Map<string, Pending>();
   private readonly events = new Map<ServerEventType, Set<Listener<never>>>();
   private readonly stateListeners = new Set<Listener<RealtimeState>>();
-  private readonly openListeners = new Set<() => void>();
+  private readonly openListeners = new Set<Listener<HelloResult>>();
   // server clock minus this one, measured at sign-in (half the round trip taken off)
   private serverOffsetMs = 0;
+  private bestRoundTripMs = Number.POSITIVE_INFINITY;
 
   constructor(private readonly options: RealtimeClientOptions) {}
 
@@ -75,6 +83,10 @@ export class RealtimeClient {
   /** A time the server stamped (`serverTime`), on this desktop's clock. */
   localTime(serverTime: number): number {
     return serverTime - this.serverOffsetMs;
+  }
+
+  serverNow(): number {
+    return Date.now() + this.serverOffsetMs;
   }
 
   /** Connects, and keeps reconnecting until {@link stop}. */
@@ -93,9 +105,11 @@ export class RealtimeClient {
     this.setState("idle");
   }
 
-  /** Reconnects now when the socket is down (the network came back, the session changed). */
+  /** Reconnects now when the socket is down or dead (the network came back, the session changed). */
   nudge(): void {
-    if (!this.running || this.current !== "idle") return;
+    if (!this.running) return;
+    if (this.current === "open") void this.probe();
+    if (this.current !== "idle") return;
     this.clearRetry();
     this.attempt = 0;
     void this.connect();
@@ -120,7 +134,7 @@ export class RealtimeClient {
   }
 
   /** Called after every successful sign-in of the socket, the first one and each reconnect. */
-  onOpen(listener: () => void): () => void {
+  onOpen(listener: Listener<HelloResult>): () => void {
     this.openListeners.add(listener);
     return () => this.openListeners.delete(listener);
   }
@@ -138,6 +152,7 @@ export class RealtimeClient {
   private send<T extends ClientRequestType>(
     type: T,
     payload: ClientPayload<T>,
+    timeoutMs = REQUEST_TIMEOUT_MS,
   ): Promise<ClientResult<T>> {
     const socket = this.socket;
     if (!socket || socket.readyState !== 1) {
@@ -148,7 +163,7 @@ export class RealtimeClient {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new RealtimeError("timeout", `${type} got no answer`));
-      }, REQUEST_TIMEOUT_MS);
+      }, timeoutMs);
       this.pending.set(id, {
         resolve: resolve as (value: unknown) => void,
         reject,
@@ -161,10 +176,12 @@ export class RealtimeClient {
   private async connect(): Promise<void> {
     if (!this.running || this.socket) return;
     const url = this.options.url();
-    const token = url ? await this.options.token() : null;
+    const token = url ? await this.options.token().catch(() => null) : null;
     if (!this.running || this.socket) return;
-    // signed out: stay idle, the session change calls nudge()
-    if (!url || !token) return;
+    if (!url || !token) {
+      if (url && this.options.signedIn()) this.scheduleRetry();
+      return;
+    }
 
     this.setState("connecting");
     let socket: WebSocket;
@@ -175,29 +192,34 @@ export class RealtimeClient {
       return;
     }
     this.socket = socket;
+    this.connectTimer = setTimeout(
+      () => this.abandon(socket),
+      CONNECT_TIMEOUT_MS,
+    );
 
     socket.onopen = () => {
       if (this.socket !== socket) return;
+      this.clearConnectTimer();
       const sentAt = Date.now();
       this.send("hello", {
         token,
         platform: this.options.device.platform,
         clientVersion: this.options.device.clientVersion,
+        apiVersion: 2,
       }).then(
         (hello) => {
           if (this.socket !== socket) return;
-          if (Number.isFinite(hello?.serverTime)) {
-            const receivedAt = Date.now();
-            this.serverOffsetMs =
-              hello.serverTime - (sentAt + (receivedAt - sentAt) / 2);
-          }
+          this.bestRoundTripMs = Number.POSITIVE_INFINITY;
+          this.measure(sentAt, hello?.serverTime);
           this.attempt = 0;
           this.setState("open");
           this.startPing();
-          for (const listener of this.openListeners) listener();
+          for (const listener of this.openListeners) listener(hello);
         },
-        () => {
-          if (this.socket === socket) socket.close();
+        (error: unknown) => {
+          if (error instanceof RealtimeError && error.code === "timeout") {
+            this.abandon(socket);
+          } else if (this.socket === socket) socket.close();
         },
       );
     };
@@ -207,6 +229,7 @@ export class RealtimeClient {
     socket.onclose = (event) => {
       if (this.socket !== socket) return;
       this.socket = null;
+      this.clearConnectTimer();
       this.afterClose(event.code);
     };
     socket.onerror = () => {
@@ -298,13 +321,50 @@ export class RealtimeClient {
   // a connection that died without a close event shows up as a ping nobody answers
   private startPing(): void {
     this.stopPing();
-    this.pingTimer = setInterval(() => {
-      this.request("ping", {}).catch((error: unknown) => {
-        if (error instanceof RealtimeError && error.code === "timeout") {
-          this.socket?.close();
-        }
-      });
-    }, PING_INTERVAL_MS);
+    this.pingTimer = setInterval(
+      () => void this.probe(REQUEST_TIMEOUT_MS),
+      PING_INTERVAL_MS,
+    );
+  }
+
+  private async probe(timeoutMs = PROBE_TIMEOUT_MS): Promise<void> {
+    const socket = this.socket;
+    if (!socket || this.probing) return;
+    this.probing = true;
+    try {
+      const sentAt = Date.now();
+      const { serverTime } = await this.send("ping", {}, timeoutMs);
+      if (this.socket === socket) this.measure(sentAt, serverTime);
+    } catch (error) {
+      if (error instanceof RealtimeError && error.code === "timeout") {
+        this.abandon(socket);
+      }
+    } finally {
+      this.probing = false;
+    }
+  }
+
+  private measure(sentAt: number, serverTime: number | undefined): void {
+    const roundTripMs = Date.now() - sentAt;
+    if (!Number.isFinite(serverTime)) return;
+    const next = serverTime! - (sentAt + roundTripMs / 2);
+    const jumped =
+      Math.abs(next - this.serverOffsetMs) >
+      (roundTripMs + this.bestRoundTripMs) / 2;
+    if (roundTripMs > this.bestRoundTripMs && !jumped) return;
+    this.bestRoundTripMs = roundTripMs;
+    this.serverOffsetMs = next;
+  }
+
+  private abandon(socket: WebSocket): void {
+    if (this.socket !== socket) return;
+    this.dropSocket(1000);
+    this.afterClose(DEAD_SOCKET);
+  }
+
+  private clearConnectTimer(): void {
+    if (this.connectTimer) clearTimeout(this.connectTimer);
+    this.connectTimer = null;
   }
 
   private stopPing(): void {
@@ -315,6 +375,7 @@ export class RealtimeClient {
   private dropSocket(code: number): void {
     const socket = this.socket;
     this.socket = null;
+    this.clearConnectTimer();
     this.stopPing();
     for (const [id, entry] of this.pending) {
       clearTimeout(entry.timer);
