@@ -32,7 +32,7 @@
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
           # This hash will be updated on first build
-          outputHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+          outputHash = "sha256-/1tCENW1gRJo6Hy9T3JC8pfMbb76zBwm1oCLGl/kUDM=";
 
           # Make pnpm and node available
           nativeBuildInputs = [ pkgs.nodejs_22 pkgs.pnpm ];
