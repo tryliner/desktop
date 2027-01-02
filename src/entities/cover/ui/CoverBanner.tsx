@@ -127,13 +127,15 @@ export function CoverBanner({
           </div>
         </div>
 
-        {(actions || trailingActions) && (
+        {trailingActions ? (
           <div className="mt-[16px] flex flex-wrap items-center justify-between gap-[12px]">
             <div className="flex items-center gap-[8px]">{actions}</div>
             <div className="flex items-center gap-[12px]">
               {trailingActions}
             </div>
           </div>
+        ) : (
+          actions
         )}
       </div>
     </section>

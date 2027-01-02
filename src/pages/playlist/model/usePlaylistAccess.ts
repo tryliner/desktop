@@ -47,9 +47,12 @@ export function usePlaylistAccess({
         (playlist) => playlist.sourcePlaylistId === decodedId,
       )
     : undefined;
-  const originalAuthor = canEdit
-    ? (playlistDetail?.author ?? summary?.author ?? null)
-    : null;
+  const byline =
+    isVisitor &&
+    playlistDetail &&
+    (!currentUserId || playlistDetail.author?.id !== currentUserId)
+      ? (playlistDetail.author ?? playlistDetail.owner)
+      : null;
   const navigate = useStableNavigate();
   const { copyPlaylist, isCopying } = useCopyPlaylist();
   const saveLabel = t(
@@ -77,7 +80,7 @@ export function usePlaylistAccess({
     cover,
     hasCustomCover,
     savedCopy,
-    originalAuthor,
+    byline,
     isCopying,
     saveLabel,
     changeVisibility,
