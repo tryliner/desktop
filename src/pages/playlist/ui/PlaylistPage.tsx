@@ -94,7 +94,7 @@ function LibraryPlaylistContent() {
     cover,
     hasCustomCover,
     savedCopy,
-    originalAuthor,
+    byline,
     isCopying,
     saveLabel,
     changeVisibility,
@@ -278,18 +278,7 @@ function LibraryPlaylistContent() {
                       {viewData.title}
                     </h1>
                   }
-                  byline={
-                    isVisitor && playlistDetail ? (
-                      <PlaylistByline
-                        person={playlistDetail.author ?? playlistDetail.owner}
-                      />
-                    ) : originalAuthor ? (
-                      <PlaylistByline
-                        person={originalAuthor}
-                        prefix={t("playlist.originally_by")}
-                      />
-                    ) : undefined
-                  }
+                  byline={byline && <PlaylistByline person={byline} />}
                   subtitle={
                     isLikesMode ? (
                       likesOwnerName ? (
@@ -378,15 +367,18 @@ function LibraryPlaylistContent() {
                     />
                   }
                   actions={
-                    <>
+                    <div className="@container mt-[16px] flex min-w-0 items-center gap-[8px]">
                       <Button
                         variant="primary"
                         onClick={handlePlayAll}
                         disabled={currentTracks.length === 0}
-                        className={`${HERO_BUTTON_CLASS} px-[22px]`}
+                        title={t("common.play_all")}
+                        className={`${HERO_BUTTON_CLASS} max-w-[160px] !px-[16px] @max-[620px]:!px-[12px]`}
                       >
                         <PlayIcon size={16} />
-                        <span>{t("common.play_all")}</span>
+                        <span className="truncate @max-[620px]:sr-only">
+                          {t("common.play_all")}
+                        </span>
                       </Button>
                       <Button
                         variant="secondary"
@@ -402,32 +394,31 @@ function LibraryPlaylistContent() {
                           variant="secondary"
                           onClick={handleSaveOrOpen}
                           disabled={isCopying}
-                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[18px] text-text-primary`}
+                          title={saveLabel}
+                          className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} max-w-[224px] !px-[14px] text-text-primary @max-[790px]:!px-[12px]`}
                         >
                           {savedCopy ? (
                             <LuArrowUpRight size={16} />
                           ) : (
                             <LuPlus size={16} />
                           )}
-                          <span className="truncate">{saveLabel}</span>
+                          <span className="truncate @max-[790px]:sr-only">
+                            {saveLabel}
+                          </span>
                         </Button>
                       )}
-                    </>
-                  }
-                  trailingActions={
-                    <>
                       <TrackSearchField
                         search={search}
                         totalCount={currentTracks.length}
                         placeholder={t("track_search.placeholder_playlist")}
                         onSubmit={handleSearchSubmit}
-                        className={HERO_GLASS_CLASS}
+                        className={`${HERO_GLASS_CLASS} ml-auto min-w-0 @max-[550px]:[&_[aria-live]]:sr-only`}
                       />
                       <AddToQueueButton
                         tracks={sortedTracks}
                         title={viewData.title}
                         disabled={currentTracks.length === 0}
-                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} px-[22px] ${
+                        className={`${HERO_BUTTON_CLASS} ${HERO_GLASS_BUTTON_CLASS} max-w-[194px] !px-[14px] @max-[940px]:!px-[11px] ${
                           !isLikesMode ? "[&>*]:-translate-x-px" : ""
                         }`}
                       />
@@ -461,7 +452,7 @@ function LibraryPlaylistContent() {
                           onChangeVisibility={changeVisibility}
                         />
                       )}
-                    </>
+                    </div>
                   }
                 />
               </div>

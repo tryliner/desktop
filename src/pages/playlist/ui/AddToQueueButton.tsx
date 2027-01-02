@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AddLine, CheckLine } from "@mingcute/react";
+import { LuListPlus } from "react-icons/lu";
+import { CheckLine } from "@mingcute/react";
 import { useToast } from "@/shared/ui";
 import Button from "@/shared/ui/Button";
 import { playerEngine } from "@/shared/playback/engine/playerEngine";
@@ -43,6 +44,7 @@ export function AddToQueueButton({
       variant="secondary"
       onClick={handleAddToQueue}
       disabled={disabled}
+      title={t("common.add_to_queue")}
       className={className}
     >
       <AnimatePresence mode="wait">
@@ -66,11 +68,13 @@ export function AddToQueueButton({
             transition={{ duration: 0.08 }}
             className="flex items-center justify-center shrink-0"
           >
-            <AddLine size={16} />
+            <LuListPlus size={18} />
           </motion.span>
         )}
       </AnimatePresence>
-      <span className="truncate">{t("common.add_to_queue")}</span>
+      <span className="truncate @max-[940px]:sr-only">
+        {t("common.add_to_queue")}
+      </span>
     </Button>
   );
 }
