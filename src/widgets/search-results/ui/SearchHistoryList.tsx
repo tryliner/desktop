@@ -38,7 +38,7 @@ export const SearchHistoryList = memo(function SearchHistoryList({
     <div
       ref={containerRef}
       onScroll={onScroll}
-      className="max-h-[480px] overflow-y-auto px-[14px] pt-[8px] pb-[14px]"
+      className="max-h-[min(480px,calc(100vh-132px))] overflow-y-auto px-[14px] pt-[8px] pb-[14px]"
       style={maskStyle}
     >
       <div className="flex items-center justify-between px-[6px] pt-[4px] pb-[10px]">
