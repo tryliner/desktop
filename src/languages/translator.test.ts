@@ -107,6 +107,16 @@ describe("createTranslatorSync with plurals", () => {
     expect(tUk("common.tracks", { count: 10 })).toBe("10 треків");
   });
 
+  it("translates and pluralizes correctly in Vietnamese", () => {
+    const tVi = createTranslatorSync("vi");
+    expect(tVi("common.loading")).toBe("Đang tải");
+    expect(tVi("common.tracks", { count: 1 })).toBe("1 bài hát");
+    expect(tVi("common.tracks", { count: 5 })).toBe("5 bài hát");
+    expect(tVi("library.local.imported", { count: 3 })).toBe(
+      "Đã thêm 3 bài hát",
+    );
+  });
+
   it("falls back to English when key is missing in target locale", () => {
     const tRu = createTranslatorSync("ru");
     expect(tRu("common.app.name")).toBe("Liner");
