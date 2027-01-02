@@ -6,9 +6,9 @@ import TextRoll from "./TextRoll";
 
 let host: HTMLDivElement;
 let root: Root;
-const animations: { onfinish?: () => void }[] = [];
+const animations: { onfinish?: () => void; cancel: () => void }[] = [];
 const animate = vi.fn(() => {
-  const animation = {};
+  const animation = { cancel: vi.fn() };
   animations.push(animation);
   return animation;
 });
@@ -74,9 +74,32 @@ it("survives a second change in the middle of the first", () => {
   show("b", "two");
   const first = animations.splice(0);
   show("c", "three");
+  expect(first[2].cancel).toHaveBeenCalled();
+  expect(first[3].cancel).toHaveBeenCalled();
   expect(host.textContent).toBe("threeartisttwoartist");
   for (const animation of first) animation.onfinish?.();
   expect(host.textContent).toBe("threeartisttwoartist");
   finishRoll();
   expect(host.textContent).toBe("threeartist");
+});
+
+it("keeps keyboard focus on the title when the track changes", () => {
+  const render = (id: string) =>
+    act(() =>
+      root.render(
+        <TextRoll id={id}>
+          <p>
+            <span role="button" tabIndex={0}>
+              {id}
+            </span>
+          </p>
+        </TextRoll>,
+      ),
+    );
+  render("one");
+  const title = host.querySelector("span")!;
+  title.focus();
+  render("two");
+  expect(document.activeElement).toBe(title);
+  expect(title.textContent).toBe("two");
 });

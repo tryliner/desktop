@@ -1,6 +1,6 @@
-import { memo } from "react";
+import { memo, useSyncExternalStore } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Sidebar,
   SkipNext,
@@ -85,6 +85,15 @@ import {
 } from "./PlayerPopup";
 import { HorizontalVolumeControl } from "./HorizontalVolumeControl";
 
+const reducedMotionQuery = window.matchMedia?.(
+  "(prefers-reduced-motion: reduce)",
+);
+
+function subscribeReducedMotion(notify: () => void) {
+  reducedMotionQuery?.addEventListener("change", notify);
+  return () => reducedMotionQuery?.removeEventListener("change", notify);
+}
+
 function MiniPlayer({
   onQueueOpenChange,
   onQueueToggle,
@@ -93,7 +102,10 @@ function MiniPlayer({
 }: MiniPlayerProps) {
   const player = usePlayerState();
   const turn = useTrackTurn();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    () => reducedMotionQuery?.matches ?? false,
+  );
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme

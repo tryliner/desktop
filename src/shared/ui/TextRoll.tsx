@@ -16,7 +16,6 @@ const EASING = `linear(${Array.from({ length: 21 }, (_, i) =>
 ).join(", ")})`;
 
 interface TextRollProps {
-  /** a new id rolls the rows, anything else just updates in place */
   id: string;
   direction?: 1 | -1;
   className?: string;
@@ -43,6 +42,7 @@ function rollRows(content: HTMLElement, direction: number, leaving: boolean) {
 export default class TextRoll extends Component<TextRollProps> {
   private host = createRef<HTMLDivElement>();
   private content = createRef<HTMLDivElement>();
+  private entering: Animation[] = [];
   private leaving: HTMLElement | null = null;
 
   getSnapshotBeforeUpdate(previous: TextRollProps) {
@@ -62,6 +62,8 @@ export default class TextRoll extends Component<TextRollProps> {
     copy: HTMLElement | null,
   ) {
     if (!copy) return;
+    for (const animation of this.entering) animation.cancel();
+    this.entering = [];
     this.leaving?.remove();
     this.leaving = null;
     const host = this.host.current;
@@ -73,7 +75,7 @@ export default class TextRoll extends Component<TextRollProps> {
     this.leaving = copy;
     const direction = this.props.direction ?? 1;
     const last = rollRows(copy, direction, true).at(-1);
-    rollRows(content, direction, false);
+    this.entering = rollRows(content, direction, false);
     const remove = () => {
       copy.remove();
       if (this.leaving === copy) this.leaving = null;
@@ -85,11 +87,7 @@ export default class TextRoll extends Component<TextRollProps> {
   render() {
     return (
       <div ref={this.host} className="relative min-w-0">
-        <div
-          key={this.props.id}
-          ref={this.content}
-          className={cn("min-w-0", this.props.className)}
-        >
+        <div ref={this.content} className={cn("min-w-0", this.props.className)}>
           {this.props.children}
         </div>
       </div>
