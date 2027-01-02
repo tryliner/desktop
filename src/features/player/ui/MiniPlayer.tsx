@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Sidebar,
   SkipNext,
@@ -93,6 +93,7 @@ function MiniPlayer({
 }: MiniPlayerProps) {
   const player = usePlayerState();
   const turn = useTrackTurn();
+  const reducedMotion = useReducedMotion();
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme
@@ -448,7 +449,10 @@ function MiniPlayer({
               </TextRoll>
             </div>
             {!isLocal && (
-              <button
+              <motion.button
+                layout={reducedMotion ? false : "position"}
+                layoutDependency={player.currentTrack?.id}
+                transition={{ layout: { duration: 0.25, ease: "easeOut" } }}
                 type="button"
                 aria-label={isLiked ? "Unlike" : "Like"}
                 className={`${iconButtonClass} shrink-0 transition-colors duration-150 pointer-events-auto prevent-seek ${
@@ -461,7 +465,7 @@ function MiniPlayer({
                 style={{ cursor: "pointer" }}
               >
                 {isLiked ? <HeartFill size={20} /> : <HeartLine size={20} />}
-              </button>
+              </motion.button>
             )}
           </div>
 

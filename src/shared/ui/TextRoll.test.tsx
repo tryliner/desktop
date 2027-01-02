@@ -6,10 +6,18 @@ import TextRoll from "./TextRoll";
 
 let host: HTMLDivElement;
 let root: Root;
-const animate = vi.fn();
+const animations: { onfinish?: () => void }[] = [];
+const animate = vi.fn(() => {
+  const animation = {};
+  animations.push(animation);
+  return animation;
+});
+
+function finishRoll() {
+  for (const animation of animations.splice(0)) animation.onfinish?.();
+}
 
 beforeEach(() => {
-  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
@@ -22,10 +30,10 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  animate.mockReset();
+  animate.mockClear();
+  animations.length = 0;
   Reflect.deleteProperty(Element.prototype, "animate");
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 const show = (id: string, title: string) =>
@@ -43,8 +51,14 @@ it("rolls both titles and leaves only the new one", () => {
   expect(animate).not.toHaveBeenCalled();
   show("b", "new!");
   expect(host.textContent).toContain("old");
-  expect(animate).toHaveBeenCalledTimes(3 + 6 + 4 + 6);
-  act(() => vi.advanceTimersByTime(400));
+  expect(animate).toHaveBeenCalledTimes(4);
+  const title = host.querySelector("p")!;
+  expect(title.textContent).toBe("new!");
+  expect(title.childElementCount).toBe(0);
+  expect(animate.mock.contexts).toContain(title);
+  expect(title.parentElement?.style.opacity).toBe("");
+  finishRoll();
+  expect(host.querySelector("p")).toBe(title);
   expect(host.textContent).toBe("new!artist");
 });
 
@@ -58,7 +72,11 @@ it("just updates the text while the track stays", () => {
 it("survives a second change in the middle of the first", () => {
   show("a", "one");
   show("b", "two");
+  const first = animations.splice(0);
   show("c", "three");
-  act(() => vi.advanceTimersByTime(400));
+  expect(host.textContent).toBe("threeartisttwoartist");
+  for (const animation of first) animation.onfinish?.();
+  expect(host.textContent).toBe("threeartisttwoartist");
+  finishRoll();
   expect(host.textContent).toBe("threeartist");
 });
