@@ -59,4 +59,9 @@ export const LOCALE_OPTIONS: SelectOption<Locale>[] = [
     label: "Bahasa Indonesia",
     icon: <Emoji name="flag-indonesia" width={16} />,
   },
+  {
+    value: "km",
+    label: "ភាសាខ្មែរ",
+    icon: <Emoji name="flag-cambodia" width={16} />,
+  },
 ];

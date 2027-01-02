@@ -74,6 +74,7 @@ describe("getBrowserLocale", () => {
     ["tr-TR", "tr"],
     ["pt-BR", "pt"],
     ["pt-PT", "pt"],
+    ["km-KH", "km"],
     ["en-GB", "en"],
   ])(
     "returns the matching locale when navigator.language is %s",
